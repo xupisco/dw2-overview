@@ -1104,14 +1104,18 @@
   .dipdetail h5 .tarrow { margin-right: -5px; }   /* the title's own 8px gap already spaces it */
   .rtcard { cursor: pointer; } .rtcard:hover { background: var(--hover) !important; }
   .rtline { display: flex; align-items: center; gap: 10px; font-style: normal; }
-  .rtline > span { white-space: nowrap; } .rtline .tarrow { font-size: 13px; margin-right: 1px; } .rtline i { font-style: normal; margin-left: auto; color: var(--acc); }
-  .tsheet { position: fixed; z-index: 12; background: var(--panel-h); box-shadow: 0 -10px 30px rgba(0,0,0,.5); padding: 12px 16px 16px; overflow-y: auto;
-    display: flex; flex-direction: column; gap: 12px; transform: translateY(100%); transition: transform .18s ease-out; box-sizing: border-box; }
+  .rdnums .rtline > span { display: inline-flex; flex-direction: row; align-items: center; white-space: nowrap; }   /* not the cards' stacked spans */
+  .rtline .tarrow { font-size: 13px; margin-right: 2px; } .rtline i { font-style: normal; margin-left: auto; color: var(--acc); }
+  .tdim { position: fixed; z-index: 12; background: rgba(0,0,0,.5); opacity: 0; transition: opacity .2s; }
+  .tdim.up { opacity: 1; } .tdim[hidden] { display: none; }
+  .rtsub { display: block; color: var(--mut); font: 600 11px var(--cond); text-transform: uppercase; letter-spacing: .08em; margin: 8px 0 4px; }
+  .tsheet { position: fixed; z-index: 13; background: var(--panel-h); box-shadow: 0 -10px 30px rgba(0,0,0,.5); padding: 12px 16px 16px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 12px; transform: translateY(100%); transition: transform .22s cubic-bezier(.2, .8, .2, 1); box-sizing: border-box; }
   .tsheet.up { transform: none; }
   .tsheet[hidden] { display: none; }
   .tshead { display: flex; justify-content: space-between; align-items: baseline; }
   .tshead b { font: 600 16px var(--cond); letter-spacing: .03em; }
-  @media (prefers-reduced-motion: reduce) { .tsheet { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .tsheet, .tdim { transition: none; } }
   .rtgroup .rtl { display: block; color: var(--mut); font-size: 12.5px; margin-bottom: 4px; }
   .rtgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px; }
   .rtgrid .dipbadge { display: grid; grid-template-columns: 1fr auto; background: var(--panel); }
@@ -1553,6 +1557,7 @@
     <div id="msgActions" class="mactions"></div>
   </div>
 </div>
+<div id="tradeDim" class="tdim" hidden></div>
 <div id="tradeSheet" class="tsheet" hidden role="dialog" aria-label="Trade"></div>
 <div id="resModal" class="modal" hidden>
   <div class="mbox wide" role="dialog" aria-label="Resource">
@@ -3896,25 +3901,32 @@ function resPriceCard(r, n) {
 function openTradeSheet(id, from) {
   const r = (resData.items || []).find(x => x.id === id), t = r && tradeLists(r);
   if (!t) return;
-  const group = (dir, title, list) => list.length ? `<div class="rtgroup"><span class="rtl">${tradeArrow(dir)}${title} · ${list.length}</span><div class="rtgrid">${list.map(dipBadge).join('')}</div></div>` : '';
-  const sh = $('tradeSheet');
+  // Each way: the empires, then the pirates apart (trading with pirates goes by contracts and protection, not treaties).
+  const grid = list => `<div class="rtgrid">${list.map(dipBadge).join('')}</div>`;
+  const group = (dir, title, list) => {
+    if (!list.length) return '';
+    const pirates = list.filter(e => e.kind === 'pirate'), others = list.filter(e => e.kind !== 'pirate');
+    return `<div class="rtgroup"><span class="rtl">${tradeArrow(dir)}${title} · ${list.length}</span>${others.length ? grid(others) : ''}
+      ${pirates.length ? `<span class="rtsub">Pirates · ${pirates.length}</span>${grid(pirates)}` : ''}</div>`;
+  };
+  const sh = $('tradeSheet'), dim = $('tradeDim');
   sh.innerHTML = `<div class="tshead"><b>Trade ${esc(r.name)}</b><button type="button" class="ovlink" data-tsclose>Close ✕</button></div>`
     + group('in', 'They can supply you', t.from) + group('out', 'They are short of it', t.to);
-  // Over the box it was opened from (the resource's details), else at the bottom of the window.
+  // Over the box it was opened from (the resource's details), else at the bottom of the window; the box dims behind.
   const box = from?.closest('.mbox')?.getBoundingClientRect();
-  const w = box ? box.width : Math.min(640, innerWidth - 32);
-  sh.style.left = (box ? box.left : (innerWidth - w) / 2) + 'px';
-  sh.style.width = w + 'px';
-  sh.style.bottom = (box ? innerHeight - box.bottom : 0) + 'px';
-  sh.style.maxHeight = Math.round((box ? box.height : innerHeight) * 0.75) + 'px';
-  sh.hidden = false;
-  requestAnimationFrame(() => sh.classList.add('up'));
+  const w = box ? box.width : Math.min(640, innerWidth - 32), left = box ? box.left : (innerWidth - w) / 2;
+  Object.assign(sh.style, { left: left + 'px', width: w + 'px', bottom: (box ? innerHeight - box.bottom : 0) + 'px', maxHeight: Math.round((box ? box.height : innerHeight) * 0.75) + 'px' });
+  Object.assign(dim.style, box ? { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' } : { left: 0, top: 0, width: '100%', height: '100%' });
+  sh.classList.remove('up'); dim.classList.remove('up');
+  sh.hidden = dim.hidden = false;
+  void sh.offsetHeight;   // laid out below first, so the slide up runs
+  sh.classList.add('up'); dim.classList.add('up');
 }
 function closeTradeSheet() {
   const sh = $('tradeSheet');
   if (sh.hidden) return false;
-  sh.classList.remove('up');
-  sh.hidden = true;
+  sh.classList.remove('up'); $('tradeDim').classList.remove('up');
+  sh.hidden = $('tradeDim').hidden = true;
   return true;
 }
 document.addEventListener('click', e => {
