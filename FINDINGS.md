@@ -118,6 +118,23 @@ Reconstruída em 2026-11-26 e conferida com o jogo (Fuel 1/0/0, Construction 15/
 - A Steam recusa descrição da Workshop com mais de 8000 caracteres: o launcher diz `Steam returned k_EResultInvalidParam (8)` / `Steam rejected a field (title, description, or content)` (0.2.0-alpha, 2026-11-29, com 8780). O `install.ps1` avisa acima de 7900.
 - A cópia da Workshop fica em `steamapps\workshop\content\1531540\<id>` (a pasta `web` vai junto); o `mods.json` a lista como `steam/<id>`.
 
+## Galáxia (o que o império conhece)
+
+Levantado em 2026-11-29 por descompilação e testado no jogo (save com 707 sistemas).
+
+| O quê | Onde | Estado |
+|---|---|---|
+| Sistemas | `Galaxy.Systems` (`StarSystem`: `SystemId`, `Name`, `GalaxyX`/`GalaxyY`, `Star`, `GetOrbs()`, `MajorOrbs`). As coordenadas são enormes: galáxia de 1.200.000.000 de lado (`Galaxy.SizeX`/`SizeY`); em SVG passam do que a precisão aguenta, a página converte para ~10.000 unidades | confirmado |
+| Sistemas conhecidos | `Empire.VisibilityMap.GetKnownSystems(galaxy)`: 58 de 707. Os outros 649 têm `GetSystemVisibilityStatus` = `Unexplored`; o mapa do jogo mostra todas as estrelas, só com o nome (Leandro, 2026-11-29). Os conhecidos: `Explored` (37) ou `Visible` (21, em vista agora) | confirmado |
+| Dono como o império sabe | `StarSystem.GetSystemEmpireIdFromKnownColonies(empire, includeIndependent, useSystemExplorationLevel, forceColonyEvaluation)` (usado com true, true, false); `StarSystem.EmpireId` é o dono de verdade, não usado | confirmado (The Volts 21, Kurbus 20, Lyras 4, sem dono 13) |
+| Colônias e bases conhecidas | `StarSystem.GetKnownColonies(galaxy, empire)`, `StarSystem.GetKnownBases(empire)` (as próprias entram à parte); `VisibilityMap.GetKnownColonies`, `GetKnownBasesAsShips` e `CheckBaseKnown` também existem | confirmado |
+| Orbes explorados | `ExplorationMap.CheckExplorationLevel(orb)` ≥ 1 (o mod esconde os de nível 0, menos a estrela). Níveis vistos: 1, 2, 5, 10, 15, 25 e valores altos nas colônias (194 em Goma); a qualidade só aparece com nível ≥ 1 | confirmado; o significado de cada nível não foi levantado |
+| Hierarquia | `Orb.ParentId`: a lua aponta para o planeta, planetas e asteroides para a estrela; `Orb.Category` (Star, Planet, Moon, Asteroid) | confirmado |
+| Ruínas e maravilhas | `StarSystem.GetRuinsWonders(empire)` (`PlanetaryFacility`: `ParentOrbId`, `Investigated`) | confirmado (3 em Kintaris) |
+| Sistemas perigosos | `Empire.DangerousSystems` | lido |
+| Cores dos impérios | `Empire.PrimaryColor` quase preta em alguns (Kurbus #1a2529, Lyras #171f26, piratas #303030); `SecondaryColor` veio vazia em todos (alfa 0, ou a leitura falhou; não investigado). A página clareia a primária mantendo o tom | confirmado |
+| Encontrado e não usado | `VisibilityMap.SystemResources` (recursos por sistema), `SystemThreats`, `RuinsWonders`, `PotentialColonyInSystem`; `StarSystem.GetVisibleShips`, `GetFleets(empire)`; `ScaledRenderer.ZoomToSystem(star, ...)` | só nomes |
+
 ## Referência (definições do jogo)
 
 Levantado em 2026-11-29 por reflexão nos assemblies e testado no jogo (save com mods Refreshed).
