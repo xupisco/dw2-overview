@@ -896,7 +896,8 @@
   .refpill { background: var(--track); padding: 1px 7px; white-space: nowrap; border: 0; color: var(--tx); font-size: inherit; }
   button.refpill { cursor: pointer; }
   button.refpill:hover { background: var(--hover); color: var(--acc); }
-  .reftable td.lvl { color: var(--mut); width: 1%; white-space: nowrap; }
+  .reftable td.lvl { color: var(--mut); white-space: nowrap; }
+  .reftable td.lvl:not(:first-child) { padding-left: 28px; }
   .rsmark { flex: none; font-size: 12px; margin-left: 4px; }
   .rs-done { color: var(--ok); } .rs-active { color: var(--acc); } .rs-queued, .rs-started { color: var(--warn); }
   .refhull { background: var(--panel-h); padding: 10px 12px; margin: 6px 0 10px; }
