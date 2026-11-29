@@ -9,6 +9,10 @@ Next
   empire knows of them (colonies, people, revenue, military seen), trade
   both ways, and their relations with the others you know. At war first,
   then the ones that like you least.
+- Who is ahead: the game's victory progress beside each empire (a bar, red
+  when ahead of you), your own standing on top, and "Versus you" in an
+  empire's details: victory, economy, population and territory against
+  yours, and its race's own goals with who leads each.
 - "Who likes whom": every faction against every other, coloured by how the
   row feels about the column, treaties and wars marked.
 - Over time: the mod now also records each faction once a game month, and

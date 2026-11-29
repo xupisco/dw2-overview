@@ -731,6 +731,9 @@
   .diprow:hover { background: var(--hover); }
   .diprow.on { background: var(--panel-h); }
   .diprow.war { box-shadow: inset 3px 0 0 var(--bad); }
+  .diprow { position: relative; }
+  .dvbar { position: absolute; left: 3px; bottom: 0; height: 2px; width: calc((100% - 3px) * var(--w) / 100); background: var(--mut); opacity: .8; }   /* victory progress, the full width = the threshold that wins */
+  .dvbar.down { background: var(--bad); } .dvbar.up { background: var(--ok); }
   .diprow b.n { font: 600 16px var(--cond); letter-spacing: .02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .diprow .lv { font: 600 20px var(--cond); text-align: right; font-variant-numeric: tabular-nums; grid-row: span 2; align-self: center; }
   .diprow .lv small { display: block; font: 13px Barlow, system-ui, sans-serif; color: var(--mut); text-align: right; }
@@ -757,6 +760,7 @@
   .dcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px 28px; }
   .dfactors { display: flex; flex-direction: column; font-size: 13px; margin: 0 -8px; }
   .dfactors > div { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 12px; align-items: baseline; padding: 3px 8px; }
+  .dgoals em.mut { font-style: normal; font-size: 12px; margin-left: 6px; }
   .dfactors > div:hover { background: var(--panel); }   /* the section is --panel-h, as its cards are --panel */
   .dfactors b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
   .dfactors .dtrend { font-size: 12px; text-align: right; }
@@ -6613,6 +6617,14 @@ const dipEmp = id => id === dip?.own?.id ? dip.own : dip?.empires.find(e => e.id
 const dipDot = e => `<i class="edot" style="--c:${galColor(e) || 'var(--mut)'}"></i>`;
 const dipKindOf = e => e.kind || 'empire';
 /** Which kind of faction, beside a name where several kinds are listed together. */
+/** The game's victory progress (its Victory Conditions screen, empires met only), by empire id; null for pirates and colonies. */
+const dipVic = id => dip?.victory?.empires?.find(v => v.id === id) || null;
+const dipPct = v => v == null ? '?' : Math.round(v * 100) + '%';
+/** Their standing against yours: ahead of you is bad news (red), behind is good (green). */
+const dipVs = (theirs, mine) => theirs == null || mine == null ? '' : theirs > mine + 0.005 ? 'down' : theirs < mine - 0.005 ? 'up' : 'mid';
+/** Rank among the empires on the game's victory screen, 1 = closest to winning. */
+const dipRank = id => { const l = [...(dip?.victory?.empires || [])].sort((a, b) => (b.total ?? 0) - (a.total ?? 0)); const i = l.findIndex(v => v.id === id); return i < 0 ? null : [i + 1, l.length]; };
+const dipOrd = n => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
 const dipKindTag = k => `<span class="dkind ${k}">${{ empire: 'Empire', pirate: 'Pirate', independent: 'Colony', menace: 'Threat' }[k] || k}</span>`;
 const dipKey = e => e.orb != null ? 'c' + e.orb : String(e.id);
 /** The factors as the game lists them: value, reason, trend. */
@@ -6643,9 +6655,12 @@ function renderDiplomacy() {
     $('dipTrends').hidden = $('dipMatrix').hidden = true; dipShownSig = ''; return;
   }
   const o = dip.own || {}, rep = o.reputation || {};
-  // Yours, as the game's diplomacy screen has them on top: reputation (its factors on hover) and war weariness.
+  // Yours, as the game's diplomacy screen has them on top: reputation (its factors on hover) and war weariness; and
+  // where you stand on the game's victory screen.
+  const myVic = dipVic(o.id), myRank = dipRank(o.id);
   const me = `<span class="dipme"><span class="dhover">Your reputation <b class="${dipTone(rep.level)}">${dipSigned(rep.level, 1)}</b> ${dipTrend(rep.trend)} <em>${esc(rep.text || '')}</em>`
     + `${rep.factors?.length ? `<span class="dpop">${dipFactors(rep.factors)}</span>` : ''}</span>`
+    + (myVic ? `<span title="Your progress on the game's Victory Conditions screen; ${dipPct(dip.victory.threshold)} wins">Victory <b>${dipPct(myVic.total)}</b> <em>${myRank ? `${dipOrd(myRank[0])} of ${myRank[1]}` : ''}</em></span>` : '')
     + `<span title="War weariness grows while at war, and fast with losses; high, colonies grow unhappy">War weariness <b class="${o.warWeariness > 0 ? 'down' : ''}">${o.warWeariness == null ? '?' : Math.round(o.warWeariness)}</b> <em>${o.wars ?? 0} war${o.wars === 1 ? '' : 's'}</em></span></span>`;
   const groups = dipGroups();
   if (!groups[dipKind]?.length) dipKind = DIP_KINDS.find(([k]) => groups[k].length)?.[0] || 'empire';
@@ -6687,7 +6702,9 @@ function dipRow(e, on) {
   const tags = [e.atWar ? '<span class="dtag war">At war</span>' : '', ...treaties.map(x => `<span class="dtag">${esc(x)}</span>`)].filter(Boolean).join('');
   const sub = e.orb != null ? [e.system ? esc(e.system) + ' system' : '', e.population != null ? fmt.big(e.population) + ' people' : ''].filter(Boolean).join(' · ')
     : [e.government, e.race].filter(Boolean).map(esc).join(' · ');
-  return `<div class="diprow${on ? ' on' : ''}${e.atWar ? ' war' : ''}" data-dsel="${esc(dipKey(e))}" style="--c:${galColor(e) || 'var(--mut)'}">
+  const v = dipVic(e.id), mine = dipVic(dip.own?.id), th = dip.victory?.threshold || 1;
+  const bar = v ? `<span class="dvbar ${dipVs(v.total, mine?.total)}" style="--w:${Math.min(100, (v.total ?? 0) / th * 100).toFixed(1)}%" title="Victory ${dipPct(v.total)} of the ${dipPct(th)} that wins${mine ? ` (you ${dipPct(mine.total)})` : ''}"></span>` : '';
+  return `<div class="diprow${on ? ' on' : ''}${e.atWar ? ' war' : ''}" data-dsel="${esc(dipKey(e))}" style="--c:${galColor(e) || 'var(--mut)'}">${bar}
     <b class="n">${e.orb != null ? '' : dipDot(e)}${esc(e.name || '?')}</b>
     <span class="lv ${dipTone(t.level)}">${dipSigned(t.level)}<small>${esc(t.text || '')} ${dipTrend(t.trend)}</small></span>
     <span class="dsub">${tags || `<span>${sub}</span>`}</span>
@@ -6711,14 +6728,16 @@ function dipTreaties(e) {
 function dipDetail(e) {
   const rep = e.reputation || {}, i = e.info || {};
   const races = (e.races || []).map(r => `${esc(r.name)} ${fmt.big(r.population)}`).join(' · ');
-  const others = (e.others || []).map(r => {
+  // As the game, without the threats; you too, first (the game leaves you out), with how you feel about them.
+  const mineFirst = [...(e.others || [])].sort((a, b) => (b.id === dip.own?.id) - (a.id === dip.own?.id));
+  const others = mineFirst.map(r => {
     const x = r.id != null ? dipEmp(r.id) : null;
-    if (r.id != null && (!x || x === dip.own || x.kind === 'menace')) return '';   // as the game: not you, not the threats
-    const name = x ? x.name : r.name || 'Independent colony';
+    if (r.id != null && (!x || x.kind === 'menace')) return '';
+    const name = x === dip.own ? 'You' : x ? x.name : r.name || 'Independent colony';
     const what = r.atWar ? 'At war' : (r.treaties || []).join(', ') || 'No treaties';
     const tip = `${name} toward ${e.name}: ${r.backText || '?'} (${dipSigned(r.back)}) · ${e.name} toward ${name}: ${r.towardText || '?'} (${dipSigned(r.toward)})`;
     const kind = x ? dipKindOf(x) : 'independent';
-    return `<div title="${esc(tip)}"><span>${x ? dipDot(x) : '<i class="edot"></i>'}${esc(name)}${dipKindTag(kind)}</span><em${r.atWar ? ' class="down"' : ''}>${esc(what)}</em><b class="${dipTone(r.back)}">${esc(r.backText || '')} ${dipSigned(r.back)}</b></div>`;
+    return `<div title="${esc(tip)}"><span>${x ? dipDot(x) : '<i class="edot"></i>'}${esc(name)}${x === dip.own ? '' : dipKindTag(kind)}</span><em${r.atWar ? ' class="down"' : ''}>${esc(what)}</em><b class="${dipTone(r.back)}">${esc(r.backText || '')} ${dipSigned(r.back)}</b></div>`;
   }).join('');
   return `${dipHead(e, [e.government, e.race, e.leader].filter(Boolean).map(esc).join(' · ') + (e.firstContact ? ` · met ${histDate(e.firstContact)}` : ''))}
     <div class="dstats">${dipFeelings(e)}
@@ -6732,6 +6751,7 @@ function dipDetail(e) {
       ${dipStat('Known revenue', fmt.big(Math.round(i.money ?? 0)) + '<span class="w u">/yr</span>', '', '', 'The yearly revenue of the colonies of theirs your empire knows of')}
       ${dipStat('Military seen', fmt.big(Math.round(i.military ?? 0)), '', '', 'Only the military ships your empire has seen')}</div>
       ${races ? `<p class="dmeta" style="margin-top:6px">Races: ${races}</p>` : ''}</div>
+    ${dipVersus(e)}
     <div class="dcols">
       <div><h5>Trade <em>last 5 years</em></h5><div class="dstats">
         ${dipStat('Your income', fmt.big(Math.round(e.tradeOurs || 0)), '', '', 'What your empire earned trading with them')}
@@ -6740,6 +6760,26 @@ function dipDetail(e) {
         ${e.tribute ? `<p class="dmeta" style="margin-top:6px">Tribute ${fmt.num(e.tribute)} a month</p>` : ''}</div>
       ${others ? `<div><h5>Their relations with others <em>how each feels about them</em></h5><div class="dothers">${others}</div></div>` : ''}
     </div>`;
+}
+
+/** Their standing on the game's victory screen against yours, and their race's own goals. */
+function dipVersus(e) {
+  const v = dipVic(e.id), m = dipVic(dip.own?.id), th = dip.victory?.threshold;
+  if (!v) return '';
+  const rank = dipRank(e.id);
+  const tile = (label, a, b, title) => dipStat(label, `<span class="${dipVs(a, b)}">${dipPct(a)}</span><span class="w">you ${dipPct(b)}</span>`, '', '', title);
+  const goals = (v.race?.conditions || []).map(c => {
+    const best = c.best != null && c.best !== e.id ? dipEmp(c.best) : null;
+    const weight = c.progress > 0 ? c.portion / c.progress : null;
+    const tip = [c.detail, best ? `best: ${best === dip.own ? 'you' : best.name}` : c.best === e.id ? 'they lead it' : '', weight ? `worth ${dipPct(weight)} of their race's part` : ''].filter(Boolean).join(' · ');
+    return `<div title="${esc(tip)}"><b class="${c.progress >= 1 ? 'up' : ''}">${dipPct(c.progress)}</b><span>${esc(c.text || '?')}${c.detail ? ` <em class="mut">${esc(c.detail)}</em>` : ''}</span><span class="dtrend">${best ? `${dipDot(best)}${esc(best === dip.own ? 'You' : best.name)}` : ''}</span></div>`;
+  }).join('');
+  return `<div><h5>Versus you <em>the game's Victory Conditions: ${dipPct(th)} wins${rank ? ` · ${dipOrd(rank[0])} of ${rank[1]}` : ''}</em></h5><div class="dstats">
+      ${tile('Victory', v.total, m?.total, 'Their progress toward victory; red when ahead of you')}
+      ${v.economy?.on ? tile('Economy', v.economy.share, m?.economy?.share, "Their share of the galaxy's private economy (GDP)") : ''}
+      ${v.population?.on ? tile('Population', v.population.share, m?.population?.share, "Their share of the galaxy's population") : ''}
+      ${v.territory?.on ? tile('Territory', v.territory.share, m?.territory?.share, "Their share of the galaxy's colonies") : ''}</div>
+    ${goals ? `<h5 style="margin-top:12px">${esc(v.race?.name || 'Race')} goals <em>their race's own victory conditions, and who leads each</em></h5><div class="dfactors dgoals">${goals}</div>` : ''}</div>`;
 }
 
 function dipColonyDetail(c) {
@@ -6824,6 +6864,8 @@ const DIP_MEASURES = {
   colonies: { label: 'Colonies', title: 'Colonies: yours, and the ones of theirs your empire knows of (Empire Info)', get: v => v[2], own: p => p.cols, fmt: v => String(Math.round(v)) },
   population: { label: 'Population', title: 'People: yours, and in the colonies of theirs your empire knows of (Empire Info)', get: v => v[3], own: p => p.pop, fmt: v => fmt.big(Math.round(v)) },
   money: { label: 'Known revenue', title: 'Their economy as your empire knows it: the yearly revenue of the colonies of theirs you know of', get: v => v[4], fmt: v => fmt.big(Math.round(v)) },
+  victory: { label: 'Victory', title: "Progress toward victory, as the game's Victory Conditions screen (yours too)", get: v => v[6] != null ? v[6] * 100 : null, own: p => p.vic ? p.vic[0] * 100 : null, fmt: v => Math.round(v) + '%' },
+  economyShare: { label: 'Economy share', title: "Share of the galaxy's private economy (GDP), as the victory screen (yours too)", get: v => v[7] != null ? v[7] * 100 : null, own: p => p.vic ? p.vic[1] * 100 : null, fmt: v => Math.round(v) + '%' },
   military: { label: 'Military seen', title: 'Known military strength: only the military ships your empire has seen', get: v => v[5], fmt: v => fmt.big(Math.round(v)) },
 };
 function renderDipChart() {
