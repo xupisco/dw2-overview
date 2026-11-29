@@ -7,6 +7,13 @@ Next
   colony and bases, its resources with their abundance and who mines it,
   ruins and moons. Only what your empire has found shows: the stars it has
   not explored are just names on the map, as in the game.
+- The map answers one question at a time: Owners (who holds what),
+  Resources (where a resource you are short of, do not mine, or pick is
+  known; mined by you or not, bigger where more abundant), Activity (where
+  your ships are and what they do; amber where any is idle), Colonize (the
+  best planet or moon with no colony you know of) and Danger (dangerous
+  systems, your damaged ships). It takes 40% of the width and moves to the
+  system you open.
 - The map: drag to move, the wheel zooms after a click on it (or with Ctrl),
   the empires' chips show only their systems, a double click goes there in
   the game. Search finds systems and explored places by name; Back and
