@@ -760,6 +760,30 @@ internal static class Views
     /// The empire panel's top numbers. Which cashflow method matches the panel's "Cashflow" is not known yet,
     /// so both candidates go out and get compared with the game.
     /// </summary>
+    /// <summary>
+    /// The empire's fleets with their own mission, as the game's fleet list writes it ("Guard Yaga 3 Mining
+    /// Station"; none: "No mission"), for the Ships tab's fleet headers.
+    /// </summary>
+    public static List<object> Fleets(Galaxy galaxy, Empire empire)
+    {
+        var rows = new List<object>();
+        foreach (var fleet in Copy(Safe(() => empire.Fleets)))
+        {
+            var mission = Safe(() => fleet.Mission);
+            bool none = mission == null || mission.Type == ShipMissionType.Undefined;
+            var lead = Safe(() => fleet.LeadShip);
+            rows.Add(new
+            {
+                id = fleet.FleetId,
+                name = Safe(() => fleet.Name),
+                role = Safe(() => TextHelper.ResolveDescription(fleet.Role)),
+                mission = none ? null : Safe(() => mission.Type.ToString()),
+                missionText = none ? null : Safe(() => TextHelper.ResolveMissionDescription(galaxy, empire, lead, mission)),
+            });
+        }
+        return rows;
+    }
+
     public static object Economy(Empire empire) => new
     {
         cash = Num(Safe(() => empire.Economy.Money)),

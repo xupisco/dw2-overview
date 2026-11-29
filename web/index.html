@@ -730,6 +730,13 @@
   .sgroup b { font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; }
   .sgroup em { font-style: normal; color: var(--mut); font-size: 12px; }
   .sgroup .sicon { color: var(--acc); }
+  .sfleethead { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px 4px 34px; color: var(--mut); font-size: 12.5px; }
+  .sfleethead .fleetname { color: var(--tx); font-weight: 500; font-size: 13.5px; text-decoration: none; }
+  .sfleethead a.fleetname:hover { color: var(--acc); }
+  .sfleethead em { font-style: normal; }
+  .fleetmission { color: var(--tx); opacity: .85; }
+  .fleetmission.none { color: var(--mut); }
+  .sgroup .fleetmission { margin-left: 8px; font-size: 12.5px; }
   .caret2 { color: var(--mut); width: 10px; }
   .srow { display: grid; grid-template-columns: 30px minmax(170px, 1fr) minmax(260px, 1.6fr) minmax(200px, 1.2fr) 170px 40px; gap: 10px; align-items: center;
     padding: 5px 10px; background: var(--panel); cursor: pointer; }
@@ -1744,7 +1751,7 @@ async function refresh() {
       return;
     }
     // Redraw only when the data changed: replacing the rows under the mouse can swallow a click.
-    const snapshot = tab + JSON.stringify(rows) + (data.concurrent ?? '');
+    const snapshot = tab + JSON.stringify(rows) + (data.concurrent ?? '') + JSON.stringify(data.fleets || '');
     if (snapshot === lastSnapshot) return;
     lastSnapshot = snapshot;
     if (tab === 'construction') {
@@ -1752,7 +1759,7 @@ async function refresh() {
       fillWorkOptions();
       render();
     } else {
-      other = { rows, concurrent: data.concurrent, abandoned: data.abandoned || [] };
+      other = { rows, concurrent: data.concurrent, abandoned: data.abandoned || [], fleets: data.fleets || [] };
       if (tab === 'resources') { resData = { items: rows, deposits: data.deposits || [] }; learnResources(rows); }
       renderOther();
     }
@@ -2888,12 +2895,23 @@ function renderShips() {
       html += `<div class="sgroup" data-group="${esc(shipGroupBy + ':' + k)}">
         <span class="caret2">${collapsed ? '▸' : '▾'}</span>
         ${shipGroupBy === 'role' ? `<span class="sicon">${icon(k)}</span>` : ''}
-        <b>${esc(labelOf(k))}</b><em>${list.length}</em>${fleetGo(shipGroupBy === 'fleet' && list.find(s => s.fleetId)?.fleetId, 'Select this fleet in the game')}
+        <b>${esc(labelOf(k))}</b><em>${list.length}</em>${fleetGo(shipGroupBy === 'fleet' && list.find(s => s.fleetId)?.fleetId, 'Select this fleet in the game')}${shipGroupBy === 'fleet' && k !== NO_FLEET ? fleetMissionHtml(list.find(s => s.fleetId)?.fleetId) : ''}
         <span class="sbar mini">${miniBar(list)}</span></div>`;
     }
     if (collapsed) continue;
-    if (shipView === 'cards') html += '<div class="shipcards">';
-    for (const s of list) {
+    // Military, grouped by role: each fleet under its own header (name, size, its mission), then the ships in none.
+    const byFleet = shipGroupBy === 'role' && k === 'Military' && list.some(s => s.fleet);
+    const items = byFleet ? fleetOrdered(list) : list;
+    if (shipView === 'cards' && !byFleet) html += '<div class="shipcards">';
+    let lastFleet;
+    for (const s of items) {
+      if (byFleet && (s.fleet || NO_FLEET) !== lastFleet) {
+        if (lastFleet !== undefined && shipView === 'cards') html += '</div>';
+        lastFleet = s.fleet || NO_FLEET;
+        const n = items.filter(x => (x.fleet || NO_FLEET) === lastFleet).length;
+        html += `<div class="sfleethead">${s.fleetId ? fleetChip(s, 'fleetname') : `<span class="fleetname">${esc(lastFleet)}</span>`}<em>${n}</em>${s.fleetId ? fleetMissionHtml(s.fleetId) : ''}</div>`;
+        if (shipView === 'cards') html += '<div class="shipcards">';
+      }
       const n = shipRowsShown.length;
       shipRowsShown.push(s);
       const bucket = shipBucket(s);
@@ -2913,14 +2931,14 @@ function renderShips() {
           <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small></span>
           <span class="sflags">${s.docked ? '<span title="Docked">⚓</span>' : ''}${s.building ? '<span title="In a yard">⚒</span>' : ''}</span></div>
         <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
-        ${manual || s.fleet ? `<span class="scmeta">${[manual ? '✋ Manual' : '', s.fleet ? fleetChip(s, '') : ''].filter(Boolean).join(' · ')}</span>` : ''}
+        ${manual || (s.fleet && !byFleet) ? `<span class="scmeta">${[manual ? '✋ Manual' : '', s.fleet && !byFleet ? fleetChip(s, '') : ''].filter(Boolean).join(' · ')}</span>` : ''}
         <span class="sfuel">${shipState(s).cargo}${shipState(s).warn}</span>
       </div>`;
         continue;
       }
       html += `<div class="srow" data-n="${n}">
         <span class="sicon">${icon(shipCategory(s), 15)}</span>
-        <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small>${manual ? '<span class="chip man" title="Under manual orders">✋</span>' : ''}${s.fleet && shipGroupBy !== 'fleet' ? fleetChip(s, 'chip') : ''}</span>
+        <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small>${manual ? '<span class="chip man" title="Under manual orders">✋</span>' : ''}${s.fleet && shipGroupBy !== 'fleet' && !byFleet ? fleetChip(s, 'chip') : ''}</span>
         <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
         <span class="sfuel">${shipState(s).cargo}</span><span class="swarncol">${shipState(s).warn}</span>
         <span class="sflags">${s.docked ? '<span title="Docked">⚓</span>' : ''}${s.building ? '<span title="In a yard">⚒</span>' : ''}</span>
@@ -2937,6 +2955,17 @@ function renderShips() {
 }
 let shipRowsShown = [];
 const NO_FLEET = 'No fleet';
+/** Ships by fleet (fleets by name, keeping the chosen order inside each), the ones in no fleet last. */
+function fleetOrdered(list) {
+  const names = [...new Set(list.filter(s => s.fleet).map(s => s.fleet))].sort((a, b) => a.localeCompare(b));
+  return [...names.flatMap(n => list.filter(s => s.fleet === n)), ...list.filter(s => !s.fleet)];
+}
+/** A fleet's own mission, as the game's fleet list writes it ("Guard Yaga 3 Mining Station", or "No mission"). */
+function fleetMissionHtml(id) {
+  const f = (other.fleets || []).find(x => x.id === id);
+  if (!f) return '';
+  return f.missionText ? `<span class="fleetmission">${esc(plain(f.missionText))}</span>` : '<span class="fleetmission none">No mission</span>';
+}
 // The fleet's name; a click selects the whole fleet in the game (a mod without fleetId shows it as plain text).
 const fleetChip = (s, cls) => s.fleetId
   ? `<a href="#" class="${cls} fleetgo" data-tt="fleet" data-tid="${s.fleetId}" title="Fleet: ${esc(s.fleet)} · click to select the fleet in the game">${esc(s.fleet)}</a>`

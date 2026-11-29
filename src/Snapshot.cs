@@ -221,7 +221,7 @@ internal static class Snapshot
                 var ships = Views.Ships(galaxy, empire);
                 shipsMs = sw.Elapsed.TotalMilliseconds - mark;
                 var abandoned = Views.Abandoned(galaxy, empire);
-                ShipsJson = Serialize(new { loaded = true, collectedAt = DateTime.Now.ToString("HH:mm:ss"), items = ships, abandoned });
+                ShipsJson = Serialize(new { loaded = true, collectedAt = DateTime.Now.ToString("HH:mm:ss"), items = ships, abandoned, fleets = Views.Fleets(galaxy, empire) });
                 if (!shipsLogged)
                 {
                     shipsLogged = true;
