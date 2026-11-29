@@ -164,7 +164,10 @@
   main { width: 100%; max-width: 1600px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
   .filters { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
   /* On the Reference the bar with the kinds stays under the header while scrolling (the sidebar sticks under it) */
-  body[data-tab="reference"] main > .filters { position: sticky; top: var(--hdrh, 90px); z-index: 4; background: var(--bg); margin: -6px -12px 0; padding: 6px 12px; }
+  /* Sticky things sit where they stick from the start (nothing moves up before sticking): the bar right under the
+     header, the grid right under the bar, the space between them inside the bar */
+  body[data-tab="reference"] main { padding-top: 0; gap: 0; }
+  body[data-tab="reference"] main > .filters { position: sticky; top: var(--hdrh, 90px); z-index: 4; background: var(--bg); margin: 0 -12px; padding: 10px 12px; }
   .filters h2 { margin: 0 6px 0 0; font: 600 20px var(--cond); letter-spacing: .06em; text-transform: uppercase; }
   .filters input, .filters select, .filters button { height: 28px; background: var(--panel); border: 0; padding: 0 8px; }
   .filters input { min-width: 200px; flex: 0 1 280px; }
@@ -833,7 +836,7 @@
   #tip.on { opacity: 1; transform: none; }
 
   /* Reference: the list on the left (it scrolls on its own), the entry on the right */
-  .refgrid { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); gap: 10px; align-items: start; margin-top: 10px; }
+  .refgrid { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); gap: 10px; align-items: start; }
   .refgrid[hidden] { display: none; }
   /* The sidebar: the search on top (the page's own search box, moved here while this tab is open), the list scrolls under it */
   .refside { background: var(--panel); position: sticky; top: calc(var(--hdrh, 90px) + var(--filtersh, 0px)); max-height: var(--refsideh, calc(100vh - var(--hdrh, 90px) - var(--filtersh, 0px) - 20px)); display: flex; flex-direction: column; min-width: 0; }
