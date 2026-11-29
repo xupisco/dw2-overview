@@ -774,9 +774,10 @@
   .dipview[hidden] { display: none; }
   .dipview .thead { margin-bottom: 10px; }
   .dmatwrap { overflow-x: auto; }
+  table.dmatrix th:first-child { padding-left: 10px; }
   table.dmatrix { width: auto; border-collapse: separate; border-spacing: 3px; font-size: 13px; font-variant-numeric: tabular-nums; }
-  .dmatrix th { font-weight: 500; color: var(--tx); text-align: left; white-space: nowrap; padding: 2px 8px 2px 0; }
-  .dmatrix thead th { text-align: center; color: var(--mut); font-size: 12px; padding: 0 2px 4px; max-width: 64px; white-space: normal; vertical-align: bottom; line-height: 1.2; }
+  .dmatrix th { font-weight: 500; color: var(--tx); text-align: left; white-space: nowrap; padding: 6px 12px; }
+  .dmatrix thead th { text-align: center; color: var(--mut); font-size: 12px; padding: 6px 8px; max-width: 80px; white-space: normal; vertical-align: bottom; line-height: 1.2; }
   .dmatrix td { width: 64px; height: 34px; text-align: center; background: color-mix(in srgb, var(--h) calc(var(--a, 0) * 60%), var(--track)); position: relative; font-weight: 600; }
   .dmatrix td.dself { background: transparent; }
   .dmatrix td.dnone { background: transparent; outline: 1px dashed var(--line); outline-offset: -4px; color: var(--mut); font-weight: 400; }
@@ -6594,7 +6595,7 @@ const DIP_KINDS = [['empire', 'Empires'], ['pirate', 'Pirates'], ['independent',
 const DIP_VIEWS = [['relations', 'Relations'], ['time', 'Over time'], ['matrix', 'Who likes whom']];
 /** Feelings: the game's evaluation (positive = they like you). Coloured by sign; small values stay neutral. */
 const dipTone = v => v == null ? '' : v >= 5 ? 'up' : v <= -5 ? 'down' : 'mid';
-const dipSigned = (v, digits = 0) => v == null ? '?' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(digits);
+const dipSigned = (v, digits = 0) => { if (v == null) return '?'; const r = +v.toFixed(digits); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(digits); };   // -0.4 is 0, not −0
 /** A trend as the game shows it: the change a year ahead, one decimal, ↗ or ↘. */
 const dipTrend = t => t == null || Math.abs(t) < 0.05
   ? `<span class="dtrend" title="Steady">0</span>`
