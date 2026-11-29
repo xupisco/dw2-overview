@@ -6200,7 +6200,7 @@ function galOrbHtml(sys, o) {
   const moons = sys.orbs.filter(m => m.category === 'Moon' && m.parent === o.id);
   if (moons.length && o.category !== 'Moon') html += `<h4>Moons · ${moons.length}</h4>${moons.map(m => galOrbRow(m, sys)).join('')}`;
   const around = sameLoc.filter(x => x.id !== o.id && x.category !== 'Star' && !moons.includes(x));
-  if (around.length) html += `<h4>Around it · ${around.length}</h4>${around.map(x => galOrbRow(x, sys)).join('')}`;
+  if (around.length) html += `<h4>${around.length > 8 ? '~' : ''}Around it · ${around.length}</h4>${around.map(x => galOrbRow(x, sys)).join('')}`;
   return html;
 }
 
