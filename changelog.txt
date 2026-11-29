@@ -22,6 +22,8 @@ Next
   overview does. With the effects on, your ships glide as they
   move and a dashed line flows to where each one is going (to the edge of
   the system, with the destination's name, when it is another system).
+  Ships and their lines are coloured by what they do (as in Activity), with
+  a key for what is on the system map.
 - Map effects (✦, on or off): a ring pulses out of the open system, out of
   systems with idle ships in Activity and dangerous ones in Danger. Off at
   first if your system asks for less motion.

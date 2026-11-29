@@ -1012,7 +1012,13 @@
   #galDetail .gorb:hover circle { stroke: var(--acc); }
   #galDetail .gbase, #galMoving .gtri { cursor: pointer; }
   #galMoving .gtri polygon { stroke: var(--panel); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-  #galMoving .gtravel { stroke: var(--acc); stroke-opacity: .55; pointer-events: none; }
+  #galMoving .gtravel { stroke: var(--acc); stroke-opacity: .6; pointer-events: none; }
+  .galdetailkey { position: absolute; left: 8px; bottom: 44px; display: flex; flex-direction: column; gap: 3px; padding: 6px 9px; background: color-mix(in srgb, var(--bg) 85%, transparent); font-size: 12px; color: var(--tx); pointer-events: none; }
+  .galdetailkey[hidden] { display: none; }
+  .galdetailkey span { display: inline-flex; align-items: center; gap: 6px; }
+  .galdetailkey .kdot { width: 9px; height: 9px; border-radius: 50%; }
+  .galdetailkey .ksq { width: 8px; height: 8px; }
+  .galdetailkey .kline { width: 14px; border-top: 1.5px dashed var(--mut); }
   #galMoving .gdests text { fill: var(--acc); font-family: Barlow, sans-serif; pointer-events: none; paint-order: stroke; stroke: var(--panel); }
   #galSvg.fx #galMoving .gtri { transition: transform 2s linear; }
   #galSvg.fx #galMoving.still .gtri { transition: none; }
@@ -1315,6 +1321,7 @@
   <div class="galmapwrap">
     <div id="galModes" class="seg galmodes" title="What the map shows"><button type="button" data-galmode="owners" title="Who holds each system, as far as your empire knows">Owners</button><button type="button" data-galmode="resources" title="Where a resource is known, and whether you mine it there">Resources</button><button type="button" data-galmode="activity" title="Where your ships are and what they are doing">Activity</button><button type="button" data-galmode="colonize" title="The best planet or moon with no colony you know of">Colonize</button><button type="button" data-galmode="danger" title="Dangerous systems, and where your ships are damaged">Danger</button></div>
     <svg id="galSvg" aria-label="Galaxy map"><g id="galDots"></g><g id="galDetail"></g><g id="galMoving"></g></svg>
+    <div id="galDetailKey" class="galdetailkey" hidden></div>
     <div class="galtools"><button type="button" data-galzoom="in" title="Zoom in (or the mouse wheel)">+</button><button type="button" data-galzoom="out" title="Zoom out">−</button><button type="button" data-galzoom="fit" title="Fit the map: your known systems, then the whole galaxy">⤢</button><button type="button" id="galFx" title="Map effects: pulsing rings (on or off)">✦</button><button type="button" id="galFollow" class="galfollow" title="Follow the game: what you select in the game opens here (a planet, a system, or a ship's system)">⌖ Follow the game</button></div>
     <div id="galEmpires" class="galempires"></div>
   </div>
@@ -5548,6 +5555,7 @@ function renderGalDetail(dataTick) {
   svg.classList.toggle('detail', on);
   svg.classList.toggle('detailfull', amount >= 0.5);   // clicks go to the system's map from half way
   svg.style.setProperty('--dop', amount.toFixed(3));
+  $('galDetailKey').hidden = amount < 0.5;
   if (!on) { if (g.dataset.sig) { g.innerHTML = ''; g.dataset.sig = ''; } $('galMoving').innerHTML = ''; return; }
   const sys = galSys, listed = galSysById(sys.id), c = galPos(listed);
   const star = sys.orbs.find(o => o.category === 'Star');
@@ -5600,6 +5608,14 @@ function renderGalDetail(dataTick) {
  * moving ship glides to its new place (with the effects on), and a dashed line flowing to where it is going now
  * (to the place, or towards it when it is outside the system).
  */
+/** What a ship in the system map is doing, as the Activity mode and the Ships tab colour it. */
+function galShipKind(sh) {
+  const m = sh.mission || '';
+  return sh.fleet ? 'fleet' : m === 'Idle' ? 'idle' : /^Explore|^Scout/.test(m) ? 'explore' : /^Mine/.test(m) ? 'mine'
+    : /^(Build|Colonize|EstablishOutpost|UnderConstruction|InRepair)$/.test(m) ? 'build'
+    : /^(Transport|LoadCargo|UnloadCargo|Pickup|PickupLocation|UnloadPassengers|LoadPopulation|TransferFuel)$/.test(m) ? 'transport' : 'other';
+}
+const galKindColor = k => (GAL_ACT.find(a => a[0] === k) || GAL_ACT[GAL_ACT.length - 1])[2];
 function galMoveShips(sys, P, unit, dataTick, c, rim) {
   const layer = $('galMoving'), f = n => n.toFixed(2);
   layer.classList.toggle('still', !dataTick);   // zooming or panning moves them at once, a new reading glides
@@ -5636,7 +5652,9 @@ function galMoveShips(sys, P, unit, dataTick, c, rim) {
     }
     const tri = el.querySelector('.gtri'), poly = el.querySelector('polygon'), lineEl = el.querySelector('line');
     poly.setAttribute('points', `0,${f(-s)} ${f(s * 0.87)},${f(s * 0.5)} ${f(-s * 0.87)},${f(s * 0.5)}`);
-    poly.setAttribute('fill', sh.mission === 'Idle' ? 'var(--warn)' : 'var(--tx)');
+    const color = galKindColor(galShipKind(sh));
+    poly.setAttribute('fill', color);
+    lineEl.style.stroke = color;
     tri.style.transform = `translate(${f(p.x)}px, ${f(p.y)}px)`;
     el.querySelector('title').textContent = `${sh.name} · ${sh.roleName || ''} · ${human(sh.mission || '')}${sh.fleet ? ' · ' + sh.fleet : ''}`;
     if (line) {
@@ -5659,6 +5677,17 @@ function galMoveShips(sys, P, unit, dataTick, c, rim) {
   if (!labels) { labels = document.createElementNS('http://www.w3.org/2000/svg', 'g'); labels.dataset.ship = 'dests'; labels.setAttribute('class', 'gdests'); layer.appendChild(labels); }
   labels.innerHTML = [...dests].map(([name, d]) => `<text x="${f(d.x)}" y="${f(d.y)}" text-anchor="${d.right ? 'start' : 'end'}" font-size="${f(11 * unit)}">→ ${esc(name)}</text>`).join('');
   for (const el of [...layer.children]) if (!keep.has(el.dataset.ship)) el.remove();
+  // A key for what is on the system map now: your ships by what they do, bases, your colony, the travel lines.
+  const kinds = new Set(ships.map(galShipKind));
+  const hasBases = sys.orbs.some(o => (o.bases || []).length) || (sys.bases || []).length;
+  const hasColony = sys.orbs.some(o => o.colony?.own);
+  const tri = color => `<svg width="10" height="10" viewBox="-5 -5 10 10"><polygon points="0,-4.5 4,2.5 -4,2.5" fill="${color}"/></svg>`;
+  const items = GAL_ACT.filter(([k]) => kinds.has(k)).map(([, label, color]) => `<span>${tri(color)}${esc(label)}</span>`);
+  if (hasColony) items.push('<span><i class="kdot" style="background:var(--acc)"></i>Your colony</span>');
+  if (hasBases) items.push('<span><i class="ksq" style="background:var(--acc)"></i>Your base</span><span><i class="ksq" style="background:var(--mut)"></i>Other base</span>');
+  if (ships.some(sh => sh.tx != null)) items.push('<span><i class="kline"></i>Going to</span>');
+  const key = $('galDetailKey'), html = items.join('');
+  if (key.dataset.sig !== html) { key.dataset.sig = html; key.innerHTML = html; }
 }
 /** The systems the search and the empire filter leave, or null when neither is on. */
 function galMatches() {
