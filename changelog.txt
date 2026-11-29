@@ -16,11 +16,13 @@ Next
   your ships mining, building or exploring it, ruins), its resources on the
   right; a system also lists your ships in it, by fleet, three to a row,
   with freighters and other civilian ships folded away.
-- Resources your empire mines at a place carry a check; a system's
-  resources split into mined by you there and not (outlined when your
-  empire mines them nowhere).
-- "Follow the game": what you select in the game (a planet, a star, a ship
-  or a fleet) opens in the Galaxy tab while it is open.
+- Resources your empire does not mine show at half opacity, at each place
+  and in a system's list of known resources.
+- Ship cards carry their role's icon, as in the Ships tab; a planet's page
+  lists your ships at it.
+- "Follow the game": what you select in the game (a planet, a star, a
+  system by its name on the map, a ship or a fleet) opens in the Galaxy tab
+  while it is open.
 - Command palette: an item's kind shows as a pill; Shift+Enter on a place or
   a system opens it in the Galaxy tab.
 - Links into the Galaxy tab: system names in Construction, Colonies and the
