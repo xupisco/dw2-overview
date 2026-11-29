@@ -838,7 +838,7 @@
   .refsearch { padding: 8px 8px 4px; }
   .refsearch input { width: 100%; height: 30px; background: var(--panel-h); border: 0; padding: 0 8px; }
   .refsearch input.active { outline: 1px solid var(--acc); outline-offset: -1px; color: var(--acc); }
-  .reflist { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 0; }
+  .reflist { flex: 1; min-height: 0; overflow-y: auto; padding: 0 0 4px; }
   .reflist h4 { margin: 8px 10px 2px; font: 600 12px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); display: flex; justify-content: space-between; }
   .reflist h4 em { font-style: normal; font-weight: 500; }
   .refitem { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 10px; cursor: pointer; border-left: 2px solid transparent; }
@@ -850,6 +850,12 @@
   .refitem .rs { display: block; color: var(--mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .refitem .mine { color: var(--acc); }
   .refgrp { display: flex; align-items: center; gap: 6px; padding-right: 8px; }
+  /* Sticky headers while scrolling the list: a group's at the top, its subgroup's just under it (the group header is 30px) */
+  .reflist.index .refgrp { position: sticky; top: 0; z-index: 2; background: var(--panel); }
+  .reflist.index .refgrp:not(.sub) { height: 30px; }
+  .reflist.index .refgrp:not(.sub) > button[data-grp] { padding-top: 0; padding-bottom: 0; align-self: stretch; }
+  .reflist.index .refgrp.sub { top: 30px; z-index: 1; }
+  .reflist.index .refitem { scroll-margin-top: 60px; }
   .refgrp > button[data-grp] { flex: 1; display: flex; align-items: center; gap: 4px; border: 0; background: none; cursor: pointer; text-align: left;
     padding: 7px 10px 5px 8px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
   .refgrp > button[data-grp]:hover { color: var(--tx); background: var(--hover); }
@@ -4554,7 +4560,7 @@ function renderReference() {
     const byKey = new Map(refEntries.map(e => [e.key, e]));
     // Seen lately
     const recent = refRecent.map(k => byKey.get(k)).filter(Boolean).slice(0, 8);
-    if (recent.length && refKind === 'all') out.push(head('recent', 'Recent', recent.length) + (refOpen.has('recent') ? rows(recent) : ''));
+    if (recent.length && refKind === 'all') out.push(`<div class="refblock">${head('recent', 'Recent', recent.length)}${refOpen.has('recent') ? rows(recent) : ''}</div>`);
     // Your empire
     if (refKind === 'all') {
       const info = refEmpire.info || {}, mine = [];
@@ -4569,7 +4575,7 @@ function renderReference() {
         .forEach(r => add('research:' + r.id, r.state === 'active' ? 'researching' : 'queued'));
       if (mine.length) {
         const notes = new Map(mine.map(([e, n]) => [e, n]));
-        out.push(head('empire', 'Your empire', mine.length) + (refOpen.has('empire') ? rows(mine.map(m => m[0]), e => notes.get(e)) : ''));
+        out.push(`<div class="refblock">${head('empire', 'Your empire', mine.length)}${refOpen.has('empire') ? rows(mine.map(m => m[0]), e => notes.get(e)) : ''}</div>`);
       }
     }
     for (const kind of Object.keys(REF_GROUP)) {
@@ -4590,11 +4596,11 @@ function renderReference() {
           const names = [...subs.keys()].sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99) || (a === 'Other') - (b === 'Other') || a.localeCompare(b));
           for (const name of names) {
             const skey = `sub:${kind}:${name}`, items = subs.get(name).sort((a, b) => a.title.localeCompare(b.title));
-            html += head(skey, esc(name), items.length, true) + (refOpen.has(skey) ? `<div class="refsubitems">${rows(items)}</div>` : '');
+            html += `<div class="refsubblock">${head(skey, esc(name), items.length, true)}${refOpen.has(skey) ? `<div class="refsubitems">${rows(items)}</div>` : ''}</div>`;
           }
         }
       }
-      out.push(html);
+      out.push(`<div class="refblock">${html}</div>`);
     }
     list.innerHTML = out.join('') || '<div class="empty">Nothing here.</div>';
     refShown = visible;   // ↑ ↓ move through what is open
