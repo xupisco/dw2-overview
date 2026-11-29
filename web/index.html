@@ -163,6 +163,8 @@
   /* Page title row and filters */
   main { width: 100%; max-width: 1600px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
   .filters { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+  /* On the Reference the bar with the kinds stays under the header while scrolling (the sidebar sticks under it) */
+  body[data-tab="reference"] main > .filters { position: sticky; top: var(--hdrh, 90px); z-index: 4; background: var(--bg); margin: -6px -12px 0; padding: 6px 12px; }
   .filters h2 { margin: 0 6px 0 0; font: 600 20px var(--cond); letter-spacing: .06em; text-transform: uppercase; }
   .filters input, .filters select, .filters button { height: 28px; background: var(--panel); border: 0; padding: 0 8px; }
   .filters input { min-width: 200px; flex: 0 1 280px; }
@@ -834,7 +836,7 @@
   .refgrid { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); gap: 10px; align-items: start; margin-top: 10px; }
   .refgrid[hidden] { display: none; }
   /* The sidebar: the search on top (the page's own search box, moved here while this tab is open), the list scrolls under it */
-  .refside { background: var(--panel); position: sticky; top: calc(var(--hdrh, 90px) + 8px); max-height: var(--refsideh, calc(100vh - var(--hdrh, 90px) - 16px)); display: flex; flex-direction: column; min-width: 0; }
+  .refside { background: var(--panel); position: sticky; top: calc(var(--hdrh, 90px) + var(--filtersh, 0px) + 8px); max-height: var(--refsideh, calc(100vh - var(--hdrh, 90px) - 16px)); display: flex; flex-direction: column; min-width: 0; }
   .refsearch { padding: 8px 8px 4px; display: flex; gap: 6px; }
   .refsearch input { flex: 1; min-width: 0; height: 30px; background: var(--panel-h); border: 0; padding: 0 8px; }
   .refsearch .refcollapse { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: var(--panel-h); color: var(--mut); cursor: pointer; }
@@ -1477,7 +1479,8 @@ $('colview').addEventListener('click', e => {
 
 function setTab(name, fromHistory) {
   setMenu(false);
-  setTimeout(syncFilters, 0);
+  tab = name;
+  document.body.dataset.tab = name;
   if (!fromHistory && name !== tab) history.pushState({ tab: name }, '', name === 'reference' ? refHash(refSel) : '#' + name);
   tab = name;
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
@@ -4382,9 +4385,14 @@ const REF_KIND = { resource: 'Resource', planet: 'Planet type', race: 'Race', go
 const REF_GROUP = { resource: 'Resources', planet: 'Planet types', race: 'Races', government: 'Governments', component: 'Components', research: 'Research projects', article: 'Galactopedia' };
 
 // The header is sticky: the Reference's sidebar sticks just under it and fits the rest of the window (--hdrh).
-const setHdrH = () => document.documentElement.style.setProperty('--hdrh', document.querySelector('header').offsetHeight + 'px');
+const setHdrH = () => {
+  document.documentElement.style.setProperty('--hdrh', document.querySelector('header').offsetHeight + 'px');
+  // The kinds bar sticks only on the Reference: the sidebar goes under it there.
+  document.documentElement.style.setProperty('--filtersh', tab === 'reference' ? document.querySelector('main > .filters').offsetHeight + 'px' : '0px');
+};
 setHdrH();
 new ResizeObserver(setHdrH).observe(document.querySelector('header'));
+new ResizeObserver(setHdrH).observe(document.querySelector('main > .filters'));
 // …and its height is what the window shows below its top, so its end is always in view (at the top of the page it starts lower).
 function fitRefSide() {
   const side = document.querySelector('.refside');
