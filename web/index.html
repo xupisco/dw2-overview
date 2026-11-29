@@ -682,7 +682,7 @@
   .slegend button.off { opacity: .4; }
   .slegend button.off:hover { opacity: .8; }
   .slegend.roles { border-top: 1px solid var(--line); padding-top: 8px; }
-  .colcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+  .colcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; }
   .colcards[hidden] { display: none; }
   .colcard { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: var(--panel); cursor: pointer; min-width: 0; }
   .colcard:hover { background: var(--hover); }
@@ -704,7 +704,7 @@
   .colcard .ccpop .races { margin-left: auto; }
   .colcard .ccpop .pb { height: 3px; }
   .colcard .ccpop .pb > i { box-shadow: none; }
-  .colcard .cckpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .colcard .cckpis { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px 14px; }   /* columns as wide as their numbers: "100.9K @ 23%" needs more than a quarter */
   .colcard .cckpis span { display: flex; flex-direction: column; min-width: 0; }
   .colcard .cckpis small { font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
   .colcard .cckpis b { font: 600 16px var(--cond); font-variant-numeric: tabular-nums; white-space: nowrap; }
