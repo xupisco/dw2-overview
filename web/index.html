@@ -1026,6 +1026,8 @@
   .galdetailkey .ksq { width: 8px; height: 8px; }
   .galdetailkey .kline { width: 14px; border-top: 1.5px dashed var(--mut); }
   #galMoving .gdests text { fill: var(--acc); font-family: Barlow, sans-serif; pointer-events: none; paint-order: stroke; stroke: var(--panel); }
+  /* The system map is in pixels: its names are not the galaxy's (those are sized in galaxy units and shown by zoom) */
+  #galSvg #galDetail text, #galSvg #galMoving text { display: block; font-weight: 500; font-family: Barlow, sans-serif; stroke-width: 3px; }
   #galSvg.fx #galMoving .gtri { transition: transform 2s linear; }
   #galSvg.fx #galMoving.still .gtri { transition: none; }
   #galSvg.fx .pulse { display: block; stroke-width: calc(var(--r, 40px) * .3); transform-box: fill-box; transform-origin: center; animation: galpulse 2.2s ease-out infinite; }
@@ -5596,7 +5598,7 @@ function renderGalDetail(dataTick) {
     const tip = [o.name, o.type || o.category, o.colony ? (o.colony.own ? 'your colony' : (galEmp(o.colony.empire)?.name || 'another empire') + ' colony') : '', (o.resources || []).length ? o.resources.slice(0, 3).map(x => `${x.name} ${x.abundance}%`).join(', ') : ''].filter(Boolean).join(' · ');
     // What the explorer shows pulses here too (with the effects on).
     if (o.id === galLoc.orb) out.push(`<circle class="pulse" cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r * 1.4)}" style="stroke:var(--acc);stroke-width:1.5px"/>`);
-    out.push(`<g class="gorb ${o.category.toLowerCase()}${o.colony?.own ? ' mine' : ''}${o.id === galLoc.orb ? ' sel' : ''}" data-galorbmap="${o.id}" title="${esc(tip)}"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r)}" fill="${esc(col)}"/>${o.category !== 'Asteroid' ? `<text x="${f(p.x)}" y="${f(p.y + r + 13)}" text-anchor="middle" font-size="${f((o.category === 'Planet' ? 12 : 10.5) )}">${esc(o.name)}</text>` : ''}</g>`);
+    out.push(`<g class="gorb ${o.category.toLowerCase()}${o.colony?.own ? ' mine' : ''}${o.id === galLoc.orb ? ' sel' : ''}" data-galorbmap="${o.id}" title="${esc(tip)}"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r)}" fill="${esc(col)}"/>${o.category !== 'Asteroid' ? `<text x="${f(p.x)}" y="${f(p.y + r + 13)}" text-anchor="middle" style="font-size:${f(o.category === 'Planet' ? 12 : 10.5)}px">${esc(o.name)}</text>` : ''}</g>`);
     // Bases at it: small squares beside it, yours in the accent colour.
     (o.bases || []).forEach((b, i) => {
       const s = 4.6, bx = p.x + r + 3 + i * (s + 1.5), by = p.y - r - s;
@@ -5640,11 +5642,19 @@ function galMoveShips(sys, P, unit, dataTick, c, rim) {
         // Outside the system: the line runs towards it up to the system's edge, where the destination is named.
         const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
         const ox = p.x - c.x, oy = p.y - c.y, b = ux * ox + uy * oy, cc = ox * ox + oy * oy - edge * edge;
-        const t = -b + Math.sqrt(Math.max(0, b * b - cc));
+        let t = -b + Math.sqrt(Math.max(0, b * b - cc));
+        // Zoomed in, the edge can be far off the view: then the line stops at the view's border, with the name.
+        const svgEl = $('galSvg'), vw = svgEl.clientWidth || 1, vh = svgEl.clientHeight || 1, pad = 60;
+        const tx = ux > 0 ? (vw - pad - p.x) / ux : ux < 0 ? (pad - p.x) / ux : Infinity;
+        const ty = uy > 0 ? (vh - pad - p.y) / uy : uy < 0 ? (pad - p.y) / uy : Infinity;
+        const toBorder = [tx, ty].filter(v => v > 0);
+        let clipped = false;
+        if (p.x >= 0 && p.x <= vw && p.y >= 0 && p.y <= vh && toBorder.length) { const tb = Math.max(10, Math.min(...toBorder)); if (tb < t) { t = tb; clipped = true; } }
         q = { x: p.x + ux * t, y: p.y + uy * t };
         const to = galSysById(sh.tSys);
         const name = to?.name || 'another system';
-        if (!dests.has(name)) dests.set(name, { x: q.x + ux * 10 * unit, y: q.y + uy * 10 * unit, right: ux >= 0 });
+        // Past the system's edge the name reads outwards; cut at the view's border it reads inwards, to stay in view.
+        if (!dests.has(name)) dests.set(name, clipped ? { x: q.x - ux * 6, y: q.y - uy * 6 - 6, right: ux < 0 } : { x: q.x + ux * 10 * unit, y: q.y + uy * 10 * unit, right: ux >= 0 });
       }
       if (Math.hypot(q.x - p.x, q.y - p.y) > 4 * unit) line = `${f(p.x)},${f(p.y)},${f(q.x)},${f(q.y)}`;
     }
@@ -5683,7 +5693,7 @@ function galMoveShips(sys, P, unit, dataTick, c, rim) {
   }
   let labels = layer.querySelector('g[data-ship="dests"]');
   if (!labels) { labels = document.createElementNS('http://www.w3.org/2000/svg', 'g'); labels.dataset.ship = 'dests'; labels.setAttribute('class', 'gdests'); layer.appendChild(labels); }
-  labels.innerHTML = [...dests].map(([name, d]) => `<text x="${f(d.x)}" y="${f(d.y)}" text-anchor="${d.right ? 'start' : 'end'}" font-size="${f(11 * unit)}">→ ${esc(name)}</text>`).join('');
+  labels.innerHTML = [...dests].map(([name, d]) => `<text x="${f(d.x)}" y="${f(d.y)}" text-anchor="${d.right ? 'start' : 'end'}" style="font-size:${f(11 * unit)}px">→ ${esc(name)}</text>`).join('');
   for (const el of [...layer.children]) if (!keep.has(el.dataset.ship)) el.remove();
   // A key for what is on the system map now: your ships by what they do, bases, your colony, the travel lines.
   const kinds = new Set(ships.map(galShipKind));
@@ -6250,18 +6260,21 @@ function galOrbHtml(sys, o) {
   // around it), your ships there or working on it, and the other places of the location.
   const sameLoc = o.loc ? sys.orbs.filter(x => x.loc === o.loc) : [o];
   const bases = [...sameLoc.flatMap(x => (x.bases || []).map(b => ({ ...b, at: x.name, atId: x.id }))), ...(o.loc ? (sys.bases || []).filter(b => b.loc === o.loc) : [])];
-  if (bases.length) html += `<h4>Bases · ${bases.length}</h4><div class="galsrows">${bases.map(galBaseRow).join('')}</div>`;
+  // The same order as a system's: resources, your ships, bases; then ruins, moons and the places around it.
+  let resources = '', ships = '', basesHtml = '';
+  if (bases.length) basesHtml = `<h4>Bases · ${bases.length}</h4><div class="galsrows">${bases.map(galBaseRow).join('')}</div>`;
   // Your ships here: the ones at it (nearest to it) and the ones whose mission is about it (mining it, building
   // there...), each once; a ship working here from elsewhere comes with what the system knows of it.
   const mine = new Map((o.loc ? (sys.ships || []).filter(sh => sh.loc === o.loc) : (sys.ships || []).filter(sh => sh.near === o.id)).map(sh => [sh.id, sh]));
   for (const w of o.on || []) if (!mine.has(w.id)) mine.set(w.id, (sys.ships || []).find(sh => sh.id === w.id) || w);
-  if (mine.size) html += galShipsHtml([...mine.values()], 'Your ships');
+  if (mine.size) ships = galShipsHtml([...mine.values()], 'Your ships');
   const res = o.resources || [];
-  html += `<h4>Resources · ${res.length}</h4>`;
-  html += res.length ? `<div class="galres">${galResChips(o)}</div>` : `<div class="galnote">${o.category === 'Star' ? 'Stars hold no resources.' : 'None known here.'}</div>`;
-  if (o.minedBy === 'other') html += `<div class="galnote">Mined by ${esc(galEmp(o.minedByEmpire)?.name || 'another empire')}.</div>`;
-  else if (o.minedBy) html += `<div class="galnote">Mined by ${esc(GAL_MINED[o.minedBy])}.</div>`;
-  else if (res.length && o.category !== 'Star') html += '<div class="galnote">Not mined by your empire.</div>';
+  resources = `<h4>Resources · ${res.length}</h4>`;
+  resources += res.length ? `<div class="galres">${galResChips(o)}</div>` : `<div class="galnote">${o.category === 'Star' ? 'Stars hold no resources.' : 'None known here.'}</div>`;
+  if (o.minedBy === 'other') resources += `<div class="galnote">Mined by ${esc(galEmp(o.minedByEmpire)?.name || 'another empire')}.</div>`;
+  else if (o.minedBy) resources += `<div class="galnote">Mined by ${esc(GAL_MINED[o.minedBy])}.</div>`;
+  else if (res.length && o.category !== 'Star') resources += '<div class="galnote">Not mined by your empire.</div>';
+  html += resources + ships + basesHtml;
   if ((o.ruins || []).length) html += `<h4>Ruins and wonders</h4><div class="refchips">${o.ruins.map(r => `<span class="chip">${esc(r.name)}${r.investigated ? '' : ' · not investigated'}</span>`).join('')}</div>`;
   const moons = sys.orbs.filter(m => m.category === 'Moon' && m.parent === o.id);
   if (moons.length && o.category !== 'Moon') html += `<h4>Moons · ${moons.length}</h4>${moons.map(m => galOrbRow(m, sys)).join('')}`;
