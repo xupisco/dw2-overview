@@ -262,6 +262,11 @@ internal static class Snapshot
                 starDateText = Safe(() => TextHelper.ResolveStarDateDescription(galaxy.StarDate)),
                 token = Commands.Token,
                 economy = Views.Economy(empire),
+                // For the Reference tab: which game the catalog belongs to, and the empire's own races and government.
+                game = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(galaxy),
+                raceId = Safe(() => (int?)empire.DominantRaceId),
+                governmentId = Safe(() => (int?)empire.GovernmentId),
+                colonyRaces = Copy(Safe(() => empire.GetColonyRaces())).Select(p => new { id = (int)p.RaceId, amount = p.Amount }).ToList(),
                 // What each tab of the page shows next to its name, from data already collected in this tick.
                 counts = new
                 {

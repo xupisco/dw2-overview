@@ -158,6 +158,10 @@ internal static class Server
                     Send(response, 200, contentTypes[".json"], History.Json(since, epoch));
                     return;
                 }
+                case "/api/reference":
+                    Snapshot.Touch();
+                    Send(response, 200, contentTypes[".json"], Reference.Json());
+                    return;
                 case "/api/index":
                     Snapshot.TouchIndex();
                     Send(response, 200, contentTypes[".json"], Snapshot.IndexJson);

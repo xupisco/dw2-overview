@@ -829,6 +829,56 @@
     font-size: 12.5px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere;
     opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s; }
   #tip.on { opacity: 1; transform: none; }
+
+  /* Reference: the list on the left (it scrolls on its own), the entry on the right */
+  .refgrid { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); gap: 10px; align-items: start; margin-top: 10px; }
+  .refgrid[hidden] { display: none; }
+  .reflist { background: var(--panel); position: sticky; top: 8px; max-height: calc(100vh - 150px); overflow-y: auto; padding: 4px 0; }
+  .reflist h4 { margin: 8px 10px 2px; font: 600 12px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); display: flex; justify-content: space-between; }
+  .reflist h4 em { font-style: normal; font-weight: 500; }
+  .refitem { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 10px; cursor: pointer; border-left: 2px solid transparent; }
+  .refitem:hover { background: var(--hover); }
+  .refitem.on { background: var(--acc-d); border-left-color: var(--acc); }
+  .refitem .rt { display: flex; gap: 6px; align-items: baseline; }
+  .refitem .rt b { font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .refitem .rt small { color: var(--mut); flex: none; }
+  .refitem .rs { display: block; color: var(--mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .refitem .mine { color: var(--acc); }
+  .refdetail { background: var(--panel); padding: 14px 18px 18px; min-height: 200px; max-width: 980px; }
+  .refdetail h3 { margin: 4px 0 6px; font: 600 24px var(--cond); letter-spacing: .02em; }
+  .refdetail h4 { margin: 18px 0 6px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+  .refdetail h5 { margin: 14px 0 4px; font: 600 15px var(--cond); letter-spacing: .03em; color: var(--tx); }
+  .refdetail p { margin: 0 0 8px; line-height: 1.55; max-width: 75ch; }
+  .refdetail ul, .refdetail ol { margin: 0 0 8px; padding-left: 20px; line-height: 1.5; max-width: 75ch; }
+  .refdetail mark { background: color-mix(in srgb, var(--warn) 30%, transparent); color: inherit; }
+  .refdetail .hl { color: oklch(var(--L) 0.11 60); font-weight: 600; }
+  .refdetail .good { color: var(--ok); } .refdetail .bad { color: var(--bad); } .refdetail .warnt { color: var(--warn); }
+  .refmeta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .refkv { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 10px; color: var(--mut); }
+  .refkv b { color: var(--tx); font-weight: 600; }
+  .reflink { border: 0; background: none; padding: 0; color: var(--acc); cursor: pointer; text-align: left; }
+  .reflink:hover { text-decoration: underline; }
+  .refemp { background: var(--panel-h); padding: 8px 12px 10px; margin: 12px 0; border-left: 3px solid var(--acc); }
+  .refemp h4 { margin-top: 2px; color: var(--acc); }
+  .refemp .none { color: var(--mut); }
+  .reftable { border-collapse: collapse; width: 100%; max-width: 760px; }
+  .reftable th { text-align: left; font: 600 12px var(--cond); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); padding: 4px 8px; background: none; position: static; }
+  .reftable td { padding: 3px 8px; border-top: 1px solid var(--line); }
+  .reftable td.num, .reftable th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .reftable tr.mine td { background: var(--acc-d); }
+  .reftable tr.dim td { opacity: .55; }
+  .refchips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+  .refchips .chip { color: var(--tx); }
+  .refbar { display: inline-block; width: 60px; height: 4px; background: var(--track); vertical-align: middle; margin-right: 6px; position: relative; }
+  .refbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acc); }
+  .refsnip { color: var(--mut); font-size: 12px; }
+  .refsnip mark { background: color-mix(in srgb, var(--warn) 30%, transparent); color: var(--tx); }
+  .refmore { margin-top: 4px; }
+  @media (max-width: 760px) {
+    .refgrid { grid-template-columns: 1fr; }
+    .reflist { position: static; max-height: 40vh; }
+    .refdetail { padding: 12px; }
+  }
 </style>
 </head>
 <body>
@@ -843,6 +893,7 @@
       <button type="button" data-tab="colonies">Colonies <em></em></button>
       <button type="button" data-tab="research">Research <em></em></button>
       <button type="button" data-tab="messages">Messages <em></em></button>
+      <button type="button" data-tab="reference">Reference <em></em></button>
       <div id="menuTools" class="menutools"></div>
     </nav>
     <div class="tools">
@@ -952,6 +1003,9 @@
     <span id="ssort" class="seg" title="Order inside each group; click the chosen one again to reverse it"></span>
     <span id="sview" class="seg" title="Table or cards"><button type="button" data-view="rows">Table</button><button type="button" data-view="cards">Cards</button></span>
   </span>
+  <span id="reffilters" class="group" hidden>
+    <span id="refKinds" class="seg" title="What to look in"><button type="button" data-kind="all">All</button><button type="button" data-kind="resource">Resources</button><button type="button" data-kind="planet">Planet types</button><button type="button" data-kind="race">Races</button><button type="button" data-kind="government">Governments</button><button type="button" data-kind="article">Galactopedia</button></span>
+  </span>
   <span id="mfilters" class="group" hidden>
   <select id="mprio">
     <option value="0">All priorities</option>
@@ -990,6 +1044,10 @@
   </div>
   <div id="resCards" class="rcards" hidden></div>
   <div id="resLocations" class="locs" hidden></div>
+</div>
+<div id="tab-reference" class="refgrid" hidden>
+  <div id="refList" class="reflist" role="listbox" aria-label="Reference entries"></div>
+  <article id="refDetail" class="refdetail"></article>
 </div>
 <div id="tab-ships" hidden>
   <div id="shipStatus" class="sstatus"></div>
@@ -1166,7 +1224,7 @@ function syncFilters() {
   mark($('rstate'), tab === 'research' && $('rstate').value !== 'queue');
   mark($('mprio'), tab === 'messages' && $('mprio').value !== '0');
   document.querySelectorAll('#gfilters select').forEach(el => mark(el, el.value !== ''));
-  const chips = (tab === 'ships' && (shipBucketFilter.size || shipRoleFilter.size)) || (tab === 'resources' && (resSupply || resTypeFilter.size || resAvailFilter.size));
+  const chips = (tab === 'ships' && (shipBucketFilter.size || shipRoleFilter.size)) || (tab === 'resources' && (resSupply || resTypeFilter.size || resAvailFilter.size)) || (tab === 'reference' && refKind !== 'all');
   $('clearFilters').hidden = !(marks.length || chips || (tab === 'construction' && buildChips));
 }
 function clearFilters() {
@@ -1178,6 +1236,7 @@ function clearFilters() {
   document.querySelectorAll('#gfilters select').forEach(el => { el.value = ''; });
   if (tab === 'ships') { shipBucketFilter.clear(); shipRoleFilter.clear(); }
   if (tab === 'resources') { resSupply = null; resTypeFilter.clear(); resAvailFilter.clear(); }
+  if (tab === 'reference') setRefKind('all');
   renderOther();
 }
 
@@ -1198,6 +1257,7 @@ function buildFilters() {
 
 const hints = {
   overview: 'What matters at a glance. Click anything to go to it; the tabs have the details.',
+  reference: "What things are in the game, from the definitions it has loaded (other mods' changes included) and the Galactopedia's own articles, beside what your empire has of each. Type to search names and text; ↑ ↓ move through the results.",
   resources: 'Most urgent first. Click a supply count to filter; click a resource for its prices, where it is mined and the known deposits; click a place to go there.',
   construction: "Click a row to go to its yard or colony in the game; click a ship's name to go to the ship.",
   colonies: 'Click a colony to go to it in the game. Cards put colonies in trouble first; in Rows, hover a value for the raw number.',
@@ -1210,6 +1270,7 @@ function renderOther() {
   setTimeout(syncFilters, 0);   // after this render has built the tab's own filters
   if (tab === 'ships') { renderShips(); return; }
   if (tab === 'resources') { renderResources(); return; }
+  if (tab === 'reference') { renderReference(); return; }
   const cols = columns[tab], s = otherSort[tab];
   const q = $('search').value.trim().toLowerCase();
   const col = cols.find(c => c.key === s.key);
@@ -1355,7 +1416,9 @@ function setTab(name, fromHistory) {
   $('tab-construction').hidden = tab !== 'construction';
   if (tab !== 'construction') $('buildCards').hidden = true;
   $('buildRow').hidden = tab !== 'construction';
-  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources'].includes(tab);
+  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference'].includes(tab);
+  $('tab-reference').hidden = tab !== 'reference';
+  $('reffilters').hidden = tab !== 'reference';
   $('tab-ships').hidden = tab !== 'ships';
   $('tab-overview').hidden = tab !== 'overview';
   $('tab-resources').hidden = tab !== 'resources';
@@ -1389,7 +1452,7 @@ async function getJson(url) {
 async function refresh() {
   if (paused) return;
   try {
-    const [info, data] = await Promise.all([getJson('/api/info'), tab === 'overview' ? loadOverview() : getJson('/api/' + tab)]);
+    const [info, data] = await Promise.all([getJson('/api/info'), tab === 'overview' ? loadOverview() : tab === 'reference' ? { items: [] } : getJson('/api/' + tab)]);
     $('dot').classList.add('on');
     // The page's edges light up while the game is paused, so it shows from across the desk.
     document.body.classList.toggle('game-paused', !!(info.loaded && info.paused));
@@ -1454,6 +1517,7 @@ async function refresh() {
     // The Overview's Trends block too, when it is on.
     if (info.loaded && (tab === 'resources' || (tab === 'overview' && ovLayout.some(b => b.id === 'trends' && b.on))))
       loadHistory().then(changed => { if (!changed) return; if (tab === 'resources') renderResources(); else if (tab === 'overview' && ov) renderOverview(); });
+    if (tab === 'reference') { refreshReference(info); return; }
     if (tab === 'overview') {
       const snap = 'overview' + JSON.stringify(data.ov) + JSON.stringify(info.economy) + info.loaded;
       if (snap === lastSnapshot) return;
@@ -1686,7 +1750,7 @@ function progressCell(p) {
 // queue, messages). Known only for tabs loaded since the page opened.
 const tabCounts = {};
 function countFor(name, rows) {
-  if (name === 'overview') return undefined;
+  if (name === 'overview' || name === 'reference') return undefined;
   if (name === 'resources') return rows.filter(r => resRelevant(r) && resStatus(r) !== 'adequate').length;
   if (name === 'construction') return rows.filter(r => r.state !== 'idle').length;
   if (name === 'research') return rows.filter(r => r.state === 'active' || r.state === 'queued').length;
@@ -4216,10 +4280,367 @@ document.addEventListener('pointerout', e => { if (tipFor && !tipFor.contains(e.
 addEventListener('scroll', hideTip, true);
 addEventListener('blur', hideTip);
 
+// ---- Reference: a manual of the game, beside the empire ----
+// The catalog (/api/reference) is what the game has loaded: resources, planet types, races, governments and the
+// Galactopedia's articles. It changes only with the game, so it is read once per loaded game (info.game); the
+// empire's side (stock, deposits, colonies) comes from /api/resources and /api/colonies on each refresh, and
+// only that box of the entry is redrawn when it changes, so reading and clicking are not disturbed.
+let refCat = null, refGame = null, refLoading = false, refError = null, refEntries = [], refShown = [], refSnap = null;
+const refEmpire = { res: null, colonies: [], info: null };
+let refKind = 'all', refSel = null;
+try { refKind = localStorage.getItem('overview.refKind') || 'all'; refSel = localStorage.getItem('overview.refSel'); } catch (e) { }
+const REF_KIND = { resource: 'Resource', planet: 'Planet type', race: 'Race', government: 'Government', article: 'Galactopedia' };
+const REF_GROUP = { resource: 'Resources', planet: 'Planet types', race: 'Races', government: 'Governments', article: 'Galactopedia' };
+
+function setRefKind(kind) {
+  refKind = kind;
+  try { localStorage.setItem('overview.refKind', kind); } catch (e) { }
+  document.querySelectorAll('#refKinds button').forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
+}
+setRefKind(refKind);
+$('refKinds').addEventListener('click', e => {
+  const b = e.target.closest('[data-kind]');
+  if (!b) return;
+  setRefKind(b.dataset.kind);
+  renderReference();
+  syncFilters();
+});
+
+/** The Galactopedia's markup ([H2] [H3] [B] [HL] [ULI] [OLI] [WARN] [BAD] [GOOD]) as HTML, line by line. */
+function refMarkup(text) {
+  const inline = s => s.replace(/\[B\]([\s\S]*?)\[\/B\]/g, '<b>$1</b>').replace(/\[HL\]([\s\S]*?)\[\/HL\]/g, '<span class="hl">$1</span>')
+    .replace(/\[WARN\]([\s\S]*?)\[\/WARN\]/g, '<span class="warnt">$1</span>').replace(/\[BAD\]([\s\S]*?)\[\/BAD\]/g, '<span class="bad">$1</span>')
+    .replace(/\[GOOD\]([\s\S]*?)\[\/GOOD\]/g, '<span class="good">$1</span>').replace(/\[\/?[A-Z0-9]{1,5}\]/g, '');
+  const out = [];
+  let list = null;
+  const close = () => { if (list) { out.push(`<${list.tag}>${list.items.join('')}</${list.tag}>`); list = null; } };
+  for (const raw of esc(String(text || '').replace(/﻿/g, '')).replace(/\\n/g, '\n').replace(/\r\n?/g, '\n').split('\n')) {
+    const line = raw.trim();
+    const li = line.match(/^\[(ULI|OLI)\]([\s\S]*?)(\[\/\1\])?$/);
+    if (li) {
+      const tag = li[1] === 'OLI' ? 'ol' : 'ul';
+      if (list && list.tag !== tag) close();
+      if (!list) list = { tag, items: [] };
+      list.items.push(`<li>${inline(li[2])}</li>`);
+      continue;
+    }
+    close();
+    if (!line) continue;
+    const h = line.match(/^\[(H2|H3)\]([\s\S]*?)\[\/\1\]$/);
+    if (h) out.push(h[1] === 'H2' ? `<h4>${inline(h[2])}</h4>` : `<h5>${inline(h[2])}</h5>`);
+    else out.push(`<p>${inline(line)}</p>`);
+  }
+  close();
+  return out.join('');
+}
+const refPlain = s => String(s || '').replace(/\[\/?[A-Z0-9]{1,5}\]/g, '').replace(/﻿/g, '');
+const refPct = v => v == null ? '–' : Math.round(v * 100) + '%';
+const refSigned = v => { if (v == null) return '–'; const n = Math.round(v * 100); return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n); };
+const refLink = (kind, id, text) => `<button type="button" class="reflink" data-ref="${esc(kind + ':' + id)}">${esc(text ?? '?')}</button>`;
+
+/** One searchable entry per thing; hints are one article (one line each in the game's file). */
+function buildRefEntries() {
+  const c = refCat, list = [];
+  const add = (kind, id, title, sub, parts, obj) => list.push({ key: kind + ':' + id, kind, title: title || '?', sub, obj,
+    blob: [title, sub, ...parts].filter(Boolean).map(refPlain).join(' \n ').toLowerCase() });
+  for (const r of c.resources || []) add('resource', r.id, r.name, (r.categories || []).join(' · '), [r.description, ...(r.bonuses || []), ...(r.foundOn || []).map(f => f.name)], r);
+  for (const o of c.orbTypes || []) add('planet', o.id, o.name, o.category, [o.description, ...(o.resources || []).map(x => x.name)], o);
+  for (const r of c.races || []) add('race', r.id, r.name, r.playable ? '' : 'not playable', [r.description, r.summary, ...(r.bonuses || []), ...(r.features || [])], r);
+  for (const g of c.governments || []) add('government', g.id, g.name, g.leaderTitle, [g.description, ...(g.bonuses || []), ...(g.features || [])], g);
+  const hints = [];
+  for (const a of c.articles || []) {
+    if (a.category === 'Hints') { hints.push(a.text); continue; }
+    add('article', a.title, a.title, a.category === 'Screens' ? 'Game screen' : 'Game concept', [a.text], a);
+  }
+  if (hints.length) add('article', 'Hints', 'Gameplay hints', 'Hints', hints, { title: 'Gameplay hints', category: 'Hints', text: hints.map(h => `[ULI]${h}[/ULI]`).join('\n') });
+  refEntries = list;
+}
+
+const refQuery = () => $('search').value.trim().toLowerCase();
+
+/** The list: everything by kind when there is no search; with one, every word must match, names first. */
+function refFiltered() {
+  const q = refQuery(), words = q.split(/\s+/).filter(Boolean);
+  let rows = refEntries.filter(e => refKind === 'all' || e.kind === refKind);
+  if (!words.length) return rows;
+  rows = rows.filter(e => words.every(w => e.blob.includes(w)));
+  const rank = e => { const t = e.title.toLowerCase(); return t === q ? 0 : t.startsWith(q) ? 1 : words.every(w => t.includes(w)) ? 2 : 3; };
+  const order = { resource: 0, planet: 1, race: 2, government: 3, article: 4 };
+  // Matches in the text only: the entry that mentions the words most often first (the article about ruins
+  // before the race that mentions them once).
+  const hits = e => words.reduce((n, w) => n + Math.min(20, e.blob.split(w).length - 1), 0);
+  return rows.map(e => { const r = rank(e); return [r, r === 3 ? -hits(e) : order[e.kind], e]; })
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2].title.localeCompare(b[2].title)).map(x => x[2]);
+}
+
+/** A short piece of text around the first word matched, for results that match only in the text. */
+function refSnippet(e, words) {
+  const w = words.find(x => !e.title.toLowerCase().includes(x));
+  if (!w) return '';
+  const text = e.blob, i = text.indexOf(w);
+  if (i < 0) return '';
+  const from = Math.max(0, i - 40), piece = text.slice(from, i + w.length + 60).replace(/\s+/g, ' ');
+  return `<span class="rs refsnip">${from > 0 ? '…' : ''}${refHighlight(esc(piece), words)}…</span>`;
+}
+function refHighlight(html, words) {
+  if (!words.length) return html;
+  const re = new RegExp('(' + words.map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+  // Only outside tags: split on tags and mark the text parts.
+  return html.split(/(<[^>]+>)/).map(p => p.startsWith('<') ? p : p.replace(re, '<mark>$1</mark>')).join('');
+}
+
+/** Does the empire have this? For the dot beside a name in the list. */
+function refMine(e) {
+  const info = refEmpire.info || {};
+  if (e.kind === 'race') return e.obj.id === info.raceId || (info.colonyRaces || []).some(r => r.id === e.obj.id);
+  if (e.kind === 'government') return e.obj.id === info.governmentId;
+  if (e.kind === 'planet') return refEmpire.colonies.some(c => c.planetType === e.obj.name);
+  if (e.kind === 'resource') { const r = (refEmpire.res?.items || []).find(x => x.id === e.obj.id); return !!r && ((r.stock ?? 0) > 0 || r.mined > 0); }
+  return false;
+}
+
+function renderReference() {
+  const list = $('refList'), detail = $('refDetail');
+  if (!refCat) {
+    list.innerHTML = '';
+    const info = refEmpire.info;
+    detail.innerHTML = `<div class="empty">${refError === 'old'
+      ? 'The mod running in the game is older than this page and has no reference data. Restart the game with the updated mod.'
+      : info && !info.loaded ? 'No game loaded: the reference reads what the game has loaded, so load a save first.'
+      : refError ? 'Could not read the reference from the game. It retries in a moment.' : 'Reading the game\'s definitions…'}</div>`;
+    $('count').textContent = '';
+    return;
+  }
+  const q = refQuery(), words = q.split(/\s+/).filter(Boolean);
+  refShown = refFiltered();
+  if (!refShown.some(e => e.key === refSel) && refShown.length && (words.length || refKind !== 'all' || !refEntries.some(e => e.key === refSel))) selectRef(refShown[0].key, true);
+  const item = e => `<button type="button" class="refitem${e.key === refSel ? ' on' : ''}" data-key="${esc(e.key)}" role="option" aria-selected="${e.key === refSel}">
+      <span class="rt"><b>${refHighlight(esc(e.title), words)}</b>${refMine(e) ? '<span class="mine" title="Your empire has this">●</span>' : ''}${words.length ? `<small>${esc(REF_KIND[e.kind])}</small>` : e.sub && e.kind !== 'article' ? `<small>${esc(e.sub)}</small>` : ''}</span>
+      ${words.length ? refSnippet(e, words) : ''}</button>`;
+  if (words.length) list.innerHTML = refShown.map(item).join('') || '<div class="empty">Nothing matches.</div>';
+  else {
+    const groups = [];
+    for (const kind of Object.keys(REF_GROUP)) {
+      let rows = refShown.filter(e => e.kind === kind);
+      if (!rows.length) continue;
+      if (kind === 'article') {
+        // Concepts first, then the game's screens, as the Galactopedia orders them.
+        const cat = { Concepts: 0, Screens: 1, Hints: 2 };
+        rows = [...rows].sort((a, b) => (cat[a.obj.category] ?? 3) - (cat[b.obj.category] ?? 3) || a.title.localeCompare(b.title));
+      } else rows = [...rows].sort((a, b) => a.title.localeCompare(b.title));
+      groups.push(`<h4>${REF_GROUP[kind]} <em>${rows.length}</em></h4>` + rows.map(item).join(''));
+    }
+    list.innerHTML = groups.join('');
+  }
+  $('count').textContent = `${refShown.length} of ${refEntries.length}`;
+  renderRefDetail();
+}
+
+function selectRef(key, quiet) {
+  refSel = key;
+  try { localStorage.setItem('overview.refSel', key); } catch (e) { }
+  if (quiet) return;
+  document.querySelectorAll('#refList .refitem').forEach(b => { const on = b.dataset.key === key; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest' }); });
+  renderRefDetail();
+}
+
+let refDetailKey = null;
+function renderRefDetail() {
+  const e = refEntries.find(x => x.key === refSel);
+  const detail = $('refDetail');
+  if (!e) { detail.innerHTML = '<div class="empty">Pick something on the left.</div>'; refDetailKey = null; return; }
+  const words = refQuery().split(/\s+/).filter(Boolean);
+  const key = e.key + '|' + words.join(' ');
+  if (key !== refDetailKey) {
+    refDetailKey = key;
+    const body = { resource: refResource, planet: refPlanet, race: refRace, government: refGovernment, article: refArticle }[e.kind](e.obj);
+    detail.innerHTML = refHighlight(body, words.filter(w => w.length > 1));
+    detail.scrollTop = 0;
+    if (window.innerWidth <= 760) detail.scrollIntoView({ block: 'start' });
+  }
+  const box = $('refEmp');
+  if (box) { const html = refEmpireBox(e); if (box.innerHTML !== html) box.innerHTML = html; box.hidden = !html; }
+}
+
+const refTags = (...tags) => `<div class="refmeta">${tags.filter(Boolean).join('')}</div>`;
+const refTag = (text, cls = '') => `<span class="tag ${cls}">${esc(text)}</span>`;
+const refBonuses = list => (list || []).length ? `<h4>Bonuses</h4><ul>${list.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : '';
+const refFeatures = list => (list || []).length ? `<h4>Features</h4>${list.map(f => refMarkup(f)).join('')}` : '';
+
+function refResource(r) {
+  const cats = (r.categories || []);
+  const found = (r.foundOn || []).filter(f => f.category !== 'Star');
+  const usedBy = r.usedBy || [];
+  const byCat = new Map();
+  for (const u of usedBy) { if (!byCat.has(u.category)) byCat.set(u.category, []); byCat.get(u.category).push(u); }
+  return `${refTags(refTag('Resource'), ...cats.map(c => refTag(c, 'latest')), r.highValue ? refTag('High value', 'queued') : '')}
+    <h3>${esc(r.name)}</h3>
+    ${refMarkup(r.description)}
+    <div class="refkv"><span>Base cost <b>${r.baseCost ?? '–'}</b></span>${usedBy.length ? `<span>Used by <b>${usedBy.length}</b> components</span>` : ''}</div>
+    ${refBonuses(r.bonuses)}
+    <div id="refEmp" class="refemp" hidden></div>
+    ${found.length ? `<h4>Where it occurs</h4>
+      <table class="reftable"><thead><tr><th>Planet type</th><th>Kind</th><th class="num" title="How often a planet of this type has it">Chance</th><th class="num" title="Abundance when it is there">Abundance</th></tr></thead>
+      <tbody>${found.map(f => `<tr class="${refEmpire.colonies.some(c => c.planetType === f.name) ? 'mine' : ''}"><td>${refLink('planet', f.id, f.name)}</td><td>${esc(f.category)}</td><td class="num"><span class="refbar"><i style="width:${Math.min(100, (f.prevalence || 0) * 100)}%"></i></span>${refPct(f.prevalence)}</td><td class="num">${refPct(f.min)}–${refPct(f.max)}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${(r.growthFor || []).length ? `<h4>Helps these races grow</h4><div class="refchips">${r.growthFor.map(x => refLink('race', x.id, x.name)).join(' · ')}</div>` : ''}
+    ${usedBy.length ? `<h4>Used by components</h4>${[...byCat].map(([cat, list]) => `<p><b>${esc(cat)}</b>: ${list.map(u => `${esc(u.name)}${u.amount != null ? ` <span class="none">×${+u.amount.toFixed(1)}</span>` : ''}`).join(', ')}</p>`).join('')}` : ''}`;
+}
+
+function refPlanet(o) {
+  const info = refEmpire.info || {};
+  const ours = new Set([info.raceId, ...(info.colonyRaces || []).map(r => r.id)].filter(v => v != null));
+  const habitable = o.category === 'Planet' || o.category === 'Moon';
+  const typical = x => o.qualityMedian == null ? null : o.qualityMedian - x.minimum + x.modifier;
+  const races = [...(o.races || [])].map(x => ({ ...x, typ: typical(x), race: (refCat.races || []).find(r => r.id === x.id) }))
+    .sort((a, b) => (ours.has(b.id) - ours.has(a.id)) || (b.typ ?? -9) - (a.typ ?? -9));
+  const suitCls = v => v == null ? '' : v >= 0.2 ? 'good' : v >= 0 ? 'warnt' : 'bad';
+  const shownRaces = races.filter(x => ours.has(x.id) || x.race?.playable !== false);
+  return `${refTags(refTag('Planet type'), refTag(o.category, 'latest'), o.nonStandard ? refTag('Special', 'queued') : '')}
+    <h3>${esc(o.name)}</h3>
+    ${refMarkup(o.description)}
+    ${o.qualityMin != null ? `<div class="refkv"><span>Quality <b>${refPct(o.qualityMin)}–${refPct(o.qualityMax)}</b></span><span>typically <b>${refPct(o.qualityMedian)}</b></span></div>` : ''}
+    <div id="refEmp" class="refemp" hidden></div>
+    ${(o.resources || []).length ? `<h4>Resources found here</h4>
+      <table class="reftable"><thead><tr><th>Resource</th><th class="num" title="How often a planet of this type has it">Chance</th><th class="num" title="Abundance when it is there">Abundance</th><th>Your supply</th></tr></thead>
+      <tbody>${o.resources.map(x => { const st = resKnow.get(x.name); return `<tr><td>${refLink('resource', x.id, x.name)}</td><td class="num"><span class="refbar"><i style="width:${Math.min(100, (x.prevalence || 0) * 100)}%"></i></span>${refPct(x.prevalence)}</td><td class="num">${refPct(x.min)}–${refPct(x.max)}</td><td>${st && st !== 'adequate' ? `<span style="color:${STATUS_COLOR[st]}">${st}</span>` : st ? 'adequate' : '<span class="none">–</span>'}</td></tr>`; }).join('')}</tbody></table>` : ''}
+    ${habitable && shownRaces.length ? `<h4>Habitability by race</h4>
+      <p class="none">The Galactopedia's rule: suitability = (planet quality − the race's minimum) + the race's modifier; worth colonizing from about +20. "Typical" uses this type's usual quality (${refPct(o.qualityMedian)}). Base values, before colonization research. Your races first.</p>
+      <table class="reftable"><thead><tr><th>Race</th><th class="num" title="The race's suitability modifier for this type">Modifier</th><th class="num" title="The race's minimum suitability for this type (50 unless the race says otherwise)">Minimum</th><th class="num" title="(typical quality − minimum) + modifier">Typical</th><th class="num" title="From the worst to the best quality this type has">Range</th></tr></thead>
+      <tbody>${shownRaces.map(x => `<tr class="${ours.has(x.id) ? 'mine' : ''}"><td>${refLink('race', x.id, x.name)}${x.id === info.raceId ? ' <span class="none">(your race)</span>' : ''}</td><td class="num">${refSigned(x.modifier)}</td><td class="num">${Math.round(x.minimum * 100)}</td><td class="num ${suitCls(x.typ)}"><b>${refSigned(x.typ)}</b></td><td class="num">${o.qualityMin != null ? `${refSigned(o.qualityMin - x.minimum + x.modifier)} to ${refSigned(o.qualityMax - x.minimum + x.modifier)}` : '–'}</td></tr>`).join('')}</tbody></table>` : ''}`;
+}
+
+function refRace(r) {
+  const info = refEmpire.info || {};
+  const inEmpire = (info.colonyRaces || []).find(x => x.id === r.id);
+  const chars = (r.characteristics || []).map(c => c.filter(Boolean)).filter(c => c.length);
+  return `${refTags(refTag('Race'), r.id === info.raceId ? refTag('Your race', 'active') : inEmpire ? refTag('In your empire', 'active') : '', r.playable ? '' : refTag('Not playable', 'idle'))}
+    <h3>${esc(r.name)}</h3>
+    ${refMarkup(r.description)}
+    ${r.summary && r.summary !== r.description ? `<p class="none">${esc(refPlain(r.summary))}</p>` : ''}
+    ${inEmpire ? `<div class="refkv"><span>In your colonies <b>${fmt.big(inEmpire.amount)}</b></span></div>` : ''}
+    ${chars.length ? `<h4>Characteristics</h4><table class="reftable"><tbody>${chars.map(c => `<tr>${c.map((t, i) => `<td${i ? ' class="num"' : ''}>${esc(refPlain(t))}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
+    ${refBonuses(r.bonuses)}
+    ${refFeatures(r.features)}
+    ${(r.growthResources || []).length ? `<h4>Grows faster with</h4><div class="refchips">${r.growthResources.map(x => refLink('resource', x.id, x.name)).join(' · ')}</div>` : ''}
+    ${(r.suitability || []).length ? `<h4>Planet suitability</h4>
+      <table class="reftable"><thead><tr><th>Planet type</th><th class="num">Modifier</th><th class="num" title="50 unless the race says otherwise">Minimum</th></tr></thead>
+      <tbody>${r.suitability.map(s => `<tr><td>${refLink('planet', s.id, s.name)}</td><td class="num ${s.modifier > 0 ? 'good' : s.modifier < 0 ? 'bad' : ''}">${refSigned(s.modifier)}</td><td class="num">${Math.round(s.minimum * 100)}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${(r.preferredGovernments || []).length ? `<h4>Preferred governments</h4><div class="refchips">${r.preferredGovernments.map(g => refLink('government', g.id, g.name)).join(' · ')}</div>` : ''}
+    ${(r.allowedGovernments || []).length ? `<h4>Allowed governments</h4><div class="refchips">${r.allowedGovernments.map(g => refLink('government', g.id, g.name)).join(' · ')}</div>` : ''}`;
+}
+
+function refGovernment(g) {
+  const info = refEmpire.info || {};
+  const races = (refCat.races || []).filter(r => (r.preferredGovernments || []).some(x => x.id === g.id));
+  return `${refTags(refTag('Government'), g.id === info.governmentId ? refTag('Your government', 'active') : '', g.specialMode ? refTag(human(g.specialMode), 'idle') : '')}
+    <h3>${esc(g.name)}</h3>
+    ${refMarkup(g.description)}
+    <div class="refkv">${g.leaderTitle ? `<span>Leader <b>${esc(g.leaderTitle)}</b></span>` : ''}${g.stability != null ? `<span>Stability <b>${refPct(g.stability)}</b></span>` : ''}<span>Can colonize <b>${g.canColonize ? 'yes' : 'no'}</b></span></div>
+    ${refBonuses(g.bonuses)}
+    ${refFeatures(g.features)}
+    ${races.length ? `<h4>Preferred by</h4><div class="refchips">${races.map(r => refLink('race', r.id, r.name)).join(' · ')}</div>` : ''}`;
+}
+
+function refArticle(a) {
+  const related = (a.related || []).map(t => refEntries.find(e => e.kind === 'article' && e.title.toLowerCase() === String(t).toLowerCase())).filter(Boolean);
+  return `${refTags(refTag('Galactopedia'), refTag(a.category === 'Screens' ? 'Game screen' : a.category === 'Hints' ? 'Hints' : 'Game concept', 'latest'))}
+    <h3>${esc(a.title)}</h3>
+    ${refMarkup(a.text)}
+    ${related.length ? `<h4>Related</h4><div class="refchips">${related.map(e => refLink('article', e.obj.title, e.title)).join(' · ')}</div>` : ''}`;
+}
+
+/** The empire's side of an entry: what it has of a resource, its colonies of a planet type. Empty when nothing. */
+function refEmpireBox(e) {
+  if (e.kind === 'resource') {
+    const r = (refEmpire.res?.items || []).find(x => x.id === e.obj.id);
+    const deps = (refEmpire.res?.deposits || []).map(d => ({ d, x: (d.resources || []).find(x => x.id === e.obj.id) })).filter(p => p.x);
+    const mined = deps.filter(p => p.d.minedBy || (p.d.ships || []).length).sort((a, b) => b.x.abundance - a.x.abundance);
+    const known = deps.filter(p => !p.d.minedBy && !(p.d.ships || []).length).sort((a, b) => b.x.abundance - a.x.abundance);
+    if (!r && !deps.length) return refEmpire.res ? '<h4>Your empire</h4><span class="none">None in stock and no known deposits.</span>' : '';
+    const st = r ? resStatus(r) : null;
+    const place = p => `<button type="button" class="reflink" data-goto="${p.d.orbId}" title="Go to ${esc(p.d.name)} in the game">${esc(p.d.name)}</button> <span class="none">${p.x.abundance}%${p.d.minedBy ? ' · ' + p.d.minedBy : (p.d.ships || []).length ? ' · mining ships' : ''}</span>`;
+    const rate = r && r.rateCurrent != null && r.rateRequired != null ? r.rateCurrent - r.rateRequired : null;
+    return `<h4>Your empire</h4>
+      ${r ? `<div class="refkv"><span>Stock <b>${fmt.big(Math.round(stockOf(r) ?? 0))}</b>${r.maintain ? ` of ${fmt.big(Math.round(r.maintain))} to keep` : ''}</span>
+        ${rate != null ? `<span>Rate <b class="${rate < 0 ? 'bad' : rate > 0 ? 'good' : ''}">${rate >= 0 ? '+' : ''}${rate.toFixed(2)}/s</b></span>` : ''}
+        ${st && resRelevant(r) ? `<span>Supply <b style="color:${STATUS_COLOR[st]}">${st}</b></span>` : ''}
+        ${r.priceSell != null ? `<span>Price <b>${r.priceSell.toFixed(1)}</b>${r.priceBuy != null ? ` / ${r.priceBuy.toFixed(1)} to buy` : ''}</span>` : ''}
+        <button type="button" class="reflink" data-resmodal="${r.id}">Prices and trend ›</button></div>` : ''}
+      <p><b>Mined at</b> ${mined.length ? mined.map(place).join(' · ') : '<span class="none">nowhere yet</span>'}</p>
+      ${known.length ? `<p><b>Known, not mined</b> ${known.slice(0, 8).map(place).join(' · ')}${known.length > 8 ? ` <span class="none">and ${known.length - 8} more</span>` : ''}</p>` : '<p class="none">No other known deposits.</p>'}`;
+  }
+  if (e.kind === 'planet') {
+    const cols = refEmpire.colonies.filter(c => c.planetType === e.obj.name);
+    if (!cols.length) return '';
+    return `<h4>Your colonies of this type</h4><p>${cols.map(c => `<button type="button" class="reflink" data-goto="${c.orbId}" title="Go to ${esc(c.name)} in the game">${esc(c.name)}</button> <span class="none">${esc(c.race || '')} · ${fmt.big(c.population) ?? '–'}${c.quality != null ? ' · quality ' + fmt.pct(c.quality) : ''}</span>`).join(' · ')}</p>`;
+  }
+  if (e.kind === 'race') {
+    const cols = refEmpire.colonies.filter(c => c.race === e.obj.name || (c.races || []).some(x => x.name === e.obj.name));
+    if (!cols.length) return '';
+    return `<h4>Your colonies with ${esc(e.obj.name)}</h4><p>${cols.map(c => `<button type="button" class="reflink" data-goto="${c.orbId}">${esc(c.name)}</button> <span class="none">${esc(c.planetType || '')}</span>`).join(' · ')}</p>`;
+  }
+  return '';
+}
+
+async function refreshReference(info) {
+  refEmpire.info = info;
+  if (!info.loaded) {
+    refCat = null; refGame = null; refSnap = null;
+    renderReference();
+    return;
+  }
+  const game = info.game ?? 'unknown';
+  if ((!refCat || refGame !== game) && !refLoading) {
+    refLoading = true;
+    try {
+      const c = await getJson('/api/reference');
+      if (c.loaded) { refCat = c; refGame = game; refError = null; buildRefEntries(); refDetailKey = null; } else refError = 'notloaded';
+    } catch (e) { refError = e.message === '404' ? 'old' : 'failed'; }
+    refLoading = false;
+  }
+  try {
+    const [res, col] = await Promise.all([getJson('/api/resources'), getJson('/api/colonies')]);
+    refEmpire.res = res; refEmpire.colonies = col.items || [];
+    learnResources(res.items || []);
+  } catch (e) { }
+  if (tab !== 'reference') return;
+  const snap = JSON.stringify([refGame, refError, refEntries.length, info.raceId, info.governmentId, info.colonyRaces, refEmpire.colonies.map(c => [c.orbId, c.planetType, c.race]),
+    (refEmpire.res?.items || []).map(r => [r.id, (r.stock ?? 0) > 0, r.mined])]);
+  if (snap !== refSnap) { refSnap = snap; refDetailKey = null; renderReference(); }
+  else renderRefDetail();   // only the empire box, if it changed
+}
+
+$('refList').addEventListener('click', e => { const b = e.target.closest('.refitem'); if (b) selectRef(b.dataset.key); });
+$('refDetail').addEventListener('click', e => {
+  const link = e.target.closest('[data-ref]');
+  if (link) {
+    const key = link.dataset.ref;
+    // Following a link leaves the search, so the list shows where the entry is.
+    if (!refFiltered().some(x => x.key === key)) { $('search').value = ''; setRefKind('all'); syncFilters(); }
+    refSel = key;
+    renderReference();
+    selectRef(key);
+    return;
+  }
+  const go = e.target.closest('[data-goto]');
+  if (go) { goTo('orb', +go.dataset.goto); return; }
+  const rm = e.target.closest('[data-resmodal]');
+  if (rm) openResourceModal(+rm.dataset.resmodal);
+});
+// ↑ ↓ in the search box move through the results; Enter keeps the entry and leaves the box.
+$('search').addEventListener('keydown', e => {
+  if (tab !== 'reference' || !['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key) || !refShown.length) return;
+  e.preventDefault();
+  if (e.key === 'Enter') { $('search').blur(); return; }
+  const i = refShown.findIndex(x => x.key === refSel);
+  const next = refShown[Math.max(0, Math.min(refShown.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+  if (next) selectRef(next.key);
+});
+
 // ---- Start (last, so every declaration above exists before the first render) ----
 setFavicon(false, 0);
 // The tab is in the address (#ships…): Back and Forward move between tabs; a link to a tab opens it.
-const TABS = ['overview', 'construction', 'ships', 'resources', 'colonies', 'research', 'messages'];
+const TABS = ['overview', 'construction', 'ships', 'resources', 'colonies', 'research', 'messages', 'reference'];
 let startTab = location.hash.slice(1);
 if (!TABS.includes(startTab)) { try { startTab = localStorage.getItem('overview.tab') || 'overview'; } catch (e) { startTab = 'overview'; } }
 if (!TABS.includes(startTab)) startTab = 'overview';

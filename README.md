@@ -19,6 +19,7 @@ Get it on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetail
 - **Trends:** the mod records the empire every game month, page open or not (`data\Logs\DW2Overview\history`, one JSON Lines file per game; an earlier save drops the later months). Each resource has a 5-year line of its stock; a chart beside the supply table compares up to 8 resources as % of the level to keep, stock, net rate or price; a strip under the supply table shows how many were low or critical each month; a resource's details chart it over the whole game.
 - **Colonies:** cards with a planet drawn from the game's own colours, population and its growth, development, corruption, tax, approval, the planet's resources, and colonies in trouble first.
 - **Research:** the queue and the projects available; a click opens the project in the game's research screen.
+- **Reference:** a searchable manual of the game, beside your empire: resources (what they are, bonuses, which planet types have them and how often, the components that use them, your stock and where you mine them), planet types (quality, resources, how suitable each race finds them, your colonies there), races and governments (bonuses and features), and the Galactopedia's own articles. It reads the definitions the game has loaded, so other mods' changes show as the game uses them.
 - **Messages:** the game's message log; a message opens whole in a modal, with the game's own buttons (Accept, Dismiss, "Take me to…"). The log drawer (`Q`) has a search and a type filter.
 
 ## Playing with it
@@ -71,6 +72,7 @@ A `webRoot` without `index.html` is ignored (logged), and the mod's own `web\` f
 |---|---|
 | `src/Snapshot.cs` | A postfix on `DWGame.Update` reads the game's data on the game thread, at most once a second and only while a page has asked for it recently, and keeps it as ready-made JSON |
 | `src/History.cs` | One point a game month (cash, population, and each resource's stock, rates, level to keep and price), recorded whether or not a page is open, in a JSON Lines file per game; an earlier save drops the later points |
+| `src/Reference.cs` | The Reference tab's catalog: the game's loaded resources, planet types, races, governments and Galactopedia topics, built once per loaded game (the Galactopedia's text files when its topics are not loaded; they mix UTF-8 and Windows-1252) |
 | `src/Views.cs`, `src/Resources.cs` | What each list holds: colonies, research, messages, ships, the index for the palette, resources and deposits |
 | `src/Server.cs` | `HttpListener` on `http://localhost:<port>/` only; serves `web\` and the JSON, never touches game objects |
 | `src/Commands.cs` | Commands from the page are queued and run on the game thread in the next frame |
@@ -85,6 +87,7 @@ The page is one client of a small JSON API, so other front ends could use it too
 | `/api/construction`, `/api/ships`, `/api/colonies`, `/api/research`, `/api/messages`, `/api/resources` | the lists behind each tab |
 | `/api/index`, `/api/search?q=` | everything the palette can find; the game's own "search known items" |
 | `/api/commands` | the game's key mappings, as commands |
+| `/api/reference` | the game's definitions (resources, planet types, races, governments) and Galactopedia articles, for the loaded game |
 | `/api/history?since=&epoch=` | the empire over time, one point a game month (cash, cashflow, population, colonies, and per resource stock, rates, level to keep, price); with `since` and the `epoch` it last got, only the newer points |
 
 | Commands (`POST`, header `X-Overview-Token`) | |

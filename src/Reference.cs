@@ -1,0 +1,474 @@
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using DistantWorlds.Types;
+using DistantWorlds2;
+using static DW2Overview.Snapshot;
+
+namespace DW2Overview;
+
+/// <summary>
+/// The Reference tab: what things are in the game (resources, planet types, races, governments) and the
+/// Galactopedia's own articles, read from the definitions the game has loaded, so changes made by other mods
+/// show as the game uses them. The catalog only changes with the galaxy, so it is built once per loaded game
+/// (on the game thread) and kept as JSON; the empire's side (stock, colonies, races) comes from the other
+/// endpoints and /api/info.
+/// </summary>
+internal static class Reference
+{
+    private static readonly JsonSerializerOptions json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+    };
+
+    private static readonly object gate = new();
+    private static int cachedFor;   // RuntimeHelpers.GetHashCode of the galaxy the cache was built for
+    private static string cachedJson;
+    private static List<Article> fileArticles;
+
+    /// <summary>GET /api/reference: the catalog for the loaded game, built on the game thread the first time.</summary>
+    public static string Json()
+    {
+        var built = Commands.OnGameThread(game =>
+        {
+            var galaxy = game.Galaxy;
+            var empire = (game.Renderer as ScaledRenderer)?.PlayerEmpire;
+            if (galaxy == null || empire == null)
+            {
+                return (0, (Catalog)null);
+            }
+            int id = RuntimeHelpers.GetHashCode(galaxy);
+            lock (gate)
+            {
+                if (id == cachedFor && cachedJson != null)
+                {
+                    return (id, null);
+                }
+            }
+            return (id, Build(galaxy));
+        }, 8000);
+        if (built.Item1 == 0)
+        {
+            return "{\"loaded\":false}";
+        }
+        lock (gate)
+        {
+            if (built.Item2 != null)
+            {
+                var catalog = built.Item2;
+                var sw = Stopwatch.StartNew();
+                MergeArticles(catalog);
+                catalog.ArticlesMs = Math.Round(sw.Elapsed.TotalMilliseconds, 1);
+                cachedJson = JsonSerializer.Serialize(catalog, json);
+                cachedFor = built.Item1;
+                Log.Info($"Reference catalog: {catalog.Resources.Count} resources, {catalog.OrbTypes.Count} planet types, {catalog.Races.Count} races, "
+                    + $"{catalog.Governments.Count} governments, {catalog.Articles.Count} articles ({catalog.ArticlesSource}) in {catalog.Ms} ms + {catalog.ArticlesMs} ms; "
+                    + $"{cachedJson.Length / 1024} KB. {catalog.Notes}");
+            }
+            return cachedJson;
+        }
+    }
+
+    // ---- The catalog ----
+
+    internal sealed class Catalog
+    {
+        public bool Loaded { get; set; } = true;
+        public string Key { get; set; }
+        public double Ms { get; set; }
+        public double ArticlesMs { get; set; }
+        public string ArticlesSource { get; set; }
+        public string Notes { get; set; }
+        public List<ResourceDef> Resources { get; set; } = new();
+        public List<OrbTypeDef> OrbTypes { get; set; } = new();
+        public List<RaceDef> Races { get; set; } = new();
+        public List<GovernmentDef> Governments { get; set; } = new();
+        public List<Article> Articles { get; set; } = new();
+        [JsonIgnore] public List<Article> GameArticles { get; set; } = new();
+    }
+
+    internal sealed class Ref
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        /// <summary>Resource on a planet type: how often (0..1) and the abundance range (0..1).</summary>
+        public double? Prevalence { get; set; }
+        public double? Min { get; set; }
+        public double? Max { get; set; }
+        /// <summary>Component: how much of the resource it needs.</summary>
+        public double? Amount { get; set; }
+        public string Category { get; set; }
+    }
+
+    internal sealed class ResourceDef
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public List<string> Categories { get; set; }
+        public bool HighValue { get; set; }
+        public double? BaseCost { get; set; }
+        public List<string> Bonuses { get; set; }
+        public List<Ref> FoundOn { get; set; }
+        public List<Ref> UsedBy { get; set; }
+        /// <summary>Races whose colonies grow faster with it (Race.GrowthResources).</summary>
+        public List<Ref> GrowthFor { get; set; }
+    }
+
+    internal sealed class OrbTypeDef
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Category { get; set; }
+        public string Description { get; set; }
+        public double? QualityMin { get; set; }
+        public double? QualityMedian { get; set; }
+        public double? QualityMax { get; set; }
+        public bool NonStandard { get; set; }
+        public List<Ref> Resources { get; set; }
+        public List<RaceFit> Races { get; set; }
+    }
+
+    /// <summary>
+    /// How a race takes to a planet type, by the Galactopedia's formula: suitability =
+    /// (quality - minimum) + modifier, so a typical planet gives (median - minimum) + modifier.
+    /// </summary>
+    internal sealed class RaceFit
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public double Modifier { get; set; }
+        public double Minimum { get; set; }
+    }
+
+    internal sealed class RaceDef
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public bool Playable { get; set; }
+        public string Summary { get; set; }
+        public List<string[]> Characteristics { get; set; }
+        public List<string> Bonuses { get; set; }
+        public List<string> Features { get; set; }
+        public List<Ref> GrowthResources { get; set; }
+        /// <summary>Planet types with a suitability modifier (Race.ColonizationSuitabilityModifiers).</summary>
+        public List<RaceFitByType> Suitability { get; set; }
+        public List<Ref> PreferredGovernments { get; set; }
+        public List<Ref> AllowedGovernments { get; set; }
+    }
+
+    internal sealed class RaceFitByType
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public double Modifier { get; set; }
+        public double Minimum { get; set; }
+    }
+
+    internal sealed class GovernmentDef
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public string LeaderTitle { get; set; }
+        public double? Stability { get; set; }
+        public bool CanColonize { get; set; }
+        public string SpecialMode { get; set; }
+        public List<string> Bonuses { get; set; }
+        public List<string> Features { get; set; }
+    }
+
+    internal sealed class Article
+    {
+        public string Title { get; set; }
+        /// <summary>Concepts, Screens or Hints.</summary>
+        public string Category { get; set; }
+        public string Text { get; set; }
+        public List<string> Related { get; set; }
+    }
+
+    private static Catalog Build(Galaxy galaxy)
+    {
+        var sw = Stopwatch.StartNew();
+        var notes = new List<string>();
+        var c = new Catalog { Key = $"{Safe(() => galaxy.RandomSeed)}" };
+
+        // The galaxy's own copies first (they travel with the save), the loaded static data if missing.
+        var resources = Copy(Safe(() => galaxy.Resources));
+        if (resources.Count == 0) { resources = Copy(Galaxy.ResourcesStatic); notes.Add("resources from ResourcesStatic"); }
+        var orbTypes = Copy(Safe(() => galaxy.OrbTypes));
+        if (orbTypes.Count == 0) { orbTypes = Copy(Galaxy.OrbTypesStatic); notes.Add("orb types from OrbTypesStatic"); }
+        var races = Copy(Safe(() => galaxy.Races));
+        if (races.Count == 0) { races = Copy(Galaxy.RacesStatic); notes.Add("races from RacesStatic"); }
+        var governments = Copy(Galaxy.GovernmentTypesStatic);
+        var components = Copy(Galaxy.ComponentsStatic);
+        notes.Add($"static counts: resources {Copy(Galaxy.ResourcesStatic).Count}, orb types {Copy(Galaxy.OrbTypesStatic).Count}, races {Copy(Galaxy.RacesStatic).Count}, components {components.Count}");
+
+        var resourceName = resources.GroupBy(r => (int)r.ResourceId).ToDictionary(g => g.Key, g => Safe(() => g.First().Name));
+        var orbTypeName = orbTypes.GroupBy(o => (int)o.OrbTypeId).ToDictionary(g => g.Key, g => Safe(() => g.First().Name));
+        var governmentName = governments.GroupBy(o => (int)o.GovernmentId).ToDictionary(g => g.Key, g => Safe(() => g.First().Name));
+
+        // Where each resource occurs, from the planet types' possible resources.
+        var foundOn = new Dictionary<int, List<Ref>>();
+        foreach (var ot in orbTypes)
+        {
+            var list = new List<Ref>();
+            foreach (var p in Copy(Safe(() => ot.PossibleResources)))
+            {
+                var r = new Ref
+                {
+                    Id = p.ResourceId,
+                    Name = resourceName.GetValueOrDefault(p.ResourceId),
+                    Prevalence = Clean(p.Prevalence),
+                    Min = Clean(p.AbundanceMinimum),
+                    Max = Clean(p.AbundanceMaximum),
+                };
+                list.Add(r);
+                if (!foundOn.TryGetValue(p.ResourceId, out var at)) foundOn[p.ResourceId] = at = new();
+                at.Add(new Ref { Id = ot.OrbTypeId, Name = orbTypeName.GetValueOrDefault(ot.OrbTypeId), Prevalence = r.Prevalence, Min = r.Min, Max = r.Max, Category = ot.Category.ToString() });
+            }
+            c.OrbTypes.Add(new OrbTypeDef
+            {
+                Id = ot.OrbTypeId,
+                Name = Safe(() => ot.Name),
+                Category = ot.Category.ToString(),
+                Description = Text(Safe(() => ot.Description)),
+                QualityMin = Clean(ot.QualityRangeMinimum),
+                QualityMedian = Clean(ot.QualityRangeMedian),
+                QualityMax = Clean(ot.QualityRangeMaximum),
+                NonStandard = Safe(() => ot.IsNonStandard),
+                Resources = list.OrderByDescending(r => r.Prevalence ?? 0).ToList(),
+            });
+        }
+
+        // Components that need each resource.
+        var usedBy = new Dictionary<int, List<Ref>>();
+        foreach (var comp in components)
+        {
+            foreach (var q in Copy(Safe(() => comp.ResourcesRequired)))
+            {
+                if (!usedBy.TryGetValue(q.ResourceId, out var list)) usedBy[q.ResourceId] = list = new();
+                list.Add(new Ref { Id = comp.ComponentId, Name = Safe(() => comp.Name), Amount = Clean(q.Amount), Category = Safe(() => TextHelper.ResolveDescription(comp.Category)) ?? comp.Category.ToString() });
+            }
+        }
+
+        // Races: growth resources and suitability per planet type.
+        var growthFor = new Dictionary<int, List<Ref>>();
+        foreach (var race in races)
+        {
+            var growth = new List<Ref>();
+            foreach (var q in Copy(Safe(() => race.GrowthResources)))
+            {
+                growth.Add(new Ref { Id = q.ResourceId, Name = resourceName.GetValueOrDefault(q.ResourceId), Amount = Clean(q.Amount) });
+                if (!growthFor.TryGetValue(q.ResourceId, out var list)) growthFor[q.ResourceId] = list = new();
+                list.Add(new Ref { Id = race.RaceId, Name = Safe(() => race.Name) });
+            }
+            var suit = new List<RaceFitByType>();
+            foreach (var ot in orbTypes)
+            {
+                float mod = Safe(() => race.GetOrbSuitabilityModifiers(ot.OrbTypeId));
+                float min = Safe(() => race.GetOrbMinimumColonizationSuitability(ot.OrbTypeId));
+                var def = c.OrbTypes.First(o => o.Id == ot.OrbTypeId);
+                (def.Races ??= new()).Add(new RaceFit { Id = race.RaceId, Name = Safe(() => race.Name), Modifier = Clean(mod) ?? 0, Minimum = Clean(min) ?? 0 });
+                if (mod != 0f || (min != 0.5f && min != 0f))
+                {
+                    suit.Add(new RaceFitByType { Id = ot.OrbTypeId, Name = orbTypeName.GetValueOrDefault(ot.OrbTypeId), Modifier = Clean(mod) ?? 0, Minimum = Clean(min) ?? 0 });
+                }
+            }
+            c.Races.Add(new RaceDef
+            {
+                Id = race.RaceId,
+                Name = Safe(() => race.Name),
+                Description = Text(Safe(() => race.Description)),
+                Playable = race.IsPlayable,
+                Summary = Text(Safe(() => TextHelper.ResolveRaceSummary(race))),
+                Characteristics = Copy(Safe(() => TextHelper.GenerateRaceCharacteristics(race)))
+                    .Select(v => new[] { Text(v.Text), Text(v.Text2), Text(v.Text3) }).ToList(),
+                Bonuses = Bonuses(Safe(() => race.Bonuses)),
+                Features = Copy(Safe(() => race.FeatureExplanations)).Select(Text).Where(s => s != null).ToList(),
+                GrowthResources = growth,
+                Suitability = suit.OrderByDescending(s => s.Modifier).ToList(),
+                PreferredGovernments = Copy(Safe(() => race.PreferredGovernmentIds)).Select(id => new Ref { Id = id, Name = governmentName.GetValueOrDefault(id) }).ToList(),
+                AllowedGovernments = Copy(Safe(() => race.AllowableGovernmentIds)).Select(id => new Ref { Id = id, Name = governmentName.GetValueOrDefault(id) }).ToList(),
+            });
+        }
+
+        foreach (var r in resources)
+        {
+            var cats = new List<string>();
+            if (Safe(() => r.IsFuel)) cats.Add("Fuel");
+            if (Safe(() => r.IsConstruction)) cats.Add("Construction");
+            if (Safe(() => r.IsLuxury)) cats.Add("Luxury");
+            c.Resources.Add(new ResourceDef
+            {
+                Id = r.ResourceId,
+                Name = Safe(() => r.Name),
+                Description = Text(Safe(() => r.Description)),
+                Categories = cats,
+                HighValue = Safe(() => r.IsHighValue),
+                BaseCost = Clean(r.BaseCost),
+                Bonuses = Bonuses(r.Bonuses),
+                FoundOn = foundOn.GetValueOrDefault(r.ResourceId)?.OrderByDescending(x => x.Prevalence ?? 0).ToList(),
+                UsedBy = usedBy.GetValueOrDefault(r.ResourceId)?.OrderBy(x => x.Category).ThenBy(x => x.Name).ToList(),
+                GrowthFor = growthFor.GetValueOrDefault(r.ResourceId),
+            });
+        }
+
+        foreach (var g in governments)
+        {
+            c.Governments.Add(new GovernmentDef
+            {
+                Id = g.GovernmentId,
+                Name = Safe(() => g.Name),
+                Description = Text(Safe(() => g.Description)),
+                LeaderTitle = Text(g.LeaderTitle),
+                Stability = Clean(g.Stability),
+                CanColonize = g.CanColonize,
+                SpecialMode = g.SpecialMode.ToString() == "Undefined" ? null : g.SpecialMode.ToString(),
+                Bonuses = Bonuses(g.Bonuses),
+                Features = Copy(Safe(() => g.FeatureExplanations)).Select(Text).Where(s => s != null).ToList(),
+            });
+        }
+
+        // The Galactopedia as the game loaded it (with any mod's topics), when its dialog exists.
+        var topics = Copy(Safe(() => DistantWorlds.UI.UserInterfaceController.GalactopediaDialog?.Topics));
+        notes.Add($"Galactopedia dialog topics: {topics.Count} ({string.Join(", ", topics.GroupBy(t => t.Category).Select(g => $"{g.Key}={g.Count()}"))})");
+        foreach (var t in topics)
+        {
+            string cat = t.Category switch
+            {
+                GalactopediaCategory.GameConcepts => "Concepts",
+                GalactopediaCategory.GameScreens => "Screens",
+                GalactopediaCategory.Hints => "Hints",
+                _ => null,
+            };
+            if (cat == null || t.IsCategoryHeading || string.IsNullOrWhiteSpace(t.Text))
+            {
+                continue;
+            }
+            c.GameArticles.Add(new Article { Title = Text(t.Title), Category = cat, Text = t.Text, Related = Copy(t.RelatedTopics) is { Count: > 0 } rel ? rel : null });
+        }
+
+        c.Ms = Math.Round(sw.Elapsed.TotalMilliseconds, 1);
+        c.Notes = string.Join("; ", notes);
+        return c;
+    }
+
+    private static List<string> Bonuses(BonusList bonuses)
+    {
+        var list = new List<string>();
+        foreach (var b in Copy(bonuses))
+        {
+            string text = Safe(() => TextHelper.ResolveDescription(b));
+            list.Add(Text(text) ?? $"{b.Type} {(b.Amount >= 0 ? "+" : "")}{b.Amount:0.##}");
+        }
+        return list.Count > 0 ? list : null;
+    }
+
+    private static string Text(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    private static double? Clean(float value) => float.IsFinite(value) ? Math.Round(value, 4) : null;
+
+    // ---- Galactopedia articles ----
+
+    /// <summary>
+    /// The game's topics when it has them; the text files in data\Galactopedia otherwise, and to mend a topic
+    /// whose text lost its quotes (the files mix UTF-8 and Windows-1252: a ’ read as UTF-8 comes out as �).
+    /// </summary>
+    private static void MergeArticles(Catalog c)
+    {
+        fileArticles ??= ReadFiles();
+        var byTitle = fileArticles.GroupBy(a => a.Title, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        if (c.GameArticles.Count(a => a.Category != "Hints") >= 10)
+        {
+            int mended = 0;
+            foreach (var a in c.GameArticles)
+            {
+                if (a.Text.Contains('�') && byTitle.TryGetValue(a.Title ?? "", out var f))
+                {
+                    a.Text = f.Text;
+                    mended++;
+                }
+            }
+            c.Articles = c.GameArticles;
+            c.ArticlesSource = $"game{(mended > 0 ? $", {mended} mended from the files" : "")}";
+            if (!c.Articles.Any(a => a.Category == "Hints"))
+            {
+                c.Articles.AddRange(fileArticles.Where(a => a.Category == "Hints"));
+            }
+        }
+        else
+        {
+            c.Articles = fileArticles;
+            c.ArticlesSource = "files";
+        }
+    }
+
+    private static List<Article> ReadFiles()
+    {
+        var list = new List<Article>();
+        string data = Path.Combine(Path.GetDirectoryName(typeof(DWGame).Assembly.Location) ?? AppContext.BaseDirectory, "data");
+        foreach (var (folder, cat) in new[] { ("GameConcepts", "Concepts"), ("GameScreens", "Screens") })
+        {
+            string dir = Path.Combine(data, "Galactopedia", folder);
+            if (!Directory.Exists(dir))
+            {
+                continue;
+            }
+            foreach (string file in Directory.GetFiles(dir, "*.txt").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+            {
+                string text = Safe(() => Decode(File.ReadAllBytes(file)))?.Trim();
+                if (!string.IsNullOrEmpty(text))
+                {
+                    list.Add(new Article { Title = Path.GetFileNameWithoutExtension(file), Category = cat, Text = text });
+                }
+            }
+        }
+        string hints = Path.Combine(data, "Hints_eng.txt");
+        if (!File.Exists(hints)) hints = Path.Combine(data, "Hints.txt");
+        if (File.Exists(hints))
+        {
+            int n = 0;
+            foreach (string line in (Safe(() => Decode(File.ReadAllBytes(hints))) ?? "").Split('\n'))
+            {
+                string t = line.Trim();
+                if (t.Length > 0)
+                {
+                    list.Add(new Article { Title = $"Hint {++n}", Category = "Hints", Text = t });
+                }
+            }
+        }
+        return list;
+    }
+
+    /// <summary>UTF-8 when the bytes are valid UTF-8 (with or without BOM), Windows-1252 otherwise.</summary>
+    internal static string Decode(byte[] bytes)
+    {
+        try
+        {
+            string s = new UTF8Encoding(false, true).GetString(bytes);
+            return s.Length > 0 && s[0] == '﻿' ? s[1..] : s;
+        }
+        catch (DecoderFallbackException)
+        {
+            var sb = new StringBuilder(bytes.Length);
+            foreach (byte b in bytes)
+            {
+                sb.Append(b is >= 0x80 and <= 0x9F ? Cp1252High[b - 0x80] : (char)b);
+            }
+            return sb.ToString();
+        }
+    }
+
+    // Windows-1252 0x80..0x9F (the rest is Latin-1); undefined bytes stay as they are.
+    private static readonly char[] Cp1252High =
+    {
+        '€', '\u0081', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u008D', 'Ž', '\u008F',
+        '\u0090', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u009D', 'ž', 'Ÿ',
+    };
+}
