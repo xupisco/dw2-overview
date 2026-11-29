@@ -730,7 +730,10 @@
   .sgroup b { font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; }
   .sgroup em { font-style: normal; color: var(--mut); font-size: 12px; }
   .sgroup .sicon { color: var(--acc); }
-  .sfleethead { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px 4px 34px; color: var(--mut); font-size: 12.5px; }
+  .sgroup.sfleethead { display: flex; align-items: baseline; gap: 8px; padding: 7px 10px 5px 30px; color: var(--mut); font-size: 12.5px; background: none; cursor: pointer; margin-top: 2px; }
+  .sgroup.sfleethead:hover .fleetname { color: var(--acc); }
+  .srow.infleet { padding-left: 34px; }
+  .shipcards.infleet { margin-left: 24px; }
   .sfleethead .fleetname { color: var(--tx); font-weight: 500; font-size: 13.5px; text-decoration: none; }
   .sfleethead a.fleetname:hover { color: var(--acc); }
   .sfleethead em { font-style: normal; }
@@ -2904,15 +2907,18 @@ function renderShips() {
     const byFleet = shipGroupBy === 'role' && k === 'Military' && list.some(s => s.fleet);
     const items = byFleet ? fleetOrdered(list) : list;
     if (shipView === 'cards' && !byFleet) html += '<div class="shipcards">';
-    let lastFleet;
+    let lastFleet, fleetFolded = false;
     for (const s of items) {
       if (byFleet && (s.fleet || NO_FLEET) !== lastFleet) {
-        if (lastFleet !== undefined && shipView === 'cards') html += '</div>';
+        if (lastFleet !== undefined && shipView === 'cards' && !fleetFolded) html += '</div>';
         lastFleet = s.fleet || NO_FLEET;
         const n = items.filter(x => (x.fleet || NO_FLEET) === lastFleet).length;
-        html += `<div class="sfleethead">${s.fleetId ? fleetChip(s, 'fleetname') : `<span class="fleetname">${esc(lastFleet)}</span>`}<em>${n}</em>${s.fleetId ? fleetMissionHtml(s.fleetId) : ''}</div>`;
-        if (shipView === 'cards') html += '<div class="shipcards">';
+        const fkey = 'fleetin:' + lastFleet;
+        fleetFolded = shipCollapsed.has(fkey);
+        html += `<div class="sgroup sfleethead" data-group="${esc(fkey)}"><span class="caret2">${fleetFolded ? '▸' : '▾'}</span>${s.fleetId ? fleetChip(s, 'fleetname') : `<span class="fleetname">${esc(lastFleet)}</span>`}<em>${n}</em>${s.fleetId ? fleetMissionHtml(s.fleetId) : ''}</div>`;
+        if (shipView === 'cards' && !fleetFolded) html += '<div class="shipcards infleet">';
       }
+      if (byFleet && fleetFolded) continue;
       const n = shipRowsShown.length;
       shipRowsShown.push(s);
       const bucket = shipBucket(s);
@@ -2937,7 +2943,7 @@ function renderShips() {
       </div>`;
         continue;
       }
-      html += `<div class="srow" data-n="${n}">
+      html += `<div class="srow${byFleet ? ' infleet' : ''}" data-n="${n}">
         <span class="sicon">${icon(shipCategory(s), 15)}</span>
         <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small>${manual ? '<span class="chip man" title="Under manual orders">✋</span>' : ''}${s.fleet && shipGroupBy !== 'fleet' && !byFleet ? fleetChip(s, 'chip') : ''}</span>
         <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
@@ -2945,7 +2951,7 @@ function renderShips() {
         <span class="sflags">${s.docked ? '<span title="Docked">⚓</span>' : ''}${s.building ? '<span title="In a yard">⚒</span>' : ''}</span>
       </div>`;
     }
-    if (shipView === 'cards') html += '</div>';
+    if (shipView === 'cards' && !(byFleet && fleetFolded)) html += '</div>';
   }
   html += abandonedGroup(q);
   $('shipList').innerHTML = html || `<div class="empty">${all.length ? 'Nothing matches the filters.' : 'No ships (or no game loaded).'}</div>`;
@@ -2965,7 +2971,12 @@ function fleetOrdered(list) {
 function fleetMissionHtml(id) {
   const f = (other.fleets || []).find(x => x.id === id);
   if (!f) return '';
-  return f.missionText ? `<span class="fleetmission">${esc(plain(f.missionText))}</span>` : '<span class="fleetmission none">No mission</span>';
+  if (!f.missionText) return '<span class="fleetmission none">No mission</span>';
+  // The target as a link that goes there in the game, as in a ship's own mission.
+  let text = esc(plain(f.missionText));
+  const name = f.target && esc(f.target);
+  if (name && f.targetId && text.includes(name)) text = text.replace(name, `<a class="go" href="#" data-tt="${esc(f.targetType)}" data-tid="${f.targetId}" title="Go to ${name}">${name}</a>`);
+  return `<span class="fleetmission">${text}</span>`;
 }
 // The fleet's name; a click selects the whole fleet in the game (a mod without fleetId shows it as plain text).
 const fleetChip = (s, cls) => s.fleetId

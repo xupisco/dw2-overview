@@ -24,9 +24,10 @@ Next
 - "Follow the game": what you select in the game (a planet, a star, a
   system by its name on the map, a ship or a fleet) opens in the Galaxy tab
   while it is open.
-- Ships: grouped by role, Military has a header per fleet with the fleet's
-  own mission beside its name ("Guard Yaga 3 Mining Station"); grouped by
-  fleet, each fleet's header shows it too.
+- Ships: grouped by role, Military folds by fleet, each fleet with its own
+  mission beside its name ("Guard Yaga 3 Mining Station", the place a link
+  that goes there in the game) and its ships indented under it; grouped by
+  fleet, each fleet's header shows its mission too.
 - Command palette: an item's kind shows as a pill; Shift+Enter on a place or
   a system opens it in the Galaxy tab.
 - Links into the Galaxy tab: system names in Construction, Colonies and the

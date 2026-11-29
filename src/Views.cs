@@ -772,6 +772,8 @@ internal static class Views
             var mission = Safe(() => fleet.Mission);
             bool none = mission == null || mission.Type == ShipMissionType.Undefined;
             var lead = Safe(() => fleet.LeadShip);
+            var target = none ? null : Safe(() => mission.PrimaryTarget.Resolve(galaxy)) as StellarObject;
+            var (targetType, targetId) = Target(target);
             rows.Add(new
             {
                 id = fleet.FleetId,
@@ -779,6 +781,9 @@ internal static class Views
                 role = Safe(() => TextHelper.ResolveDescription(fleet.Role)),
                 mission = none ? null : Safe(() => mission.Type.ToString()),
                 missionText = none ? null : Safe(() => TextHelper.ResolveMissionDescription(galaxy, empire, lead, mission)),
+                target = Safe(() => (target as INamed)?.Name),
+                targetType,
+                targetId,
             });
         }
         return rows;
