@@ -28,6 +28,14 @@ Get-ChildItem $outDir -Recurse -File | Where-Object Extension -ne '.pdb' | ForEa
 }
 Write-Host "Copied $modName $($manifest.version) to $target"
 
+# Steam refuses a Workshop description over 8000 characters (the launcher then says k_EResultInvalidParam,
+# "Steam rejected a field"): 0.2.0-alpha first went with 8780.
+$descriptionFile = Join-Path $projDir $manifest.descriptionFile
+if (Test-Path $descriptionFile) {
+    $length = (Get-Content $descriptionFile -Raw).Length
+    if ($length -gt 7900) { Write-Warning "$($manifest.descriptionFile) has $length characters; Steam accepts at most 8000. Shorten it before publishing." }
+}
+
 # The development overview.json lives next to the log, never in the mod folder: the launcher publishes the
 # whole mod folder, and 0.1.0-0.1.3 went to the Workshop with a webRoot that only existed on this machine.
 $stray = Join-Path $target 'overview.json'

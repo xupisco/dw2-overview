@@ -115,6 +115,7 @@ Reconstruída em 2026-11-26 e conferida com o jogo (Fuel 1/0/0, Construction 15/
 - O `On Hand` de 488 da tela `Resources & Stock Levels` é de um lugar; o tooltip `Stockpile` da lista dá o total (1.446). `CalculateTotalCargoLevels` inclui a carga nas naves; o mod agora manda também colônias + bases (`onHand`) e naves (`onShips`).
 ## Publicação
 - O DW2 Mod Launcher publica a pasta inteira do mod em `mods\<nome>`, inclusive arquivos que não vieram do build (2026-11-27: o `overview.json` de desenvolvimento foi para a Workshop da 0.1.0 à 0.1.3). Nada de configuração local dentro da pasta do mod.
+- A Steam recusa descrição da Workshop com mais de 8000 caracteres: o launcher diz `Steam returned k_EResultInvalidParam (8)` / `Steam rejected a field (title, description, or content)` (0.2.0-alpha, 2026-11-29, com 8780). O `install.ps1` avisa acima de 7900.
 - A cópia da Workshop fica em `steamapps\workshop\content\1531540\<id>` (a pasta `web` vai junto); o `mods.json` a lista como `steam/<id>`.
 
 ## Referência (definições do jogo)
