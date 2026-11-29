@@ -18,14 +18,15 @@ Get it on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetail
 - **Resources:** the supply table (Adequate / Low / Critical, matching the game's rule), each resource with its stock, how long it lasts at the current pace, and the next step: where it is mined, a station being built or ordered, the best known deposit, or none known. Mined and new mining locations (in the game's own priority, with who is already going there). Each list has its own order (priority, runs out, net rate; most needed, richest, system; name), either way. Table or cards; details in a modal.
 - **Trends:** the mod records the empire every game month, page open or not (`data\Logs\DW2Overview\history`, one JSON Lines file per game; an earlier save drops the later months). Each resource has a 5-year line of its stock; a chart beside the supply table compares up to 8 resources as % of the level to keep, stock, net rate or price; a strip under the supply table shows how many were low or critical each month; a resource's details chart it over the whole game.
 - **Colonies:** cards with a planet drawn from the game's own colours, population and its growth, development, corruption, tax, approval, the planet's resources, and colonies in trouble first.
-- **Research:** the queue and the projects available; a click opens the project in the game's research screen.
-- **Reference:** a searchable manual of the game, beside your empire: resources (what they are, bonuses, which planet types have them and how often, the components that use them, your stock and where you mine them), planet types (quality, resources, how suitable each race finds them, your colonies there), races and governments (bonuses and features), components (the game's own stats at the first and the last tech level, what they need, the research that brings them), research projects, and the Galactopedia's own articles. It reads the definitions the game has loaded, so other mods' changes show as the game uses them.
+- **Research:** the queue and the projects available; a click opens the project in the game's research screen, "About" its entry in the Reference.
+- **Reference:** a searchable manual of the game, beside your empire: resources (what they are, bonuses, which planet types have them and how often, the components that use them, your stock and where you mine them), planet types (quality, resources, how suitable each race finds them, your colonies there), races and governments (bonuses and features), components (the game's own stats at the first and the last tech level, what they need, the research that brings them), research projects (what they give, their hulls compared side by side, facilities, prerequisites, researched or not), and the Galactopedia's own articles. It reads the definitions the game has loaded, so other mods' changes show as the game uses them. The list folds by kind and subgroup (Recent and Your empire on top), its search looks in the kind picked, and Back and Forward walk through the entries.
 - **Messages:** the game's message log; a message opens whole in a modal, with the game's own buttons (Accept, Dismiss, "Take me to…"). The log drawer (`Q`) has a search and a type filter.
 
 ## Playing with it
 
 - **Alerts:** new game messages as toasts (or Windows notifications while the page is in the background, if you turn them on), by priority, with mute per message type. **Watch** rules alert you when something changes: the game paused itself, nothing is being researched, a yard ran out of work, a ship became idle, a colony is unhappy, a resource became critical, cashflow turned negative.
-- **Command palette (Ctrl+K):** find any ship, base, colony, fleet, resource or anything the game knows, by name, kind, system or mission; `>` runs the game's own commands (open screens, pause…).
+- **Command palette (Ctrl+K):** find any ship, base, colony, fleet, resource or anything the game knows, by name, kind, system or mission, and the Reference's entries by name; `>` runs the game's own commands (open screens, pause…).
+- **Help:** a `?` beside a tab's title opens the Galactopedia's article on the game's matching screen; a colony's planet type and races, and a resource's details, open their Reference entries.
 - **Game controls:** play / pause (the page's edges glow while the game is paused), mute the game, music volume.
 - **From the game:** `Ctrl+Alt+9` opens the page in your default browser (the game says so the first time a save is loaded).
 - **Keys on the page:** `Space` play / pause, `Q` the message log, `/` the search, `Esc` clears the filters.
@@ -87,7 +88,8 @@ The page is one client of a small JSON API, so other front ends could use it too
 | `/api/construction`, `/api/ships`, `/api/colonies`, `/api/research`, `/api/messages`, `/api/resources` | the lists behind each tab |
 | `/api/index`, `/api/search?q=` | everything the palette can find; the game's own "search known items" |
 | `/api/commands` | the game's key mappings, as commands |
-| `/api/reference` | the game's definitions (resources, planet types, races, governments) and Galactopedia articles, for the loaded game |
+| `/api/reference` | the game's definitions (resources, planet types, races, governments, components, research projects, hulls, planetary facilities) and Galactopedia articles, for the loaded game |
+| `/api/refstate` | the empire's side of research: researched, started and closed projects, and the hulls each resolves to for it |
 | `/api/history?since=&epoch=` | the empire over time, one point a game month (cash, cashflow, population, colonies, and per resource stock, rates, level to keep, price); with `since` and the `epoch` it last got, only the newer points |
 
 | Commands (`POST`, header `X-Overview-Token`) | |

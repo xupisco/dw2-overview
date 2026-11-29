@@ -1,5 +1,26 @@
 Empire Overview - changelog
 
+0.2.0-alpha (2026-11-29)
+- New Reference tab: a searchable manual of the game, beside your empire.
+  Resources (bonuses, the planet types that have them and how often, the
+  components that use them, your stock, chart and mining places), planet
+  types (resources, how suitable each race finds them, your colonies there),
+  races, governments, components (the game's stats at the first and the last
+  tech level, what they need, the research that brings them), research
+  projects (what they give, hulls compared side by side, facilities,
+  prerequisites, researched or not) and the Galactopedia's own articles.
+  It reads what the game has loaded, so other mods' changes show too.
+- The Reference's list folds by kind and subgroup, with Recent and Your
+  empire on top; its search looks in the kind you pick; Back and Forward
+  walk through the entries.
+- Links into the Reference: the command palette finds its entries by name,
+  research projects have "About", a colony's planet type and races open
+  theirs, a resource's details link to its entry, and a "?" beside a tab's
+  title opens the Galactopedia's article on the game's matching screen.
+- Overview: the Construction block's role filters sit in its header.
+- Ships: a mission's time estimate is set apart from the place before it.
+- The page's text is a little larger (14px).
+
 0.1.8-alpha (2026-11-29)
 - Muting the game could fail ("Unable to cast object of type
   MMDeviceEnumerator"): the game and other mods declare the same Windows audio
