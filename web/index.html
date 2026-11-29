@@ -3361,7 +3361,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-refopen]');
   if (b) { e.preventDefault(); e.stopPropagation(); openReference(b.dataset.refopen); }
 }, true);
-const refOpenLink = r => tab === 'reference' ? '' : `<button type="button" class="refopen" data-refopen="resource:${r.id}" title="What ${esc(r.name)} is: where it occurs, what uses it, its bonuses">About ${esc(r.name)} in Reference ›</button>`;
+const refOpenLink = r => `<button type="button" class="refopen" data-refopen="resource:${r.id}" title="What ${esc(r.name)} is: where it occurs, what uses it, its bonuses">About ${esc(r.name)} in Reference ›</button>`;
 
 function resExpand(r, withNums = true) {
   const { mined, ships, building, free } = resSites(r);
