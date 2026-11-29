@@ -17,7 +17,9 @@ Next
 - Close in on the open system (or "Show on map") and the map becomes the
   system's own: the star, orbits, planets and moons by name, asteroids,
   bases as small squares and your ships as triangles, each where it is now;
-  a planet opens on a click. With the effects on, your ships glide as they
+  a planet opens on a click. A place shows everything at its game location
+  (the asteroids around it, their bases, the ships there), as the game's own
+  overview does. With the effects on, your ships glide as they
   move and a dashed line flows to where each one is going.
 - Map effects (✦, on or off): a ring pulses out of the open system, out of
   systems with idle ships in Activity and dangerous ones in Danger. Off at

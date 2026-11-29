@@ -1074,8 +1074,11 @@
   .galships { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .galships .scard small { white-space: nowrap; }
   .galsrows { display: flex; flex-direction: column; gap: 2px; }
-  .galsrows .srow { grid-template-columns: 30px minmax(190px, 1.2fr) minmax(0, 1.4fr) 130px; }
+  /* The name over its kind and place (two lines), so the mission gets the room */
+  .galsrows .srow { grid-template-columns: 30px minmax(150px, .8fr) minmax(0, 1.7fr) 96px; }
   .galsrows .srow .sname { min-width: 0; }
+  .galsrows .srow .sname.one { flex-direction: column; align-items: flex-start; gap: 0; }
+  .galsrows .srow .sname.one b, .galsrows .srow .sname.one small { max-width: 100%; min-width: 0; flex: none; }
   .galsrows .srow.galbaserow { grid-template-columns: 30px minmax(160px, 1.2fr) minmax(0, 1fr) minmax(0, .8fr) 130px; }
   .galbaserow .gbkind { color: var(--mut); display: flex; align-items: center; gap: 8px; min-width: 0; }
   .galbaserow .gbat { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -5985,7 +5988,7 @@ function galShipRow(base, where) {
   const manual = s.automation === 'Manual' || s.manual;
   return `<div class="srow" data-ship="${s.id}" title="Go to ${esc(s.name)}">
     <span class="sicon">${icon(shipCategory(s), 15)}</span>
-    <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}${where ? ' · ' + esc(where) : ''}</small>${manual ? '<span class="chip man" title="Under manual orders">✋</span>' : ''}</span>
+    <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${manual ? '<span title="Under manual orders">✋</span> ' : ''}${esc(kindText(s))}${where ? ' · ' + esc(where) : ''}</small></span>
     <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
     <span class="swarncol">${shipState(s).warn}</span></div>`;
 }
