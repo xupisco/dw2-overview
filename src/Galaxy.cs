@@ -303,6 +303,7 @@ internal static class GalaxyView
                     RoleName = Safe(() => TextHelper.ResolveDescription(ship.Role)),
                     Mission = Views.MissionName(ship),
                     Fleet = Safe(() => ship.Fleet?.Name),
+                    Near = Safe(() => ship.GetNearestOrb(galaxy, false, true, out _)?.OrbId),
                 });
             }
             if (mission == null || !OnPlaceMissions.Contains(mission.Type))
@@ -441,16 +442,21 @@ internal static class GalaxyView
     /// </summary>
     public static object Selected(Galaxy galaxy, ScaledRenderer renderer)
     {
-        var obj = Safe(() => renderer?.SelectedObject);
+        // A system picked by its name on the galaxy map shows in the selection panel (at the bottom) without being
+        // the renderer's selected object (2026-11-29): the panel's item comes first when it is a system.
+        var selected = Safe(() => renderer?.SelectedObject);
+        var panel = Safe(() => DistantWorlds.UI.UserInterfaceController.SelectionPanel?.Item);
+        var obj = panel is StarSystem ? panel : selected ?? panel;
         if (obj == null)
         {
             return null;
         }
         string typeName = obj.GetType().Name;
-        if (typeName != lastSelectedType)
+        string sig = $"{selected?.GetType().Name}/{panel?.GetType().Name}";
+        if (sig != lastSelectedType)
         {
-            lastSelectedType = typeName;
-            Log.Info($"Galaxy: the game's selection is a {typeName} ({(obj as INamed)?.Name})");
+            lastSelectedType = sig;
+            Log.Info($"Galaxy: the game's selection: selected object {selected?.GetType().Name} ({(selected as INamed)?.Name}), selection panel {panel?.GetType().Name} ({(panel as INamed)?.Name ?? (panel as StarSystem)?.Name}).");
         }
         return obj switch
         {
@@ -544,6 +550,8 @@ internal static class GalaxyView
         /// <summary>Views.MissionName: the mission type, or Idle.</summary>
         public string Mission { get; set; }
         public string Fleet { get; set; }
+        /// <summary>The orb it is nearest to (StellarObject.GetNearestOrb), so a planet's page lists the ships at it.</summary>
+        public int? Near { get; set; }
     }
 
     internal sealed class ColonyInfo

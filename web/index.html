@@ -1017,11 +1017,14 @@
   .galrow .nm b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .galrow .nm small { color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .galrow .side { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; align-items: center; max-width: 340px; }
-  .lchip.mined .rn::before { content: '✓ '; color: var(--ok); }
-  .lchip.nowhere { outline: 1px dashed var(--warn); outline-offset: -1px; }
+  .lchip.notmined { opacity: .5; }
+  .lchip.notmined:hover { opacity: 1; }
   .galreslbl { font-size: 12px; color: var(--mut); margin: 8px 0 4px; }
   .galships { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .galships .scard small { white-space: nowrap; }
+  .galship { flex-direction: row; align-items: center; gap: 10px; }
+  .galship .gsbody { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+  .galship .sicon { flex: none; }
   .galtools .galfollow { width: auto; padding: 0 8px; font-size: 12px; }
   .galtools .galfollow.on { color: var(--acc); background: var(--acc-d); }
   .galrow .here { font-size: 12px; color: var(--tx); opacity: .9; display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; }
@@ -5588,14 +5591,14 @@ function galThumb(o) {
 }
 /** Mined by your empire: its colony, its finished mining station, or its mining ships. */
 const galMinedByYou = o => ['colony', 'station', 'ships'].includes(o.minedBy);
-/** A place's resources: a ✓ on the ones your empire mines there, so the rest stand out as not mined yet. */
+/** A place's resources: the ones your empire does not mine there at half opacity. */
 function galResChips(o, max) {
   const rs = o.resources || [];
   const shown = max ? rs.slice(0, max) : rs;
   const mined = galMinedByYou(o);
   return shown.map(r => {
     const html = resPill(r.name, `<b>${r.abundance}%</b>`, { id: r.id, note: mined ? 'mined here by ' + GAL_MINED[o.minedBy] : 'not mined here by you' });
-    return mined ? html.replace('class="lchip ', 'class="lchip mined ') : html;
+    return mined ? html : html.replace('class="lchip ', 'class="lchip notmined ');
   }).join('') + (max && rs.length > max ? `<span class="chip">+${rs.length - max}</span>` : '');
 }
 /**
@@ -5603,16 +5606,17 @@ function galResChips(o, max) {
  * passenger ships and tankers in a folded group of their own (they come and go all the time).
  */
 const GAL_CIVIL = /Freighter|Passenger|Tanker/;
-function galShipsHtml(ships) {
-  const card = sh => `<button type="button" class="scard" data-ship="${sh.id}" title="Go to ${esc(sh.name)}"><span class="sctop"><b>${esc(sh.name)}</b><span class="go">Go to ›</span></span>
-    <small>${esc(sh.roleName || '')} · <span class="${sh.mission === 'Idle' ? 'flag' : ''}">${esc(human(sh.mission || ''))}</span></small></button>`;
+function galShipsHtml(ships, title = 'Your ships here') {
+  const card = sh => `<button type="button" class="scard galship" data-ship="${sh.id}" title="Go to ${esc(sh.name)}"><span class="sicon">${icon(shipCategory({ kind: sh.roleName || '' }), 15)}</span>
+    <span class="gsbody"><span class="sctop"><b>${esc(sh.name)}</b><span class="go">Go to ›</span></span>
+    <small>${esc(sh.roleName || '')} · <span class="${sh.mission === 'Idle' ? 'flag' : ''}">${esc(human(sh.mission || ''))}</span></small></span></button>`;
   const fleets = new Map(), loose = [], civil = [];
   for (const sh of ships) {
     if (sh.fleet) { if (!fleets.has(sh.fleet)) fleets.set(sh.fleet, []); fleets.get(sh.fleet).push(sh); }
     else if (GAL_CIVIL.test(sh.roleName || '')) civil.push(sh);
     else loose.push(sh);
   }
-  let html = `<h4>Your ships here · ${ships.length}</h4>`;
+  let html = `<h4>${esc(title)} · ${ships.length}</h4>`;
   for (const [name, list] of [...fleets].sort((a, b) => a[0].localeCompare(b[0])))
     html += `<div class="galreslbl">${esc(name)} <span class="none">· ${list.length}</span></div><div class="galships">${list.map(card).join('')}</div>`;
   if (loose.length) html += `<div class="galreslbl">${fleets.size ? 'In no fleet' : 'Ships'} <span class="none">· ${loose.length}</span></div><div class="galships">${loose.map(card).join('')}</div>`;
@@ -5699,20 +5703,16 @@ function galSystemHtml(sys) {
   // The system's resources at a glance: every one known here, with the best abundance and where.
   const best = new Map();
   for (const o of sys.orbs) for (const r of o.resources || []) { const b = best.get(r.id); if (!b || r.abundance > b.r.abundance) best.set(r.id, { r, o }); }
-  // Split by whether your empire mines it somewhere in this system; the ones it mines nowhere at all are outlined.
+  // The ones your empire mines nowhere in this system at half opacity, as on the rows.
   if (best.size) {
     const minedHere = new Set();
     for (const o of sys.orbs) if (galMinedByYou(o)) for (const r of o.resources || []) minedHere.add(r.id);
     const chip = ({ r, o }) => {
-      const nowhere = !minedHere.has(r.id) && resMinedN.has(r.name) && !resMinedN.get(r.name);
-      const html = resPill(r.name, `<b>${r.abundance}%</b>`, { id: r.id, note: (nowhere ? 'your empire mines it nowhere · ' : '') + 'best at ' + o.name });
-      return nowhere ? html.replace('class="lchip ', 'class="lchip nowhere ') : html;
+      const mined = minedHere.has(r.id), nowhere = !mined && resMinedN.has(r.name) && !resMinedN.get(r.name);
+      const html = resPill(r.name, `<b>${r.abundance}%</b>`, { id: r.id, note: (mined ? 'mined by you in this system' : nowhere ? 'not mined anywhere in your empire' : 'not mined by you in this system') + ' · best at ' + o.name });
+      return mined ? html : html.replace('class="lchip ', 'class="lchip notmined ');
     };
-    const all = [...best.values()].sort((a, b) => a.r.name.localeCompare(b.r.name));
-    const mined = all.filter(x => minedHere.has(x.r.id)), not = all.filter(x => !minedHere.has(x.r.id));
-    html += `<h4>Resources known here · ${best.size}</h4>`
-      + (mined.length ? `<div class="galreslbl">Mined by you here</div><div class="galres">${mined.map(chip).join('')}</div>` : '')
-      + (not.length ? `<div class="galreslbl">Not mined by you here${not.some(x => resMinedN.has(x.r.name) && !resMinedN.get(x.r.name)) ? ' <span class="none">(outlined: mined nowhere in your empire)</span>' : ''}</div><div class="galres">${not.map(chip).join('')}</div>` : '');
+    html += `<h4>Resources known here · ${best.size}</h4><div class="galres">${[...best.values()].sort((a, b) => a.r.name.localeCompare(b.r.name)).map(chip).join('')}</div>`;
   }
   return html;
 }
@@ -5737,6 +5737,8 @@ function galOrbHtml(sys, o) {
     if (c.facilities?.length) html += `<h4>Facilities · ${c.facilities.length}</h4><div class="refchips">${c.facilities.map(f => `<span class="chip">${esc(f)}</span>`).join('')}</div>`;
   }
   if ((o.bases || []).length) html += `<h4>Bases · ${o.bases.length}</h4><div class="scards">${o.bases.map(galBaseCard).join('')}</div>`;
+  const near = (sys.ships || []).filter(sh => sh.near === o.id);
+  if (near.length) html += galShipsHtml(near, 'Your ships at ' + o.name);
   if ((o.on || []).length) html += `<h4>Your ships working here · ${o.on.length}</h4><div class="scards">${o.on.map(sh => `<button type="button" class="scard" data-ship="${sh.id}" title="Go to ${esc(sh.name)}"><span class="sctop"><b>${esc(sh.name)}</b><span class="go">Go to ›</span></span><small>${esc(galVerb(sh.mission))}</small></button>`).join('')}</div>`;
   const res = o.resources || [];
   html += `<h4>Resources · ${res.length}</h4>`;
