@@ -6089,14 +6089,14 @@ function galShipsHtml(ships, title = 'Your ships', sys = null) {
     else if (GAL_CIVIL.test(sh.roleName || '')) civil.push(sh);
     else loose.push(sh);
   }
-  let html = `<h4>${esc(title)} · ${ships.length}</h4>`;
+  // Your ships (fleets first), then the freighters and other civilian ships as a section of their own, folded at
+  // first ("~"), so each folds apart.
+  const others = ships.length - civil.length;
+  let html = others ? `<h4>${esc(title)} · ${others}</h4>` : '';
   for (const [name, list] of [...fleets].sort((a, b) => a[0].localeCompare(b[0])))
     html += `<div class="galreslbl">${esc(name)} <span class="none">· ${list.length}</span>${galFleetMission(name)}</div>${rowsOf(list)}`;
   if (loose.length) html += (fleets.size ? `<div class="galreslbl">In no fleet <span class="none">· ${loose.length}</span></div>` : '') + rowsOf(loose);
-  if (civil.length) {
-    const open = galOpen.has('civil');
-    html += `<div class="galgrp"><button type="button" data-galgrp="civil" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>Freighters and other civilian ships <em>${civil.length}</em></button>${open ? rowsOf(civil) : ''}</div>`;
-  }
+  if (civil.length) html += `<h4>~Freighters and civilian ships · ${civil.length}</h4>${rowsOf(civil)}`;
   return html;
 }
 /** A fleet's own mission beside its name, from the Ships tab's data when it has been read. */
