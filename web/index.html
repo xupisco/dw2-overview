@@ -866,11 +866,18 @@
   .refemp .rexp { background: none; box-shadow: none; padding: 4px 0 0; }
   .refemp .rexp h4 { color: var(--mut); margin-top: 12px; }
   .refemp .scard:hover { background: var(--hover); }
+  .refemphead button { border: 0; background: none; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; }
+  .refemp.folded > :not(.refemphead) { display: none; }
+  .refemp.folded .refemphead { margin-bottom: 0; }
+  .refemp .rmcrow { margin-top: 12px; }
   /* Used by: one group per line, its items as pills under it */
   .refgroup { margin: 0 0 10px; }
   .refgroup > b { display: block; margin-bottom: 4px; font-weight: 600; }
   .refpills { display: flex; flex-wrap: wrap; gap: 4px; }
-  .refpill { background: var(--track); padding: 1px 7px; white-space: nowrap; }
+  .refpill { background: var(--track); padding: 1px 7px; white-space: nowrap; border: 0; color: var(--tx); font-size: inherit; }
+  button.refpill { cursor: pointer; }
+  button.refpill:hover { background: var(--hover); color: var(--acc); }
+  .reftable td.lvl { color: var(--mut); width: 1%; white-space: nowrap; }
   .refpill em { font-style: normal; color: var(--mut); margin-left: 4px; }
   .refopen { border: 0; background: none; padding: 0; color: var(--acc); cursor: pointer; font-size: 12px; }
   .refopen:hover { text-decoration: underline; }
@@ -1017,7 +1024,7 @@
     <span id="sview" class="seg" title="Table or cards"><button type="button" data-view="rows">Table</button><button type="button" data-view="cards">Cards</button></span>
   </span>
   <span id="reffilters" class="group" hidden>
-    <span id="refKinds" class="seg" title="What to look in"><button type="button" data-kind="all">All</button><button type="button" data-kind="resource">Resources</button><button type="button" data-kind="planet">Planet types</button><button type="button" data-kind="race">Races</button><button type="button" data-kind="government">Governments</button><button type="button" data-kind="article">Galactopedia</button></span>
+    <span id="refKinds" class="seg" title="What to look in"><button type="button" data-kind="all">All</button><button type="button" data-kind="resource">Resources</button><button type="button" data-kind="planet">Planet types</button><button type="button" data-kind="race">Races</button><button type="button" data-kind="government">Governments</button><button type="button" data-kind="component">Components</button><button type="button" data-kind="research">Research</button><button type="button" data-kind="article">Galactopedia</button></span>
   </span>
   <span id="mfilters" class="group" hidden>
   <select id="mprio">
@@ -3489,15 +3496,15 @@ async function openResourceModal(id) {
 /** The details' chart: this resource over the whole game, in the measure picked there (the Trends measures, one series). */
 let rmOpen = null, rmMeasure = 'stock';
 try { rmMeasure = localStorage.getItem('overview.rmMeasure') || 'stock'; } catch (e) { }
-function drawResourceChart() {
-  const pts = hist.points, el = $('rmChart');
-  if (!rmOpen || !el || pts.length < 2) return;
-  const { id, r } = rmOpen;
+function drawResourceChart(root = $('resModalBody'), open = rmOpen) {
+  const pts = hist.points, el = root && root.querySelector('.rmchart');
+  if (!open || !el || pts.length < 2) return;
+  const { id, r } = open;
   const maint = (pts[pts.length - 1].r?.[id] || [])[3] || r.maintain || null;
   if (rmMeasure === 'level' && !maint) rmMeasure = 'stock';   // no level to keep: no % scale for it
   const m = TREND_MEASURES[rmMeasure] || TREND_MEASURES.stock;
-  document.querySelector('#resModalBody .rmchead').hidden = false;
-  const seg = document.querySelector('#resModalBody .rmseg');
+  root.querySelector('.rmchead').hidden = false;
+  const seg = root.querySelector('.rmseg');
   seg.hidden = false;
   seg.innerHTML = Object.entries(TREND_MEASURES).map(([k, v]) => k === 'level' && !maint
     ? `<button type="button" disabled title="No level to keep for this resource">${v.label}</button>`
@@ -4316,11 +4323,11 @@ addEventListener('blur', hideTip);
 // empire's side (stock, deposits, colonies) comes from /api/resources and /api/colonies on each refresh, and
 // only that box of the entry is redrawn when it changes, so reading and clicking are not disturbed.
 let refCat = null, refGame = null, refLoading = false, refError = null, refEntries = [], refShown = [], refSnap = null;
-const refEmpire = { res: null, colonies: [], info: null };
+const refEmpire = { res: null, colonies: [], info: null, research: [] };
 let refKind = 'all', refSel = null;
 try { refKind = localStorage.getItem('overview.refKind') || 'all'; refSel = localStorage.getItem('overview.refSel'); } catch (e) { }
-const REF_KIND = { resource: 'Resource', planet: 'Planet type', race: 'Race', government: 'Government', article: 'Galactopedia' };
-const REF_GROUP = { resource: 'Resources', planet: 'Planet types', race: 'Races', government: 'Governments', article: 'Galactopedia' };
+const REF_KIND = { resource: 'Resource', planet: 'Planet type', race: 'Race', government: 'Government', component: 'Component', research: 'Research', article: 'Galactopedia' };
+const REF_GROUP = { resource: 'Resources', planet: 'Planet types', race: 'Races', government: 'Governments', component: 'Components', research: 'Research projects', article: 'Galactopedia' };
 
 function setRefKind(kind) {
   refKind = kind;
@@ -4377,6 +4384,8 @@ function buildRefEntries() {
   for (const o of c.orbTypes || []) add('planet', o.id, o.name, o.category, [o.description, ...(o.resources || []).map(x => x.name)], o);
   for (const r of c.races || []) add('race', r.id, r.name, r.playable ? '' : 'not playable', [r.description, r.summary, ...(r.bonuses || []), ...(r.features || [])], r);
   for (const g of c.governments || []) add('government', g.id, g.name, g.leaderTitle, [g.description, ...(g.bonuses || []), ...(g.features || [])], g);
+  for (const x of c.components || []) add('component', x.id, x.name, x.category, [x.description, x.family, ...(x.bonuses || []), ...(x.resources || []).map(r => r.name)], x);
+  for (const x of c.research || []) add('research', x.id, x.name, '', [x.description, ...(x.components || []).map(k => k.name), ...(x.bonuses || [])], x);
   const hints = [];
   for (const a of c.articles || []) {
     if (a.category === 'Hints') { hints.push(a.text); continue; }
@@ -4395,7 +4404,7 @@ function refFiltered() {
   if (!words.length) return rows;
   rows = rows.filter(e => words.every(w => e.blob.includes(w)));
   const rank = e => { const t = e.title.toLowerCase(); return t === q ? 0 : t.startsWith(q) ? 1 : words.every(w => t.includes(w)) ? 2 : 3; };
-  const order = { resource: 0, planet: 1, race: 2, government: 3, article: 4 };
+  const order = { resource: 0, planet: 1, race: 2, government: 3, component: 4, research: 5, article: 6 };
   // Matches in the text only: the entry that mentions the words most often first (the article about ruins
   // before the race that mentions them once).
   const hits = e => words.reduce((n, w) => n + Math.min(20, e.blob.split(w).length - 1), 0);
@@ -4483,13 +4492,23 @@ function renderRefDetail() {
   const key = e.key + '|' + words.join(' ');
   if (key !== refDetailKey) {
     refDetailKey = key;
-    const body = { resource: refResource, planet: refPlanet, race: refRace, government: refGovernment, article: refArticle }[e.kind](e.obj);
+    const body = { resource: refResource, planet: refPlanet, race: refRace, government: refGovernment, component: refComponent, research: refResearch, article: refArticle }[e.kind](e.obj);
     detail.innerHTML = refHighlight(body, words.filter(w => w.length > 1));
+    refEmpHtml = null;
     detail.scrollTop = 0;
     if (window.innerWidth <= 760) detail.scrollIntoView({ block: 'start' });
   }
   const box = $('refEmp');
-  if (box) { const html = refEmpireBox(e); if (box.innerHTML !== html) box.innerHTML = html; box.hidden = !html; }
+  if (!box) return;
+  const html = refEmpireBox(e);
+  if (html !== refEmpHtml || !box.dataset.drawn) {
+    refEmpHtml = html;
+    box.dataset.drawn = '1';
+    box.innerHTML = html;
+    box.hidden = !html;
+    box.classList.toggle('folded', !refEmpOpen);
+    refEmpChart(e);
+  }
 }
 
 const refTags = (...tags) => `<div class="refmeta">${tags.filter(Boolean).join('')}</div>`;
@@ -4513,7 +4532,7 @@ function refResource(r) {
       <table class="reftable"><thead><tr><th>Planet type</th><th>Kind</th><th class="num" title="How often a planet of this type has it">Chance</th><th class="num" title="Abundance when it is there">Abundance</th></tr></thead>
       <tbody>${found.map(f => `<tr class="${refEmpire.colonies.some(c => c.planetType === f.name) ? 'mine' : ''}"><td>${refLink('planet', f.id, f.name)}</td><td>${esc(f.category)}</td><td class="num"><span class="refbar"><i style="width:${Math.min(100, (f.prevalence || 0) * 100)}%"></i></span>${refPct(f.prevalence)}</td><td class="num">${refPct(f.min)}–${refPct(f.max)}</td></tr>`).join('')}</tbody></table>` : ''}
     ${(r.growthFor || []).length ? `<h4>Helps these races grow</h4><div class="refchips">${r.growthFor.map(x => refLink('race', x.id, x.name)).join(' · ')}</div>` : ''}
-    ${usedBy.length ? `<h4>Used by ${usedBy.length} components</h4>${[...byCat].sort((a, b) => String(a[0]).localeCompare(String(b[0]))).map(([cat, list]) => `<div class="refgroup"><b>${esc(cat)}</b><div class="refpills">${list.map(u => `<span class="refpill" title="${esc(u.name)} needs ${u.amount != null ? +u.amount.toFixed(1) : '?'} of it">${esc(u.name)}${u.amount != null ? `<em>×${+u.amount.toFixed(1)}</em>` : ''}</span>`).join('')}</div></div>`).join('')}` : ''}`;
+    ${usedBy.length ? `<h4>Used by ${usedBy.length} components</h4>${[...byCat].sort((a, b) => String(a[0]).localeCompare(String(b[0]))).map(([cat, list]) => `<div class="refgroup"><b>${esc(cat)}</b><div class="refpills">${list.map(u => `<button type="button" class="refpill" data-ref="component:${u.id}" title="${esc(u.name)} needs ${u.amount != null ? +u.amount.toFixed(1) : '?'} of it">${esc(u.name)}${u.amount != null ? `<em>×${+u.amount.toFixed(1)}</em>` : ''}</button>`).join('')}</div></div>`).join('')}` : ''}`;
 }
 
 function refPlanet(o) {
@@ -4572,6 +4591,52 @@ function refGovernment(g) {
     ${races.length ? `<h4>Preferred by</h4><div class="refchips">${races.map(r => refLink('race', r.id, r.name)).join(' · ')}</div>` : ''}`;
 }
 
+/** The game's stats for a component, at its first tech level and (when it has more) its last one, side by side. */
+function refStats(x) {
+  if (!(x.stats || []).length) return '';
+  const max = x.statsMax || [];
+  const both = max.length === x.stats.length;
+  const rows = x.stats.map((row, i) => {
+    if (!row[1]) return `<tr><td colspan="${both ? 3 : 2}"><b>${esc(row[0])}</b></td></tr>`;   // a section title
+    const top = both ? max[i][1] : null;
+    return `<tr><td>${esc(row[0])}</td><td class="num">${esc(row[1])}</td>${both ? `<td class="num${top !== row[1] ? ' good' : ''}">${esc(top)}</td>` : ''}</tr>`;
+  }).join('');
+  return `<h4>Stats</h4><table class="reftable"><thead><tr><th></th><th class="num">${both ? 'First level' : 'Value'}</th>${both ? `<th class="num" title="After all ${x.levels} levels of research">Fully researched</th>` : ''}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function refComponent(x) {
+  const catText = (refCat.componentCategories || {})[x.category];
+  const research = x.research || [];
+  return `${refTags(refTag('Component'), refTag(x.category, 'latest'), x.fighterOnly ? refTag('Fighters only', 'idle') : '')}
+    <h3>${esc(x.name)}</h3>
+    ${x.description ? refMarkup(x.description) : ''}
+    ${catText ? `<h4>About ${esc(x.category)}</h4>${refMarkup(catText)}` : ''}
+    <div class="refkv"><span>Size <b>${x.size}</b></span>${x.price != null ? `<span>Price <b>${fmt.num(x.price)}</b></span>` : ''}${x.levels > 1 ? `<span>Tech levels <b>${x.levels}</b></span>` : ''}${x.family ? `<span>Family <b>${esc(x.family)}</b></span>` : ''}</div>
+    ${(x.resources || []).length ? `<h4>Needs</h4><div class="refpills">${x.resources.map(r => `<button type="button" class="refpill" data-ref="resource:${r.id}">${esc(r.name)}<em>×${r.amount != null ? +r.amount.toFixed(1) : '?'}</em></button>`).join('')}</div>` : ''}
+    ${refBonuses(x.bonuses)}
+    ${refStats(x)}
+    ${research.length ? `<h4>Research</h4><table class="reftable"><tbody>${research.map(r => `<tr><td class="lvl">${r.amount ? 'Level ' + r.amount : 'Unlocks it'}</td><td>${refLink('research', r.id, r.name)}</td><td>${refResearchState(r.id)}</td></tr>`).join('')}</tbody></table>` : ''}`;
+}
+
+/** Where a research project stands for the empire, from the Research tab's list. */
+function refResearchState(id) {
+  const row = refEmpire.research.find(x => x.id === id);
+  if (!row) return '';
+  const label = { active: 'researching', queued: 'queued', latest: 'researched', next: 'available' }[row.state] || row.state;
+  return `<span class="tag ${esc(row.state)}">${esc(label)}${row.state === 'active' && row.progress != null ? ' ' + fmt.pct(row.progress) : ''}</span>`;
+}
+
+function refResearch(x) {
+  const comps = x.components || [];
+  return `${refTags(refTag('Research project'), refResearchState(x.id))}
+    <h3>${esc(x.name)}</h3>
+    ${x.description ? refMarkup(x.description) : ''}
+    <div class="refkv">${x.size != null ? `<span>Size <b>${fmt.big(x.size)}</b></span>` : ''}${x.facilities ? `<span>Planetary facilities <b>${x.facilities}</b></span>` : ''}${x.hulls ? `<span>Ship hulls <b>${x.hulls}</b></span>` : ''}
+      <button type="button" class="refopen" data-research="${x.id}" title="Open the game's research screen on this project">Open in the game ›</button></div>
+    ${comps.length ? `<h4>Components</h4><table class="reftable"><tbody>${comps.map(k => `<tr><td>${refLink('component', k.id, k.name)}</td><td class="lvl">${k.amount ? 'level ' + k.amount : 'new'}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${refBonuses(x.bonuses)}`;
+}
+
 function refArticle(a) {
   const related = (a.related || []).map(t => refEntries.find(e => e.kind === 'article' && e.title.toLowerCase() === String(t).toLowerCase())).filter(Boolean);
   return `${refTags(refTag('Galactopedia'), refTag(a.category === 'Screens' ? 'Game screen' : a.category === 'Hints' ? 'Hints' : 'Game concept', 'latest'))}
@@ -4581,26 +4646,39 @@ function refArticle(a) {
 }
 
 /** The empire's side of an entry: what it has of a resource, its colonies of a planet type. Empty when nothing. */
+// The empire box can be folded to its header line (one setting for every entry, kept in this browser).
+let refEmpOpen = true;
+try { refEmpOpen = localStorage.getItem('overview.refEmpOpen') !== '0'; } catch (e) { }
+const refEmpHead = title => `<h4 class="refemphead"><button type="button" data-empfold title="${refEmpOpen ? 'Fold' : 'Unfold'} your empire's part">${refEmpOpen ? '▾' : '▸'} ${title}</button></h4>`;
+let refEmpHtml = null;
+
 function refEmpireBox(e) {
   if (e.kind === 'resource') {
     const r = (refEmpire.res?.items || []).find(x => x.id === e.obj.id);
     if (!r) return refEmpire.res ? '<h4>Your empire</h4><span class="none">None in stock and no known deposits.</span>' : '';
     const st = resStatus(r);
-    return `<h4>Your empire${resRelevant(r) ? ` · <span style="color:${STATUS_COLOR[st]}">${st}</span>` : ''}</h4>
-      <div class="rmnext">${resNext(r)} · <button type="button" class="refopen" data-resmodal="${r.id}">Chart over the game ›</button></div>
-      ${resNums(r, 'rdnums rmnums')}${resExpand(r, false)}`;
+    return `${refEmpHead(`Your empire${resRelevant(r) ? ` · <span style="color:${STATUS_COLOR[st]}">${st}</span>` : ''}`)}
+      <div class="rmnext">${resNext(r)}</div>
+      ${resNums(r, 'rdnums rmnums')}
+      <div class="rmcrow"><h4 class="rmchead" hidden>Over the game</h4><span class="seg rmseg" hidden></span>${trendButton(r.id)}</div><div class="tchart rmchart"></div>
+      ${resExpand(r, false)}`;
   }
   if (e.kind === 'planet') {
     const cols = refEmpire.colonies.filter(c => c.planetType === e.obj.name);
     if (!cols.length) return '';
-    return `<h4>Your colonies of this type · ${cols.length}</h4><div class="scards">${cols.map(c => `<button type="button" class="scard" data-orb="${c.orbId}" title="Go to ${esc(c.name)}"><span class="sctop"><b>${esc(c.name)}</b><span class="go">Go to ›</span></span><small>${[c.planetType, c.race, fmt.big(c.population), c.quality != null ? 'quality ' + fmt.pct(c.quality) : '', c.system].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('')}</div>`;
+    return `${refEmpHead(`Your colonies of this type · ${cols.length}`)}<div class="scards">${cols.map(c => `<button type="button" class="scard" data-orb="${c.orbId}" title="Go to ${esc(c.name)}"><span class="sctop"><b>${esc(c.name)}</b><span class="go">Go to ›</span></span><small>${[c.planetType, c.race, fmt.big(c.population), c.quality != null ? 'quality ' + fmt.pct(c.quality) : '', c.system].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('')}</div>`;
   }
   if (e.kind === 'race') {
     const cols = refEmpire.colonies.filter(c => c.race === e.obj.name || (c.races || []).some(x => x.name === e.obj.name));
     if (!cols.length) return '';
-    return `<h4>Your colonies with ${esc(e.obj.name)} · ${cols.length}</h4><div class="scards">${cols.map(c => `<button type="button" class="scard" data-orb="${c.orbId}" title="Go to ${esc(c.name)}"><span class="sctop"><b>${esc(c.name)}</b><span class="go">Go to ›</span></span><small>${[c.planetType, c.race, fmt.big(c.population), c.quality != null ? 'quality ' + fmt.pct(c.quality) : '', c.system].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('')}</div>`;
+    return `${refEmpHead(`Your colonies with ${esc(e.obj.name)} · ${cols.length}`)}<div class="scards">${cols.map(c => `<button type="button" class="scard" data-orb="${c.orbId}" title="Go to ${esc(c.name)}"><span class="sctop"><b>${esc(c.name)}</b><span class="go">Go to ›</span></span><small>${[c.planetType, c.race, fmt.big(c.population), c.quality != null ? 'quality ' + fmt.pct(c.quality) : '', c.system].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('')}</div>`;
   }
   return '';
+}
+
+function refEmpChart(e) {
+  const r = e && e.kind === 'resource' && (refEmpire.res?.items || []).find(x => x.id === e.obj.id);
+  if (r && refEmpOpen) drawResourceChart($('refEmp'), { id: r.id, r });
 }
 
 async function refreshReference(info) {
@@ -4620,13 +4698,15 @@ async function refreshReference(info) {
     refLoading = false;
   }
   try {
-    const [res, col] = await Promise.all([getJson('/api/resources'), getJson('/api/colonies')]);
+    const [res, col, rs] = await Promise.all([getJson('/api/resources'), getJson('/api/colonies'), getJson('/api/research').catch(() => null)]);
+    if (rs) refEmpire.research = rs.items || [];
     refEmpire.res = res; refEmpire.colonies = col.items || [];
     resData = { items: res.items || [], deposits: res.deposits || [] };
     learnResources(res.items || []);
   } catch (e) { }
   if (tab !== 'reference') return;
-  const snap = JSON.stringify([refGame, refError, refEntries.length, info.raceId, info.governmentId, info.colonyRaces, refEmpire.colonies.map(c => [c.orbId, c.planetType, c.race]),
+  loadHistory().then(changed => { if (changed && tab === 'reference') refEmpChart(refEntries.find(x => x.key === refSel)); }).catch(() => { });
+  const snap = JSON.stringify([refEmpire.research.map(r => [r.id, r.state]), refError, refEntries.length, info.raceId, info.governmentId, info.colonyRaces, refEmpire.colonies.map(c => [c.orbId, c.planetType, c.race]),
     (refEmpire.res?.items || []).map(r => [r.id, (r.stock ?? 0) > 0, r.mined])]);
   if (snap !== refSnap) { refSnap = snap; refDetailKey = null; renderReference(); }
   else renderRefDetail();   // only the empire box, if it changed
@@ -4646,8 +4726,19 @@ $('refDetail').addEventListener('click', e => {
   }
   const go = e.target.closest('[data-goto], [data-orb]');
   if (go) { e.preventDefault(); goTo('orb', +(go.dataset.goto ?? go.dataset.orb)); return; }
-  const rm = e.target.closest('[data-resmodal]');
-  if (rm) openResourceModal(+rm.dataset.resmodal);
+  const rsb = e.target.closest('[data-research]');
+  if (rsb) { openResearch(+rsb.dataset.research); return; }
+  if (e.target.closest('[data-empfold]')) {
+    refEmpOpen = !refEmpOpen;
+    try { localStorage.setItem('overview.refEmpOpen', refEmpOpen ? '1' : '0'); } catch (er) { }
+    refEmpHtml = null;
+    renderRefDetail();
+    return;
+  }
+  const mm = e.target.closest('[data-rmm]');
+  if (mm) { rmMeasure = mm.dataset.rmm; try { localStorage.setItem('overview.rmMeasure', rmMeasure); } catch (er) { } refEmpChart(refEntries.find(x => x.key === refSel)); return; }
+  const tb = e.target.closest('[data-trend]');
+  if (tb) { const id = +tb.dataset.trend; if (trendAddRemove(id)) tb.outerHTML = trendButton(id); return; }
 });
 // ↑ ↓ in the search box move through the results; Enter keeps the entry and leaves the box.
 $('search').addEventListener('keydown', e => {

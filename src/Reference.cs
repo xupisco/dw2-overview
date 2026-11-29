@@ -66,7 +66,7 @@ internal static class Reference
                 cachedJson = JsonSerializer.Serialize(catalog, json);
                 cachedFor = built.Item1;
                 Log.Info($"Reference catalog: {catalog.Resources.Count} resources, {catalog.OrbTypes.Count} planet types, {catalog.Races.Count} races, "
-                    + $"{catalog.Governments.Count} governments, {catalog.Articles.Count} articles ({catalog.ArticlesSource}) in {catalog.Ms} ms + {catalog.ArticlesMs} ms; "
+                    + $"{catalog.Governments.Count} governments, {catalog.Components.Count} components, {catalog.Research.Count} research projects, {catalog.Articles.Count} articles ({catalog.ArticlesSource}) in {catalog.Ms} ms + {catalog.ArticlesMs} ms; "
                     + $"{cachedJson.Length / 1024} KB. {catalog.Notes}");
             }
             return cachedJson;
@@ -87,6 +87,10 @@ internal static class Reference
         public List<OrbTypeDef> OrbTypes { get; set; } = new();
         public List<RaceDef> Races { get; set; } = new();
         public List<GovernmentDef> Governments { get; set; } = new();
+        public List<ComponentDef> Components { get; set; } = new();
+        public List<ResearchDef> Research { get; set; } = new();
+        /// <summary>The game's description of each component category (ComponentDefinition.ResolveComponentCategoryDescription).</summary>
+        public Dictionary<string, string> ComponentCategories { get; set; } = new();
         public List<Article> Articles { get; set; } = new();
         [JsonIgnore] public List<Article> GameArticles { get; set; } = new();
     }
@@ -168,6 +172,38 @@ internal static class Reference
         public string Name { get; set; }
         public double Modifier { get; set; }
         public double Minimum { get; set; }
+    }
+
+    internal sealed class ComponentDef
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public string Category { get; set; }
+        public string Family { get; set; }
+        public int Size { get; set; }
+        public double? Price { get; set; }
+        public bool FighterOnly { get; set; }
+        public List<string> Bonuses { get; set; }
+        public List<Ref> Resources { get; set; }
+        /// <summary>The game's own labels and values (TextHelper.ResolveDescription(ComponentStats)), at the first and the last tech level.</summary>
+        public List<string[]> Stats { get; set; }
+        public List<string[]> StatsMax { get; set; }
+        public int Levels { get; set; }
+        /// <summary>The research projects that bring it, each with the level it brings (0 = the component itself).</summary>
+        public List<Ref> Research { get; set; }
+    }
+
+    internal sealed class ResearchDef
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public double? Size { get; set; }
+        public List<Ref> Components { get; set; }
+        public List<string> Bonuses { get; set; }
+        public int Facilities { get; set; }
+        public int Hulls { get; set; }
     }
 
     internal sealed class GovernmentDef
@@ -334,6 +370,82 @@ internal static class Reference
                 Features = Copy(Safe(() => g.FeatureExplanations)).Select(Text).Where(s => s != null).ToList(),
             });
         }
+
+        // Research projects, and which bring each component (and at which level).
+        var research = Copy(Galaxy.ResearchProjectsStatic);
+        var componentName = components.GroupBy(x => (int)x.ComponentId).ToDictionary(g => g.Key, g => Safe(() => g.First().Name));
+        var broughtBy = new Dictionary<int, List<Ref>>();
+        foreach (var project in research)
+        {
+            var brings = new List<Ref>();
+            foreach (var comp in Copy(Safe(() => project.Components)))
+            {
+                brings.Add(new Ref { Id = comp.ComponentId, Name = componentName.GetValueOrDefault(comp.ComponentId) ?? Safe(() => comp.Name), Amount = comp.Level });
+                if (!broughtBy.TryGetValue(comp.ComponentId, out var list)) broughtBy[comp.ComponentId] = list = new();
+                list.Add(new Ref { Id = project.ResearchProjectId, Name = Text(project.Name), Amount = comp.Level });
+            }
+            c.Research.Add(new ResearchDef
+            {
+                Id = project.ResearchProjectId,
+                Name = Text(project.Name),
+                Description = Text(project.Description),
+                Size = Clean(project.Size),
+                Components = brings.Count > 0 ? brings : null,
+                Bonuses = Bonuses(Safe(() => project.EmpireBonuses)),
+                Facilities = Copy(Safe(() => project.PlanetaryFacilityIds)).Count,
+                Hulls = Copy(Safe(() => project.ShipHulls)).Count,
+            });
+        }
+        int statErrors = 0;
+        List<string[]> Stats(ComponentStats stats)
+        {
+            if (stats == null) return null;
+            try
+            {
+                TextHelper.ResolveDescription(stats, galaxy, out string[] labels, out string[] values, out float[] _, out List<int> _);
+                var rows = new List<string[]>();
+                for (int i = 0; i < Math.Min(labels?.Length ?? 0, values?.Length ?? 0); i++)
+                {
+                    if (!string.IsNullOrWhiteSpace(labels[i]) || !string.IsNullOrWhiteSpace(values[i])) rows.Add(new[] { Text(labels[i]), Text(values[i]) });
+                }
+                return rows.Count > 0 ? rows : null;
+            }
+            catch (Exception e)
+            {
+                if (statErrors++ < 3) notes.Add("component stats: " + e.Message);
+                return null;
+            }
+        }
+        foreach (var comp in components)
+        {
+            var levels = Copy(Safe(() => comp.Values));
+            string cat = Safe(() => TextHelper.ResolveDescription(comp.Category)) ?? comp.Category.ToString();
+            if (!c.ComponentCategories.ContainsKey(cat))
+            {
+                c.ComponentCategories[cat] = Text(Safe(() => ComponentDefinition.ResolveComponentCategoryDescription(comp.Category)));
+            }
+            c.Components.Add(new ComponentDef
+            {
+                Id = comp.ComponentId,
+                Name = Safe(() => comp.Name),
+                Description = Text(Safe(() => comp.Description)),
+                Category = cat,
+                Family = Text(comp.Family),
+                Size = comp.Size,
+                Price = Clean(comp.Price),
+                FighterOnly = comp.IsFighterOnly,
+                Bonuses = Bonuses(comp.Bonuses),
+                Resources = Copy(Safe(() => comp.ResourcesRequired)).Select(q => new Ref { Id = q.ResourceId, Name = resourceName.GetValueOrDefault(q.ResourceId), Amount = Clean(q.Amount) }).ToList(),
+                Stats = levels.Count > 0 ? Stats(levels[0]) : null,
+                StatsMax = levels.Count > 1 ? Stats(levels[^1]) : null,
+                Levels = levels.Count,
+                Research = broughtBy.GetValueOrDefault(comp.ComponentId)?.OrderBy(x => x.Amount).ToList(),
+            });
+        }
+        var withDescription = c.Components.Count(x => x.Description != null);
+        notes.Add($"components: {c.Components.Count}, {withDescription} with a description, {c.Components.Count(x => x.Stats != null)} with stats; research projects {c.Research.Count}, {c.Research.Count(x => x.Description != null)} with a description");
+        var sample = c.Components.FirstOrDefault(x => x.Stats != null);
+        if (sample != null) notes.Add($"sample {sample.Name}: {string.Join("; ", sample.Stats.Take(12).Select(r => r[0] + "=" + r[1]))}; description '{sample.Description}'");
 
         // The Galactopedia as the game loaded it (with any mod's topics), when its dialog exists.
         var topics = Copy(Safe(() => DistantWorlds.UI.UserInterfaceController.GalactopediaDialog?.Topics));
