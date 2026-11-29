@@ -1092,6 +1092,8 @@
   .galships { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .galships .scard small { white-space: nowrap; }
   .galbaseview { margin: 0 0 6px; }
+  .galviewnote { margin: 8px 0 2px; padding: 5px 9px; background: var(--acc-d); color: var(--tx); font-size: 12.5px; }
+  .galviewnote .gallink { color: var(--acc); }
   .galat { color: var(--acc); text-decoration: none; }
   .galat:hover { color: var(--tx); }
   .galbaseview button { height: 24px; border: 0; background: transparent; color: var(--mut); padding: 0 10px; font-size: 12px; cursor: pointer; }
@@ -5616,7 +5618,7 @@ function renderGalDetail(dataTick) {
   svg.classList.toggle('detailfull', amount >= 0.5);   // clicks go to the system's map from half way
   svg.style.setProperty('--dop', amount.toFixed(3));
   $('galDetailKey').hidden = amount < 0.5;
-  if (!on) { if (g.dataset.sig) { g.innerHTML = ''; g.dataset.sig = ''; } $('galMoving').innerHTML = ''; return; }
+  if (!on) { if (g.dataset.sig) { g.innerHTML = ''; g.dataset.sig = ''; } $('galMoving').innerHTML = ''; galSetView(null); return; }
   const sys = galSys, listed = galSysById(sys.id), c = galPos(listed);
   const star = sys.orbs.find(o => o.category === 'Star');
   const sx = star?.x ?? listed.x, sy = star?.y ?? listed.y;
@@ -5665,6 +5667,26 @@ function renderGalDetail(dataTick) {
   const html = out.join('');
   if (g.dataset.sig !== html) { g.dataset.sig = html; g.innerHTML = html; }
   galMoveShips(sys, P, 1, dataTick, cp, R * S);
+  // What the map shows of the system (when it is zoomed in on part of it): the explorer can list only that.
+  const inView = q => q.x >= -8 && q.x <= pw + 8 && q.y >= -8 && q.y <= ph + 8;
+  const vOrbs = new Set(sys.orbs.filter(o => inView(P(o.x, o.y))).map(o => o.id));
+  galSetView(amount >= 0.5 && vOrbs.size < sys.orbs.length ? {
+    orbs: vOrbs,
+    ships: new Set((sys.ships || []).filter(sh => sh.x != null && inView(P(sh.x, sh.y))).map(sh => sh.id)),
+    bases: new Set((sys.bases || []).filter(b => inView(P(b.x, b.y))).map(b => b.id)),
+  } : null);
+}
+// The part of the open system the map shows, when it shows only part of it; the explorer follows it (unless asked
+// not to), redrawn a moment after the map stops moving.
+let galViewSet = null, galViewSig = '', galViewTimer = 0, galViewFilter = true;
+try { galViewFilter = localStorage.getItem('overview.galViewFilter') !== '0'; } catch (e) { }
+function galSetView(set) {
+  const sig = set ? [...set.orbs].join(',') + '|' + [...set.ships].join(',') + '|' + [...set.bases].join(',') : '';
+  if (sig === galViewSig) return;
+  galViewSig = sig;
+  galViewSet = set;
+  clearTimeout(galViewTimer);
+  galViewTimer = setTimeout(() => { galBodySig = ''; renderGalExplorer(); }, 150);
 }
 /**
  * Your ships in the open system's map: a triangle each (amber when idle), kept from one reading to the next so a
@@ -6263,6 +6285,16 @@ function galOrbRow(o, sys, moon) {
 
 /** A system's folder: the star(s), then each planet with its moons under it, then the asteroids. */
 function galSystemHtml(sys) {
+  // Zoomed in on part of the system: only what the map shows (bases go with their place), with a way back to all.
+  let viewNote = '';
+  if (galViewSet && sys.status !== 'unknown') {
+    const total = sys.orbs.length;
+    if (galViewFilter) {
+      const v = galViewSet;
+      sys = { ...sys, orbs: sys.orbs.filter(o => v.orbs.has(o.id)), ships: (sys.ships || []).filter(sh => v.ships.has(sh.id)), bases: (sys.bases || []).filter(b => v.bases.has(b.id)) };
+      viewNote = `<div class="galviewnote">Only what the map shows: ${sys.orbs.length} of ${total} places, ${sys.ships.length} of your ships · <button type="button" class="gallink" data-galviewfilter="off">Show everything</button></div>`;
+    } else viewNote = `<div class="galviewnote">The map shows part of the system · <button type="button" class="gallink" data-galviewfilter="on">List only what it shows</button></div>`;
+  }
   const listed = galSysById(sys.id);
   const stars = sys.orbs.filter(o => o.category === 'Star');
   const planets = sys.orbs.filter(o => o.category === 'Planet');
@@ -6274,7 +6306,7 @@ function galSystemHtml(sys) {
   }
   const asteroids = sys.orbs.filter(o => o.category === 'Asteroid');
   const meta = [esc(listed?.star || stars[0]?.type || ''), esc(GAL_STATUS[sys.status] || ''), sys.owner != null ? empChip(sys.owner) : sys.status === 'unknown' ? '' : 'no known owner', sys.danger ? '<span class="tag flag">dangerous</span>' : ''].filter(Boolean);
-  let html = `<h3>${stars[0] ? `<span class="stardot big" style="--c:${esc(stars[0].starColor || '#ffd')}"></span>` : ''}${esc(sys.name)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div>`;
+  let html = `<h3>${stars[0] ? `<span class="stardot big" style="--c:${esc(stars[0].starColor || '#ffd')}"></span>` : ''}${esc(sys.name)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div>${viewNote}`;
   if (sys.status === 'unknown') return html + '<p class="galnote">Not explored yet: your empire knows its name and where it is, nothing more.</p>';
   if (!sys.orbs.some(o => o.category !== 'Star')) html += `<p class="galnote">${sys.status === 'unexplored' ? 'Not explored yet: an exploration ship will tell what is here.' : 'Nothing explored here besides the star.'}</p>`;
   // Order (the Leandro's): what is here and what is yours first (resources, your ships, your bases), then the
@@ -6394,6 +6426,13 @@ $('galBody').addEventListener('click', e => {
     const k = sec.dataset.galsec;
     galClosed.has(k) ? galClosed.delete(k) : galClosed.add(k);
     try { localStorage.setItem('overview.galClosed', JSON.stringify([...galClosed])); } catch (er) { }
+    galBodySig = ''; renderGalExplorer();
+    return;
+  }
+  const vf = e.target.closest('[data-galviewfilter]');
+  if (vf) {
+    galViewFilter = vf.dataset.galviewfilter === 'on';
+    try { localStorage.setItem('overview.galViewFilter', galViewFilter ? '1' : '0'); } catch (er) { }
     galBodySig = ''; renderGalExplorer();
     return;
   }
