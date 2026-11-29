@@ -105,6 +105,9 @@ internal static class DiplomacyView
                 race = Safe(() => galaxy.Races.GetById(other.DominantRaceId)?.Name),
                 government = Safe(() => other.GetGovernment()?.Name),
                 leader = Safe(() => ours.GetResolvedLeaderTitleAndName()),
+                // The game's panel shows every race of the empire, with its total population on hover.
+                races = Copy(Safe(() => other.GetColonyRaces())).Select(p => new { name = Safe(() => p.Race?.Name), population = p.Amount })
+                    .Where(p => p.name != null).OrderByDescending(p => p.population).ToList(),
                 firstContact = Safe(() => ours.FirstContactDate),
                 // How they feel about us: their relation to us. How we feel about them: ours.
                 them = View(galaxy, theirs),
@@ -227,12 +230,19 @@ internal static class DiplomacyView
             {
                 continue;
             }
+            // The game's "Relationship With Others": treaties, and how each side feels about the other.
             var treaties = Treaties(rel);
+            float toward = Safe(() => rel.FactorsCurrent?.OverallEvaluation ?? float.NaN);
+            float back = Safe(() => rel.GetOtherRelation(galaxy)?.FactorsCurrent?.OverallEvaluation ?? float.NaN);
             rows.Add(new
             {
                 id = rel.OtherEmpireId,
                 atWar = Safe(() => rel.AtWar) ? true : (bool?)null,
                 treaties,
+                toward = Clean(toward),
+                towardText = float.IsFinite(toward) ? Safe(() => TextHelper.ResolveDescriptionDiplomaticEvaluation(toward)) : null,
+                back = Clean(back),
+                backText = float.IsFinite(back) ? Safe(() => TextHelper.ResolveDescriptionDiplomaticEvaluation(back)) : null,
             });
         }
         return rows;
