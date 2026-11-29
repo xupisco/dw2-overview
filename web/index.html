@@ -933,6 +933,12 @@
   .refpill em { font-style: normal; color: var(--mut); margin-left: 4px; }
   .refopen { border: 0; background: none; padding: 0; color: var(--acc); cursor: pointer; font-size: 12px; }
   .refopen:hover { text-decoration: underline; }
+  .refname { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: help; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
+  .refname:hover { color: var(--acc); text-decoration-color: var(--acc); }
+  .smtext .eta { color: var(--mut); margin-left: 3px; }
+  .tabhelp { border: 0; width: 22px; height: 22px; display: grid; place-items: center; background: var(--panel); color: var(--mut); cursor: pointer; font: 600 13px Barlow, sans-serif; }
+  .tabhelp:hover { color: var(--acc); background: var(--hover); }
+  .tabhelp[hidden] { display: none; }
   /* As wide as their content: the first column is its longest name, the values right after it */
   .reftable { border-collapse: collapse; width: auto; max-width: 100%; }
   .reftable td.num, .reftable th.num { padding-left: 28px; }
@@ -1023,7 +1029,7 @@
 
 <main>
 <div class="filters">
-  <h2 id="ptitle">Construction</h2><span id="psub" class="psub"></span>
+  <h2 id="ptitle">Construction</h2><button type="button" id="tabHelp" class="tabhelp" hidden>?</button><span id="psub" class="psub"></span>
   <input id="search" type="search" placeholder="Filter…  ( / )" autofocus>
   <span id="cfilters" class="group">
   <select id="state">
@@ -1220,7 +1226,7 @@ const columns = {
   colonies: [
     { key: 'name', label: 'Colony' },
     { key: 'system', label: 'System' },
-    { key: 'race', label: 'Race' },
+    { key: 'race', label: 'Race', f: v => refNameLink('race', v), html: true },
     { key: 'population', label: 'Population', f: fmt.big, num: true },
     { key: 'maxPopulation', label: 'Max pop.', f: fmt.big, num: true },
     { key: 'development', label: 'Development', f: fmt.pct, num: true },
@@ -1238,7 +1244,7 @@ const columns = {
   research: [
     { key: 'state', label: 'State', f: v => `<span class="tag ${esc(v)}">${esc(v)}</span>`, html: true, order: researchOrder },
     { key: 'order', label: 'Queue', num: true },
-    { key: 'name', label: 'Project' },
+    { key: 'name', label: 'Project', f: (v, r) => `${esc(v)} <button type="button" class="refopen" data-refopen="research:${r.id}" title="What it gives, its hulls and components, what it leads to">About ›</button>`, html: true },
     // Researched projects keep whatever progress they had (0 for the ones the empire started with), so no bar.
     { key: 'progress', label: 'Progress', f: (v, r) => r.state === 'latest' ? '<span class="none">researched</span>' : progressCell(v), html: true },
     { key: 'size', label: 'Size', f: fmt.num, num: true },
@@ -1329,6 +1335,14 @@ function buildFilters() {
   }).join('');
 }
 
+/** Each tab's article in the Galactopedia (its file name): the game's own explanation of the matching screen. */
+const TAB_HELP = {
+  construction: 'Construction - Construction Yards',
+  ships: 'Military - Military Ships',
+  resources: 'Resources and Mining - Resources',
+  colonies: 'Colonies',
+  research: 'Research Screen',
+};
 const hints = {
   overview: 'What matters at a glance. Click anything to go to it; the tabs have the details.',
   resources: 'Most urgent first. Click a supply count to filter; click a resource for its prices, where it is mined and the known deposits; click a place to go there.',
@@ -1446,9 +1460,9 @@ function colonyCard(c, n) {
   // factor (CalculateGrowthRate, 0.71 there): 6% x 0.71 = 4.3% (log, 2026-11-26). To confirm on the Population screen.
   const growth = c.populationGrowth != null && c.growth != null ? (c.populationGrowth - 1) * c.growth : null;
   const races = (c.races || []).length > 1
-    ? c.races.slice(0, 3).map(r => `${esc(r.name)} ${Math.round(r.amount / (c.population || 1) * 100)}%`).join(' · ')
-    : esc(c.race || '');
-  const place = [c.planetType, c.quality != null ? `Quality ${fmt.pct(c.quality)}` : '', c.system].filter(Boolean).map(esc).join(' · ');
+    ? c.races.slice(0, 3).map(r => `${refNameLink('race', r.name)} ${Math.round(r.amount / (c.population || 1) * 100)}%`).join(' · ')
+    : refNameLink('race', c.race || '');
+  const place = [refNameLink('planet', c.planetType), c.quality != null ? `Quality ${fmt.pct(c.quality)}` : '', esc(c.system || '')].filter(Boolean).join(' · ');
   const quiet = [
     c.troops != null ? `${c.troops || 'No'} troop${c.troops === 1 ? '' : 's'}` : '',
     c.facilities ? `${c.facilities} facilit${c.facilities === 1 ? 'y' : 'ies'}` : '',
@@ -1512,6 +1526,8 @@ function setTab(name, fromHistory) {
   $('hint').textContent = hints[tab] || '';
   $('hint').hidden = !hints[tab];   // the Reference has none
   $('ptitle').textContent = name.charAt(0).toUpperCase() + name.slice(1);
+  $('tabHelp').hidden = !TAB_HELP[name];
+  if (TAB_HELP[name]) { $('tabHelp').dataset.refname = 'article|' + TAB_HELP[name]; $('tabHelp').title = `The Galactopedia on this: "${TAB_HELP[name]}"`; }
   $('psub').textContent = '';
   try { localStorage.setItem('overview.tab', tab); } catch (e) { }
   lastSnapshot = null;
@@ -2652,6 +2668,8 @@ function missionHtml(s, bucket, phrase, target) {
   const places = [...(s.places || [])].sort((a, b) => b.name.length - a.name.length);
   places.forEach((pl, i) => { html = html.split(esc(pl.name)).join(`\u0001${i}\u0001`); });
   places.forEach((pl, i) => { html = html.split(`\u0001${i}\u0001`).join(`<a class="go" href="#" data-tt="${esc(pl.type)}" data-tid="${pl.id}">${esc(pl.name)}</a>`); });
+  // The time estimate apart, quieter: Barlow's space is narrow and ") (" read as glued.
+  html = html.replace(/\s*\((\d[\d,.]*\s*secs?)\)/g, ' <span class="eta">($1)</span>');
   return `<span class="smtext" title="${esc(text)}">${html}</span>${now}`;
 }
 
@@ -3382,10 +3400,18 @@ function openReference(key) {
   refRemember(key);
   if (tab === 'reference') { renderReference(); refHistory(key, 'push'); } else setTab('reference');
 }
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-refopen]');
-  if (b) { e.preventDefault(); e.stopPropagation(); openReference(b.dataset.refopen); }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-refopen], [data-refname]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  if (b.dataset.refopen) { openReference(b.dataset.refopen); return; }
+  const [kind, name] = b.dataset.refname.split('|');
+  if (!(await loadRefCatalog())) { notice('The Reference needs the newer mod in the game'); return; }
+  const entry = refEntries.find(x => x.kind === kind && x.title.toLowerCase() === String(name).toLowerCase());
+  if (entry) openReference(entry.key); else notice(`"${name}" is not in the Reference`);
 }, true);
+/** A name that opens its Reference entry (a planet type, a race...), inside rows and cards that do something else on click. */
+const refNameLink = (kind, name, text = name) => name ? `<button type="button" class="refname" data-refname="${esc(kind + '|' + name)}" title="About ${esc(name)} in Reference">${esc(text)}</button>` : '';
 const refOpenLink = r => `<button type="button" class="refopen" data-refopen="resource:${r.id}" title="What ${esc(r.name)} is: where it occurs, what uses it, its bonuses">About ${esc(r.name)} in Reference ›</button>`;
 
 function resExpand(r, withNums = true) {
@@ -4153,6 +4179,11 @@ function paletteResults() {
           <span class="pname">${highlight(r.label, r.hits)}</span>
           <span class="pmeta">command${r.command.key ? ' · key ' + esc(r.command.key) : ''}</span>
           <span class="pkey">Enter</span></div>`;
+      } else if (r.ref) {
+        html += `<div class="pitem${on}" data-n="${n}">
+          <span class="pname">${highlight(r.label, r.hits)}</span>
+          <span class="pmeta">reference · ${esc(REF_KIND[r.ref.kind])}${r.ref.sub && r.ref.kind !== 'article' ? ' · ' + esc(r.ref.sub) : ''}</span>
+          <span class="pkey">Enter</span></div>`;
       } else if (r.group) {
         html += `<div class="pitem${on}" data-n="${n}">
           <span class="pname">${highlight(r.group.value, r.hits)}</span>
@@ -4174,8 +4205,14 @@ function paletteResults() {
   if (commandsOnly) section('Commands', commands.slice(0, 80));
   else {
     const groupsFirst = !q || (g.length && (!f.length || g[0].score >= f[0].score));
-    if (groupsFirst) { section('Groups', g); section(!q ? (scope ? 'All' : 'Own') : 'Results', f); }
-    else { section('Results', f); section('Groups', g); }
+    // The Reference by name (every word in the name), when there is a search and no group chosen.
+    const words = q.split(/\s+/).filter(Boolean);
+    const refs = q && !scope ? refEntries.filter(e => { const t = e.title.toLowerCase(); return words.every(w => t.includes(w)); })
+      .map(e => { const t = e.title.toLowerCase(); return { ref: e, label: e.title, score: t === q ? 3 : t.startsWith(q) ? 2 : 1, hits: [] }; })
+      .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label)).slice(0, 6) : [];
+    for (const r of refs) { const i = r.label.toLowerCase().indexOf(q); if (i >= 0) r.hits = [...Array(q.length).keys()].map(k => i + k); }
+    if (groupsFirst) { section('Groups', g); section(!q ? (scope ? 'All' : 'Own') : 'Results', f); section('Reference', refs); }
+    else { section('Results', f); section('Reference', refs); section('Groups', g); }
     section('Commands', commands.slice(0, 5));
   }
   palette.sel = Math.min(palette.sel, Math.max(0, palette.rows.length - 1));
@@ -4201,6 +4238,7 @@ async function openPalette() {
   paletteResults();
   getJson('/api/commands').then(r => { palette.commands = r.items || []; if (palette.open) paletteResults(); }).catch(() => { });
   loadPaletteResources();
+  loadRefCatalog().then(ok => { if (ok && palette.open) paletteResults(); });
   refreshResBuilds();   // who is on a place (a construction ship on its way, an order)
   try {
     palette.index = (await getJson('/api/index')).items || [];
@@ -4250,6 +4288,7 @@ function paletteChoose(n, viaTab, details) {
   if (!r) return;
   if (r.group) { enterGroup(r.group); return; }
   if (r.command) { if (!viaTab) { if (r.command.run) r.command.run(); else pressKey(r.command.index); closePalette(); } return; }
+  if (r.ref) { if (!viaTab) { openReference(r.ref.key); closePalette(); } return; }
   // Tab on an item lists everything of its kind.
   if (viaTab) { if (!palette.scope && r.item.kind) enterGroup({ by: 'kind', value: kindText(r.item) }); return; }
   // Enter goes there in the game; Shift+Enter on a place opens it here (its resources, who is on it).
@@ -4951,6 +4990,24 @@ function refEmpChart(e) {
   if (r && refEmpOpen) drawResourceChart($('refEmp'), { id: r.id, r });
 }
 
+/** The catalog for the loaded game: read once per game (info.game), from the Reference tab or from anywhere that needs it. */
+let refLoadingP = null;
+async function loadRefCatalog(info) {
+  if (!info) { try { info = await getJson('/api/info'); } catch (e) { return false; } }
+  if (!info.loaded) return false;
+  const game = info.game ?? 'unknown';
+  if (refCat && refGame === game) return true;
+  if (!refLoadingP) refLoadingP = (async () => {
+    try {
+      const c = await getJson('/api/reference');
+      if (c.loaded) { refCat = c; refGame = game; refError = null; buildRefEntries(); refDetailKey = null; if (refSel) refReveal(refSel); } else refError = 'notloaded';
+    } catch (e) { refError = e.message === '404' ? 'old' : 'failed'; }
+    refLoadingP = null;
+  })();
+  await refLoadingP;
+  return !!refCat;
+}
+
 async function refreshReference(info) {
   refEmpire.info = info;
   if (!info.loaded) {
@@ -4958,15 +5015,7 @@ async function refreshReference(info) {
     renderReference();
     return;
   }
-  const game = info.game ?? 'unknown';
-  if ((!refCat || refGame !== game) && !refLoading) {
-    refLoading = true;
-    try {
-      const c = await getJson('/api/reference');
-      if (c.loaded) { refCat = c; refGame = game; refError = null; buildRefEntries(); refDetailKey = null; if (refSel) refReveal(refSel); } else refError = 'notloaded';
-    } catch (e) { refError = e.message === '404' ? 'old' : 'failed'; }
-    refLoading = false;
-  }
+  await loadRefCatalog(info);
   try {
     const [res, col, rs] = await Promise.all([getJson('/api/resources'), getJson('/api/colonies'), getJson('/api/research').catch(() => null)]);
     if (rs) refEmpire.research = rs.items || [];
