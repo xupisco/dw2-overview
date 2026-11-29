@@ -1222,7 +1222,7 @@
   </div>
   <div class="galmapwrap">
     <svg id="galSvg" aria-label="Galaxy map"><g id="galDots"></g></svg>
-    <div class="galtools"><button type="button" data-galzoom="in" title="Zoom in (or the mouse wheel)">+</button><button type="button" data-galzoom="out" title="Zoom out">−</button><button type="button" data-galzoom="fit" title="The whole known galaxy">⤢</button></div>
+    <div class="galtools"><button type="button" data-galzoom="in" title="Zoom in (or the mouse wheel)">+</button><button type="button" data-galzoom="out" title="Zoom out">−</button><button type="button" data-galzoom="fit" title="Fit the map: your known systems, then the whole galaxy">⤢</button></div>
     <div id="galEmpires" class="galempires"></div>
   </div>
 </div>
@@ -5196,11 +5196,24 @@ function galParse(text) {
   const m = /^([so]):(\d+)$/.exec(text || '');
   return m ? (m[1] === 's' ? { sys: +m[2], orb: null } : { sys: null, orb: +m[2] }) : { sys: null, orb: null };
 }
-/** The empire's colour for the map: its primary one, or the secondary when the primary is too dark to see. */
+/**
+ * The empire's colour for the map: the game's primary colour, lifted to a lightness that shows on the page with
+ * its hue kept (2026-11-29: Kurbus #1a2529 and Lyras #171f26 were near black; the secondary colour comes empty).
+ */
+const galColorCache = new Map();
 function galColor(e) {
-  const lum = h => { const m = /^#(..)(..)(..)$/.exec(h || ''); return m ? (0.2126 * parseInt(m[1], 16) + 0.7152 * parseInt(m[2], 16) + 0.0722 * parseInt(m[3], 16)) / 255 : -1; };
-  if (!e) return null;
-  return lum(e.color) < 0.22 && lum(e.color2) > lum(e.color) ? e.color2 : e.color;
+  if (!e?.color) return null;
+  if (galColorCache.has(e.color)) return galColorCache.get(e.color);
+  const m = /^#(..)(..)(..)$/.exec(e.color);
+  if (!m) return e.color;
+  const [r, g, b] = [1, 2, 3].map(i => parseInt(m[i], 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  let h = 0, sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  const out = `hsl(${Math.round(h)} ${Math.round((d ? Math.max(sat, 0.45) : 0) * 100)}% ${Math.round(Math.max(l, 0.58) * 100)}%)`;
+  galColorCache.set(e.color, out);
+  return out;
 }
 const galEmp = id => id == null ? null : (gal?.empires || []).find(e => e.id === id) || (galSys?.empires || []).find(e => e.id === id);
 const galSysById = id => (gal?.systems || []).find(s => s.id === id);
@@ -5311,16 +5324,20 @@ function galPos(s) {
   }
   return { x: Math.round((s.x - galNorm.x0) * galNorm.k * 10) / 10, y: Math.round((s.y - galNorm.y0) * galNorm.k * 10) / 10 };
 }
-function galBounds() {
-  const ss = gal?.systems || [];
+/** The map's extent: every star (the game shows them all), or only the systems the empire knows. */
+function galBounds(knownOnly) {
+  let ss = gal?.systems || [];
+  if (knownOnly && ss.some(s => s.status !== 'unknown')) ss = ss.filter(s => s.status !== 'unknown');
   if (!ss.length) return { x: 0, y: 0, w: 1000, h: 1000 };
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const t of ss) { const s = galPos(t); x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); }
   const pad = Math.max(x1 - x0, y1 - y0, 1000) * 0.06;
   return { x: x0 - pad, y: y0 - pad, w: Math.max(x1 - x0, 1000) + 2 * pad, h: Math.max(y1 - y0, 1000) + 2 * pad };
 }
-function galFit() {
-  const b = galBounds(), svg = $('galSvg');
+let galFitScope = 'known';
+function galFit(scope = 'known') {
+  galFitScope = scope;
+  const b = galBounds(scope === 'known'), svg = $('galSvg');
   const aspect = (svg.clientHeight || 380) / (svg.clientWidth || 1000);
   galView = { cx: b.x + b.w / 2, cy: b.y + b.h / 2, w: Math.max(b.w, b.h / aspect) };
 }
@@ -5335,9 +5352,9 @@ function galApplyView() {
   svg.style.setProperty('--fs', (12 * unit).toFixed(2) + 'px');
   // Names once they no longer crowd each other (about 60 px apart on average): the known systems' first, then
   // every star's, as the game's map does with zoom.
-  const all = (gal?.systems || []).length || 1, known = (gal?.systems || []).filter(s => s.status !== 'unknown').length || 1, b = galBounds();
-  svg.classList.toggle('labels', Math.sqrt((b.w * b.h) / known) / unit > 60);
-  svg.classList.toggle('labels-all', Math.sqrt((b.w * b.h) / all) / unit > 60);
+  const all = (gal?.systems || []).length || 1, known = (gal?.systems || []).filter(s => s.status !== 'unknown').length || 1, b = galBounds(), kb = galBounds(true);
+  svg.classList.toggle('labels', Math.sqrt((kb.w * kb.h) / known) / unit > 60);
+  svg.classList.toggle('labels-all', Math.sqrt((b.w * b.h) / all) / unit > 90);
 }
 /** The systems the search and the empire filter leave, or null when neither is on. */
 function galMatches() {
@@ -5423,7 +5440,7 @@ function galCenter(id) {
 document.querySelector('.galtools').addEventListener('click', e => {
   const b = e.target.closest('[data-galzoom]');
   if (!b || !gal) return;
-  if (b.dataset.galzoom === 'fit') { galFit(); galApplyView(); } else galZoom(b.dataset.galzoom === 'in' ? 0.6 : 1.6);
+  if (b.dataset.galzoom === 'fit') { galFit(galFitScope === 'known' ? 'all' : 'known'); galApplyView(); } else galZoom(b.dataset.galzoom === 'in' ? 0.6 : 1.6);
 });
 $('galEmpires').addEventListener('click', e => {
   const b = e.target.closest('[data-galowner]');
