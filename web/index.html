@@ -911,6 +911,28 @@
   .refhull .rhtop { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
   .refhull .rhtop b { font: 600 17px var(--cond); }
   .refhull .rhdesc { margin-top: 6px; }
+  /* A hull card: head with the main numbers, bays as tiles, defenses in a line, needs and bonuses side by side */
+  .refhull.hull { padding: 12px 14px; }
+  .refhull.hull.mine { box-shadow: inset 3px 0 0 var(--acc); }
+  .refhull:not(.mine) { box-shadow: none; }
+  .rhhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px 24px; flex-wrap: wrap; }
+  .rhname { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .rhname > b { font: 600 20px var(--cond); letter-spacing: .02em; }
+  .rhkpi { display: flex; gap: 22px; }
+  .rhkpi span, .rhbay { display: flex; flex-direction: column; }
+  .rhkpi small, .rhbay small, .rhfoot small { font: 600 11px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+  .rhkpi b { font: 600 18px var(--cond); }
+  .rhkpi em, .rhbay em { font-style: normal; font-size: 12px; color: var(--mut); }
+  .refhull.hull .rhdesc { margin-top: 6px; color: var(--mut); font-style: italic; font-size: 13px; }
+  .rhbays { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-top: 12px; }
+  .rhbay { background: var(--panel); padding: 7px 10px; }
+  .rhbay b { font: 600 20px var(--cond); line-height: 1.1; }
+  .rhbay.zero { opacity: .4; }
+  .rhpairs { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; color: var(--mut); }
+  .rhpairs b { color: var(--tx); }
+  .rhpairs b.good, .refpill.good { color: var(--ok); } .rhpairs b.bad { color: var(--bad); }
+  .rhfoot { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 24px; margin-top: 12px; }
+  .rhfoot small { display: block; margin-bottom: 4px; }
   .refdetail details.refmore summary { cursor: pointer; color: var(--acc); margin: 4px 0 8px; }
   .refpill em { font-style: normal; color: var(--mut); margin-left: 4px; }
   .refopen { border: 0; background: none; padding: 0; color: var(--acc); cursor: pointer; font-size: 12px; }
@@ -4793,20 +4815,39 @@ function refResearchMark(id) {
   return glyph ? `<span class="rsmark rs-${r.k}" title="${esc(r.label)}${r.pct != null ? ' ' + fmt.pct(r.pct) : ''}">${glyph}</span>` : '';
 }
 
-/** A hull as the research screen would show it: role, size, defenses, its bays in the game's words, cost. */
+/**
+ * A hull as a card: name and tags with its three main numbers on the right; its bays as tiles (the total, then
+ * standard · large; empty bays dimmed, so every hull has the same shape to compare); defenses and building in
+ * one line; then what it needs and its bonuses side by side. The description is quiet: some are modders' notes.
+ */
 function refHull(h, mine) {
-  const pct = v => v ? (v > 0 ? '+' : '') + Math.round(v * 100) + '%' : null;
-  const kv = [['Size', h.maximumSize && h.maximumSize !== h.size ? `${h.size} (up to ${h.maximumSize})` : h.size], ['Engines', h.engineLimit > 0 ? h.engineLimit : null], ['Base cost', h.baseCost ? fmt.num(h.baseCost) : null],
-    ['Cargo', h.cargo ? fmt.num(h.cargo) : null], ['Armor reactive', h.armor || null], ['Ion defense', h.ionDefense || null], ['Countermeasures', pct(h.countermeasures)], ['Targeting', pct(h.targeting)],
-    ['Stealth', h.stealth || null], ['Damage reduction', h.damageReduction || null], ['Build speed', h.buildSpeed && h.buildSpeed !== 1 ? '×' + h.buildSpeed : null], ['Build cost', h.buildCost && h.buildCost !== 1 ? '×' + h.buildCost : null]]
-    .filter(x => x[1] != null && x[1] !== '');
-  return `<div class="refhull${mine ? ' mine' : ''}">
-    <div class="rhtop"><b>${esc(h.name || h.role)}</b><span class="none">${esc([h.role, h.level ? 'level ' + h.level : '', h.race].filter(Boolean).join(' · '))}</span></div>
-    ${h.description ? `<div class="rhdesc">${refMarkup(h.description)}</div>` : ''}
-    <div class="refkv">${kv.map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join('')}</div>
-    ${(h.bays || []).length ? `<table class="reftable"><tbody>${h.bays.filter(b => !/^0 Standard, 0 Large$/.test(b[1] || '')).map(b => b[1] ? `<tr><td>${esc(b[0])}</td><td class="num">${esc(b[1])}</td></tr>` : `<tr><td colspan="2"><b>${esc(b[0])}</b></td></tr>`).join('')}</tbody></table>` : ''}
-    ${(h.resources || []).length ? `<div class="refpills" style="margin-top:8px">${h.resources.map(r => `<button type="button" class="refpill" data-ref="resource:${r.id}">${esc(r.name)}<em>×${r.amount != null ? +r.amount.toFixed(1) : '?'}</em></button>`).join('')}</div>` : ''}
-    ${(h.bonuses || []).length ? `<ul>${h.bonuses.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
+  const info = refEmpire.info || {};
+  const pct = v => v ? (v > 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + '%' : null;
+  const sign = v => v > 0 ? 'good' : v < 0 ? 'bad' : '';
+  const kpi = (label, value, note) => value == null || value === '' ? '' : `<span><small>${label}</small><b>${esc(value)}</b>${note ? `<em>${esc(note)}</em>` : ''}</span>`;
+  const bays = (h.bays || []).map(([name, value]) => {
+    const m = String(value || '').match(/(\d+)\s*Standard,\s*(\d+)\s*Large/i);
+    const std = m ? +m[1] : null, large = m ? +m[2] : null, total = m ? std + large : null;
+    return `<span class="rhbay${total === 0 ? ' zero' : ''}"><small>${esc(name)}</small><b>${total ?? esc(value || '')}</b>${m ? `<em>${std} S · ${large} L</em>` : ''}</span>`;
+  }).join('');
+  const pairs = [
+    ['Armor reactive', h.armor || null], ['Ion defense', h.ionDefense || null], ['Damage reduction', h.damageReduction || null], ['Stealth', h.stealth || null],
+    ['Countermeasures', pct(h.countermeasures), sign(h.countermeasures)], ['Targeting', pct(h.targeting), sign(h.targeting)],
+    ['Cargo', h.cargo ? fmt.num(h.cargo) : null],
+    ['Build speed', h.buildSpeed && h.buildSpeed !== 1 ? '×' + h.buildSpeed : null, h.buildSpeed > 1 ? 'good' : h.buildSpeed < 1 ? 'bad' : ''],
+    ['Build cost', h.buildCost && h.buildCost !== 1 ? '×' + h.buildCost : null, h.buildCost < 1 ? 'good' : h.buildCost > 1 ? 'bad' : ''],
+  ].filter(x => x[1] != null && x[1] !== '');
+  const needs = (h.resources || []).map(r => `<button type="button" class="refpill" data-ref="resource:${r.id}">${esc(r.name)}<em>×${r.amount != null ? +r.amount.toFixed(1) : '?'}</em></button>`).join('');
+  const bonuses = (h.bonuses || []).map(b => `<span class="refpill good">${esc(b)}</span>`).join('');
+  return `<div class="refhull hull${mine ? ' mine' : ''}">
+    <div class="rhhead">
+      <div class="rhname"><b>${esc(h.name || h.role)}</b><span class="refmeta">${h.race ? refTag(h.race, h.raceId === info.raceId ? 'active' : '') : ''}</span></div>
+      <div class="rhkpi">${kpi('Size', h.size, h.maximumSize && h.maximumSize !== h.size ? 'up to ' + h.maximumSize : '')}${kpi('Base cost', h.baseCost ? fmt.num(h.baseCost) : null)}${kpi('Engines', h.engineLimit > 0 ? h.engineLimit : null)}</div>
+    </div>
+    ${h.description ? `<div class="rhdesc">${esc(refPlain(h.description))}</div>` : ''}
+    ${bays ? `<div class="rhbays">${bays}</div>` : ''}
+    ${pairs.length ? `<div class="rhpairs">${pairs.map(([k, v, c]) => `<span>${k} <b class="${c || ''}">${esc(v)}</b></span>`).join('')}</div>` : ''}
+    ${needs || bonuses ? `<div class="rhfoot">${needs ? `<div><small>Needs</small><div class="refpills">${needs}</div></div>` : ''}${bonuses ? `<div><small>Bonuses</small><div class="refpills">${bonuses}</div></div>` : ''}</div>` : ''}
   </div>`;
 }
 /** The hulls a project brings: the ones the game resolved for this empire, else its race's, else every race's. */
