@@ -82,6 +82,7 @@ Conferido contra as telas do jogo em 2026-11-26 (painel do império > Resources,
 
 - DWGame.DWSettings.MusicVolume (0..1) é o volume da música das opções do jogo; SoundEffectsVolume, UserInterfaceSoundEffectsVolume, NebulaStormSoundEffectsVolume ao lado. DWGame.MusicSystem.Volume existe. A testar (2026-11-26): se mudar MusicVolume em jogo vale na hora (o log do mod mostra o MusicSystem.Volume depois da mudança).
 - Mute geral pelas sessões de áudio do processo no Windows (mesmo código do Window Fit); o Windows lembra o mute de um app entre execuções, por isso o mod desfaz o mute ao fechar o jogo.
+- O jogo (NAudio) e outros mods declaram a própria classe `MMDeviceEnumerator`; se um deles cria o enumerador antes, `new MMDeviceEnumerator()` falha com "Unable to cast object of type 'MMDeviceEnumerator' to type 'MMDeviceEnumerator'" (visto no UI Themes em 2026-11-29). O mod cria pelo CLSID (`Activator.CreateInstance(Type.GetTypeFromCLSID(...))`) e converte só para a interface.
 
 ## Pesquisa
 

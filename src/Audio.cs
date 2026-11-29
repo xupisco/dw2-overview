@@ -135,7 +135,7 @@ internal static class Audio
     /// <summary>This process's audio sessions on every active output device.</summary>
     private static void ForEachSession(Action<ISimpleAudioVolume> act)
     {
-        var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+        var enumerator = (IMMDeviceEnumerator)Activator.CreateInstance(EnumeratorType);
         enumerator.EnumAudioEndpoints(EDataFlow.Render, DeviceStateActive, out var devices);
         devices.GetCount(out uint deviceCount);
         for (uint d = 0; d < deviceCount; d++)
@@ -165,8 +165,11 @@ internal static class Audio
 
     private enum EDataFlow { Render = 0 }
 
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class MMDeviceEnumerator { }
+    // Created from the CLSID and cast only to the interface (a QueryInterface). The game (NAudio) and other mods
+    // declare their own MMDeviceEnumerator class; once one of them has created the enumerator, .NET hands back
+    // that same wrapper, typed as their class, and `new OurClass()` then fails with "Unable to cast object of
+    // type 'MMDeviceEnumerator' to type 'MMDeviceEnumerator'" (seen in UI Themes, 2026-11-29).
+    private static readonly Type EnumeratorType = Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"), throwOnError: true);
 
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IMMDeviceEnumerator
