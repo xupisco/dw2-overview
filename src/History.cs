@@ -17,7 +17,9 @@ namespace DW2Overview;
 /// A point: {"d": star date, "cash", "flow" (cashflow a year), "priv" (private sector cash), "pop", "cols",
 ///           "res" (research a year),
 ///           "r": {"resource id": [stock, rate in /s, rate used /s, level to maintain, sell price]},
-///           "e": {"empire id": [their evaluation of us, ours of them, known colonies, their population, known money, known military strength]}}
+///           "e": {"empire id": [their evaluation of us, ours of them, known colonies, their population, known money, known military strength,
+///                  and for the empires in the game's victory screen: victory progress, share of the galaxy's economy, population, colonies]},
+///           "vic": the player's own [victory progress, economy, population, colonies share]}
 /// "e" holds the empires and pirates met by then, with the numbers the game's diplomacy panel shows (Empire Info).
 /// Points recorded during development on 2026-11-29 may have "str" and other numbers in "e" (ignore them).
 /// The page works out each resource's supply state from those, with the same rule as the Resources tab.
@@ -152,6 +154,11 @@ internal static class History
         }
         w.Append(",\"pop\":").Append(pop).Append(",\"cols\":").Append(cols);
         Field(w, "res", Safe(() => empire.CalculateResearchPoints(true, true)), 1);
+        var victory = DiplomacyView.VictoryById(galaxy);
+        if (victory.TryGetValue(empire.EmpireId, out var mine))
+        {
+            w.Append(",\"vic\":[").Append(Opt(mine.total, 3)).Append(',').Append(Opt(mine.economy, 3)).Append(',').Append(Opt(mine.population, 3)).Append(',').Append(Opt(mine.territory, 3)).Append(']');
+        }
         w.Append(",\"r\":{");
         bool first = true;
         foreach (var res in Copy(Safe(() => galaxy.Resources)))
@@ -175,7 +182,12 @@ internal static class History
             float us = Safe(() => ours.FactorsCurrent?.OverallEvaluation ?? float.NaN);
             w.Append(first ? "" : ",").Append('"').Append(other.EmpireId).Append("\":[");
             w.Append(Opt(them, 1)).Append(',').Append(Opt(us, 1)).Append(',').Append(info.Colonies).Append(',').Append(info.Population)
-                .Append(',').Append(Opt(info.Money, 0)).Append(',').Append(Opt(info.Military, 0)).Append(']');
+                .Append(',').Append(Opt(info.Money, 0)).Append(',').Append(Opt(info.Military, 0));
+            if (victory.TryGetValue(other.EmpireId, out var v))
+            {
+                w.Append(',').Append(Opt(v.total, 3)).Append(',').Append(Opt(v.economy, 3)).Append(',').Append(Opt(v.population, 3)).Append(',').Append(Opt(v.territory, 3));
+            }
+            w.Append(']');
             first = false;
         }
         w.Append("}}");

@@ -172,6 +172,7 @@ internal static class DiplomacyView
             },
             empires = rows,
             independents,
+            victory = Victory(galaxy, empire),
             probe = probes,
         };
     }
@@ -378,6 +379,88 @@ internal static class DiplomacyView
             amounts[q.ResourceId] = amounts.GetValueOrDefault(q.ResourceId) + q.Amount;
         }
         return amounts;
+    }
+
+    // ---- Victory conditions ----
+
+    /// <summary>
+    /// The game's Victory Conditions Progress screen, which it shows for every empire the player has met (not the
+    /// unmet ones): VictoryCondition.GenerateVictoryConditionProgresses(galaxy, galaxy.GlobalVictoryConditions, true).
+    /// Sent close to raw (each empire's total, the economy, population and territory parts, the race conditions with
+    /// the game's detail) and read by the page, which compares them; the threshold to win and the weights from the
+    /// game's settings (GlobalVictoryConditions).
+    /// </summary>
+    private static object Victory(Galaxy galaxy, Empire empire)
+    {
+        var set = Safe(() => galaxy.GlobalVictoryConditions);
+        if (set == null)
+        {
+            return null;
+        }
+        var rows = new List<object>();
+        foreach (var p in Copy(Safe(() => VictoryCondition.GenerateVictoryConditionProgresses(galaxy, set, true))))
+        {
+            var e = p.Empire;
+            if (e == null)
+            {
+                continue;
+            }
+            float territory = 0, economy = 0, population = 0, race = 0;
+            Safe(() => { p.GetProgressAll(out territory, out economy, out population, out race); return true; });
+            rows.Add(new
+            {
+                id = e.EmpireId,
+                total = Clean(Safe(() => p.TotalProgress)),
+                portions = Safe(() => p.GetPortionCount()),
+                economy = new { on = p.EconomyEnabled, share = Clean(p.EconomyPercent), progress = Clean(p.EconomyProgress), part = Clean(economy) },
+                population = new { on = p.PopulationEnabled, share = Clean(p.PopulationPercent), progress = Clean(p.PopulationProgress), part = Clean(population) },
+                territory = new { on = p.TerritoryEnabled, share = Clean(p.TerritoryPercent), progress = Clean(p.TerritoryProgress), part = Clean(territory) },
+                race = new
+                {
+                    part = Clean(race),
+                    name = Safe(() => galaxy.Races.GetById(e.DominantRaceId)?.Name),
+                    conditions = Copy(Safe(() => p.VictoryConditionsProgress)).Select(c => new
+                    {
+                        text = Safe(() => TextHelper.ResolveDescription(galaxy, e, c.Condition)),
+                        portion = Clean(c.ProgressTotalPortion),
+                        progress = Clean(c.ThisProgress),
+                        detail = c.Detail,
+                        best = c.BestEmpireId,
+                    }).ToList(),
+                },
+                bonus = NonZero(p.BonusAmount + p.StandingWonderBonusAmount),
+            });
+        }
+        return new
+        {
+            threshold = Clean(Safe(() => set.VictoryThresholdPercentage)),
+            economyTarget = set.Economy ? Clean(set.EconomyPercent) : null,
+            populationTarget = set.Population ? Clean(set.PopulationPercent) : null,
+            territoryTarget = set.Territory ? Clean(set.TerritoryPercent) : null,
+            raceConditions = set.IncludeRaceVictoryConditions,
+            timeLimitYears = set.TimeLimit ? set.TimeLimitYears : (int?)null,
+            startDate = set.StartDate,
+            empires = rows,
+        };
+    }
+
+    /// <summary>For the monthly recorder: each empire's victory progress and its shares of the galaxy (economy, population, colonies), from the game's screen.</summary>
+    internal static Dictionary<int, (float total, float economy, float population, float territory)> VictoryById(Galaxy galaxy)
+    {
+        var map = new Dictionary<int, (float, float, float, float)>();
+        var set = Safe(() => galaxy.GlobalVictoryConditions);
+        if (set == null)
+        {
+            return map;
+        }
+        foreach (var p in Copy(Safe(() => VictoryCondition.GenerateVictoryConditionProgresses(galaxy, set, true))))
+        {
+            if (p.Empire != null)
+            {
+                map[p.Empire.EmpireId] = (Safe(() => p.TotalProgress), p.EconomyEnabled ? p.EconomyPercent : float.NaN, p.PopulationEnabled ? p.PopulationPercent : float.NaN, p.TerritoryEnabled ? p.TerritoryPercent : float.NaN);
+            }
+        }
+        return map;
     }
 
     // ---- Probe ----
