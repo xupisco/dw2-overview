@@ -440,9 +440,12 @@ internal static class DiplomacyView
     private static List<object> Needs(Galaxy galaxy, Empire other, Dictionary<short, float> ourSpare)
     {
         var rows = new List<object>();
+        // Their demand must be real too (their GetShortage above 0): pirates and threats make and use nothing, so their
+        // surplus is 0 everywhere and they would be "short" of all we have (seen 2026-11-29).
+        var theirs = Spare(galaxy, other);
         foreach (var r in Copy(Safe(() => galaxy.Resources)))
         {
-            if (ourSpare.TryGetValue(r.ResourceId, out float spare) && spare < 0f && Safe(() => other.CalculateResourceRateSurplus(r.ResourceId, false)) <= 0f)
+            if (ourSpare.TryGetValue(r.ResourceId, out float spare) && spare < 0f && theirs.GetValueOrDefault(r.ResourceId) > 0f && Safe(() => other.CalculateResourceRateSurplus(r.ResourceId, false)) <= 0f)
             {
                 rows.Add(new { id = r.ResourceId, name = Safe(() => r.Name), category = Safe(() => r.IsConstruction) ? "construction" : Safe(() => r.IsFuel) ? "fuel" : "luxury" });
             }
