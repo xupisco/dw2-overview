@@ -971,7 +971,14 @@
   /* The page holds still on this tab: the window's height, only the explorer scrolls (40 / 60 with the map) */
   body[data-tab="galaxy"] { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
   body[data-tab="galaxy"] main { flex: 1; min-height: 0; }
-  .galgrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1; min-height: 0; }
+  .galgrid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1; min-height: 0; }
+  .galmodes { position: absolute; top: 6px; left: 6px; z-index: 1; }
+  .galmodes button { font-size: 12px; }
+  #galSvg .gs.lit circle { stroke: none; fill-opacity: .9; }
+  .galkey { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--tx); }
+  .galkey i { width: 9px; height: 9px; border-radius: 50%; }
+  .galkeynote { font-size: 12px; color: var(--mut); }
+  #galResPick { font-size: 12px; max-width: 220px; }
   .galgrid[hidden] { display: none; }
   .galside { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .galside .galbody { flex: 1; min-height: 0; overflow-y: auto; padding-right: 8px; }
@@ -994,7 +1001,7 @@
   .galtools { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
   .galtools button { width: 26px; height: 26px; border: 0; background: var(--bg); color: var(--mut); cursor: pointer; }
   .galtools button:hover { color: var(--tx); background: var(--hover); }
-  .galempires { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 6px 8px 8px; }
+  .galempires { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 8px 8px; }
   .galemp { display: inline-flex; align-items: center; gap: 6px; border: 0; background: var(--track); color: var(--tx); padding: 1px 8px 1px 6px; font-size: 12.5px; cursor: pointer; }
   .galemp i { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--mut)); }
   .galemp em { font-style: normal; color: var(--mut); }
@@ -1253,6 +1260,7 @@
     <div id="galBody" class="galbody"></div>
   </div>
   <div class="galmapwrap">
+    <div id="galModes" class="seg galmodes" title="What the map shows"><button type="button" data-galmode="owners" title="Who holds each system, as far as your empire knows">Owners</button><button type="button" data-galmode="resources" title="Where a resource is known, and whether you mine it there">Resources</button><button type="button" data-galmode="activity" title="Where your ships are and what they are doing">Activity</button><button type="button" data-galmode="colonize" title="The best planet or moon with no colony you know of">Colonize</button><button type="button" data-galmode="danger" title="Dangerous systems, and where your ships are damaged">Danger</button></div>
     <svg id="galSvg" aria-label="Galaxy map"><g id="galDots"></g></svg>
     <div class="galtools"><button type="button" data-galzoom="in" title="Zoom in (or the mouse wheel)">+</button><button type="button" data-galzoom="out" title="Zoom out">−</button><button type="button" data-galzoom="fit" title="Fit the map: your known systems, then the whole galaxy">⤢</button><button type="button" id="galFollow" class="galfollow" title="Follow the game: what you select in the game opens here (a planet, a system, or a ship's system)">⌖ Follow the game</button></div>
     <div id="galEmpires" class="galempires"></div>
@@ -5296,7 +5304,15 @@ function galGo(loc, how = 'push') {
   if (galSys && (galLoc.orb != null ? !(galSys.orbs || []).some(o => o.id === galLoc.orb) : galLoc.sys !== galSys.id)) { galSys = null; galSysSig = ''; }
   galBodySig = '';
   renderGalaxy();
+  if (galLoc.sys != null) galEnsureVisible(galLoc.sys);
   if (galLoc.sys != null || galLoc.orb != null) galFetchSystem();
+}
+/** The map follows the explorer: an opened system out of the map's view (or near its edge) is brought to the middle. */
+function galEnsureVisible(id) {
+  const s = galSysById(id), svg = $('galSvg');
+  if (!s || !galView) return;
+  const p = galPos(s), w = galView.w, h = w * (svg.clientHeight || 1) / (svg.clientWidth || 1);
+  if (Math.abs(p.x - galView.cx) > w * 0.4 || Math.abs(p.y - galView.cy) > h * 0.4) galCenter(id);
 }
 /** From the address (Back, Forward, a link). */
 function galShow(loc) {
@@ -5466,13 +5482,23 @@ function renderGalMap() {
   const match = galMatches(), own = gal.empireId, sel = galLoc.sys ?? galSys?.id;
   const html = gal.systems.map(s => {
     const e = galEmp(s.owner);
-    const fill = galColor(e) || (s.status === 'unexplored' || s.status === 'unknown' ? 'none' : s.starColor || '#bbbbbb');
-    const cls = ['gs', 'st-' + s.status, s.owner === own || s.colonies || s.bases ? 'own' : '', s.danger ? 'danger' : '', s.id === sel ? 'sel' : '', match && !match.has(s.id) ? 'dim' : ''].filter(Boolean).join(' ');
-    const tip = s.status === 'unknown' ? s.name : [s.name, e ? e.name : s.status === 'unexplored' ? 'not explored' : 'no known owner', s.star, s.colonies ? `${s.colonies} of your colonies` : '', s.bases ? `${s.bases} of your bases` : '', s.danger ? 'dangerous' : ''].filter(Boolean).join(' · ');
+    const st = galMode === 'owners' || s.status === 'unknown' ? null : galModeStyle(s);
+    const fill = st ? st.fill : galColor(e) || (s.status === 'unexplored' || s.status === 'unknown' ? 'none' : s.starColor || '#bbbbbb');
+    const dim = (match && !match.has(s.id)) || (galMode !== 'owners' && (s.status === 'unknown' || !st || st.dim));
+    const cls = ['gs', 'st-' + s.status, galMode === 'owners' && (s.owner === own || s.colonies || s.bases) ? 'own' : '', galMode === 'owners' && s.danger ? 'danger' : '', s.id === sel ? 'sel' : '', dim ? 'dim' : '', st && !st.dim ? 'lit' : ''].filter(Boolean).join(' ');
+    const base = s.status === 'unknown' ? s.name : [s.name, e ? e.name : s.status === 'unexplored' ? 'not explored' : 'no known owner', s.star, s.colonies ? `${s.colonies} of your colonies` : '', s.bases ? `${s.bases} of your bases` : '', s.danger ? 'dangerous' : ''].filter(Boolean).join(' · ');
+    const tip = st && !st.dim && st.tip ? s.name + ' · ' + st.tip : base;
     const pos = galPos(s);
-    return `<g class="${cls}" data-sys="${s.id}" title="${esc(tip)}"><circle cx="${pos.x}" cy="${pos.y}" style="fill:${esc(fill)}${e ? '' : ';fill-opacity:.55'}"/><text x="${pos.x}" y="${pos.y}" dy="-1.1em" text-anchor="middle">${esc(s.name)}</text></g>`;
+    const size = st && !st.dim && st.k ? `;r:calc(var(--r) * ${st.k.toFixed(2)})` : '';
+    return `<g class="${cls}" data-sys="${s.id}" title="${esc(tip)}"><circle cx="${pos.x}" cy="${pos.y}" style="fill:${esc(fill)}${e || st ? '' : ';fill-opacity:.55'}${size}"/><text x="${pos.x}" y="${pos.y}" dy="-1.1em" text-anchor="middle">${esc(s.name)}</text></g>`;
   }).join('');
   if (dots.dataset.sig !== html) { dots.dataset.sig = html; dots.innerHTML = html; }
+  document.querySelectorAll('#galModes button').forEach(b => b.classList.toggle('on', b.dataset.galmode === galMode));
+  if (galMode !== 'owners') {
+    const legend = galModeLegend();
+    if ($('galEmpires').dataset.sig !== legend) { $('galEmpires').dataset.sig = legend; $('galEmpires').innerHTML = legend; }
+    return;
+  }
   // The empires on the map, with how many known systems each holds; a click shows only theirs.
   const counts = new Map();
   for (const s of gal.systems) if (s.status !== 'unknown') counts.set(s.owner ?? 'none', (counts.get(s.owner ?? 'none') || 0) + 1);
@@ -5545,6 +5571,80 @@ $('galEmpires').addEventListener('click', e => {
   galBodySig = '';
   if (galOwner != null && (galLoc.sys != null || galLoc.orb != null)) galGo({});   // the filter is about the list
   else renderGalaxy();
+});
+
+// ---- The map's modes: each one answers a question, lighting and sizing the systems that matter for it ----
+// Owners (who holds what, as in the game), Resources (where a resource is, mined by you or not), Activity (where
+// your ships are and what they do), Colonize (the best planet with no colony you know of), Danger.
+let galMode = 'owners', galResPick = 'missing';
+try { galMode = localStorage.getItem('overview.galMode') || 'owners'; galResPick = localStorage.getItem('overview.galResPick') || 'missing'; } catch (e) { }
+const GAL_ACT = [['idle', 'Idle', 'var(--warn)'], ['fleet', 'Fleets', 'var(--s5)'], ['build', 'Building', 'var(--s7)'], ['explore', 'Exploring', 'var(--acc)'],
+  ['mine', 'Mining', 'var(--ok)'], ['transport', 'Freighters', 'var(--mut)'], ['other', 'Other', 'var(--s4)']];
+const galResName = id => gal?.resources?.[id] || '?';
+/** Which of a system's known resources the Resources mode is about. */
+function galResMatch(s) {
+  const all = s.res || [];
+  if (galResPick === 'missing') return all.filter(r => ['critical', 'low'].includes(resKnow.get(galResName(r[0]))));
+  if (galResPick === 'unmined') return all.filter(r => !r[2]);
+  return all.filter(r => String(r[0]) === galResPick);
+}
+function galModeStyle(s) {
+  if (galMode === 'resources') {
+    const list = galResMatch(s);
+    if (!list.length) return { dim: true };
+    const best = Math.max(...list.map(r => r[1])), mined = list.every(r => r[2]);
+    return { fill: mined ? 'var(--ok)' : 'var(--acc)', k: 0.8 + best / 100 * 1.5,
+      tip: list.sort((a, b) => b[1] - a[1]).map(r => `${galResName(r[0])} ${r[1]}%${r[2] ? ' (mined by you)' : ''}`).join(', ') };
+  }
+  if (galMode === 'activity') {
+    const st = s.ships || {};
+    const total = GAL_ACT.reduce((n, [k]) => n + (st[k] || 0), 0);
+    if (!total) return { dim: true };
+    // Idle ships first (they need you); otherwise what most of them do.
+    const top = st.idle ? GAL_ACT[0] : GAL_ACT.filter(([k]) => st[k]).sort((a, b) => st[b[0]] - st[a[0]])[0];
+    return { fill: top[2], k: Math.min(2.8, 0.8 + Math.sqrt(total) * 0.4),
+      tip: GAL_ACT.filter(([k]) => st[k]).map(([k, label]) => `${label.toLowerCase()} ${st[k]}`).join(', ') + (st.damaged ? ` · ${st.damaged} damaged` : '') };
+  }
+  if (galMode === 'colonize') {
+    if (s.freeQ == null || (s.owner != null && s.owner !== gal.empireId)) return { dim: true };
+    const q = s.freeQ;
+    return { fill: q >= 0.6 ? 'var(--ok)' : q >= 0.35 ? 'var(--acc)' : 'var(--mut)', k: 0.8 + q * 1.8, tip: `best free planet ${s.freeAt} (quality ${Math.round(q * 100)}%)` };
+  }
+  if (galMode === 'danger') {
+    const dmg = s.ships?.damaged || 0;
+    if (s.danger) return { fill: 'var(--bad)', k: 2, tip: 'dangerous: threats were seen here' + (dmg ? ` · ${dmg} of your ships damaged` : '') };
+    if (dmg) return { fill: 'var(--warn)', k: 1.5, tip: `${dmg} of your ships damaged here` };
+    return { dim: true };
+  }
+  return null;
+}
+function galModeLegend() {
+  const key = (color, text) => `<span class="galkey"><i style="background:${color}"></i>${esc(text)}</span>`;
+  if (galMode === 'resources') {
+    const names = Object.entries(gal.resources || {}).sort((a, b) => a[1].localeCompare(b[1]));
+    const opt = (v, t) => `<option value="${esc(v)}"${galResPick === v ? ' selected' : ''}>${esc(t)}</option>`;
+    return `<select id="galResPick" title="Which resource to look for">${opt('missing', 'Short of (critical or low)')}${opt('unmined', 'Not mined by you')}${names.map(([id, n]) => opt(id, n + (resKnow.get(n) && resKnow.get(n) !== 'adequate' ? ` (${resKnow.get(n)})` : ''))).join('')}</select>`
+      + key('var(--acc)', 'known, not mined by you') + key('var(--ok)', 'mined by you') + '<span class="galkeynote">bigger: more abundant</span>';
+  }
+  if (galMode === 'activity') return GAL_ACT.map(([, label, color]) => key(color, label)).join('') + '<span class="galkeynote">your ships; bigger: more of them; any idle shows amber</span>';
+  if (galMode === 'colonize') return key('var(--ok)', 'quality 60%+') + key('var(--acc)', '35%+') + key('var(--mut)', 'lower') + '<span class="galkeynote">best planet or moon with no colony you know of; other empires\' systems left out</span>';
+  if (galMode === 'danger') return key('var(--bad)', 'dangerous') + key('var(--warn)', 'your ships damaged') ;
+  return '';
+}
+$('galModes').addEventListener('click', e => {
+  const b = e.target.closest('[data-galmode]');
+  if (!b) return;
+  galMode = b.dataset.galmode;
+  try { localStorage.setItem('overview.galMode', galMode); } catch (er) { }
+  if (galMode !== 'owners') galOwner = null;
+  galBodySig = '';
+  renderGalaxy();
+});
+$('galEmpires').addEventListener('change', e => {
+  if (e.target.id !== 'galResPick') return;
+  galResPick = e.target.value;
+  try { localStorage.setItem('overview.galResPick', galResPick); } catch (er) { }
+  renderGalMap();
 });
 
 // ---- The explorer ----

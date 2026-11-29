@@ -87,17 +87,94 @@ internal static class GalaxyView
         }
         var dangerous = new HashSet<int>(Copy(Safe(() => empire.DangerousSystems)).Select(s => s.SystemId));
 
-        // Known orbs, grouped by system: the count per system and the search's names.
+        // For the map's modes. Where the empire mines (its colonies, finished mining stations, mining ships' targets);
+        // the colonies it knows of (a planet with one is not free to colonize); its own ships per system by what they
+        // do, and how many are damaged.
+        var minedOrbs = new HashSet<int>(Copy(empire.Colonies).Select(o => o.OrbId));
+        var shipStats = new Dictionary<int, Dictionary<string, int>>();
+        foreach (var ship in Copy(empire.Ships))
+        {
+            if (ship.IsBase)
+            {
+                if (ship.Role.ToString().Contains("Mining") && ship.Parent.Type == ItemType.Orb && Safe(() => ship.ConstructionLevel) >= 1f)
+                {
+                    minedOrbs.Add(ship.Parent.Id);
+                }
+                continue;
+            }
+            var mission = Safe(() => ship.Mission);
+            if (mission != null && (mission.Type == ShipMissionType.Mine || mission.Type == ShipMissionType.MineLoad) && Safe(() => mission.PrimaryTarget.Resolve(galaxy)) is Orb minedAt)
+            {
+                minedOrbs.Add(minedAt.OrbId);
+            }
+            int sid = Safe(() => ship.GetSystemId(galaxy));
+            if (sid < 0)
+            {
+                continue;
+            }
+            string m = Views.MissionName(ship) ?? "";
+            string what = Safe(() => ship.Fleet) != null ? "fleet"
+                : m == "Idle" ? "idle"
+                : m.StartsWith("Explore") || m == "Scout" ? "explore"
+                : m.StartsWith("Mine") ? "mine"
+                : m is "Build" or "Colonize" or "EstablishOutpost" or "UnderConstruction" or "InRepair" ? "build"
+                : m is "Transport" or "LoadCargo" or "UnloadCargo" or "Pickup" or "PickupLocation" or "UnloadPassengers" or "LoadPopulation" or "TransferFuel" ? "transport"
+                : "other";
+            if (!shipStats.TryGetValue(sid, out var stat))
+            {
+                shipStats[sid] = stat = new();
+            }
+            stat[what] = stat.GetValueOrDefault(what) + 1;
+            if (Safe(() => ship.HullDamageLevel) >= 0.25f)
+            {
+                stat["damaged"] = stat.GetValueOrDefault("damaged") + 1;
+            }
+        }
+        var knownColonyOrbs = new HashSet<int>();
+        foreach (var system in all)
+        {
+            if (knownIds.Contains(system.SystemId))
+            {
+                knownColonyOrbs.UnionWith(Copy(Safe(() => system.GetKnownColonies(galaxy, empire))).Select(o => o.OrbId));
+            }
+        }
+
+        // Known orbs, grouped by system: the count per system and the search's names; per system the known resources
+        // (best abundance, mined by the empire there or not) and the best quality of a planet or moon with no colony known.
         var knownOrbs = Copy(Safe(() => map?.GetAllKnownOrbs(galaxy, empire, 1)));
         var orbsBySystem = new Dictionary<int, int>();
         var orbRows = new List<object[]>();
+        var resBySystem = new Dictionary<int, Dictionary<short, (int abundance, bool mined)>>();
+        var freeQuality = new Dictionary<int, (double q, string name)>();
+        var resNames = new Dictionary<short, string>();
         foreach (var orb in knownOrbs)
         {
             int sid = Safe(() => orb.GetSystemId(galaxy));
             orbsBySystem[sid] = orbsBySystem.GetValueOrDefault(sid) + 1;
-            if (orb.Category != OrbCategory.Star)
+            if (orb.Category == OrbCategory.Star)
             {
-                orbRows.Add(new object[] { orb.OrbId, Safe(() => orb.Name), sid, orb.Category.ToString() });
+                continue;
+            }
+            orbRows.Add(new object[] { orb.OrbId, Safe(() => orb.Name), sid, orb.Category.ToString() });
+            bool mined = minedOrbs.Contains(orb.OrbId);
+            foreach (var r in ResourcesView.KnownResources(empire, orb, map))
+            {
+                resNames[r.Id] = r.Name;
+                if (!resBySystem.TryGetValue(sid, out var res))
+                {
+                    resBySystem[sid] = res = new();
+                }
+                var had = res.GetValueOrDefault(r.Id);
+                res[r.Id] = (Math.Max(had.abundance, r.Abundance), had.mined || mined);
+            }
+            if (orb.Category is OrbCategory.Planet or OrbCategory.Moon && Safe(() => orb.Colony) is var colony
+                && (colony == null || !(colony.EmpireId == empire.EmpireId || knownColonyOrbs.Contains(orb.OrbId))))
+            {
+                float q = Safe(() => orb.Quality);
+                if (float.IsFinite(q) && q > 0 && q > freeQuality.GetValueOrDefault(sid).q)
+                {
+                    freeQuality[sid] = (Math.Round(q, 3), Safe(() => orb.Name));
+                }
             }
         }
 
@@ -134,6 +211,10 @@ internal static class GalaxyView
                 Colonies = ownColonies.TryGetValue(system.SystemId, out int c) ? c : null,
                 Bases = ownBases.TryGetValue(system.SystemId, out int b) ? b : null,
                 Danger = dangerous.Contains(system.SystemId) ? true : null,
+                Res = resBySystem.TryGetValue(system.SystemId, out var res) ? res.Select(kv => new[] { (int)kv.Key, kv.Value.abundance, kv.Value.mined ? 1 : 0 }).ToList() : null,
+                Ships = shipStats.GetValueOrDefault(system.SystemId),
+                FreeQ = freeQuality.TryGetValue(system.SystemId, out var fq) ? fq.q : null,
+                FreeAt = freeQuality.TryGetValue(system.SystemId, out var fa) ? fa.name : null,
             });
         }
         sw.Stop();
@@ -157,6 +238,7 @@ internal static class GalaxyView
             empires = empires.Values.Where(e => e.Own || rows.Any(r => r.Owner == e.Id) || e.Met).OrderByDescending(e => e.Own).ThenBy(e => e.Name).ToList(),
             systems = rows,
             orbs = orbRows,
+            resources = resNames.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value),
         };
     }
 
@@ -502,6 +584,13 @@ internal static class GalaxyView
         public int? Colonies { get; set; }
         public int? Bases { get; set; }
         public bool? Danger { get; set; }
+        /// <summary>Known resources here: [resource id, best abundance, 1 if the empire mines it in this system].</summary>
+        public List<int[]> Res { get; set; }
+        /// <summary>Own ships here by what they do (fleet, idle, explore, mine, build, transport, other) and how many are damaged.</summary>
+        public Dictionary<string, int> Ships { get; set; }
+        /// <summary>The best quality of a planet or moon here with no colony the empire knows of, and which.</summary>
+        public double? FreeQ { get; set; }
+        public string FreeAt { get; set; }
     }
 
     internal sealed class OrbRow
