@@ -998,8 +998,9 @@
   #galSvg .gs.sel circle { stroke: var(--acc); stroke-width: calc(var(--r, 40px) * .7); }
   #galSvg .gs.dim { opacity: .18; }
   #galSvg .pulse { display: none; fill: none; pointer-events: none; }
-  #galSvg.detail .gs { opacity: .12; }
-  #galSvg.detail .gs.sel { display: none; }
+  #galSvg.detail .gs { opacity: calc(1 - .88 * var(--dop, 0)); }
+  #galSvg.detail .gs.sel { opacity: calc(1 - var(--dop, 0)); }
+  #galDetail, #galMoving { opacity: var(--dop, 0); }
   #galDetail .gorbit { fill: none; stroke: var(--line-2); pointer-events: none; }
   #galDetail .gorbit.moon { stroke: var(--line); }
   #galDetail .gstar { pointer-events: none; }
@@ -5510,17 +5511,27 @@ function galApplyView(dataTick = false) {
 // Each thing at its place now (the game's coordinates, read with the system), scaled up around the star as much as
 // it takes for the system to fill the view (a system is small next to the distances between stars). The other
 // systems fade while it shows. Only what the empire has explored, as in the list.
-function galDetailOn() {
-  if (!galSys || galSys.missing || !galView || !(galSys.orbs || []).some(o => o.category !== 'Star')) return false;
+/**
+ * How much of the open system's own map shows (0..1): it fades in while zooming from GAL_DETAIL_FROM to
+ * GAL_DETAIL_FULL of the known galaxy's width, as long as the system is in view. From there it has a fixed scale,
+ * so zooming further enlarges it.
+ */
+const GAL_DETAIL_FROM = 0.12, GAL_DETAIL_FULL = 0.065;
+function galDetailAmount() {
+  if (!galSys || galSys.missing || !galView || !(galSys.orbs || []).some(o => o.category !== 'Star')) return 0;
   const s = galSysById(galSys.id);
-  if (!s) return false;
-  const kb = galBounds(true), p = galPos(s);
-  return galView.w < Math.max(kb.w, kb.h) * 0.06 && Math.abs(p.x - galView.cx) < galView.w * 0.5 && Math.abs(p.y - galView.cy) < galView.w * 0.5;
+  if (!s) return 0;
+  const kb = galBounds(true), p = galPos(s), span = Math.max(kb.w, kb.h);
+  const reach = galView.w * 0.5 + 0.42 * span * GAL_DETAIL_FULL;   // the system's drawn radius counts: its planets may fill the view
+  if (Math.abs(p.x - galView.cx) > reach || Math.abs(p.y - galView.cy) > reach) return 0;
+  return Math.max(0, Math.min(1, (span * GAL_DETAIL_FROM - galView.w) / (span * (GAL_DETAIL_FROM - GAL_DETAIL_FULL))));
 }
 function renderGalDetail(dataTick) {
   const g = $('galDetail'), svg = $('galSvg');
-  const on = galDetailOn();
+  const amount = galDetailAmount(), on = amount > 0;
   svg.classList.toggle('detail', on);
+  svg.classList.toggle('detailfull', amount >= 0.5);   // clicks go to the system's map from half way
+  svg.style.setProperty('--dop', amount.toFixed(3));
   if (!on) { if (g.dataset.sig) { g.innerHTML = ''; g.dataset.sig = ''; } $('galMoving').innerHTML = ''; return; }
   const sys = galSys, listed = galSysById(sys.id), c = galPos(listed);
   const star = sys.orbs.find(o => o.category === 'Star');
@@ -5528,7 +5539,9 @@ function renderGalDetail(dataTick) {
   let R = 1;
   for (const o of sys.orbs) R = Math.max(R, Math.hypot(o.x - sx, o.y - sy));
   const pw = svg.clientWidth || 1, ph = svg.clientHeight || 1, unit = galView.w / pw;
-  const m = 0.42 * Math.min(galView.w, galView.w * ph / pw) / (R * galNorm.k);   // the system fits the view, whatever its true size
+  // A fixed scale: the system fills the view when the map is at GAL_DETAIL_FULL, whatever its true size; zooming in further enlarges it.
+  const kbx = galBounds(true), wref = Math.max(kbx.w, kbx.h) * GAL_DETAIL_FULL;
+  const m = 0.42 * Math.min(wref, wref * ph / pw) / (R * galNorm.k);
   const P = (x, y) => ({ x: c.x + (x - sx) * galNorm.k * m, y: c.y + (y - sy) * galNorm.k * m });
   const f = n => n.toFixed(2);
   const own = gal.empireId;
@@ -5661,7 +5674,7 @@ function galZoom(factor, px, py) {
   const pw = r.width || 1, ph = r.height || 1, w = galView.w, h = w * ph / pw;
   const fx = px == null ? 0.5 : (px - r.left) / pw, fy = py == null ? 0.5 : (py - r.top) / ph;
   const gx = galView.cx - w / 2 + fx * w, gy = galView.cy - h / 2 + fy * h;
-  const b = galBounds(), nw = Math.min(Math.max(galView.w * factor, 60), Math.max(b.w, b.h) * 3), nh = nw * ph / pw;
+  const b = galBounds(), nw = Math.min(Math.max(galView.w * factor, 8), Math.max(b.w, b.h) * 3), nh = nw * ph / pw;
   galView = { w: nw, cx: gx - fx * nw + nw / 2, cy: gy - fy * nh + nh / 2 };
   galApplyView();
 }
@@ -5672,7 +5685,7 @@ function galCenter(id, close) {
   if (!galView) galFit();
   const b = galBounds(), kb = galBounds(true);
   const pos = galPos(s);
-  galView = { cx: pos.x, cy: pos.y, w: close ? Math.max(kb.w, kb.h) * 0.035 : Math.min(galView.w, Math.max(b.w, b.h) / 3) };
+  galView = { cx: pos.x, cy: pos.y, w: close ? Math.max(kb.w, kb.h) * GAL_DETAIL_FULL : Math.min(galView.w, Math.max(b.w, b.h) / 3) };
   galApplyView();
 }
 {
@@ -5699,9 +5712,9 @@ function galCenter(id, close) {
     // system under the pointer (with the pointer captured, the event comes to the svg itself).
     const hit = document.elementFromPoint(e.clientX, e.clientY);
     const orbHit = hit?.closest?.('[data-galorbmap]');
-    if (orbHit && svg.classList.contains('detail')) { galGo({ sys: galSys?.id, orb: +orbHit.dataset.galorbmap }); return; }
+    if (orbHit && svg.classList.contains('detailfull')) { galGo({ sys: galSys?.id, orb: +orbHit.dataset.galorbmap }); return; }
     const shipHit = hit?.closest?.('#galDetail [data-ship], #galMoving [data-ship]');
-    if (shipHit && svg.classList.contains('detail')) { goTo('ship', +shipHit.dataset.ship); return; }
+    if (shipHit && svg.classList.contains('detailfull')) { goTo('ship', +shipHit.dataset.ship); return; }
     const el = hit?.closest?.('[data-sys]');
     if (el) { if ($('search').value) { $('search').value = ''; syncFilters(); } galGo({ sys: +el.dataset.sys }); }
   });
