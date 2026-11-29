@@ -1327,7 +1327,6 @@ function buildFilters() {
 
 const hints = {
   overview: 'What matters at a glance. Click anything to go to it; the tabs have the details.',
-  reference: "What things are in the game, from the definitions it has loaded (other mods' changes included) and the Galactopedia's own articles, beside what your empire has of each. Type to search names and text; ↑ ↓ move through the results.",
   resources: 'Most urgent first. Click a supply count to filter; click a resource for its prices, where it is mined and the known deposits; click a place to go there.',
   construction: "Click a row to go to its yard or colony in the game; click a ship's name to go to the ship.",
   colonies: 'Click a colony to go to it in the game. Cards put colonies in trouble first; in Rows, hover a value for the raw number.',
@@ -1506,7 +1505,8 @@ function setTab(name, fromHistory) {
   $('mfilters').hidden = tab !== 'messages';
   $('gfilters').innerHTML = '';
   $('gfilters').dataset.sig = '';
-  $('hint').textContent = hints[tab];
+  $('hint').textContent = hints[tab] || '';
+  $('hint').hidden = !hints[tab];   // the Reference has none
   $('ptitle').textContent = name.charAt(0).toUpperCase() + name.slice(1);
   $('psub').textContent = '';
   try { localStorage.setItem('overview.tab', tab); } catch (e) { }
