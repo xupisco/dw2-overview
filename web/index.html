@@ -845,6 +845,9 @@
   .dmatrix td.dself.hx, .dmatrix td.dnone.hx { background: var(--track); filter: none; }
   .dmatrix td.hon { outline: 2px solid var(--acc); outline-offset: -2px; }
   .dmatinfo { margin: 10px 0 0; min-height: 1.4em; }
+  .dmatrix .kgap { border-left: 10px solid transparent; background-clip: padding-box; }   /* the gap before the pirates */
+  .dmatrix tr.kgaprow > * { border-top: 10px solid transparent; background-clip: padding-box; }
+  .dmatrix .dkind { margin-left: 6px; }
   .dmatrix td i { position: absolute; top: 1px; right: 4px; font-style: normal; color: var(--acc); }
   @media (max-width: 900px) { .dipmain { grid-template-columns: 1fr; } .diplist { position: static; max-height: none; } }
   .slegend.roles svg, .slegend.sline svg { color: var(--acc); }
@@ -7090,19 +7093,22 @@ $('dipfilters').addEventListener('click', e => {
  */
 function renderDipMatrix(groups) {
   const box = $('dipMatrix');
-  const all = [dip.own, ...groups[dipKind]];
+  // Empires and pirates in one table, so an empire's feeling about a pirate shows (it explains "your friendship with
+  // our enemies"); a gap between the groups. Threats and independent colonies stay out.
+  const all = [dip.own, ...groups.empire, ...groups.pirate];
   dipMatrixAll = all;
+  const gap = k => k > 0 && all[k].kind !== all[k - 1].kind && all[k - 1] !== dip.own ? ' kgap' : '';
   const cell = (a, b, i, j) => {
-    if (a === b) return `<td class="dself" data-i="${i}" data-j="${j}"></td>`;
+    if (a === b) return `<td class="dself${gap(j)}" data-i="${i}" data-j="${j}"></td>`;
     const f = dipFeel(a, b);
-    if (!f) return `<td class="dnone" data-i="${i}" data-j="${j}">–</td>`;
+    if (!f) return `<td class="dnone${gap(j)}" data-i="${i}" data-j="${j}">–</td>`;
     const s = f.v == null ? 0 : Math.max(-1, Math.min(1, f.v / 50));
-    return `<td class="${f.war ? 'dwar' : ''} ${dipTone(f.v)}" style="--a:${Math.abs(s).toFixed(2)};--h:${s >= 0 ? 'var(--ok)' : 'var(--bad)'}" data-i="${i}" data-j="${j}">${Math.abs(f.v ?? 0) >= 1000 ? (f.v < 0 ? '−' : '+') + '999' : dipSigned(f.v)}${f.treaties.length && !f.war ? '<i>•</i>' : ''}</td>`;
+    return `<td class="${f.war ? 'dwar' : ''} ${dipTone(f.v)}${gap(j)}" style="--a:${Math.abs(s).toFixed(2)};--h:${s >= 0 ? 'var(--ok)' : 'var(--bad)'}" data-i="${i}" data-j="${j}">${Math.abs(f.v ?? 0) >= 1000 ? (f.v < 0 ? '−' : '+') + '999' : dipSigned(f.v)}${f.treaties.length && !f.war ? '<i>•</i>' : ''}</td>`;
   };
   const name = e => esc(e === dip.own ? 'You' : e.name);
   box.innerHTML = `<div class="thead"><h3>Who likes whom</h3><span class="dmeta">Each row: how that one feels about each column. • a treaty, red edge at war, dashed: not met.</span></div>`
-    + `<div class="dmatwrap"><table class="dmatrix"><thead><tr><th></th>${all.map((e, j) => `<th data-j="${j}">${dipDot(e)}${name(e)}</th>`).join('')}</tr></thead>`
-    + `<tbody>${all.map((a, i) => `<tr><th data-i="${i}">${dipDot(a)}${name(a)}</th>${all.map((b, j) => cell(a, b, i, j)).join('')}</tr>`).join('')}</tbody></table></div>`
+    + `<div class="dmatwrap"><table class="dmatrix"><thead><tr><th></th>${all.map((e, j) => `<th data-j="${j}" class="${gap(j)}" title="${esc(e === dip.own ? 'You' : e.name + ' · ' + (e.kind || 'empire'))}">${dipDot(e)}${name(e)}${e.kind === 'pirate' ? dipKindTag('pirate') : ''}</th>`).join('')}</tr></thead>`
+    + `<tbody>${all.map((a, i) => `<tr class="${gap(i) ? 'kgaprow' : ''}"><th data-i="${i}">${dipDot(a)}${name(a)}${a.kind === 'pirate' ? dipKindTag('pirate') : ''}</th>${all.map((b, j) => cell(a, b, i, j)).join('')}</tr>`).join('')}</tbody></table></div>`
     + `<p class="dmatinfo dmeta">Point at a cell for both sides of the pair.</p>`;
 }
 /** How a feels about b, as the game shows it (you: your relation; them: theirs to you; between two others: a's relation to b). Null when they have not met. */
