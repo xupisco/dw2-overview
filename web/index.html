@@ -1046,10 +1046,10 @@
       <button type="button" data-tab="construction">Construction <em></em></button>
       <button type="button" data-tab="ships">Ships <em></em></button>
       <button type="button" data-tab="resources">Resources <em></em></button>
+      <button type="button" data-tab="galaxy">Galaxy <em></em></button>
       <button type="button" data-tab="colonies">Colonies <em></em></button>
       <button type="button" data-tab="research">Research <em></em></button>
       <button type="button" data-tab="messages">Messages <em></em></button>
-      <button type="button" data-tab="galaxy">Galaxy <em></em></button>
       <button type="button" data-tab="reference">Reference <em></em></button>
       <div id="menuTools" class="menutools"></div>
     </nav>
@@ -5615,7 +5615,7 @@ $('galBody').addEventListener('dblclick', e => {
 // ---- Start (last, so every declaration above exists before the first render) ----
 setFavicon(false, 0);
 // The tab is in the address (#ships…): Back and Forward move between tabs; a link to a tab opens it.
-const TABS = ['overview', 'construction', 'ships', 'resources', 'colonies', 'research', 'messages', 'galaxy', 'reference'];
+const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'colonies', 'research', 'messages', 'reference'];
 let [startTab, ...startRef] = location.hash.slice(1).split('/');
 if (startTab === 'reference' && startRef.length) { try { refSel = decodeURIComponent(startRef.join('/')); } catch (e) { } }
 if (startTab === 'galaxy') galLoc = galParse(startRef.join('/'));
