@@ -335,24 +335,24 @@ internal static class DiplomacyView
     }
 
     /// <summary>
-    /// The game's Empire Info row: colonies, population, money, research a year, known military strength (only the
-    /// military ships the player's empire has seen; for the player's own empire, its own).
-    /// Kurbus on 2026-11-29: 3, 5769M, "112K", 166, 0. Money: see the probe.
+    /// The game's Empire Info row, as the player's empire knows it: the colonies it knows of
+    /// (EmpireRelation.GetKnownColonies) and their people, money (see the probe), research a year, known military
+    /// strength (only the military ships it has seen). Checked 2026-11-29: Kurbus 3, 5769M, 166, Lyras 0, 0M ("$0K",
+    /// research 65: not CalculateResearchPoints, 87; see the probe). For the player's own empire (ours null), its own.
     /// </summary>
     internal static EmpireInfo Info(Galaxy galaxy, EmpireRelation ours, Empire e)
     {
+        var colonies = ours == null ? Copy(e.Colonies) : Copy(Safe(() => ours.GetKnownColonies(galaxy, ours.GetThisEmpire(galaxy))));
         long pop = 0;
-        int cols = 0;
-        foreach (var orb in Copy(e.Colonies))
+        foreach (var orb in colonies)
         {
-            cols++;
             pop += Safe(() => (long?)orb.Colony?.Population?.TotalAmount) ?? 0;
         }
         return new EmpireInfo
         {
-            Colonies = cols,
+            Colonies = colonies.Count,
             Population = pop,
-            Research = Clean(Safe(() => e.CalculateResearchPoints(true, true))),
+            Research = ours == null ? Clean(Safe(() => e.CalculateResearchPoints(true, true))) : null,
             Military = ours == null ? null : Clean(Safe(() => ours.CalculateKnownMilitaryStrength(galaxy))),
         };
     }
@@ -368,32 +368,42 @@ internal static class DiplomacyView
 
     // ---- Resources they could supply ----
 
-    /// <summary>Resources the player's empire has none of. To be checked against the game's "can supply our resource shortages".</summary>
+    /// <summary>
+    /// The player's resource shortages, by the Resources tab's rule (FINDINGS, "Tabela de suprimento"): used faster
+    /// than produced with less than a year of stock left, none in stock while needed, or a construction resource
+    /// under the level to keep and not produced enough. The game's list ("This faction can supply our resource
+    /// shortages") had Nekros Stone and Podanthia Root, which the empire has some of: not only the empty ones.
+    /// </summary>
     private static HashSet<short> Shortages(Galaxy galaxy, Empire empire)
     {
-        var stock = new Dictionary<short, float>();
-        foreach (var q in Copy(Safe(() => empire.CalculateTotalCargoLevels(empire.EmpireId))))
-        {
-            stock[q.ResourceId] = stock.GetValueOrDefault(q.ResourceId) + q.Amount;
-        }
+        var stock = Amounts(Safe(() => empire.CalculateTotalCargoLevels(empire.EmpireId)));
+        var current = Amounts(Safe(() => empire.ResourceRatesCurrent));
+        var required = Amounts(Safe(() => empire.ResourceRatesRequired));
+        var maintain = Amounts(Safe(() => empire.CalculateTotalStockLevels(false)));
+        float year = Constants.YearRealSeconds;
         var set = new HashSet<short>();
         foreach (var r in Copy(Safe(() => galaxy.Resources)))
         {
-            if (stock.GetValueOrDefault(r.ResourceId) < 1f && (Safe(() => r.IsConstruction) || Safe(() => r.IsLuxury) || Safe(() => r.IsFuel)))
+            short id = r.ResourceId;
+            float s = stock.GetValueOrDefault(id), c = current.GetValueOrDefault(id), q = required.GetValueOrDefault(id), m = maintain.GetValueOrDefault(id);
+            bool construction = Safe(() => r.IsConstruction);
+            bool shortage = (q > c && s < (q - c) * year) || (s < 1f && (q > 0f || construction || Safe(() => r.IsFuel))) || (construction && s < m && c < q);
+            if (shortage)
             {
-                set.Add(r.ResourceId);
+                set.Add(id);
             }
         }
         return set;
     }
 
+    /// <summary>What they have in stock of our shortages (their stock itself stays on the server).</summary>
     private static List<object> Supply(Galaxy galaxy, Empire other, HashSet<short> shortages)
     {
         var rows = new List<object>();
-        var known = new HashSet<short>(Copy(Safe(() => other.ResourcesKnown)).Where(q => q.Amount > 0).Select(q => q.ResourceId));
+        var stock = Amounts(Safe(() => other.CalculateTotalCargoLevels(other.EmpireId)));
         foreach (var r in Copy(Safe(() => galaxy.Resources)))
         {
-            if (shortages.Contains(r.ResourceId) && known.Contains(r.ResourceId))
+            if (shortages.Contains(r.ResourceId) && stock.GetValueOrDefault(r.ResourceId) >= 1f)
             {
                 rows.Add(new { id = r.ResourceId, name = Safe(() => r.Name), category = Safe(() => r.IsConstruction) ? "construction" : Safe(() => r.IsFuel) ? "fuel" : "luxury" });
             }
@@ -401,36 +411,62 @@ internal static class DiplomacyView
         return rows;
     }
 
+    private static Dictionary<short, float> Amounts(ResourceQuantityList list)
+    {
+        var amounts = new Dictionary<short, float>();
+        foreach (var q in Copy(list))
+        {
+            amounts[q.ResourceId] = amounts.GetValueOrDefault(q.ResourceId) + q.Amount;
+        }
+        return amounts;
+    }
+
     // ---- Probe ----
 
     private static object Probe(Galaxy galaxy, Empire empire, EmpireRelation ours, Empire other, HashSet<short> shortages)
     {
-        float income = 0;
-        Safe(() => other.CalculateCashflowActual(1f, true, out _, out _, out _, out _, out _, out _, out _, out income));
         var names = Copy(Safe(() => galaxy.Resources)).ToDictionary(r => r.ResourceId, r => Safe(() => r.Name));
-        string Names(IEnumerable<short> ids) => string.Join(", ", ids.Where(shortages.Contains).Select(id => names.GetValueOrDefault(id)).OrderBy(n => n));
+        string Names(IEnumerable<short> ids) => string.Join(", ", ids.Select(id => names.GetValueOrDefault(id)).OrderBy(n => n));
+        var known = Copy(Safe(() => ours.GetKnownColonies(galaxy, empire)));
+        float revenue = 0f, revenueSupport = 0f;
+        foreach (var orb in known)
+        {
+            revenue += Safe(() => orb.Colony.CalculateAnnualRevenue(orb, other, orb.Colony.Corruption, false));
+            revenueSupport += Safe(() => orb.Colony.CalculateAnnualRevenue(orb, other, orb.Colony.Corruption, true));
+        }
+        float allRevenue = 0f;
+        foreach (var orb in Copy(other.Colonies))
+        {
+            allRevenue += Safe(() => orb.Colony.CalculateAnnualRevenue(orb, other, orb.Colony.Corruption, false));
+        }
+        float knownEconomy = Safe(() => { var list = new EmpireRelationList(empire.EmpireId, 0) { ours }; return list.CalculateKnownEconomy(galaxy, empire); });
+        float pop = 0, labs = 0, funding = 0, canUse = 0, available = 0;
+        float research = Safe(() => other.CalculateResearchPoints(true, true, out pop, out labs, out funding, out canUse, out available));
         return new
         {
             id = other.EmpireId,
             name = Safe(() => other.Name),
             money = new
             {
-                money = Clean(Safe(() => other.Economy.Money)),
-                privateMoney = Clean(Safe(() => other.Economy.PrivateMoney)),
-                available = Clean(Safe(() => other.MoneyAvailable)),
-                cashflow = Clean(Safe(() => other.CalculateCashflowActual(1f, true))),
-                cashflowIncome = Clean(income),
+                knownRevenue = Clean(revenue),
+                knownRevenueSupport = Clean(revenueSupport),
+                allRevenue = Clean(allRevenue),
+                knownEconomy = Clean(knownEconomy),
                 incomeState = Clean(Safe(() => other.CalculateAnnualIncomeState(1f, true))),
                 incomePrivate = Clean(Safe(() => other.CalculateAnnualIncomePrivate(1f, true))),
-                forDiplomacy = Clean(Safe(() => other.MoneyAvailableForDiplomacy)),
             },
-            supplyKnown = Names(Copy(Safe(() => other.ResourcesKnown)).Where(q => q.Amount > 0).Select(q => q.ResourceId)),
-            supplyKnownAll = Names(Copy(Safe(() => other.ResourcesKnown)).Select(q => q.ResourceId)),
-            supplyCargo = Names(Copy(Safe(() => other.CalculateTotalCargoLevels(other.EmpireId))).Where(q => q.Amount > 0).Select(q => q.ResourceId)),
-            shortages = Names(shortages),
-            criticalShortages = string.Join(", ", Copy(Safe(() => empire.DetermineCriticalResourceShortages())).Select(q => names.GetValueOrDefault(q.ResourceId))),
-            tradeable = Safe(() => TextHelper.ResolveDescription(galaxy, ours.ResolveTradeableItems(galaxy, other, null, empire, null, ours.GetOtherRelation(galaxy), false), " / ", " | ", true)),
-            menace = Safe(() => ours.IsMenace(galaxy)),
+            research = new
+            {
+                total = Clean(research),
+                noBonus = Clean(Safe(() => other.CalculateResearchPoints(false, true))),
+                fromPopulation = Clean(pop),
+                fromLabs = Clean(labs),
+                funding = Clean(funding),
+                max = Clean(Safe(() => other.CalculateResearchPointsMaximum(true))),
+            },
+            knownColonies = string.Join(", ", known.Select(o => Safe(() => o.Name))),
+            theirStock = Names(Amounts(Safe(() => other.CalculateTotalCargoLevels(other.EmpireId))).Where(kv => kv.Value >= 1f).Select(kv => kv.Key)),
+            ourShortages = Names(shortages),
         };
     }
 

@@ -167,3 +167,24 @@ Levantado em 2026-11-29 por reflexão nos assemblies e testado no jogo (save com
 | Instalações planetárias | `Galaxy.PlanetaryFacilitiesStatic` (106): `Name`, `BuildCost` (`Price`, texto com `TextHelper.ResolveDescription(price, sep)`), `MaintenanceCost`, `ItemBonuses`, `EmpireBonuses`, limites por império e galáxia; `Description` vazia | confirmado |
 | Campo de um projeto | o jogo não tem; o mod deriva do que o projeto traz: o compartimento do primeiro componente (`ComponentBay.ResolveBayTypeForComponentCategory`: Weapon, Defense, Engine, Sensor, Hangar, General), senão cascos, instalações, colonização, tropas, diplomacia, bônus | decisão do mod |
 | Ícones das coisas | `Resource.GetImage()`, `OrbType.GetImage()`, `Race.GetImage()`, `Artifact.GetImage()` dão a `Stride.Graphics.Texture` carregada; `Texture.Save(game.GraphicsContext.CommandList, stream, ImageFileType.Png)` deveria gerar PNG (precisa referenciar `Stride.dll`); `Government` só tem `ImageFilename`. Não usado: o Leandro achou desnecessário (2026-11-29) | só nomes, não testado |
+
+## Diplomacia
+
+Levantado em 2026-11-29 por descompilação, pela ajuda do jogo (Galactopedia, `GameScreens\Diplomacy - Diplomatic Relations.txt`) e conferido contra o painel de diplomacia do jogo (Kurbus Domain e Lyras Consortium, save de teste).
+
+| O quê | Onde | Estado |
+|---|---|---|
+| Relações | `Empire.Relations` (`EmpireRelationList` de `EmpireRelation`): `HaveMet`, `OtherEmpireId`, `OtherIndependentColonyOrbId` (> 0 = colônia independente), `GetOtherEmpire(galaxy)`, `GetOtherRelation(galaxy)` (a relação do outro lado) | confirmado |
+| Quem sente o quê | a relação X→Y tem em `FactorsCurrent.OverallEvaluation` o que **X** sente por Y. "Neutral with us (-7)" do Kurbus = `ours.GetOtherRelation(galaxy).FactorsCurrent` (-7,34); os fatores dela são os do painel ("We distrust you because of our limited experience with you") | confirmado |
+| Palavra do jogo | `TextHelper.ResolveDescriptionDiplomaticEvaluation(level)` (Neutral, Angry, Furious...); reputação: `ResolveDescriptionReputation`; cansaço de guerra: `ResolveDescriptionWarWeariness` | confirmado |
+| Tendência | `EmpireRelationFactors.ProjectFutureEvaluation(1f)` − nível atual: Kurbus -7,34 → -7,07 = "+0.3", Lyras -5,57 → -3,59 = "+2.0", iguais ao jogo | confirmado |
+| Fatores | `FactorsCurrent.GetAllAsIncidentFactors(galaxy, empireDaRelação)` e `TextHelper.ResolveDescription(lista, out labels, out formatted, out values)` dão as linhas do painel. Tendência por fator: os incidentes (`IncidentFactors`: `Amount`, `DecayRate`, `TargetValue`; o texto com `ResolveDescriptionFull`) andam até o alvo na taxa de decaimento por ano ("distrust" -0,31, decay 2, alvo 0: "+0.3" no jogo) | confirmado |
+| Tratados | `ResolveTreatyDescription(false)` dá o texto do jogo ("Peace, Non Aggression Treaty"); só "Peace" = "(No Treaties)" no painel. `GetTreatiesAsTypeList(true, false, true)` deu só "Hostile" para todos: não serve | confirmado |
+| Estratégia | `EmpireRelation.Strategy` (`DiplomaticStrategy`), `StrategyIsManuallyControlled`; texto e explicação: `TextHelper.ResolveDescription(strategy)`, `ResolveDescriptionDiplomaticStrategyExplanation` | confirmado ("Conquer") |
+| Empire Info | o painel mostra colônias 3, população 5769M, "$112K", pesquisa 166 e força militar conhecida 0 do Kurbus: `Colonies.Count`, soma das populações (iguais às de verdade, e `GetColonyRaces()` dá a população por raça, que o jogo mostra), `CalculateResearchPoints(true, true)` = 166,05, `EmpireRelation.CalculateKnownMilitaryStrength(galaxy)` = 0 (só naves militares vistas). O dinheiro: `Economy.Money` deu -24.209, não é ele (ver a sonda) | confirmado, menos o dinheiro |
+| Não servem | `Empire.CalculateKnownStrength` (Kurbus 1,96 bi, Lyras 12.895, o próprio 1,3 bi: outra escala), `EmpireRelation.GetKnownColonies` (Lyras 0 com 2 colônias) | confirmado |
+| Comércio | `Economy.GetTradeIncomeAllPeriods(id)` = "Our Trade Income", `GetTradeExpenseAllPeriods(id)` = "Their Trade Income" (12.488, 5 anos); `EmpireRelation.TradeBonus` = "Trade Bonus Level" | confirmado |
+| Relação com os outros | o painel mostra, para cada outro que conhecemos (colônias independentes incluídas, The Hive não), os tratados e o que **o outro** sente pelo império aberto: "Fearsome Intruders, Angry (-46)" = relação Intruders→Kurbus. A do Kurbus pelos Intruders é -4.210 (Furious) | confirmado |
+| Tipos | `Empire.IsPirate`; `EmpireRelation.IsMenace(galaxy)` (The Hive); a lista do jogo mostra "Empires only" por padrão (2 de 9 no save de teste) | confirmado |
+| Histórico do sentimento | `EmpireRelation.Factors` (um `EmpireRelationFactors` por período, `LastFactorYear`) | lido, não usado |
+| `ResolveTradeableItems` | devolveu texto vazio para todos | não serve como está |
