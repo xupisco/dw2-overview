@@ -1037,6 +1037,7 @@
   .galrow .here { font-size: 12px; color: var(--tx); opacity: .9; display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; }
   .galrow .here em { font-style: normal; color: var(--mut); }
   .galrow .here .me { color: var(--acc); }
+  .galrow .here svg { vertical-align: -1px; }
   .edot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--mut)); margin-right: 4px; vertical-align: 1px; }
   .galrow.moon { padding-left: 30px; }
   .galrow .thumb { width: 22px; height: 22px; display: grid; place-items: center; }
@@ -5635,10 +5636,11 @@ function galResChips(o, max) {
  * passenger ships and tankers in a folded group of their own (they come and go all the time).
  */
 const GAL_CIVIL = /Freighter|Passenger|Tanker/;
-function galShipsHtml(ships, title = 'Your ships here') {
+function galShipsHtml(ships, title = 'Your ships here', sys = null) {
+  const orbName = id => sys?.orbs?.find(o => o.id === id)?.name;
   const card = sh => `<button type="button" class="scard galship" data-ship="${sh.id}" title="Go to ${esc(sh.name)}"><span class="sicon">${icon(shipCategory({ kind: sh.roleName || '' }), 15)}</span>
     <span class="gsbody"><span class="sctop"><b>${esc(sh.name)}</b><span class="go">Go to ›</span></span>
-    <small>${esc(sh.roleName || '')} · <span class="${sh.mission === 'Idle' ? 'flag' : ''}">${esc(human(sh.mission || ''))}</span></small></span></button>`;
+    <small>${esc(sh.roleName || '')} · <span class="${sh.mission === 'Idle' ? 'flag' : ''}">${esc(human(sh.mission || ''))}</span></small>${sys && orbName(sh.near) ? `<small>at ${esc(orbName(sh.near))}</small>` : ''}</span></button>`;
   const fleets = new Map(), loose = [], civil = [];
   for (const sh of ships) {
     if (sh.fleet) { if (!fleets.has(sh.fleet)) fleets.set(sh.fleet, []); fleets.get(sh.fleet).push(sh); }
@@ -5665,7 +5667,7 @@ const galDot = id => `<i class="edot" style="--c:${esc(galColor(galEmp(id)) || '
  * Who is on a place, in words, the same way on every row: the colony, the bases (grouped by kind), your ships
  * working on it (grouped by what they do), ruins. Yours in the accent colour, another empire's with its dot.
  */
-function galHere(o) {
+function galHere(o, sys) {
   const out = [];
   if (o.colony) out.push(o.colony.own ? '<span class="me">Your colony</span>' : `<span>${galDot(o.colony.empire)}${esc(galEmp(o.colony.empire)?.name || 'Another empire')} colony</span>`);
   const groups = new Map();
@@ -5682,11 +5684,26 @@ function galHere(o) {
   const doing = new Map();
   for (const sh of o.on || []) { const v = galVerb(sh.mission); if (!doing.has(v)) doing.set(v, []); doing.get(v).push(sh); }
   for (const [verb, list] of doing) out.push(`<span class="me">${list.length === 1 ? esc(list[0].name) : list.length + ' ships'} ${esc(verb)}</span>`);
+  // Your ships at it (nearest to it) that are not already counted above: fleets by name, the rest by count.
+  const working = new Set((o.on || []).map(x => x.id));
+  const at = (sys?.ships || []).filter(sh => sh.near === o.id && !working.has(sh.id));
+  if (at.length) {
+    const fleets = new Map(), civil = [], loose = [];
+    for (const sh of at) {
+      if (sh.fleet) { if (!fleets.has(sh.fleet)) fleets.set(sh.fleet, 0); fleets.set(sh.fleet, fleets.get(sh.fleet) + 1); }
+      else (GAL_CIVIL.test(sh.roleName || '') ? civil : loose).push(sh);
+    }
+    for (const [name, n] of fleets) out.push(`<span class="me">${icon('Military', 11)} ${esc(name)} (${n})</span>`);
+    if (loose.length) out.push(`<span class="me">${loose.length <= 2 ? loose.map(sh => esc(sh.name)).join(', ') : loose.length + ' ships'}</span>`);
+    if (civil.length) out.push(`<span>${civil.length === 1 ? esc(civil[0].name) : civil.length + ' freighters'}</span>`);
+  }
   if ((o.ruins || []).length) out.push(`<span>Ruins${o.ruins.some(r => !r.investigated) ? ' (not investigated)' : ''}</span>`);
   return out;
 }
-function galHereTip(o) {
+function galHereTip(o, sys) {
   const lines = [];
+  const working = new Set((o.on || []).map(x => x.id));
+  for (const sh of (sys?.ships || []).filter(x => x.near === o.id && !working.has(x.id))) lines.push(`${sh.name}: ${sh.roleName || 'ship'}${sh.fleet ? ' in ' + sh.fleet : ''}, ${human(sh.mission || '').toLowerCase()}`);
   for (const b of o.bases || []) lines.push(`${b.name}: ${b.roleName || human(b.role)}${b.own ? '' : ' of ' + (galEmp(b.empire)?.name || 'another empire')}`);
   for (const sh of o.on || []) lines.push(`${sh.name}: ${galVerb(sh.mission)}`);
   for (const r of o.ruins || []) lines.push(r.name + (r.investigated ? '' : ' (not investigated)'));
@@ -5694,9 +5711,9 @@ function galHereTip(o) {
 }
 function galOrbRow(o, sys, moon) {
   const meta = [o.type || human(o.category), o.quality != null ? 'quality ' + fmt.pct(o.quality) : '', o.colony?.own && o.colony.population ? fmt.big(o.colony.population) + ' people' : ''].filter(Boolean).join(' · ');
-  const here = galHere(o);
+  const here = galHere(o, sys);
   return `<button type="button" class="galrow${moon ? ' moon' : ''}" data-galorbrow="${o.id}"><span class="fold">▸</span><span class="thumb">${galThumb(o)}</span>
-    <span class="nm"><b>${esc(o.name)}</b><small>${esc(meta)}</small>${here.length ? `<span class="here" title="${esc(galHereTip(o))}">${here.join('<em>·</em>')}</span>` : ''}</span>
+    <span class="nm"><b>${esc(o.name)}</b><small>${esc(meta)}</small>${here.length ? `<span class="here" title="${esc(galHereTip(o, sys))}">${here.join('<em>·</em>')}</span>` : ''}</span>
     <span class="side">${galResChips(o, 4)}</span></button>`;
 }
 
@@ -5728,7 +5745,7 @@ function galSystemHtml(sys) {
     html += `<div class="galgrp"><button type="button" data-galgrp="ast" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>Asteroids <em>${asteroids.length}${withRes ? ` · ${withRes} with resources` : ''}</em></button>${open ? sorted.map(a => galOrbRow(a, sys)).join('') : ''}</div>`;
   }
   if ((sys.bases || []).length) html += `<h4>In space, not at a planet · ${sys.bases.length}</h4><div class="scards">${sys.bases.map(galBaseCard).join('')}</div>`;
-  if ((sys.ships || []).length) html += galShipsHtml(sys.ships);
+  if ((sys.ships || []).length) html += galShipsHtml(sys.ships, 'Your ships here', sys);
   // The system's resources at a glance: every one known here, with the best abundance and where.
   const best = new Map();
   for (const o of sys.orbs) for (const r of o.resources || []) { const b = best.get(r.id); if (!b || r.abundance > b.r.abundance) best.set(r.id, { r, o }); }
