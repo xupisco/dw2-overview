@@ -133,6 +133,7 @@ Levantado em 2026-11-29 por descompilação e testado no jogo (save com 707 sist
 | Ruínas e maravilhas | `StarSystem.GetRuinsWonders(empire)` (`PlanetaryFacility`: `ParentOrbId`, `Investigated`) | confirmado (3 em Kintaris) |
 | Sistemas perigosos | `Empire.DangerousSystems` | lido |
 | Cores dos impérios | `Empire.PrimaryColor` quase preta em alguns (Kurbus #1a2529, Lyras #171f26, piratas #303030); `SecondaryColor` veio vazia em todos (alfa 0, ou a leitura falhou; não investigado). A página clareia a primária mantendo o tom | confirmado |
+| Seleção do jogo | `ScaledRenderer.SelectedObject` (object): Orb, Ship, Fleet...; o tipo de cada seleção nova vai para o log ("the game's selection is a ..."). O que o jogo seleciona ao clicar num sistema no mapa da galáxia ainda não foi visto | lido, a confirmar no jogo |
 | Encontrado e não usado | `VisibilityMap.SystemResources` (recursos por sistema), `SystemThreats`, `RuinsWonders`, `PotentialColonyInSystem`; `StarSystem.GetVisibleShips`, `GetFleets(empire)`; `ScaledRenderer.ZoomToSystem(star, ...)` | só nomes |
 
 ## Referência (definições do jogo)
