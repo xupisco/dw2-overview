@@ -711,6 +711,11 @@
   .colcard .ccres { display: flex; flex-wrap: wrap; gap: 4px; }
   .colcard .ccres span { font-size: 12px; background: var(--track); padding: 1px 6px; }
   .colcard .ccres span b { font-weight: 500; }
+  .colcard .ccevents { display: flex; flex-wrap: wrap; gap: 4px; }
+  .cev { font-size: 12px; padding: 1px 7px; cursor: help; }
+  .cev.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+  .cev.good { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+  .cev em { font-style: normal; opacity: .75; margin-left: 3px; }
   .colcard .ccmeta { color: var(--mut); font-size: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
   /* Diplomacy: the game's own layout. The factions on the left (as its relation list), the chosen one on the right
      (as its relation panel); Over time and Who likes whom are views of their own. */
@@ -1736,7 +1741,7 @@ function renderOther() {
   }).join('')}</tr>`).join('');
   const cards = tab === 'colonies' && colView === 'cards';
   // Cards put the colonies in trouble first (rebelling, then unhappy or restless); the table keeps its sort.
-  const trouble = c => c.rebelling || (c.attackers || 0) > 0 || (c.invaders || 0) > 0 ? 0 : (c.approval != null && c.approval < 0) || (c.unrest || 0) > 0 ? 1 : 2;
+  const trouble = c => c.rebelling || (c.attackers || 0) > 0 || (c.invaders || 0) > 0 ? 0 : (c.approval != null && c.approval < 0) || (c.unrest || 0) > 0 || colEventBad(c).length ? 1 : 2;
   if (cards) rows.sort((a, b) => trouble(a) - trouble(b));
   otherShown = rows;
   $('tab-other').hidden = cards;
@@ -1798,9 +1803,36 @@ function planetSvg(c) {
  * at the tax rate, approval), the planet's resources, then troops and facilities. Trouble colours the card:
  * rebelling or under attack red, unhappy or restless amber.
  */
+/** A colony event as the game's tooltip has it: name, how long it lasts, the early cure chance (plagues), its effects. */
+const colEventBad = c => (c.events || []).filter(e => e.bad);
+/**
+ * An effect as the game's tooltip: the mod before 2026-11-29 read the game's text with the event's own value factor (-1
+ * on a plague), which flips every sign; then the sign is put back from the raw value. Later builds send usedFactor
+ * and the text is right as it comes.
+ */
+function colEventEffect(e, [label, text, raw]) {
+  if (e.raw?.usedFactor != null || !(e.raw?.valueFactor < 0) || raw == null) return [label, text];
+  const v = -parseFloat(raw);
+  return [label, (v < 0 ? '−' : '+') + String(text).replace(/^[-+−]/, '')];
+}
+function colEventTip(e) {
+  const pct = v => v == null ? null : (v <= 1 ? Math.round(v * 100) : Math.round(v)) + '%';
+  return [
+    e.name + (e.kind ? ` (${e.kind})` : ''),
+    e.durationMin != null ? `Typically lasts ${e.durationMin === e.durationMax ? e.durationMin : `${e.durationMin}-${e.durationMax}`} years` : '',
+    e.yearsLeft != null ? `About ${e.yearsLeft.toFixed(1)} years left` : '',
+    e.cureChance ? `Early cure chance: ${pct(e.cureChance)} per year` : '',   // read as 0 where the game says 3%: shown only when found
+    ...(e.effects || []).map(x => colEventEffect(e, x)).map(([label, value]) => `${label}: ${value}`),
+    e.description ? '\n' + e.description.split('\\n').join('\n').replace(/\[\/?[A-Z]+\]/g, '').trim() : '',   // the XML's literal \n are line breaks
+  ].filter(Boolean).join('\n');
+}
+function colEventChip(e) {
+  return `<span class="cev${e.bad ? ' bad' : ' good'}" title="${esc(colEventTip(e))}">${esc(e.name)}${e.yearsLeft != null ? ` <em>${e.yearsLeft < 1 ? Math.max(1, Math.round(e.yearsLeft * 12)) + ' mo' : e.yearsLeft.toFixed(1) + ' yr'}</em>` : ''}</span>`;
+}
+
 function colonyCard(c, n) {
   const attacked = (c.attackers || 0) > 0 || (c.invaders || 0) > 0;
-  const trouble = c.rebelling || attacked ? 'ctrouble-bad' : (c.approval != null && c.approval < 0) || (c.unrest || 0) > 0 ? 'ctrouble-warn' : '';
+  const trouble = c.rebelling || attacked ? 'ctrouble-bad' : (c.approval != null && c.approval < 0) || (c.unrest || 0) > 0 || colEventBad(c).length ? 'ctrouble-warn' : '';
   const apColor = c.rebelling || c.approval < 0 ? 'var(--bad)' : c.approval < 3 ? 'var(--warn)' : 'var(--ok)';
   const popPct = c.population != null && c.maxPopulation ? Math.max(2, Math.min(100, c.population / c.maxPopulation * 100)) : 0;
   const kpi = (label, value, color) => `<span><small>${label}</small><b style="${color ? 'color:' + color : ''}">${value ?? '–'}</b></span>`;
@@ -1822,6 +1854,7 @@ function colonyCard(c, n) {
       <span class="cflags">${c.rebelling ? '<span class="flag">REBELLING</span>' : ''}${attacked ? `<span class="flag">UNDER ATTACK${c.invaders ? ' · invaded' : ''}</span>` : ''}</span></div>
     <div class="ccpop"><span><b>${fmt.big(c.population) ?? '–'}</b>${c.maxPopulation ? `<em>of ${fmt.big(c.maxPopulation)}</em>` : ''}${growth != null ? `<em class="grow${growth < 0 ? ' neg' : ''}">${growth >= 0 ? '+' : ''}${(growth * 100).toFixed(1)}%/yr</em>` : ''}<em class="races">${races}</em></span><i class="pb"><i style="width:${popPct}%"></i></i></div>
     <div class="cckpis">${kpi('Development', fmt.pct(c.development))}${kpi('Corruption', fmt.pct(c.corruption), c.corruption > 0.3 ? 'var(--warn)' : '')}${kpi('Tax', c.revenue != null ? `${fmt.big(Math.round(c.revenue))} @ ${fmt.pct(c.taxRate)}` : fmt.pct(c.taxRate))}${kpi('Approval', fmt.int(c.approval), apColor)}</div>
+    ${(c.events || []).length ? `<div class="ccevents">${c.events.map(colEventChip).join('')}</div>` : ''}
     ${(c.resources || []).length ? `<div class="ccres">${c.resources.slice(0, 6).map(r => `<span>${esc(r.name)} <b>${r.abundance}%</b></span>`).join('')}</div>` : ''}
     ${quiet ? `<div class="ccmeta">${quiet}</div>` : ''}
   </div>`;
@@ -3388,6 +3421,9 @@ function attentionItems() {
     if (c.rebelling) add('bad', `${c.name} is rebelling`, `Approval ${fmt.int(c.approval)} · unrest ${fmt.num(c.unrest)}`, 'Go to', () => goTo('orb', c.orbId));
     else if (c.approval != null && c.approval < 0) add('warn', `${c.name} is unhappy`, `Approval ${fmt.int(c.approval)}${c.unrest ? ' · unrest ' + fmt.num(c.unrest) : ''}`, 'Go to', () => goTo('orb', c.orbId));
     else if ((c.unrest || 0) > 0) add('warn', `Unrest at ${c.name}`, `Unrest ${fmt.num(c.unrest)}: the colony is restless (approval ${fmt.int(c.approval)})`, 'Go to', () => goTo('orb', c.orbId));
+    // Plagues, disasters and the other events that hurt, with the game's effects.
+    for (const e of colEventBad(c)) add(e.kind === 'Plague' ? 'bad' : 'warn', `${e.name} at ${c.name}`,
+      [...(e.effects || []).map(x => colEventEffect(e, x)).map(([l, v]) => `${l} ${v}`), e.yearsLeft != null ? `about ${e.yearsLeft.toFixed(1)} yr left` : ''].filter(Boolean).join(' · '), 'Go to', () => goTo('orb', c.orbId));
   }
   const idleYards = ov.construction.filter(i => i.state === 'idle');
   if (idleYards.length) add('warn', `${idleYards.length} idle yard${idleYards.length > 1 ? 's' : ''}`, `${[...new Set(idleYards.map(i => i.where))].join(', ')} ${idleYards.length > 1 ? 'have' : 'has'} nothing to build.`, 'Yards',

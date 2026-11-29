@@ -23,6 +23,10 @@ Next
   of the factions met.
 - Messages leaves the menu to make room: the message icon at the top right
   opens it; Q still opens the log on the side, which has "Open as page".
+- Colony events: plagues, disasters and the other events going on at a
+  colony show on its card (red when they hurt), with the game's tooltip:
+  how long they last, the time left, their effects. The harmful ones reach
+  Needs attention.
 - Colonies: wider cards, the tax was cut off.
 
 0.3.1-alpha (2026-11-29)

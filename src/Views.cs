@@ -749,7 +749,10 @@ internal static class Views
             var effects = new List<string[]>();
             try
             {
-                TextHelper.ResolveDescription(ev, def, ev.EventValueFactor, galaxy, 1f, out string[] labels, out string[] formatted, out float[] values);
+                // EventValueFactor came -1 on a plague (unset?): with it the game's text flips every sign ("Colony Happiness 15"
+                // where its tooltip says -15), so a factor below 0 counts as 1.
+                float factor = ev.EventValueFactor > 0f ? ev.EventValueFactor : 1f;
+                TextHelper.ResolveDescription(ev, def, factor, galaxy, 1f, out string[] labels, out string[] formatted, out float[] values);
                 for (int i = 0; i < (labels?.Length ?? 0); i++)
                 {
                     string text = formatted != null && i < formatted.Length ? formatted[i] : null;
@@ -789,6 +792,7 @@ internal static class Views
                     ["plagueCuringFactor"] = Num(Safe(() => def.PlagueCuringFactor)),
                     ["spreadChance"] = Num(Safe(() => def.SpreadToOtherColoniesChance)),
                     ["valueFactor"] = Num(Safe(() => ev.EventValueFactor)),
+                    ["usedFactor"] = Num(Safe(() => ev.EventValueFactor > 0f ? ev.EventValueFactor : 1f)),
                     ["ratioRemaining"] = Num(Safe(() => ev.CalculateRatioRemaining(now))),
                 },
             });

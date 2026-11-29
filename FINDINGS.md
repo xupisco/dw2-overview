@@ -194,3 +194,15 @@ Levantado em 2026-11-29 por descompilação, pela ajuda do jogo (Galactopedia, `
 | Custo | 9 facções e 1 colônia independente: 13 ms na primeira leitura, 2 ms com o cache de 3 s | medido |
 | Facção que some | uma facção pirata eliminada (Fearsome Intruders, id 16) sai de `Galaxy.Empires` ativos e `GetOtherEmpire` deixa de achá-la: o nome some junto. O histórico guarda nome, cor e tipo em `history\<jogo>.names.json` desde 2026-11-29 | visto (2026-11-29) |
 | Condições de vitória | a tela do jogo (Victory Conditions Progress) mostra os impérios que o jogador conhece: `VictoryCondition.GenerateVictoryConditionProgresses(galaxy, galaxy.GlobalVictoryConditions, true)` dá um `VictoryConditionSetProgress` por império: `TotalProgress` (Kurbus 0,20 = "19%" na tela, arredondado), `EconomyPercent`/`PopulationPercent`/`TerritoryPercent` = a fatia da galáxia (0,09: "8% of galaxy total"), `*Progress` = fatia / alvo (alvo 75%), `GetProgressAll` = a parte no total (0,03 = "3/25%"); `VictoryConditionsProgress` = as metas da raça (`ProgressTotalPortion` = peso × progresso: "Control the most Ruins" 0,3 com 100%; `ThisProgress`; `Detail` = "3 ruins controlled"; `BestEmpireId`; texto com `TextHelper.ResolveDescription(galaxy, empire, condition)`). `GlobalVictoryConditions.VictoryThresholdPercentage` = 0,7 ("Victory Threshold: 70%"). O peso da meta (`Condition.Proportion`) ainda não vai para a página | confirmado (2026-11-29) |
+
+## Eventos de colônia
+
+Levantado em 2026-11-29 e conferido contra o tooltip do jogo (praga na Goma).
+
+| O quê | Onde | Estado |
+|---|---|---|
+| Eventos | `Colony.Events` (`ColonyEvent`: `ColonyEventDefinitionId`, `StartDate`, `EndDate`, `Active`, `IsCurrent(starDate)`, `EventValueFactor`, `Event` = a definição). `CalculateTimeRemaining` em segundos de jogo (1.397 = 2,33 anos, igual a `(EndDate - hoje) / YearDateUnits`) | confirmado |
+| Definição | `ColonyEventDefinition`: `Name`, `Description` (com `
+` literal), `Type` (`ColonyEventType`: Undefined, Plague, Disaster), `DurationMinimum`/`Maximum` em anos (4-5 = "Typically lasts 4-5 years"), `ColonyHappiness` (-15), `PopulationAmount` (-0,1 = -10%/ano), `PlagueCuringFactor` (1,5 = "Plague Curing Difficulty +50%"), `SpreadToOtherColoniesChance`, `Bonuses`. Definições em `dataColonyEventDefinitions*.xml` | confirmado |
+| Efeitos como o jogo | `TextHelper.ResolveDescription(evento, definição, fator, galaxy, 1f, out labels, out formatted, out values)`. Com o `EventValueFactor` do evento (-1 na praga) todos os sinais saem invertidos ("Colony Happiness 15"); com fator 1 batem com o tooltip | confirmado (a página corrige; o servidor passa 1 a partir da próxima instalação) |
+| Chance de cura | o tooltip diz "Early Cure Chance: 3% per year"; `Colony.CalculatePlagueCuringChance(empire, definitionId)` deu 0 | a investigar |
