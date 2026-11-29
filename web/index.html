@@ -773,6 +773,9 @@
   .diprow { position: relative; }
   .dvbar { position: absolute; left: 3px; bottom: 0; height: 3px; width: calc((100% - 3px) * var(--w) / 100); background: var(--mut); }   /* victory progress, the full width = the threshold that wins */
   .dvbar.down { background: var(--bad); } .dvbar.up { background: var(--ok); }
+  .dgonehead { margin: 10px 0 2px; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); display: flex; gap: 6px; }
+  .dgonehead em { font-style: normal; opacity: .7; }
+  .diprow.gone { cursor: default; opacity: .6; } .diprow.gone:hover { background: var(--panel); }
   .diprow b.n { font: 600 16px var(--cond); letter-spacing: .02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .diprow .lv { font: 600 20px var(--cond); text-align: right; font-variant-numeric: tabular-nums; grid-row: span 2; align-self: center; }
   .diprow .lv small { display: block; font: 13px Barlow, system-ui, sans-serif; color: var(--mut); text-align: right; }
@@ -6680,7 +6683,8 @@ function refreshDiplomacy(info, data) {
   showTabCounts();
   const sig = JSON.stringify(data);
   if (sig !== dipSig) { dipSig = sig; dip = data; renderDiplomacy(); }
-  loadHistory().then(changed => { if (changed && tab === 'diplomacy' && dipView === 'time') renderDipChart(); });
+  // The history feeds Over time and the list's Destroyed group.
+  loadHistory().then(changed => { if (changed && tab === 'diplomacy') renderDiplomacy(); });
 }
 
 function dipGroups() {
@@ -6721,17 +6725,37 @@ function renderDiplomacy() {
 }
 
 /** The list (as the game's: how they feel about you and the trend) and the chosen one in full. */
+/** A faction's kind for the history: as met now, else as the history's names keep it, else from its points (only empires have victory progress). */
+function dipHistKind(id, pts = hist.points) {
+  const e = dipEmp(+id), h = hist.empires?.[id];
+  if (e) return dipKindOf(e);
+  if (h?.kind) return h.kind === 'you' ? null : h.kind;
+  return pts.some(p => p.e?.[id]?.[6] != null) ? 'empire' : 'pirate';
+}
+/** The factions of this kind the history knows that are no longer in the game: name, last month seen, how they last felt about you. */
+function dipGone(kind) {
+  const present = new Set((dip?.empires || []).map(e => String(e.id)));
+  const last = new Map();
+  for (const p of hist.points) for (const id of Object.keys(p.e || {})) last.set(id, p);
+  return [...last].filter(([id]) => !present.has(id) && id !== String(dip?.own?.id) && dipHistKind(id) === kind)
+    .map(([id, p]) => ({ id: +id, name: hist.empires?.[id]?.name, color: hist.empires?.[id]?.color, date: p.d, feel: p.e[id][0] }))
+    .sort((a, b) => b.date - a.date);
+}
+
 function renderDipRelations(groups) {
   const q = $('search').value.trim().toLowerCase();
   const match = e => !q || [e.name, e.race, e.system].some(s => (s || '').toLowerCase().includes(q));
   // What needs you first: at war, then the ones that like you least.
   const list = groups[dipKind].filter(match).sort((a, b) => ((b.atWar ? 1 : 0) - (a.atWar ? 1 : 0)) || ((a.them?.level ?? 0) - (b.them?.level ?? 0)));
   let sel = list.find(e => dipKey(e) === dipSel) || list[0];
-  const sig = JSON.stringify([dipKind, q, sel && dipKey(sel), list.map(e => [dipKey(e), e.them?.level, e.them?.trend, e.atWar, e.treaties])]);
+  const gone = dipKind === 'independent' ? [] : dipGone(dipKind).filter(g => !q || (g.name || '').toLowerCase().includes(q));
+  const sig = JSON.stringify([dipKind, q, sel && dipKey(sel), list.map(e => [dipKey(e), e.them?.level, e.them?.trend, e.atWar, e.treaties]), gone]);
   if (sig !== dipShownSig) {
     dipShownSig = sig;
-    $('dipList').innerHTML = list.length ? list.map(e => dipRow(e, e === sel)).join('')
-      : `<div class="empty">${groups[dipKind].length ? 'Nothing matches the filter.' : 'None met yet.'}</div>`;
+    $('dipList').innerHTML = (list.length ? list.map(e => dipRow(e, e === sel)).join('')
+      : `<div class="empty">${groups[dipKind].length ? 'Nothing matches the filter.' : 'None met yet.'}</div>`)
+      + (gone.length ? `<h5 class="dgonehead">Destroyed <em>${gone.length}</em></h5>` + gone.map(g => `<div class="diprow gone" style="--c:${galColor(g) || 'var(--mut)'}" title="No longer in the game; last recorded ${histDate(g.date)}">
+          <b class="n">${dipDot(g)}${esc(g.name || 'A faction no longer met')}</b><span class="lv ${dipTone(g.feel)}">${dipSigned(g.feel)}<small>last seen ${histDate(g.date)}</small></span></div>`).join('') : '');
   }
   $('dipDetail').hidden = !sel;
   renderDipVersus(dipKind === 'independent' ? null : sel);
@@ -6962,12 +6986,7 @@ function renderDipChart() {
   // Only this kind (empires, pirates or threats); one that is gone keeps its line under its last known name.
   // A faction that is gone (a pirate faction destroyed) keeps its line: its kind from the history's names, or, before
   // those were kept, from its points (only empires have victory progress).
-  const kindOf = id => {
-    const e = dipEmp(+id), h = hist.empires?.[id];
-    if (e) return dipKindOf(e);
-    if (h?.kind && h.kind !== 'you') return h.kind;
-    return pts.some(p => p.e[id]?.[6] != null) ? 'empire' : 'pirate';
-  };
+  const kindOf = id => dipHistKind(id, pts);
   const ids = [...new Set(pts.flatMap(p => Object.keys(p.e)))].filter(id => kindOf(id) === dipKind);
   const name = id => dipEmp(+id)?.name || (hist.empires?.[id]?.name ? hist.empires[id].name + ' (gone)' : 'A faction no longer met');
   const color = (id, i) => galColor(dipEmp(+id) || hist.empires?.[id]) || `var(--s${(i % 8) + 1})`;
