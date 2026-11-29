@@ -734,10 +734,11 @@
   .dipmain[hidden] { display: none; }
   .diplist { display: flex; flex-direction: column; gap: 2px; }
   .dipside { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  .dipvs { background: var(--panel); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .dipvs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }   /* under the detail, outside its background: three columns */
+  .dipvs > div { background: var(--panel); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
   .dipvs[hidden] { display: none; }
   .dipvs h5 { margin: 8px 0 2px; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); display: flex; gap: 8px; align-items: baseline; }
-  .dipvs h5:first-child { margin-top: 0; }
+  .dipvs h5:first-child { margin-top: 0; margin-bottom: 4px; }
   .dipvs h5 em { font: 12px Barlow, system-ui, sans-serif; text-transform: none; letter-spacing: 0; font-style: normal; }
   .dipvs b { font: 600 14px var(--cond); font-variant-numeric: tabular-nums; text-align: right; }
   .vb { display: block; height: 6px; background: var(--track); position: relative; }   /* a bar: the full width = the threshold (or the larger of a pair) */
@@ -1454,7 +1455,7 @@
   </div>
 </div>
 <div id="tab-diplomacy" hidden>
-  <div id="dipMain" class="dipmain"><div class="dipside"><div id="dipList" class="diplist"></div><div id="dipVersus" class="dipvs" hidden></div></div><article id="dipDetail" class="dipdetail"></article></div>
+  <div id="dipMain" class="dipmain"><div id="dipList" class="diplist"></div><div class="dipside"><article id="dipDetail" class="dipdetail"></article><div id="dipVersus" class="dipvs" hidden></div></div></div>
   <div id="dipTrends" class="dipview dipchart" hidden></div>
   <div id="dipMatrix" class="dipview" hidden></div>
 </div>
@@ -6810,7 +6811,7 @@ function renderDipVersus(sel) {
       const e = dipEmp(v.id), you = v.id === me;
       return `<div class="vrow${you ? ' you' : ''}${sel && v.id === sel.id ? ' on' : ''}" ${!you && e ? `data-dsel="${esc(dipKey(e))}"` : ''}><span class="vn">${i + 1}. ${e ? dipDot(e) : ''}${esc(you ? 'You' : e?.name || 'Empire ' + v.id)}</span><b class="${you ? '' : dipVs(v.total, mine?.total)}">${dipPct(v.total)}</b>${bar(v.total, you ? 'you' : dipVs(v.total, mine?.total))}</div>`;
     }).join('');
-    html += `<h5>Race to victory <em>${dipPct(th)} wins</em></h5><div class="vrace">${race}</div>`;
+    html += `<div><h5>Race to victory <em>${dipPct(th)} wins</em></h5><div class="vrace">${race}</div></div>`;
     const v = sel ? dipVic(sel.id) : null;
     if (v) {
       const pair = (label, part, title) => {
@@ -6821,10 +6822,10 @@ function renderDipVersus(sel) {
           <span class="vn">${dipDot(sel)}${esc(sel.name)}</span><b class="${dipVs(a, b)}">${dipPct(a)}</b><i class="vb ${dipVs(a, b)}"><i style="--w:${w(a)}"></i></i>
           <span class="vn">You</span><b>${dipPct(b)}</b><i class="vb you"><i style="--w:${w(b)}"></i></i></div>`;
       };
-      html += `<h5>${esc(sel.name)} vs you <em>share of the galaxy</em></h5>`
+      html += `<div><h5>${esc(sel.name)} vs you <em>share of the galaxy</em></h5>`
         + pair('Economy', 'economy', "Share of the galaxy's private economy (GDP)")
         + pair('Population', 'population', "Share of the galaxy's population")
-        + pair('Territory', 'territory', "Share of the galaxy's colonies");
+        + pair('Territory', 'territory', "Share of the galaxy's colonies") + '</div>';
       const goals = (v.race?.conditions || []).map(c => {
         const best = c.best != null && c.best !== sel.id ? dipEmp(c.best) : null;
         const weight = c.progress > 0 ? c.portion / c.progress : null;
@@ -6833,7 +6834,7 @@ function renderDipVersus(sel) {
           <i class="vb ${c.progress >= 1 ? 'up' : ''}"><i style="--w:${Math.min(100, (c.progress ?? 0) * 100).toFixed(1)}"></i></i>
           ${c.detail || best ? `<em>${esc(c.detail || '')}${best ? `${c.detail ? ' · ' : ''}led by ${best === dip.own ? 'you' : esc(best.name)}` : ''}</em>` : ''}</div>`;
       }).join('');
-      if (goals) html += `<h5>${esc(v.race?.name || 'Race')} goals <em>their race's own victory conditions</em></h5>${goals}`;
+      if (goals) html += `<div><h5>${esc(v.race?.name || 'Race')} goals <em>their race's own victory conditions</em></h5>${goals}</div>`;
     }
   }
   box.hidden = !html;
