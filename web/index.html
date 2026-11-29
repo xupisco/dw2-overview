@@ -956,9 +956,12 @@
   .refsnip { color: var(--mut); font-size: 12px; }
   .refsnip mark { background: color-mix(in srgb, var(--warn) 30%, transparent); color: var(--tx); }
   .refmore { margin-top: 4px; }
-  /* Galaxy: the map on top, the explorer (systems as folders) under it */
-  .galmapwrap { position: relative; background: var(--panel); margin-bottom: 10px; }
-  #galSvg { display: block; width: 100%; height: var(--galmaph, 380px); cursor: grab; user-select: none; touch-action: none; }
+  /* Galaxy: the explorer (systems as folders) on the left, without a panel; the map on the right, in view while the list scrolls */
+  .galgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 48%); gap: 16px; align-items: start; }
+  .galgrid[hidden] { display: none; }
+  .galside { min-width: 0; }
+  .galmapwrap { position: sticky; top: calc(var(--hdrh, 90px) + 10px); background: var(--panel); }
+  #galSvg { display: block; width: 100%; height: max(300px, calc(100vh - var(--hdrh, 90px) - 70px)); cursor: grab; user-select: none; touch-action: none; }
   #galSvg.drag { cursor: grabbing; }
   #galSvg .gs circle { r: var(--r, 40px); stroke-width: calc(var(--r, 40px) * .35); }
   #galSvg .gs.st-unknown circle { r: calc(var(--r, 40px) * .55); fill: var(--mut) !important; fill-opacity: .35 !important; stroke: none; }
@@ -990,7 +993,7 @@
   .galcrumbs .crumb.here { color: var(--tx); cursor: default; }
   .galcrumbs .sep { color: var(--mut); }
   .galcrumbs .gright { margin-left: auto; display: flex; gap: 6px; }
-  .galbody { background: var(--panel); padding: 10px 14px 14px; min-height: 120px; }
+  .galbody { min-height: 120px; }
   .galbody h3 { margin: 2px 0 4px; font: 600 24px var(--cond); letter-spacing: .02em; display: flex; align-items: center; gap: 10px; }
   .galbody h4 { margin: 16px 0 6px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
   .galmeta { color: var(--mut); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
@@ -1026,8 +1029,12 @@
   .galopen:hover { color: var(--acc); }
   .gallink:hover { color: var(--acc); text-decoration-color: var(--acc); }
   .galnote { color: var(--mut); margin: 8px 0; }
+  @media (max-width: 900px) {
+    .galgrid { grid-template-columns: 1fr; }
+    .galmapwrap { position: static; order: -1; }
+    #galSvg { height: 300px; }
+  }
   @media (max-width: 760px) {
-    #galSvg { height: 260px; }
     .galsplit { grid-template-columns: 1fr; }
     .galrow { grid-template-columns: 18px 22px minmax(0, 1fr); }
     .galrow .side { grid-column: 3; justify-content: flex-start; }
@@ -1208,14 +1215,16 @@
   <div class="refside"><div id="refSearchBox" class="refsearch"><button type="button" id="refCollapse" class="refcollapse" title="Collapse all groups" aria-label="Collapse all groups"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button></div><div id="refList" class="reflist" role="listbox" aria-label="Reference entries"></div></div>
   <article id="refDetail" class="refdetail"></article>
 </div>
-<div id="tab-galaxy" hidden>
+<div id="tab-galaxy" class="galgrid" hidden>
+  <div class="galside">
+    <div id="galCrumbs" class="galcrumbs"></div>
+    <div id="galBody" class="galbody"></div>
+  </div>
   <div class="galmapwrap">
     <svg id="galSvg" aria-label="Galaxy map"><g id="galDots"></g></svg>
     <div class="galtools"><button type="button" data-galzoom="in" title="Zoom in (or the mouse wheel)">+</button><button type="button" data-galzoom="out" title="Zoom out">−</button><button type="button" data-galzoom="fit" title="The whole known galaxy">⤢</button></div>
     <div id="galEmpires" class="galempires"></div>
   </div>
-  <div id="galCrumbs" class="galcrumbs"></div>
-  <div id="galBody" class="galbody"></div>
 </div>
 <div id="tab-ships" hidden>
   <div id="shipStatus" class="sstatus"></div>
