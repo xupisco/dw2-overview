@@ -444,20 +444,24 @@ internal static class GalaxyView
     {
         // A system picked by its name on the galaxy map shows in the selection panel (at the bottom) without being
         // the renderer's selected object (2026-11-29): the panel's item comes first when it is a system.
+        // With nothing selected (a system clicked by its name on the galaxy map, 2026-11-29: SelectedObject and the
+        // selection panel's item both empty), the system summary at the bottom of the screen shows the system:
+        // DWRendererBase.SystemSummary.System.
         var selected = Safe(() => renderer?.SelectedObject);
         var panel = Safe(() => DistantWorlds.UI.UserInterfaceController.SelectionPanel?.Item);
-        var obj = panel is StarSystem ? panel : selected ?? panel;
+        var summary = Safe(() => DWRendererBase.SystemSummary?.System);
+        var obj = panel is StarSystem ? panel : selected ?? panel ?? summary;
+        string sig = $"{selected?.GetType().Name}/{panel?.GetType().Name}/{(summary != null && obj == summary ? "summary" : "")}";
+        if (sig != lastSelectedType)
+        {
+            lastSelectedType = sig;
+            Log.Info($"Galaxy: the game's selection: selected object {selected?.GetType().Name} ({(selected as INamed)?.Name}), selection panel {panel?.GetType().Name} ({(panel as INamed)?.Name ?? (panel as StarSystem)?.Name}), system summary {summary?.Name}.");
+        }
         if (obj == null)
         {
             return null;
         }
         string typeName = obj.GetType().Name;
-        string sig = $"{selected?.GetType().Name}/{panel?.GetType().Name}";
-        if (sig != lastSelectedType)
-        {
-            lastSelectedType = sig;
-            Log.Info($"Galaxy: the game's selection: selected object {selected?.GetType().Name} ({(selected as INamed)?.Name}), selection panel {panel?.GetType().Name} ({(panel as INamed)?.Name ?? (panel as StarSystem)?.Name}).");
-        }
         return obj switch
         {
             Orb o => new { kind = o.Category == OrbCategory.Star ? "star" : "orb", id = o.OrbId, sys = Safe(() => (int?)o.GetSystemId(galaxy)) },
