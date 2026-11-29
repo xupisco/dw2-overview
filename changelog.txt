@@ -13,6 +13,8 @@ Next
   when ahead of you), your own standing on top, and "Versus you" in an
   empire's details: victory, economy, population and territory against
   yours, and its race's own goals with who leads each.
+- What each empire can supply of your shortages, as the game's panel
+  lists it (construction and luxury), each a link to the Reference.
 - "Who likes whom": every faction against every other, coloured by how the
   row feels about the column, treaties and wars marked.
 - Over time: the mod now also records each faction once a game month, and
