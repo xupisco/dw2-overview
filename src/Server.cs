@@ -179,6 +179,10 @@ internal static class Server
                     Send(response, 200, contentTypes[".json"], GalaxyView.SystemJson(sid, oid));
                     return;
                 }
+                case "/api/diplomacy":
+                    Snapshot.Touch();
+                    Send(response, 200, contentTypes[".json"], DiplomacyView.Json(request.QueryString["probe"] == "1"));
+                    return;
                 case "/api/index":
                     Snapshot.TouchIndex();
                     Send(response, 200, contentTypes[".json"], Snapshot.IndexJson);

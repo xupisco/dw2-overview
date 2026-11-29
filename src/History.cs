@@ -15,7 +15,10 @@ namespace DW2Overview;
 /// did not happen in the game now being played.
 ///
 /// A point: {"d": star date, "cash", "flow" (cashflow a year), "priv" (private sector cash), "pop", "cols",
-///           "r": {"resource id": [stock, rate in /s, rate used /s, level to maintain, sell price]}}
+///           "str" (own strength, as CalculateKnownStrength sees it),
+///           "r": {"resource id": [stock, rate in /s, rate used /s, level to maintain, sell price]},
+///           "e": {"empire id": [their evaluation of us, ours of them, known colonies, known population, known strength]}}
+/// "e" holds the empires met by then, read as the Diplomacy tab reads them (only what the player's empire knows).
 /// The page works out each resource's supply state from those, with the same rule as the Resources tab.
 /// </summary>
 internal static class History
@@ -27,6 +30,7 @@ internal static class History
     private static string key;
     private static string path;
     private static string resourcesJson = "[]";
+    private static readonly Dictionary<int, (string name, string color)> empireNames = new();
     private static int epoch;
     private static long lastDate = long.MinValue;
     private static int errors;
@@ -85,8 +89,14 @@ internal static class History
                 .Where(c => c.Item2).Select(c => c.Item1).ToList();
             resources.Add(new { id = res.ResourceId, name = Safe(() => res.Name), category = cats.FirstOrDefault() ?? "other", categories = cats });
         }
+        var names = EmpireNames(galaxy, empire);
         lock (gate)
         {
+            empireNames.Clear();
+            foreach (var kv in names)
+            {
+                empireNames[kv.Key] = kv.Value;
+            }
             key = gameKey;
             path = file;
             points.Clear();
@@ -140,6 +150,7 @@ internal static class History
             pop += Safe(() => (long?)orb.Colony?.Population?.TotalAmount) ?? 0;
         }
         w.Append(",\"pop\":").Append(pop).Append(",\"cols\":").Append(cols);
+        Field(w, "str", Safe(() => empire.CalculateKnownStrength(galaxy, empire)), 0);
         w.Append(",\"r\":{");
         bool first = true;
         foreach (var res in Copy(Safe(() => galaxy.Resources)))
@@ -154,10 +165,27 @@ internal static class History
             w.Append(Num(s, 0)).Append(',').Append(Num(c, 3)).Append(',').Append(Num(q, 3)).Append(',').Append(Num(m, 0)).Append(',').Append(Num(sell.GetValueOrDefault(id), 1)).Append(']');
             first = false;
         }
+        w.Append("},\"e\":{");
+        first = true;
+        foreach (var (ours, other) in DiplomacyView.Met(galaxy, empire))
+        {
+            var known = DiplomacyView.KnownNumbers(galaxy, empire, ours, other);
+            float them = Safe(() => ours.GetOtherRelation(galaxy)?.FactorsCurrent?.OverallEvaluation ?? float.NaN);
+            float us = Safe(() => ours.FactorsCurrent?.OverallEvaluation ?? float.NaN);
+            w.Append(first ? "" : ",").Append('"').Append(other.EmpireId).Append("\":[");
+            w.Append(Opt(them, 1)).Append(',').Append(Opt(us, 1)).Append(',').Append(known.Colonies).Append(',').Append(known.Population)
+                .Append(',').Append(known.Strength is double str ? Math.Round(str).ToString(CultureInfo.InvariantCulture) : "null").Append(']');
+            first = false;
+        }
         w.Append("}}");
+        var names = EmpireNames(galaxy, empire);
         string json = w.ToString();
         lock (gate)
         {
+            foreach (var kv in names)
+            {
+                empireNames[kv.Key] = kv.Value;
+            }
             points.Add((date, json));
             lastDate = date;
             File.AppendAllText(path, json + "\n");
@@ -184,6 +212,7 @@ internal static class History
                 .Append(",\"startStarDate\":").Append(Constants.StartStarDate)
                 .Append(",\"step\":").Append(StepUnits)
                 .Append(",\"resources\":").Append(resourcesJson)
+                .Append(",\"empires\":").Append(JsonSerializer.Serialize(empireNames.ToDictionary(kv => kv.Key.ToString(), kv => new { name = kv.Value.name, color = kv.Value.color })))
                 .Append(",\"points\":[");
             bool first = true;
             foreach (var (date, json) in points)
@@ -198,6 +227,24 @@ internal static class History
             return w.Append("]}").ToString();
         }
     }
+
+    /// <summary>The names and colours of the empires met (destroyed ones too: their lines stay in the charts), and the player's.</summary>
+    private static Dictionary<int, (string, string)> EmpireNames(Galaxy galaxy, Empire empire)
+    {
+        var names = new Dictionary<int, (string, string)> { [empire.EmpireId] = (Safe(() => empire.Name), Safe(() => Hex(empire.PrimaryColor))) };
+        foreach (var rel in Copy(Safe(() => empire.Relations)))
+        {
+            if (rel.HaveMet && rel.IndependentColonyOrbId <= 0 && rel.OtherIndependentColonyOrbId <= 0 && Safe(() => rel.GetOtherEmpire(galaxy)) is Empire other)
+            {
+                names[other.EmpireId] = (Safe(() => other.Name), Safe(() => Hex(other.PrimaryColor)));
+            }
+        }
+        return names;
+    }
+
+    private static string Hex(Stride.Core.Mathematics.Color c) => c.A == 0 ? null : $"#{c.R:x2}{c.G:x2}{c.B:x2}";
+
+    private static string Opt(float value, int digits) => float.IsFinite(value) ? Num(value, digits) : "null";
 
     private static bool TryDate(string line, out long date)
     {
