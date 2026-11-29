@@ -1012,6 +1012,12 @@
   #galDetail .gorb:hover circle { stroke: var(--acc); }
   #galDetail .gbase, #galMoving .gtri { cursor: pointer; }
   #galMoving .gtri polygon { stroke: var(--panel); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  #galMoving .gship.hl polygon { stroke: #fff; stroke-width: 2px; }
+  #galMoving .gship.hl .gtravel { stroke-opacity: 1; }
+  #galDetail .gbase.hl { stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  #galDetail .gorb.hl circle { stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  #galDetail .gorb.hl text { fill: var(--tx); }
+  #galBody .srow.hl, #galBody .galrow.hl { background: var(--hover); box-shadow: inset 2px 0 0 var(--acc); }
   #galMoving .gtravel { stroke: var(--acc); stroke-opacity: .6; pointer-events: none; }
   .galdetailkey { position: absolute; left: 8px; bottom: 44px; display: flex; flex-direction: column; gap: 3px; padding: 6px 9px; background: color-mix(in srgb, var(--bg) 85%, transparent); font-size: 12px; color: var(--tx); pointer-events: none; }
   .galdetailkey[hidden] { display: none; }
@@ -6317,6 +6323,27 @@ $('galBody').addEventListener('click', e => {
   const sys = e.target.closest('[data-sys]');
   if (sys) { clearSearch(); galGo({ sys: +sys.dataset.sys }); galCenter(+sys.dataset.sys); }
 });
+// Hovering a ship, base or place on one side lights it on the other: a row in the explorer, its mark on the map.
+{
+  let lit = [];
+  const clear = () => { for (const el of lit) el.classList.remove('hl'); lit = []; };
+  const light = (selector) => { for (const el of document.querySelectorAll(selector)) { el.classList.add('hl'); lit.push(el); } };
+  const hover = (e, fromMap) => {
+    const ship = e.target.closest?.('[data-ship]'), orb = e.target.closest?.(fromMap ? '[data-galorbmap]' : '[data-galorbrow]');
+    clear();
+    if (ship && ship.dataset.ship !== 'dests') {
+      const id = ship.dataset.ship;
+      light(fromMap ? `#galBody [data-ship="${id}"]` : `#galDetail [data-ship="${id}"], #galMoving [data-ship="${id}"]`);
+    } else if (orb) {
+      const id = fromMap ? orb.dataset.galorbmap : orb.dataset.galorbrow;
+      light(fromMap ? `#galBody [data-galorbrow="${id}"]` : `#galDetail [data-galorbmap="${id}"]`);
+    }
+  };
+  $('galBody').addEventListener('pointerover', e => hover(e, false));
+  $('galBody').addEventListener('pointerleave', clear);
+  $('galSvg').addEventListener('pointerover', e => hover(e, true));
+  $('galSvg').addEventListener('pointerleave', clear);
+}
 // A double click on a row goes there in the game.
 $('galBody').addEventListener('dblclick', e => {
   const orb = e.target.closest('[data-galorbrow]');
