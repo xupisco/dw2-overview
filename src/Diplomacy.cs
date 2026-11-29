@@ -424,6 +424,9 @@ internal static class DiplomacyView
                 max = Clean(Safe(() => other.CalculateResearchPointsMaximum(true))),
             },
             knownColonies = string.Join(", ", known.Select(o => Safe(() => o.Name))),
+            // The game's help: "unique resources ... that you have shortage of, but the other empire can trade with you".
+            ourSources = Names(Copy(Safe(() => empire.ResourcesKnown)).Where(q => q.Amount > 0).Select(q => q.ResourceId)),
+            theirSources = Names(Copy(Safe(() => other.ResourcesKnown)).Where(q => q.Amount > 0).Select(q => q.ResourceId)),
             theirStock = Names(Amounts(Safe(() => other.CalculateTotalCargoLevels(other.EmpireId))).Where(kv => kv.Value >= 1f).Select(kv => kv.Key)),
         };
     }
