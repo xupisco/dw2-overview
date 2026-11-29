@@ -1,5 +1,23 @@
 Empire Overview - changelog
 
+Next
+- New Diplomacy tab: the factions your empire has met, as the game's
+  diplomacy screen shows them, with Empires, Pirates, Independent colonies
+  and Threats apart. Per empire: how they feel about you and where it is
+  heading, every reason with its own trend, how you feel about them,
+  treaties, your strategy, their reputation and war weariness, what your
+  empire knows of them (colonies, people, revenue, military seen), trade
+  both ways, and their relations with the others you know. At war first,
+  then the ones that like you least.
+- "Who likes whom": every faction against every other, coloured by how the
+  row feels about the column, treaties and wars marked.
+- Over time: the mod now also records each faction once a game month, and
+  a chart compares them (their view of you, yours, colonies, population,
+  known revenue, military seen).
+- Messages leaves the menu to make room: the message icon at the top right
+  opens it; Q still opens the log on the side, which has "Open as page".
+- Colonies: wider cards, the tax was cut off.
+
 0.3.1-alpha (2026-11-29)
 - Fix: the place cards in a resource's details and in the Reference fell
   apart (the system's new link to the Galaxy tab broke them).

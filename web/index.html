@@ -762,9 +762,6 @@
   .dfactors .dtrend { font-size: 12px; text-align: right; }
   .dtrend { font-weight: 600; color: var(--mut); white-space: nowrap; }
   #tab-diplomacy .dtrend.up { color: var(--ok); } #tab-diplomacy .dtrend.down { color: var(--bad); }
-  .dsupply { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; margin-top: 4px; font-size: 12px; }
-  .dsupply em { font-style: normal; color: var(--mut); text-transform: capitalize; min-width: 84px; }
-  .dsupply span { background: var(--track); padding: 1px 6px; }
   .dmatwrap { overflow-x: auto; }
   .dmatrix { border-collapse: separate; border-spacing: 2px; font-size: 12px; font-variant-numeric: tabular-nums; }
   .dmatrix th { font-weight: 500; color: var(--mut); text-align: left; white-space: nowrap; padding: 2px 6px; }
@@ -6616,7 +6613,7 @@ function dipInfo(i, own) {
   return [
     `<span title="Colonies"><b>${i.colonies ?? '?'}</b> colonies</span>`,
     `<span title="Population"><b>${fmt.big(i.population) ?? '?'}</b> people</span>`,
-    i.money != null ? `<span title="Money"><b>${fmt.big(Math.round(i.money))}</b> credits</span>` : '',
+    i.money != null ? `<span title="Their economy as your empire knows it: the yearly revenue of the colonies of theirs you know of (the game's Empire Info)"><b>${fmt.big(Math.round(i.money))}</b> known revenue</span>` : '',
     i.research != null ? `<span title="Research a year"><b>${fmt.big(Math.round(i.research))}</b> research</span>` : '',
     !own && i.military != null ? `<span title="Known military strength: only the military ships your empire has seen"><b>${fmt.big(Math.round(i.military))}</b> military seen</span>` : '',
   ].filter(Boolean).join('');
@@ -6673,7 +6670,8 @@ function dipStrategy(e) {
 function dipCard(e) {
   const open = dipOpen.has(e.id), t = e.them || {}, u = e.us || {}, rep = e.reputation || {};
   const others = dipOthers(e);
-  // The game also lists the resources they could supply ("our resource shortages"); its rule is not found yet (FINDINGS).
+  // The game also lists what they "can supply of our resource shortages": always from their stock, but its idea of a
+  // shortage is not the Resources tab's (FINDINGS), so it is left out until found.
   const races = (e.races || []).map(r => `${esc(r.name)} ${fmt.big(r.population)}`).join(' · ');
   return `<div class="dipcard${e.atWar ? ' war' : ''}${open ? ' open' : ''}" data-dip="${e.id}" style="--c:${galColor(e) || 'var(--mut)'}">
     <div class="dhead">${dipDot(e)}<div class="dname"><b>${esc(e.name)}</b><small>${[e.government, e.race].filter(Boolean).map(esc).join(' · ')}</small></div>${dipStrategy(e)}</div>
@@ -6686,8 +6684,7 @@ function dipCard(e) {
     ${open ? `<div class="ddetail">
       <div><h5>How they feel about you</h5>${dipFactors(t.factors)}</div>
       <div><h5>How you feel about them</h5>${dipFactors(u.factors)}</div>
-      <div><h5>Resource supply</h5><p class="dmeta">Trade bonus level ${Math.round((e.tradeBonus || 0) * 100)}% · your trade income ${fmt.num(e.tradeOurs || 0)} · theirs ${fmt.num(e.tradeTheirs || 0)} credits (last 5 years)</p>
-      </div>
+      <div><h5>Resource supply</h5><p class="dmeta">Trade bonus level ${Math.round((e.tradeBonus || 0) * 100)}% · your trade income ${fmt.num(e.tradeOurs || 0)} · theirs ${fmt.num(e.tradeTheirs || 0)} credits (last 5 years)</p></div>
       ${others ? `<div><h5>Relationship with others</h5><div class="dothers">${others}</div></div>` : ''}
       <p class="dmeta">${[e.leader ? esc(e.leader) : '', races ? `Races: ${races}` : '', e.firstContact ? `Met ${histDate(e.firstContact)}` : '', e.tribute ? `Tribute ${fmt.num(e.tribute)}/month` : ''].filter(Boolean).join(' · ')}</p>
     </div>` : ''}
@@ -6756,10 +6753,10 @@ function renderDipMatrix(groups) {
 const DIP_MEASURES = {
   them: { label: 'Their view of you', title: 'How each one feels about your empire (the game\'s evaluation; above 0 they like you)', get: v => v[0], fmt: v => dipSigned(v), ref: 0 },
   us: { label: 'Your view', title: 'How your empire feels about each of them', get: v => v[1], fmt: v => dipSigned(v), ref: 0 },
-  colonies: { label: 'Colonies', title: 'Colonies (Empire Info)', get: v => v[2], own: p => p.cols, fmt: v => String(Math.round(v)) },
-  population: { label: 'Population', title: 'People (Empire Info)', get: v => v[3], own: p => p.pop, fmt: v => fmt.big(Math.round(v)) },
-  research: { label: 'Research', title: 'Research a year (Empire Info)', get: v => v[5], own: p => p.res, fmt: v => fmt.big(Math.round(v)) },
-  military: { label: 'Military seen', title: 'Known military strength: only the military ships your empire has seen', get: v => v[4], fmt: v => fmt.big(Math.round(v)) },
+  colonies: { label: 'Colonies', title: 'Colonies: yours, and the ones of theirs your empire knows of (Empire Info)', get: v => v[2], own: p => p.cols, fmt: v => String(Math.round(v)) },
+  population: { label: 'Population', title: 'People: yours, and in the colonies of theirs your empire knows of (Empire Info)', get: v => v[3], own: p => p.pop, fmt: v => fmt.big(Math.round(v)) },
+  money: { label: 'Known revenue', title: 'Their economy as your empire knows it: the yearly revenue of the colonies of theirs you know of', get: v => v[4], fmt: v => fmt.big(Math.round(v)) },
+  military: { label: 'Military seen', title: 'Known military strength: only the military ships your empire has seen', get: v => v[5], fmt: v => fmt.big(Math.round(v)) },
 };
 function renderDipChart() {
   const box = $('dipTrends');
