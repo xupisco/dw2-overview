@@ -751,6 +751,14 @@
   .vrow.you .vn { color: var(--acc); }
   .vrow .vb { grid-column: 1 / -1; }
   .vn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vtughead { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 2px; }
+  .vtughead span:last-child { color: var(--acc); }
+  .vtug { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 3px 10px; padding: 3px 0 6px; }
+  .vtug .vl { text-align: center; font: 600 11px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
+  .vtug b.you { color: var(--acc); }
+  .vt { grid-column: 1 / -1; display: block; height: 8px; background: var(--acc); position: relative; }   /* yours: the whole bar, theirs drawn over it from the left */
+  .vt > i { position: absolute; inset: 0 auto 0 0; width: calc(var(--w) * 1%); background: var(--mut); box-shadow: 2px 0 0 var(--panel); }
+  .vt.down > i { background: var(--bad); } .vt.up > i { background: var(--ok); }
   .vpair { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 12.5px; padding: 2px 0 6px; }
   .vpair .vl { grid-column: 1 / -1; font: 600 11px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
   .vpair .vb { grid-column: 1 / -1; height: 5px; margin-bottom: 3px; }
@@ -6814,15 +6822,14 @@ function renderDipVersus(sel) {
     html += `<div><h5>Race to victory <em>${dipPct(th)} wins</em></h5><div class="vrace">${race}</div></div>`;
     const v = sel ? dipVic(sel.id) : null;
     if (v) {
+      // A tug of war: theirs from the left, yours from the right, each as wide as its share of the two.
       const pair = (label, part, title) => {
         if (!v[part]?.on) return '';
-        const a = v[part].share, b = mine?.[part]?.share, top = Math.max(a ?? 0, b ?? 0, 0.01);
-        const w = x => Math.min(100, (x ?? 0) / top * 100).toFixed(1);
-        return `<div class="vpair" title="${esc(title)}"><span class="vl">${label}</span>
-          <span class="vn">${dipDot(sel)}${esc(sel.name)}</span><b class="${dipVs(a, b)}">${dipPct(a)}</b><i class="vb ${dipVs(a, b)}"><i style="--w:${w(a)}"></i></i>
-          <span class="vn">You</span><b>${dipPct(b)}</b><i class="vb you"><i style="--w:${w(b)}"></i></i></div>`;
+        const x = v[part].share ?? 0, y = mine?.[part]?.share ?? 0, w = x + y > 0 ? x / (x + y) * 100 : 50;
+        return `<div class="vtug" title="${esc(title)}: ${esc(sel.name)} ${dipPct(x)}, you ${dipPct(y)}"><b class="${dipVs(x, y)}">${dipPct(x)}</b><span class="vl">${label}</span><b class="you">${dipPct(y)}</b>
+          <i class="vt ${dipVs(x, y)}" style="--w:${w.toFixed(1)}"><i></i></i></div>`;
       };
-      html += `<div><h5>${esc(sel.name)} vs you <em>share of the galaxy</em></h5>`
+      html += `<div><h5>${esc(sel.name)} vs you <em>share of the galaxy</em></h5><div class="vtughead"><span>${dipDot(sel)}${esc(sel.name)}</span><span>You</span></div>`
         + pair('Economy', 'economy', "Share of the galaxy's private economy (GDP)")
         + pair('Population', 'population', "Share of the galaxy's population")
         + pair('Territory', 'territory', "Share of the galaxy's colonies") + '</div>';
