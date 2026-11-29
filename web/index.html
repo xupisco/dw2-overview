@@ -46,7 +46,7 @@
   :root { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767; }
   html[data-theme="Light"] { --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948; }
   body { margin: 0; background: radial-gradient(1200px 500px at 70% -200px, var(--glow), transparent 70%) var(--bg); color: var(--tx);
-    font: 13px/1.4 Barlow, system-ui, sans-serif; min-height: 100vh; }
+    font: 14px/1.4 Barlow, system-ui, sans-serif; min-height: 100vh; }
   a { color: var(--acc); }
   ::selection { background: var(--acc-d); }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 1px solid var(--acc); outline-offset: 1px; }
@@ -844,12 +844,12 @@
   .refitem .rt small { color: var(--mut); flex: none; }
   .refitem .rs { display: block; color: var(--mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .refitem .mine { color: var(--acc); }
-  .refdetail { background: var(--panel); padding: 14px 18px 18px; min-height: 200px; max-width: 980px; }
+  .refdetail { background: var(--panel); padding: 14px 18px 18px; min-height: 200px; min-width: 0; }
   .refdetail h3 { margin: 4px 0 6px; font: 600 24px var(--cond); letter-spacing: .02em; }
   .refdetail h4 { margin: 18px 0 6px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
   .refdetail h5 { margin: 14px 0 4px; font: 600 15px var(--cond); letter-spacing: .03em; color: var(--tx); }
-  .refdetail p { margin: 0 0 8px; line-height: 1.55; max-width: 75ch; }
-  .refdetail ul, .refdetail ol { margin: 0 0 8px; padding-left: 20px; line-height: 1.5; max-width: 75ch; }
+  .refdetail p { margin: 0 0 8px; line-height: 1.55; }
+  .refdetail ul, .refdetail ol { margin: 0 0 8px; padding-left: 20px; line-height: 1.5; }
   .refdetail mark { background: color-mix(in srgb, var(--warn) 30%, transparent); color: inherit; }
   .refdetail .hl { color: oklch(var(--L) 0.11 60); font-weight: 600; }
   .refdetail .good { color: var(--ok); } .refdetail .bad { color: var(--bad); } .refdetail .warnt { color: var(--warn); }
@@ -861,7 +861,20 @@
   .refemp { background: var(--panel-h); padding: 8px 12px 10px; margin: 12px 0; border-left: 3px solid var(--acc); }
   .refemp h4 { margin-top: 2px; color: var(--acc); }
   .refemp .none { color: var(--mut); }
-  .reftable { border-collapse: collapse; width: 100%; max-width: 760px; }
+  .refemp .rmnext { color: var(--mut); margin-bottom: 4px; }
+  .refemp .rdnums.rmnums > span { background: var(--panel); }
+  .refemp .rexp { background: none; box-shadow: none; padding: 4px 0 0; }
+  .refemp .rexp h4 { color: var(--mut); margin-top: 12px; }
+  .refemp .scard:hover { background: var(--hover); }
+  /* Used by: one group per line, its items as pills under it */
+  .refgroup { margin: 0 0 10px; }
+  .refgroup > b { display: block; margin-bottom: 4px; font-weight: 600; }
+  .refpills { display: flex; flex-wrap: wrap; gap: 4px; }
+  .refpill { background: var(--track); padding: 1px 7px; white-space: nowrap; }
+  .refpill em { font-style: normal; color: var(--mut); margin-left: 4px; }
+  .refopen { border: 0; background: none; padding: 0; color: var(--acc); cursor: pointer; font-size: 12px; }
+  .refopen:hover { text-decoration: underline; }
+  .reftable { border-collapse: collapse; width: 100%; }
   .reftable th { text-align: left; font: 600 12px var(--cond); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); padding: 4px 8px; background: none; position: static; }
   .reftable td { padding: 3px 8px; border-top: 1px solid var(--line); }
   .reftable td.num, .reftable th.num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -3293,6 +3306,22 @@ function resNums(r, cls = 'rdnums') {
     </div>`;
 }
 
+/** Opens the Reference tab on one entry ("resource:9"), with no search or kind filter hiding it. */
+function openReference(key) {
+  $('resModal').hidden = true;
+  $('search').value = '';
+  setRefKind('all');
+  refSel = key;
+  refDetailKey = null;
+  try { localStorage.setItem('overview.refSel', key); } catch (e) { }
+  if (tab === 'reference') renderReference(); else setTab('reference');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-refopen]');
+  if (b) { e.preventDefault(); e.stopPropagation(); openReference(b.dataset.refopen); }
+}, true);
+const refOpenLink = r => tab === 'reference' ? '' : `<button type="button" class="refopen" data-refopen="resource:${r.id}" title="What ${esc(r.name)} is: where it occurs, what uses it, its bonuses">About ${esc(r.name)} in Reference ›</button>`;
+
 function resExpand(r, withNums = true) {
   const { mined, ships, building, free } = resSites(r);
   const site = x => `<button type="button" class="scard" data-orb="${x.d.orbId}" title="Go to ${esc(x.d.name)}">
@@ -3306,6 +3335,7 @@ function resExpand(r, withNums = true) {
     ${ships.length ? `<h4>Mined by ships, no station · ${ships.length}</h4>${cards(ships)}` : ''}
     ${building.length ? `<h4>Station being built · ${building.length}</h4>${cards(building)}` : ''}
     <h4>Known deposits, not mined · ${free.length}</h4>${free.length ? cards(free) : '<div class="none">None known.</div>'}
+    ${withNums ? `<div class="refmore">${refOpenLink(r)}</div>` : ''}
   </div>`;
 }
 
@@ -3449,7 +3479,7 @@ async function openResourceModal(id) {
   const r = resData.items.find(x => x.id === id);
   if (!r) return;
   const st = resStatus(r);
-  $('resModalMeta').innerHTML = `<span class="rico" data-cat="${r.category}">${esc(resAbbr(r.name))}</span> ${esc(human(r.category))}${st !== 'adequate' ? ` · <span style="color:${STATUS_COLOR[st]}">${st}</span>` : ''}`;
+  $('resModalMeta').innerHTML = `<span class="rico" data-cat="${r.category}">${esc(resAbbr(r.name))}</span> ${esc(human(r.category))}${st !== 'adequate' ? ` · <span style="color:${STATUS_COLOR[st]}">${st}</span>` : ''} ${refOpenLink(r)}`;
   $('resModalBody').innerHTML = `<h3>${esc(r.name)}</h3><div class="rmnext">${resNext(r)}</div>${resNums(r, 'rdnums rmnums')}<div class="rmcrow"><h4 class="rmchead" hidden>Over the game</h4><span class="seg rmseg" hidden></span>${trendButton(id)}</div><div class="tchart rmchart" id="rmChart"></div>${resExpand(r, false)}`;
   $('resModal').hidden = false;
   rmOpen = { id, r };
@@ -4476,14 +4506,14 @@ function refResource(r) {
   return `${refTags(refTag('Resource'), ...cats.map(c => refTag(c, 'latest')), r.highValue ? refTag('High value', 'queued') : '')}
     <h3>${esc(r.name)}</h3>
     ${refMarkup(r.description)}
-    <div class="refkv"><span>Base cost <b>${r.baseCost ?? '–'}</b></span>${usedBy.length ? `<span>Used by <b>${usedBy.length}</b> components</span>` : ''}</div>
+    <div class="refkv"><span>Base cost <b>${r.baseCost ?? '–'}</b></span>${usedBy.length ? `<span>Used by <b>${usedBy.length}</b> components</span>` : ''}${found.length ? `<span>Found on <b>${found.length}</b> planet types</span>` : ''}</div>
     ${refBonuses(r.bonuses)}
     <div id="refEmp" class="refemp" hidden></div>
     ${found.length ? `<h4>Where it occurs</h4>
       <table class="reftable"><thead><tr><th>Planet type</th><th>Kind</th><th class="num" title="How often a planet of this type has it">Chance</th><th class="num" title="Abundance when it is there">Abundance</th></tr></thead>
       <tbody>${found.map(f => `<tr class="${refEmpire.colonies.some(c => c.planetType === f.name) ? 'mine' : ''}"><td>${refLink('planet', f.id, f.name)}</td><td>${esc(f.category)}</td><td class="num"><span class="refbar"><i style="width:${Math.min(100, (f.prevalence || 0) * 100)}%"></i></span>${refPct(f.prevalence)}</td><td class="num">${refPct(f.min)}–${refPct(f.max)}</td></tr>`).join('')}</tbody></table>` : ''}
     ${(r.growthFor || []).length ? `<h4>Helps these races grow</h4><div class="refchips">${r.growthFor.map(x => refLink('race', x.id, x.name)).join(' · ')}</div>` : ''}
-    ${usedBy.length ? `<h4>Used by components</h4>${[...byCat].map(([cat, list]) => `<p><b>${esc(cat)}</b>: ${list.map(u => `${esc(u.name)}${u.amount != null ? ` <span class="none">×${+u.amount.toFixed(1)}</span>` : ''}`).join(', ')}</p>`).join('')}` : ''}`;
+    ${usedBy.length ? `<h4>Used by ${usedBy.length} components</h4>${[...byCat].sort((a, b) => String(a[0]).localeCompare(String(b[0]))).map(([cat, list]) => `<div class="refgroup"><b>${esc(cat)}</b><div class="refpills">${list.map(u => `<span class="refpill" title="${esc(u.name)} needs ${u.amount != null ? +u.amount.toFixed(1) : '?'} of it">${esc(u.name)}${u.amount != null ? `<em>×${+u.amount.toFixed(1)}</em>` : ''}</span>`).join('')}</div></div>`).join('')}` : ''}`;
 }
 
 function refPlanet(o) {
@@ -4554,31 +4584,21 @@ function refArticle(a) {
 function refEmpireBox(e) {
   if (e.kind === 'resource') {
     const r = (refEmpire.res?.items || []).find(x => x.id === e.obj.id);
-    const deps = (refEmpire.res?.deposits || []).map(d => ({ d, x: (d.resources || []).find(x => x.id === e.obj.id) })).filter(p => p.x);
-    const mined = deps.filter(p => p.d.minedBy || (p.d.ships || []).length).sort((a, b) => b.x.abundance - a.x.abundance);
-    const known = deps.filter(p => !p.d.minedBy && !(p.d.ships || []).length).sort((a, b) => b.x.abundance - a.x.abundance);
-    if (!r && !deps.length) return refEmpire.res ? '<h4>Your empire</h4><span class="none">None in stock and no known deposits.</span>' : '';
-    const st = r ? resStatus(r) : null;
-    const place = p => `<button type="button" class="reflink" data-goto="${p.d.orbId}" title="Go to ${esc(p.d.name)} in the game">${esc(p.d.name)}</button> <span class="none">${p.x.abundance}%${p.d.minedBy ? ' · ' + p.d.minedBy : (p.d.ships || []).length ? ' · mining ships' : ''}</span>`;
-    const rate = r && r.rateCurrent != null && r.rateRequired != null ? r.rateCurrent - r.rateRequired : null;
-    return `<h4>Your empire</h4>
-      ${r ? `<div class="refkv"><span>Stock <b>${fmt.big(Math.round(stockOf(r) ?? 0))}</b>${r.maintain ? ` of ${fmt.big(Math.round(r.maintain))} to keep` : ''}</span>
-        ${rate != null ? `<span>Rate <b class="${rate < 0 ? 'bad' : rate > 0 ? 'good' : ''}">${rate >= 0 ? '+' : ''}${rate.toFixed(2)}/s</b></span>` : ''}
-        ${st && resRelevant(r) ? `<span>Supply <b style="color:${STATUS_COLOR[st]}">${st}</b></span>` : ''}
-        ${r.priceSell != null ? `<span>Price <b>${r.priceSell.toFixed(1)}</b>${r.priceBuy != null ? ` / ${r.priceBuy.toFixed(1)} to buy` : ''}</span>` : ''}
-        <button type="button" class="reflink" data-resmodal="${r.id}">Prices and trend ›</button></div>` : ''}
-      <p><b>Mined at</b> ${mined.length ? mined.map(place).join(' · ') : '<span class="none">nowhere yet</span>'}</p>
-      ${known.length ? `<p><b>Known, not mined</b> ${known.slice(0, 8).map(place).join(' · ')}${known.length > 8 ? ` <span class="none">and ${known.length - 8} more</span>` : ''}</p>` : '<p class="none">No other known deposits.</p>'}`;
+    if (!r) return refEmpire.res ? '<h4>Your empire</h4><span class="none">None in stock and no known deposits.</span>' : '';
+    const st = resStatus(r);
+    return `<h4>Your empire${resRelevant(r) ? ` · <span style="color:${STATUS_COLOR[st]}">${st}</span>` : ''}</h4>
+      <div class="rmnext">${resNext(r)} · <button type="button" class="refopen" data-resmodal="${r.id}">Chart over the game ›</button></div>
+      ${resNums(r, 'rdnums rmnums')}${resExpand(r, false)}`;
   }
   if (e.kind === 'planet') {
     const cols = refEmpire.colonies.filter(c => c.planetType === e.obj.name);
     if (!cols.length) return '';
-    return `<h4>Your colonies of this type</h4><p>${cols.map(c => `<button type="button" class="reflink" data-goto="${c.orbId}" title="Go to ${esc(c.name)} in the game">${esc(c.name)}</button> <span class="none">${esc(c.race || '')} · ${fmt.big(c.population) ?? '–'}${c.quality != null ? ' · quality ' + fmt.pct(c.quality) : ''}</span>`).join(' · ')}</p>`;
+    return `<h4>Your colonies of this type · ${cols.length}</h4><div class="scards">${cols.map(c => `<button type="button" class="scard" data-orb="${c.orbId}" title="Go to ${esc(c.name)}"><span class="sctop"><b>${esc(c.name)}</b><span class="go">Go to ›</span></span><small>${[c.planetType, c.race, fmt.big(c.population), c.quality != null ? 'quality ' + fmt.pct(c.quality) : '', c.system].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('')}</div>`;
   }
   if (e.kind === 'race') {
     const cols = refEmpire.colonies.filter(c => c.race === e.obj.name || (c.races || []).some(x => x.name === e.obj.name));
     if (!cols.length) return '';
-    return `<h4>Your colonies with ${esc(e.obj.name)}</h4><p>${cols.map(c => `<button type="button" class="reflink" data-goto="${c.orbId}">${esc(c.name)}</button> <span class="none">${esc(c.planetType || '')}</span>`).join(' · ')}</p>`;
+    return `<h4>Your colonies with ${esc(e.obj.name)} · ${cols.length}</h4><div class="scards">${cols.map(c => `<button type="button" class="scard" data-orb="${c.orbId}" title="Go to ${esc(c.name)}"><span class="sctop"><b>${esc(c.name)}</b><span class="go">Go to ›</span></span><small>${[c.planetType, c.race, fmt.big(c.population), c.quality != null ? 'quality ' + fmt.pct(c.quality) : '', c.system].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('')}</div>`;
   }
   return '';
 }
@@ -4602,6 +4622,7 @@ async function refreshReference(info) {
   try {
     const [res, col] = await Promise.all([getJson('/api/resources'), getJson('/api/colonies')]);
     refEmpire.res = res; refEmpire.colonies = col.items || [];
+    resData = { items: res.items || [], deposits: res.deposits || [] };
     learnResources(res.items || []);
   } catch (e) { }
   if (tab !== 'reference') return;
@@ -4623,8 +4644,8 @@ $('refDetail').addEventListener('click', e => {
     selectRef(key);
     return;
   }
-  const go = e.target.closest('[data-goto]');
-  if (go) { goTo('orb', +go.dataset.goto); return; }
+  const go = e.target.closest('[data-goto], [data-orb]');
+  if (go) { e.preventDefault(); goTo('orb', +(go.dataset.goto ?? go.dataset.orb)); return; }
   const rm = e.target.closest('[data-resmodal]');
   if (rm) openResourceModal(+rm.dataset.resmodal);
 });
