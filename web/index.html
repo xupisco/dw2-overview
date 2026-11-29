@@ -5569,7 +5569,7 @@ function renderGalDetail(dataTick) {
   const kbx = galBounds(true), wref = Math.max(kbx.w, kbx.h) * GAL_DETAIL_FULL;
   const m = 0.42 * Math.min(wref, wref * ph / pw) / (R * galNorm.k);
   const P = (x, y) => ({ x: c.x + (x - sx) * galNorm.k * m, y: c.y + (y - sy) * galNorm.k * m });
-  const f = n => n.toFixed(2);
+  const f = n => n.toFixed(5);   // fine enough for the closest zoom (a view a fraction of a unit wide)
   const own = gal.empireId;
   const byId = new Map(sys.orbs.map(o => [o.id, o]));
   const out = [];
@@ -5582,11 +5582,11 @@ function renderGalDetail(dataTick) {
     }
   }
   out.push(`<circle class="gstar" cx="${f(c.x)}" cy="${f(c.y)}" r="${f(9 * unit)}" fill="${esc(star?.starColor || listed.starColor || '#ffe9a0')}"/>`);
-  const size = { Planet: 6, Moon: 4, Asteroid: 2.4 };
+  const size = { Planet: 6, Moon: 4, Asteroid: 1.8 };
   for (const o of sys.orbs) {
     if (o.category === 'Star') continue;
     const p = P(o.x, o.y), r = (size[o.category] || 3) * unit;
-    const col = o.colony ? (o.colony.own ? 'var(--acc)' : galColor(galEmp(o.colony.empire)) || 'var(--mut)') : o.category === 'Asteroid' ? 'var(--mut)' : (o.gas || o.atmosphere || '#8a8f96');
+    const col = o.colony ? (o.colony.own ? 'var(--acc)' : galColor(galEmp(o.colony.empire)) || 'var(--mut)') : o.category === 'Asteroid' ? 'color-mix(in srgb, var(--mut) 40%, transparent)' : (o.gas || o.atmosphere || '#8a8f96');
     const tip = [o.name, o.type || o.category, o.colony ? (o.colony.own ? 'your colony' : (galEmp(o.colony.empire)?.name || 'another empire') + ' colony') : '', (o.resources || []).length ? o.resources.slice(0, 3).map(x => `${x.name} ${x.abundance}%`).join(', ') : ''].filter(Boolean).join(' · ');
     // What the explorer shows pulses here too (with the effects on).
     if (o.id === galLoc.orb) out.push(`<circle class="pulse" cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r * 1.4)}" style="stroke:var(--acc)"/>`);
@@ -5619,7 +5619,7 @@ function galShipKind(sh) {
 }
 const galKindColor = k => (GAL_ACT.find(a => a[0] === k) || GAL_ACT[GAL_ACT.length - 1])[2];
 function galMoveShips(sys, P, unit, dataTick, c, rim) {
-  const layer = $('galMoving'), f = n => n.toFixed(2);
+  const layer = $('galMoving'), f = n => n.toFixed(5);
   layer.classList.toggle('still', !dataTick);   // zooming or panning moves them at once, a new reading glides
   const keep = new Set(['dests']);
   const ships = (sys.ships || []).filter(sh => sh.x != null);
