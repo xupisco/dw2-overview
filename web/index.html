@@ -717,7 +717,7 @@
   #tab-diplomacy .up { color: var(--ok); } #tab-diplomacy .down { color: var(--bad); } #tab-diplomacy .mid { color: var(--tx); }
   .dipown { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 12px; }
   .dipown > span { display: flex; flex-direction: column; gap: 1px; }
-  .dipown small, .dstat small { font: 600 11px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
+  .dipown small, .dstat small { font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
   .dipown b { font: 600 17px var(--cond); font-variant-numeric: tabular-nums; }
   .dipown em, .dstat em { font-style: normal; color: var(--mut); font-size: 12px; }
   .dhover { position: relative; cursor: default; }
@@ -744,17 +744,18 @@
   .dtag { font-size: 11.5px; background: var(--acc-d); color: var(--acc); padding: 0 6px; }
   .dtag.war { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); font-weight: 600; }
   .dtag.mut { background: var(--track); color: var(--mut); }
-  .dipdetail { background: var(--panel); padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; box-shadow: inset 3px 0 0 var(--c); }
+  .dipdetail { background: var(--panel-h); padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; box-shadow: inset 3px 0 0 var(--c); }
   .dipdetail .dh { display: flex; gap: 12px; align-items: flex-start; }
   .dipdetail .dh > div { flex: 1; min-width: 0; }
   .dipdetail h3 { margin: 0; font: 600 24px var(--cond); letter-spacing: .02em; }
   .dipdetail .dh p { margin: 2px 0 0; color: var(--mut); font-size: 13px; }
   .dipdetail .dstrat { font-size: 12.5px; background: var(--track); padding: 3px 9px; white-space: nowrap; cursor: help; }
-  .dstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 2px; }
-  .dstat { background: var(--bg); padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
-  .dstat b { font: 600 22px var(--cond); font-variant-numeric: tabular-nums; }
+  /* As the Reference's "Your empire": the section in --panel-h, its number cards in --panel */
+  .dstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+  .dstat { background: var(--panel); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .dstat b { font: 600 18px var(--cond); font-variant-numeric: tabular-nums; }
   .dstat b span { font: 500 14px var(--sans, inherit); color: var(--tx); margin-left: 6px; }
-  .dstat.big b { font-size: 28px; }
+  .dstat.big b { font-size: 22px; }
   .dipdetail h5 { margin: 0 0 6px; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); display: flex; gap: 8px; align-items: baseline; }
   .dipdetail h5 em { font: 12px var(--sans, inherit); text-transform: none; letter-spacing: 0; color: var(--mut); font-style: normal; }
   .dcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px 28px; }
