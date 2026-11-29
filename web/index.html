@@ -732,7 +732,8 @@
   .dhover:hover .dpop { display: block; }
   .dipmain { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 8px; align-items: start; }
   .dipmain[hidden] { display: none; }
-  .diplist { display: flex; flex-direction: column; gap: 2px; }
+  /* The list stays in view under the header while the detail scrolls, with a scroll of its own when long (late game) */
+  .diplist { display: flex; flex-direction: column; gap: 2px; position: sticky; top: calc(var(--hdrh, 90px) + 8px); max-height: calc(100vh - var(--hdrh, 90px) - 16px); overflow-y: auto; scrollbar-width: thin; }
   .dipside { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .dipvs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }   /* under the detail, outside its background: three columns */
   .dipvs > div { background: var(--panel); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
@@ -834,7 +835,7 @@
   .dmatrix td.hon { outline: 2px solid var(--acc); outline-offset: -2px; }
   .dmatinfo { margin: 10px 0 0; min-height: 1.4em; }
   .dmatrix td i { position: absolute; top: 1px; right: 4px; font-style: normal; color: var(--acc); }
-  @media (max-width: 900px) { .dipmain { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .dipmain { grid-template-columns: 1fr; } .diplist { position: static; max-height: none; } }
   .slegend.roles svg, .slegend.sline svg { color: var(--acc); }
   /* Cards: name, mission, orders and place, fuel and energy in one block, so the eye stays on one ship */
   .shipcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; margin-top: 4px; }   /* + the list's 2px gap = the 6px between cards */
