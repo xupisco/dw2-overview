@@ -806,6 +806,9 @@
   .dcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px 28px; }
   .dfactors { display: flex; flex-direction: column; font-size: 13px; margin: 0 -8px; }
   .dfactors > div { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 12px; align-items: baseline; padding: 3px 8px; }
+  .dsupply { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; margin-top: 4px; font-size: 12.5px; }
+  .dsupply > em { font-style: normal; color: var(--mut); text-transform: capitalize; min-width: 90px; }
+  .dsupply > span { background: var(--panel); padding: 1px 7px; }
   .dgoals em.mut { font-style: normal; font-size: 12px; margin-left: 6px; }
   .dfactors > div:hover { background: var(--panel); }   /* the section is --panel-h, as its cards are --panel */
   .dfactors b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
@@ -6858,7 +6861,8 @@ function dipDetail(e) {
         ${dipStat('Your income', fmt.big(Math.round(e.tradeOurs || 0)), '', '', 'What your empire earned trading with them')}
         ${dipStat('Their income', fmt.big(Math.round(e.tradeTheirs || 0)), '', '', 'What they earned trading with your empire')}
         ${dipStat('Trade bonus', Math.round((e.tradeBonus || 0) * 100) + '%')}</div>
-        ${e.tribute ? `<p class="dmeta" style="margin-top:6px">Tribute ${fmt.num(e.tribute)} a month</p>` : ''}</div>
+        ${e.tribute ? `<p class="dmeta" style="margin-top:6px">Tribute ${fmt.num(e.tribute)} a month</p>` : ''}
+        ${dipSupply(e)}</div>
       ${others ? `<div><h5>Their relations with others <em>how each feels about them</em></h5><div class="dothers">${others}</div></div>` : ''}
     </div>`;
 }
@@ -6914,6 +6918,18 @@ $('dipVersus').addEventListener('click', e => {
   lsSet('overview.dipSel', dipSel);
   renderDiplomacy();
 });
+
+/**
+ * The game's "This faction can supply our resource shortages": what you do not make more of than you use and they
+ * have to spare (once you have a trade agreement), by category as the game groups them. Each opens in the Reference.
+ */
+function dipSupply(e) {
+  const list = e.supply || [];
+  if (!list.length) return '';
+  const groups = ['construction', 'fuel', 'luxury'].map(c => [c, list.filter(x => x.category === c)]).filter(([, l]) => l.length);
+  return `<h5 style="margin-top:12px">They can supply your shortages <em>with a trade agreement</em></h5>`
+    + groups.map(([c, l]) => `<div class="dsupply"><em>${c}</em>${l.map(x => `<span>${refNameLink('resource', x.name)}</span>`).join('')}</div>`).join('');
+}
 
 function dipColonyDetail(c) {
   const races = (c.races || []).map(r => `${esc(r.name)} ${fmt.big(r.population)}`).join(' · ');

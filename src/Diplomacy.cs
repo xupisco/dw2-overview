@@ -102,6 +102,7 @@ internal static class DiplomacyView
         }
         var rows = new List<object>();
         var probes = probe ? new List<object>() : null;
+        var ourSurplus = OurSurplus(galaxy, empire);
         foreach (var (ours, other) in met)
         {
             var theirs = Safe(() => ours.GetOtherRelation(galaxy));
@@ -141,6 +142,7 @@ internal static class DiplomacyView
                 tradeOurs = Clean(Safe(() => trade.GetTradeIncomeAllPeriods(other.EmpireId))),
                 tradeTheirs = Clean(Safe(() => trade.GetTradeExpenseAllPeriods(other.EmpireId))),
                 others = OtherRelations(galaxy, other, metIds, metColonies),
+                supply = Supply(galaxy, other, ourSurplus),
             });
             if (probe)
             {
@@ -381,6 +383,43 @@ internal static class DiplomacyView
         return amounts;
     }
 
+    // ---- What they could supply ----
+
+    /// <summary>Our production surplus per resource (Empire.CalculateResourceRateSurplus, the Resources tab's): above 0 we make more than we use.</summary>
+    private static Dictionary<short, float> OurSurplus(Galaxy galaxy, Empire empire)
+    {
+        var map = new Dictionary<short, float>();
+        foreach (var r in Copy(Safe(() => galaxy.Resources)))
+        {
+            map[r.ResourceId] = Safe(() => empire.CalculateResourceRateSurplus(r.ResourceId, false));
+        }
+        return map;
+    }
+
+    /// <summary>
+    /// The game's "This faction can supply our resource shortages": the resources we do not make more of than we use
+    /// (our surplus at most 0) that they have to spare (ResourceList.GetShortage of their empire below 0). Checked on
+    /// 2026-11-29 against both panels: Kurbus Nekros Stone, Dyrillium Quartz and 8 luxuries, Lyras Nekros Stone and
+    /// 6 luxuries, the same lists in the same groups.
+    /// </summary>
+    private static List<object> Supply(Galaxy galaxy, Empire other, Dictionary<short, float> ourSurplus)
+    {
+        var rows = new List<object>();
+        var theirs = new Dictionary<short, float>();
+        foreach (var q in Copy(Safe(() => galaxy.Resources.GetShortage(other))))
+        {
+            theirs[q.ResourceId] = theirs.GetValueOrDefault(q.ResourceId) + q.Amount;
+        }
+        foreach (var r in Copy(Safe(() => galaxy.Resources)))
+        {
+            if (ourSurplus.TryGetValue(r.ResourceId, out float mine) && mine <= 0f && theirs.TryGetValue(r.ResourceId, out float spare) && spare < 0f)
+            {
+                rows.Add(new { id = r.ResourceId, name = Safe(() => r.Name), category = Safe(() => r.IsConstruction) ? "construction" : Safe(() => r.IsFuel) ? "fuel" : "luxury" });
+            }
+        }
+        return rows;
+    }
+
     // ---- Victory conditions ----
 
     /// <summary>
@@ -510,8 +549,39 @@ internal static class DiplomacyView
             // The game's help: "unique resources ... that you have shortage of, but the other empire can trade with you".
             ourSources = Names(Copy(Safe(() => empire.ResourcesKnown)).Where(q => q.Amount > 0).Select(q => q.ResourceId)),
             theirSources = Names(Copy(Safe(() => other.ResourcesKnown)).Where(q => q.Amount > 0).Select(q => q.ResourceId)),
+            // "This faction can supply our resource shortages": the game's own candidates, both sides.
+            shortGetShortage = string.Join(", ", Copy(Safe(() => galaxy.Resources.GetShortage(empire))).Select(q => $"{names.GetValueOrDefault(q.ResourceId)} {q.Amount:0.##}")),
+            shortDemand = string.Join(", ", Copy(Safe(() => galaxy.Resources.GetDemandRates(empire))).Select(q => $"{names.GetValueOrDefault(q.ResourceId)} {q.Amount:0.##}")),
+            shortPlaces = string.Join(", ", Copy(Safe(() => empire.ResourceShortages)).Select(x => $"{Safe(() => (x.StellarObject as Orb)?.Name ?? (x.StellarObject as Ship)?.Name)}:{x.ExtraId}={names.GetValueOrDefault((short)x.ExtraId)}:{x.SortTag:0.##}")),
+            ourNotProduced = Names(names.Keys.Where(id => Amounts(Safe(() => empire.ResourceRatesCurrent)).GetValueOrDefault(id) <= 0f)),
+            ourStockZero = Names(names.Keys.Where(id => Amounts(Safe(() => empire.CalculateTotalCargoLevels(empire.EmpireId))).GetValueOrDefault(id) < 1f)),
+            theirSurplus = Names(Amounts(Safe(() => other.CalculateTotalCargoLevels(other.EmpireId))).Where(kv => kv.Value > Amounts(Safe(() => other.CalculateTotalStockLevels(false))).GetValueOrDefault(kv.Key)).Select(kv => kv.Key)),
+            theirProduced = Names(Amounts(Safe(() => other.ResourceRatesCurrent)).Where(kv => kv.Value > 0f).Select(kv => kv.Key)),
+            // The cargo panel's "Resource Shortages" (Goma: 17): resources a colony wants to keep (StockLevels) and holds
+            // less of, colony by colony; ours, and theirs (the same rule on their colonies).
+            ourPlaceShort = PlaceShortages(Copy(empire.Colonies), names),
+            theirPlaceShort = PlaceShortages(Copy(other.Colonies), names),
+            theirGetShortage = string.Join(", ", Copy(Safe(() => galaxy.Resources.GetShortage(other))).Where(q => Math.Abs(q.Amount) > 0.001f).Select(q => $"{names.GetValueOrDefault(q.ResourceId)} {q.Amount:0.##}")),
             theirStock = Names(Amounts(Safe(() => other.CalculateTotalCargoLevels(other.EmpireId))).Where(kv => kv.Value >= 1f).Select(kv => kv.Key)),
         };
+    }
+
+    private static string PlaceShortages(List<Orb> colonies, Dictionary<short, string> names)
+    {
+        var parts = new List<string>();
+        foreach (var orb in colonies)
+        {
+            var colony = Safe(() => orb.Colony);
+            if (colony == null)
+            {
+                continue;
+            }
+            var levels = Copy(Safe(() => colony.StockLevels));
+            var shortList = levels.Where(q => q.Amount > 0f && Safe(() => colony.GetResourceAmountAvailable(q.ResourceId, false)) < q.Amount)
+                .Select(q => $"{names.GetValueOrDefault(q.ResourceId)} {Safe(() => colony.GetResourceAmountAvailable(q.ResourceId, false)):0}/{q.Amount:0}").ToList();
+            parts.Add($"{Safe(() => orb.Name)} [{shortList.Count} of {levels.Count}]: {string.Join(", ", shortList)}");
+        }
+        return string.Join(" || ", parts);
     }
 
     private static double? NonZero(float value) => Math.Abs(value) > 0.001f ? Clean(value) : null;
