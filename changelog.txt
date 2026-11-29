@@ -1,5 +1,9 @@
 Empire Overview - changelog
 
+0.3.1-alpha (2026-11-29)
+- Fix: the place cards in a resource's details and in the Reference fell
+  apart (the system's new link to the Galaxy tab broke them).
+
 0.3.0-alpha (2026-11-29)
 - New Galaxy tab: the systems your empire knows, on a map beside an explorer
   where each system and each place is a folder. Only what your empire has

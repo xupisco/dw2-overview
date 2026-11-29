@@ -5420,8 +5420,10 @@ document.addEventListener('click', e => {
 }, true);
 /** A system's name that opens it in the Galaxy tab, inside rows and cards that do something else on click. */
 /** A small button beside a place's name that opens its folder in the Galaxy tab. */
-const galOrbLink = id => id == null ? '' : ` <button type="button" class="galopen" data-galorb="${id}" title="Open in the Galaxy tab" aria-label="Open in the Galaxy tab"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg></button>`;
-const galSysLink = name => name ? `<button type="button" class="gallink" data-galsys="${esc(name)}" title="Open ${esc(name)} in the Galaxy tab">${esc(name)}</button>` : '';
+// Spans, not buttons: they sit inside cards and rows that are buttons themselves (a button in a button breaks the card).
+const galOrbLink = id => id == null ? '' : ` <span role="button" tabindex="0" class="galopen" data-galorb="${id}" title="Open in the Galaxy tab" aria-label="Open in the Galaxy tab"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg></span>`;
+const galSysLink = name => name ? `<span role="button" tabindex="0" class="gallink" data-galsys="${esc(name)}" title="Open ${esc(name)} in the Galaxy tab">${esc(name)}</span>` : '';
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('span[data-galsys], span[data-galorb]')) e.target.click(); });
 
 async function galFetchSystem() {
   if (galLoc.sys == null && galLoc.orb == null) return;
