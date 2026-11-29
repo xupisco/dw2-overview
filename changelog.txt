@@ -10,7 +10,13 @@ Next
 - The map: drag to move, the wheel zooms after a click on it (or with Ctrl),
   the empires' chips show only their systems, a double click goes there in
   the game. Search finds systems and explored places by name; Back and
-  Forward walk the folders.
+  Forward walk the folders. The page holds still there: only the list
+  scrolls, beside the map.
+- Each place says who is on it in one line (your colony, bases by kind,
+  your ships mining, building or exploring it, ruins), its resources on the
+  right; a system also lists your ships in it.
+- Command palette: an item's kind shows as a pill; Shift+Enter on a place or
+  a system opens it in the Galaxy tab.
 - Links into the Galaxy tab: system names in Construction, Colonies and the
   Resources locations, a folder button beside a place's name, and "Open in
   Galaxy" on a place's details.
