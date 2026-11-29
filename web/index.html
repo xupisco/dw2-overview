@@ -5840,7 +5840,7 @@ function galShipsHtml(ships, title = 'Your ships here', sys = null) {
   let html = `<h4>${esc(title)} · ${ships.length}</h4>`;
   for (const [name, list] of [...fleets].sort((a, b) => a[0].localeCompare(b[0])))
     html += `<div class="galreslbl">${esc(name)} <span class="none">· ${list.length}</span>${galFleetMission(name)}</div>${rowsOf(list)}`;
-  if (loose.length) html += `<div class="galreslbl">${fleets.size ? 'In no fleet' : 'Ships'} <span class="none">· ${loose.length}</span></div>${rowsOf(loose)}`;
+  if (loose.length) html += (fleets.size ? `<div class="galreslbl">In no fleet <span class="none">· ${loose.length}</span></div>` : '') + rowsOf(loose);
   if (civil.length) {
     const open = galOpen.has('civil');
     html += `<div class="galgrp"><button type="button" data-galgrp="civil" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>Freighters and other civilian ships <em>${civil.length}</em></button>${open ? rowsOf(civil) : ''}</div>`;
@@ -5985,9 +5985,11 @@ function galOrbHtml(sys, o) {
     if (c.facilities?.length) html += `<h4>Facilities · ${c.facilities.length}</h4><div class="refchips">${c.facilities.map(f => `<span class="chip">${esc(f)}</span>`).join('')}</div>`;
   }
   if ((o.bases || []).length) html += `<h4>Bases · ${o.bases.length}</h4><div class="scards">${o.bases.map(galBaseCard).join('')}</div>`;
-  const near = (sys.ships || []).filter(sh => sh.near === o.id);
-  if (near.length) html += galShipsHtml(near, 'Your ships at ' + o.name);
-  if ((o.on || []).length) { galLoadShips(); html += `<h4>Your ships working here · ${o.on.length}</h4><div class="galsrows">${o.on.map(sh => galShipRow(sh, '')).join('')}</div>`; }
+  // Your ships here: the ones at it (nearest to it) and the ones whose mission is about it (mining it, building
+  // there...), each once; a ship working here from elsewhere comes with what the system knows of it.
+  const mine = new Map((sys.ships || []).filter(sh => sh.near === o.id).map(sh => [sh.id, sh]));
+  for (const w of o.on || []) if (!mine.has(w.id)) mine.set(w.id, (sys.ships || []).find(sh => sh.id === w.id) || w);
+  if (mine.size) html += galShipsHtml([...mine.values()], 'Your ships here');
   const res = o.resources || [];
   html += `<h4>Resources · ${res.length}</h4>`;
   html += res.length ? `<div class="galres">${galResChips(o)}</div>` : `<div class="galnote">${o.category === 'Star' ? 'Stars hold no resources.' : 'None known here.'}</div>`;
