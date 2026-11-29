@@ -1,34 +1,34 @@
 Empire Overview - changelog
 
-Next
+0.4.0-alpha (2026-11-29)
 - New Diplomacy tab: the factions your empire has met, as the game's
   diplomacy screen shows them, with Empires, Pirates, Independent colonies
-  and Threats apart. Per empire: how they feel about you and where it is
-  heading, every reason with its own trend, how you feel about them,
-  treaties, your strategy, their reputation and war weariness, what your
-  empire knows of them (colonies, people, revenue, military seen), trade
-  both ways, and their relations with the others you know. At war first,
-  then the ones that like you least.
-- Who is ahead: the game's victory progress beside each empire (a bar, red
-  when ahead of you), your own standing on top, and "Versus you" in an
-  empire's details: victory, economy, population and territory against
-  yours, and its race's own goals with who leads each.
-- What each empire can supply of your shortages, as the game's panel
-  lists it (construction and luxury), each a link to the Reference.
+  and Threats apart. The list on the left (how each feels about you and
+  where it is heading, treaties, a faction that left the game under
+  Destroyed), the chosen one in full beside it: every reason with its own
+  trend, how you feel about them, your strategy, their reputation and war
+  weariness, what your empire knows of them, trade both ways, and their
+  relations with the others you know.
+- Who is ahead: the game's victory progress as a bar on each empire (red
+  when ahead of you) and your own standing on top; under an empire's
+  details, the race to victory, the empire against you (economy,
+  population, territory) and its race's own goals with who leads each.
+- Trade: what each empire can supply of your shortages, as the game's
+  panel lists it, and what you can supply of theirs. A resource's details
+  show it too: the price card counts who could trade it, and a click
+  brings up the empires.
 - "Who likes whom": every faction against every other, coloured by how the
   row feels about the column, treaties and wars marked.
 - Over time: the mod now also records each faction once a game month, and
   a chart compares them (their view of you, yours, colonies, population,
-  known revenue, military seen).
-- A faction that leaves the game stays at the end of its list, under
-  Destroyed, with when it was last seen; the history now keeps the names
-  of the factions met.
-- Messages leaves the menu to make room: the message icon at the top right
-  opens it; Q still opens the log on the side, which has "Open as page".
+  known revenue, military seen, victory, shares of the galaxy).
 - Colony events: plagues, disasters and the other events going on at a
   colony show on its card (red when they hurt), with the game's tooltip:
   how long they last, the time left, their effects. The harmful ones reach
   Needs attention.
+- Messages leaves the menu to make room: the message icon at the top right
+  opens it; Q still opens the log on the side, which has "Open as page".
+- A resource's rate shows how long the stock lasts on the same line.
 - Colonies: wider cards, the tax was cut off.
 
 0.3.1-alpha (2026-11-29)
