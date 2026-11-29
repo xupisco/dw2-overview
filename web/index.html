@@ -712,6 +712,48 @@
   .colcard .ccres span { font-size: 12px; background: var(--track); padding: 1px 6px; }
   .colcard .ccres span b { font-weight: 500; }
   .colcard .ccmeta { color: var(--mut); font-size: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+  /* Diplomacy: one card per empire met, its colour as a thin edge; opened, the reasons behind the feelings */
+  #tab-diplomacy .up { color: var(--ok); } #tab-diplomacy .down { color: var(--bad); } #tab-diplomacy .mid { color: var(--tx); }
+  .dipown { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; color: var(--mut); font-size: 13px; margin-bottom: 10px; }
+  .dipown b { color: var(--tx); font: 600 16px var(--cond); }
+  .dipown em { font-style: normal; }
+  .dipreputation { position: relative; cursor: default; border-bottom: 1px dotted var(--mut); }
+  .dipreputation .dpop { display: none; position: absolute; top: 100%; left: 0; z-index: 5; min-width: 280px; background: var(--panel-h); box-shadow: 0 4px 16px rgba(0,0,0,.35); padding: 8px 10px; }
+  .dipreputation:hover .dpop { display: block; }
+  .dipcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 8px; align-items: start; margin-bottom: 10px; }
+  .dipcard { display: flex; flex-direction: column; gap: 9px; padding: 12px 14px; background: var(--panel); box-shadow: inset 3px 0 0 var(--c); cursor: pointer; min-width: 0; }
+  .dipcard:hover { background: var(--hover); }
+  .dipcard.war { box-shadow: inset 3px 0 0 var(--bad); }
+  .dipcard.open { grid-column: 1 / -1; cursor: default; }
+  .dipcard .dhead { display: flex; align-items: center; gap: 8px; }
+  .dipcard .dhead > .edot { width: 12px; height: 12px; margin: 0; flex: none; }
+  .dipcard .dname { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .dipcard .dname b { font: 600 18px var(--cond); letter-spacing: .02em; }
+  .dipcard small { color: var(--mut); font-size: 12px; }
+  .dipcard .dstrat { font-size: 12px; color: var(--mut); background: var(--track); padding: 2px 7px; white-space: nowrap; }
+  .dipcard .dmood { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .dipcard .dlevel { font: 600 26px var(--cond); font-variant-numeric: tabular-nums; min-width: 2.2ch; }
+  .dipcard .dmood > span > b { font-weight: 600; }
+  .dipcard .dus { margin-left: auto; color: var(--mut); font-size: 12px; }
+  .dipcard .dtrend { font-weight: 600; color: var(--mut); }
+  .dipcard .dtreaties { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; }
+  .dipcard .dtreaties span { background: var(--acc-d); color: var(--acc); padding: 1px 6px; }
+  .dipcard .dtreaties span.war { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); font-weight: 600; }
+  .dipcard .dtreaties em { font-style: normal; color: var(--mut); }
+  .dipcard .dnums { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--mut); }
+  .dipcard .dnums b { color: var(--tx); font: 600 15px var(--cond); font-variant-numeric: tabular-nums; }
+  .dipcard .dnums em { font-style: normal; }
+  .dipcard .dothers { display: flex; flex-wrap: wrap; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .dipcard .dother { font-size: 12px; background: var(--track); padding: 1px 6px; white-space: nowrap; }
+  .dipcard .dother em { font-style: normal; color: var(--mut); }
+  .dipcard .dother.war em { color: var(--bad); }
+  .dipcard .ddetail { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px 24px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .dipcard h5 { margin: 0 0 6px; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
+  .dfactors { display: grid; grid-template-columns: 1fr auto; gap: 3px 16px; font-size: 13px; }
+  .dfactors b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .dipcard .doffer p { margin: 0; font-size: 12.5px; color: var(--tx); }
+  .dipcard .dmeta { grid-column: 1 / -1; margin: 0; color: var(--mut); font-size: 12px; }
+  .dipchart .thead { margin-bottom: 8px; }
   .slegend.roles svg, .slegend.sline svg { color: var(--acc); }
   /* Cards: name, mission, orders and place, fuel and energy in one block, so the eye stays on one ship */
   .shipcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; margin-top: 4px; }   /* + the list's 2px gap = the 6px between cards */
@@ -1166,9 +1208,9 @@
       <button type="button" data-tab="ships">Ships <em></em></button>
       <button type="button" data-tab="resources">Resources <em></em></button>
       <button type="button" data-tab="galaxy">Galaxy <em></em></button>
+      <button type="button" data-tab="diplomacy">Diplomacy <em></em></button>
       <button type="button" data-tab="colonies">Colonies <em></em></button>
       <button type="button" data-tab="research">Research <em></em></button>
-      <button type="button" data-tab="messages">Messages <em></em></button>
       <button type="button" data-tab="reference">Reference <em></em></button>
       <div id="menuTools" class="menutools"></div>
     </nav>
@@ -1184,7 +1226,7 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <kbd>Ctrl K</kbd>
       </button>
-      <button type="button" class="tool" id="logBtn" title="Message log, on the side (the page stays in view) · Q">
+      <button type="button" class="tool" id="logBtn" title="Messages (Q opens the log on the side, with the page still in view)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg><kbd>Q</kbd>
       </button>
       <span class="bellwrap">
@@ -1338,6 +1380,11 @@
     <div id="galEmpires" class="galempires"></div>
   </div>
 </div>
+<div id="tab-diplomacy" hidden>
+  <div id="dipOwn" class="dipown"></div>
+  <div id="dipCards" class="dipcards"></div>
+  <div id="dipTrends" class="trends dipchart" hidden></div>
+</div>
 <div id="tab-ships" hidden>
   <div id="shipStatus" class="sstatus"></div>
   <div id="shipList" class="slist"></div>
@@ -1377,6 +1424,7 @@
 <aside id="logDrawer" class="logdrawer" hidden>
   <div class="ldhead"><b>Message log</b>
     <span class="seg" id="logPrio"><button type="button" data-p="0">All</button><button type="button" data-p="1">Normal+</button><button type="button" data-p="2">High+</button></span>
+    <button type="button" class="ovlink" id="logPage" title="The messages as a page of their own (the message icon at the top)">Open as page</button>
     <button type="button" class="ovlink" id="logClose">Close ✕</button></div>
   <div class="ldfilters"><input id="logSearch" type="search" placeholder="Search the messages…" title="Title and text"><select id="logType" title="Only this kind of message"><option value="">All types</option></select></div>
   <div id="logList" class="loglist"></div>
@@ -1552,6 +1600,7 @@ const TAB_HELP = {
   colonies: 'Colonies',
   research: 'Research Screen',
   galaxy: 'Exploration',
+  diplomacy: 'Diplomacy - Diplomatic Relations',
 };
 const hints = {
   overview: 'What matters at a glance. Click anything to go to it; the tabs have the details.',
@@ -1561,6 +1610,7 @@ const hints = {
   messages: 'The game\'s message log, newest first. Click a message to read it whole (and answer a suggestion, or go to what it is about). Notifications need the browser\'s permission once.',
   ships: 'Your ships and bases and what each is doing. Mission "Idle" = nothing to do. Click a ship to go to it, or its target to go there.',
   galaxy: 'The systems your empire knows, as the game shows them to you. Click a system on the map or in the list to open it, double-click to go there in the game. Drag the map to move it; after a click on it (or with Ctrl) the wheel zooms.',
+  diplomacy: 'The empires you have met, as your empire knows them: how they feel about you and why, treaties, your strategy, what you know of them. Click an empire for the reasons; the chart compares them over time (recorded every game month).',
   research: "Click a project to open it in the game's research screen. Active = within the first N of the queue, N being how many projects your empire researches at once. \"Available, not queued\" is the game's NextProjects list.",
 };
 
@@ -1570,6 +1620,7 @@ function renderOther() {
   if (tab === 'resources') { renderResources(); return; }
   if (tab === 'reference') { renderReference(); return; }
   if (tab === 'galaxy') { renderGalaxy(); return; }
+  if (tab === 'diplomacy') { renderDiplomacy(); return; }
   const cols = columns[tab], s = otherSort[tab];
   const q = $('search').value.trim().toLowerCase();
   const col = cols.find(c => c.key === s.key);
@@ -1713,10 +1764,12 @@ function setTab(name, fromHistory) {
   tab = name;
   document.body.dataset.tab = name;
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('logBtn').classList.toggle('on', tab === 'messages');   // Messages has no button in the menu: the icon is its tab
   $('tab-construction').hidden = tab !== 'construction';
   if (tab !== 'construction') $('buildCards').hidden = true;
   $('buildRow').hidden = tab !== 'construction';
-  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference', 'galaxy'].includes(tab);
+  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference', 'galaxy', 'diplomacy'].includes(tab);
+  $('tab-diplomacy').hidden = tab !== 'diplomacy';
   $('tab-reference').hidden = tab !== 'reference';
   $('tab-galaxy').hidden = tab !== 'galaxy';
   $('reffilters').hidden = tab !== 'reference';
@@ -1825,6 +1878,7 @@ async function refresh() {
       loadHistory().then(changed => { if (!changed) return; if (tab === 'resources') renderResources(); else if (tab === 'overview' && ov) renderOverview(); });
     if (tab === 'reference') { refreshReference(info); return; }
     if (tab === 'galaxy') { refreshGalaxy(info, data); return; }
+    if (tab === 'diplomacy') { refreshDiplomacy(info, data); return; }
     if (tab === 'overview') {
       const snap = 'overview' + JSON.stringify(data.ov) + JSON.stringify(info.economy) + info.loaded;
       if (snap === lastSnapshot) return;
@@ -2370,7 +2424,6 @@ function setLog(open) {
   logOpen = open;
   $('logDrawer').hidden = !open;
   document.body.classList.toggle('log-open', open);
-  $('logBtn').classList.toggle('on', open);
   try { localStorage.setItem('overview.log', open ? '1' : '0'); } catch (e) { }
   logSig = '';
   if (open) refresh();
@@ -2431,8 +2484,9 @@ function renderLog(messages) {
     </div>`;
   }).join('') || `<div class="ovempty">${messages.length && (q || logType) ? 'No message matches the search.' : 'No messages (or no game loaded).'}</div>`;
 }
-$('logBtn').addEventListener('click', () => setLog(!logOpen));
+$('logBtn').addEventListener('click', () => setTab('messages'));
 $('logClose').addEventListener('click', () => setLog(false));
+$('logPage').addEventListener('click', () => { setLog(false); setTab('messages'); });
 $('logPrio').addEventListener('click', e => {
   const b = e.target.closest('[data-p]');
   if (!b) return;
@@ -3898,7 +3952,7 @@ async function loadHistory(force) {
   if (!h.loaded) { const had = hist.points.length; Object.assign(hist, { points: [], game: null, epoch: null }); return had > 0; }
   if (!h.incremental) hist.points = [];
   hist.points.push(...(h.points || []));
-  Object.assign(hist, { game: h.game, epoch: h.epoch, yearUnits: h.yearUnits || 600000, res: new Map((h.resources || []).map(r => [r.id, r])) });
+  Object.assign(hist, { game: h.game, epoch: h.epoch, yearUnits: h.yearUnits || 600000, res: new Map((h.resources || []).map(r => [r.id, r])), empires: h.empires || {} });
   return !h.incremental || (h.points || []).length > 0;
 }
 /** A star date as the game writes it: 2765.07 (year, month). */
@@ -6499,10 +6553,143 @@ $('galBody').addEventListener('dblclick', e => {
   if (s?.starOrbId != null) goTo('orb', s.starOrbId);
 });
 
+// ---- Diplomacy: the empires met, as the game's diplomacy screen shows them, and their numbers over time ----
+let dip = null, dipSig = '', dipChartSig = '';
+let dipOpen = new Set();
+try { dipOpen = new Set(JSON.parse(localStorage.getItem('overview.dipOpen') || '[]')); } catch (e) { }
+let dipMeasure = lsGet('overview.dipMeasure', 'them'), dipRange = lsGet('overview.dipRange', 'all');
+/** Feelings: the game's evaluation (positive = they like you). Coloured by sign; small values stay neutral. */
+const dipTone = v => v == null ? '' : v >= 10 ? 'up' : v <= -10 ? 'down' : 'mid';
+const dipSigned = v => v == null ? '?' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v));
+/** Where a feeling is heading: the game's projection a year ahead, against now. */
+function dipTrend(view) {
+  if (!view || view.level == null || view.future == null) return '';
+  const d = view.future - view.level;
+  if (Math.abs(d) < 0.5) return `<span class="dtrend" title="Steady: about the same a year from now">→</span>`;
+  return `<span class="dtrend ${d > 0 ? 'up' : 'down'}" title="A year from now, at this pace: ${dipSigned(view.future)} (${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(0)})">${d > 0 ? '↗' : '↘'}</span>`;
+}
+const dipEmp = id => id === dip?.own?.id ? dip.own : dip?.empires.find(e => e.id === id);
+const dipDot = e => `<i class="edot" style="--c:${galColor(e) || 'var(--mut)'}"></i>`;
+const dipFactors = list => list?.length
+  ? `<div class="dfactors">${list.map(f => `<span>${esc(f.label)}</span><b class="${dipTone(f.value)}">${esc(f.text || dipSigned(f.value))}</b>`).join('')}</div>`
+  : '<p class="mut">Nothing in particular.</p>';
+
+function refreshDiplomacy(info, data) {
+  if (!info.loaded || !data.loaded) { dip = null; dipSig = ''; renderDiplomacy(); return; }
+  tabCounts.diplomacy = (data.empires || []).length;
+  showTabCounts();
+  const sig = JSON.stringify(data);
+  if (sig !== dipSig) { dipSig = sig; dip = data; renderDiplomacy(); }
+  loadHistory().then(changed => { if (changed && tab === 'diplomacy') renderDipChart(); });
+}
+
+function renderDiplomacy() {
+  const own = $('dipOwn'), cards = $('dipCards');
+  if (!dip) { own.innerHTML = ''; cards.innerHTML = '<div class="empty">No game loaded.</div>'; $('dipTrends').hidden = true; return; }
+  const o = dip.own || {};
+  const ww = o.warWeariness;
+  own.innerHTML = `<span title="Your empire's war weariness: it grows while at war, and fast with losses; high, colonies grow unhappy">War weariness <b class="${ww > 0 ? 'down' : ''}">${ww == null ? '?' : Math.round(ww)}</b>${o.warWearinessText ? ` <em>${esc(o.warWearinessText)}</em>` : ''}</span>`
+    + `<span class="dipreputation">Reputation <b class="${dipTone((o.reputation || []).reduce((s, f) => s + (f.value || 0), 0))}">${dipSigned((o.reputation || []).reduce((s, f) => s + (f.value || 0), 0))}</b>`
+    + `${(o.reputation || []).length ? `<span class="dpop">${dipFactors(o.reputation)}</span>` : ''}</span>`
+    + `<span>${o.known?.colonies ?? '?'} colonies · ${fmt.big(o.known?.population) ?? '?'} people · strength ${fmt.big(Math.round(o.known?.strength ?? 0))}</span>`;
+  const q = $('search').value.trim().toLowerCase();
+  // What needs you first: at war, then the ones that like you least.
+  const list = (dip.empires || []).filter(e => !q || (e.name || '').toLowerCase().includes(q) || (e.race || '').toLowerCase().includes(q))
+    .sort((a, b) => (b.atWar - a.atWar) || ((a.them?.level ?? 0) - (b.them?.level ?? 0)));
+  $('count').textContent = `${(dip.empires || []).length} empires met`;
+  cards.innerHTML = list.length ? list.map(dipCard).join('') : `<div class="empty">${(dip.empires || []).length ? 'No empire matches the filter.' : 'Your empire has not met anyone yet.'}</div>`;
+  renderDipChart();
+}
+
+function dipCard(e) {
+  const open = dipOpen.has(e.id), t = e.them || {}, u = e.us || {};
+  const treaties = (e.treaties || []).filter(x => x.type !== 'War');
+  const k = e.known || {}, ownStr = dip.own?.known?.strength;
+  const nums = [
+    `<span title="Colonies of theirs your empire knows of"><b>${k.colonies ?? '?'}</b> colonies</span>`,
+    `<span title="People in the colonies your empire knows of"><b>${fmt.big(k.population) ?? '?'}</b> people</span>`,
+    k.strength != null ? `<span title="Their strength as your empire knows it (only the military ships it has seen)${ownStr ? `; yours: ${fmt.big(Math.round(ownStr))}` : ''}"><b>${fmt.big(Math.round(k.strength))}</b> strength${ownStr ? ` <em>${Math.round(k.strength / ownStr * 100)}% of yours</em>` : ''}</span>` : '',
+    (e.tradeIncome || e.tradeExpense) ? `<span title="Trade with them over the recent periods: what you sold / what you bought"><b>+${fmt.big(Math.round(e.tradeIncome || 0))}</b> / −${fmt.big(Math.round(e.tradeExpense || 0))} trade</span>` : '',
+  ].filter(Boolean).join('');
+  const others = (e.others || []).map(r => {
+    const x = dipEmp(r.id);
+    if (!x) return '';
+    const what = r.atWar ? 'War' : (r.treaties || []).filter(tt => tt.type !== 'War').map(tt => tt.name).join(', ');
+    return `<span class="dother${r.atWar ? ' war' : ''}" title="${esc(`${e.name} toward ${x.name}: ${r.towardText || '?'} ${dipSigned(r.toward)} · ${x.name} toward ${e.name}: ${r.backText || '?'} ${dipSigned(r.back)}`)}">${dipDot(x)}${esc(x === dip.own ? 'You' : x.name)}${what ? ` <em>${esc(what)}</em>` : ''} <b class="${dipTone(r.toward)}">${dipSigned(r.toward)}</b></span>`;
+  }).join('');
+  const races = (e.races || []).map(r => `${esc(r.name)} ${fmt.big(r.population)}`).join(' · ');
+  return `<div class="dipcard${e.atWar ? ' war' : ''}${open ? ' open' : ''}" data-dip="${e.id}" style="--c:${galColor(e) || 'var(--mut)'}">
+    <div class="dhead">${dipDot(e)}<div class="dname"><b>${esc(e.name)}</b><small>${[e.race, e.government].filter(Boolean).map(esc).join(' · ')}${e.pirate ? ' · pirates' : ''}</small></div>
+      <span class="dstrat" title="${esc((e.strategyExplain || '') + (e.strategyManual ? ' (chosen by you)' : ' (chosen by your advisors)'))}">${esc(e.strategyText || e.strategy || '')}${e.strategyManual ? ' ✋' : ''}</span></div>
+    <div class="dmood"><b class="dlevel ${dipTone(t.level)}">${dipSigned(t.level)}</b><span><b>${esc(t.text || '?')}</b> with us ${dipTrend(t)}</span>
+      <span class="dus" title="How your empire feels about them">you: ${esc(u.text || '?')} <b class="${dipTone(u.level)}">${dipSigned(u.level)}</b> ${dipTrend(u)}</span></div>
+    <div class="dtreaties">${e.atWar ? '<span class="war">At war</span>' : ''}${treaties.map(x => `<span>${esc(x.name)}</span>`).join('')}${!e.atWar && !treaties.length ? '<em>No treaties</em>' : ''}${e.resourceSupplied ? `<span title="Resource supply treaty">${esc(e.resourceSupplied)}</span>` : ''}</div>
+    <div class="dnums">${nums}</div>
+    ${others ? `<div class="dothers">${others}</div>` : ''}
+    ${open ? `<div class="ddetail">
+      <div><h5>Why they feel this way</h5>${dipFactors(t.factors)}</div>
+      <div><h5>How you feel about them</h5>${dipFactors(u.factors)}</div>
+      ${e.offer ? `<div class="doffer"><h5>What they could trade</h5><p>${esc(e.offer).replace(/\n\n/g, '<br>').replace(/\n/g, ' · ')}</p></div>` : ''}
+      <p class="dmeta">${[e.leader ? esc(e.leader) : '', races ? `Races: ${races}` : '', e.firstContact ? `Met ${histDate(e.firstContact)}` : '', e.warWearinessGrowth ? `War weariness growth ${e.warWearinessGrowth}` : '', e.tribute ? `Tribute ${fmt.num(e.tribute)}/month` : ''].filter(Boolean).join(' · ')}</p>
+    </div>` : ''}
+  </div>`;
+}
+$('dipCards').addEventListener('click', e => {
+  const card = e.target.closest('[data-dip]');
+  if (!card || e.target.closest('a, button') || getSelection().toString()) return;
+  const id = +card.dataset.dip;
+  dipOpen.has(id) ? dipOpen.delete(id) : dipOpen.add(id);
+  lsSet('overview.dipOpen', JSON.stringify([...dipOpen]));
+  renderDiplomacy();
+});
+
+// The chart: every empire met on one scale, month by month (the mod's monthly history; "e" in each point).
+const DIP_MEASURES = {
+  them: { label: 'Their view of you', title: 'How each empire feels about yours (the game\'s evaluation; above 0 they like you)', get: v => v[0], fmt: v => dipSigned(v), ref: 0 },
+  us: { label: 'Your view', title: 'How your empire feels about each of them', get: v => v[1], fmt: v => dipSigned(v), ref: 0 },
+  colonies: { label: 'Colonies', title: 'Colonies: yours, and the ones of theirs your empire knows of', get: v => v[2], own: p => p.cols, fmt: v => String(Math.round(v)) },
+  population: { label: 'Population', title: 'People: yours, and in the colonies of theirs your empire knows of', get: v => v[3], own: p => p.pop, fmt: v => fmt.big(Math.round(v)) },
+  strength: { label: 'Strength', title: 'Strength as your empire knows it (theirs: only the military ships it has seen)', get: v => v[4], own: p => p.str, fmt: v => fmt.big(Math.round(v)) },
+};
+function renderDipChart() {
+  const box = $('dipTrends');
+  const last = hist.points[hist.points.length - 1];
+  const from = dipRange === 'all' || !last ? -Infinity : last.d - +dipRange * hist.yearUnits;
+  const pts = hist.points.filter(p => p.d >= from && p.e);
+  const m = DIP_MEASURES[dipMeasure] || DIP_MEASURES.them;
+  const sig = [dipMeasure, dipRange, hist.epoch, hist.points.length, last?.d, box.clientWidth, document.documentElement.dataset.theme, (dip?.empires || []).map(e => e.id).join()].join('|');
+  if (sig === dipChartSig && box.innerHTML) return;
+  dipChartSig = sig;
+  box.hidden = !dip;
+  if (!dip) return;
+  const head = `<div class="thead"><h3>Over time</h3><span class="seg" id="dipMeasure">${Object.entries(DIP_MEASURES).map(([k, v]) => `<button type="button" data-dm="${k}" class="${k === dipMeasure ? 'on' : ''}" title="${esc(v.title)}">${v.label}</button>`).join('')}</span>`
+    + `<span class="seg" id="dipRange">${TREND_RANGES.map(([k, l]) => `<button type="button" data-dr="${k}" class="${k === dipRange ? 'on' : ''}">${l}</button>`).join('')}</span></div>`;
+  if (pts.length < 2) {
+    box.innerHTML = head + `<p class="mut">${hist.game ? 'The mod records each empire once a game month (about 50 s at normal speed); the lines start with the first months recorded with this version.' : 'No history yet.'}</p>`;
+    return;
+  }
+  const ids = [...new Set(pts.flatMap(p => Object.keys(p.e)))];
+  const name = id => dipEmp(+id)?.name || hist.empires?.[id]?.name || 'Empire ' + id;
+  const color = (id, i) => galColor(dipEmp(+id) || hist.empires?.[id]) || `var(--s${(i % 8) + 1})`;
+  const series = ids.map((id, i) => ({ name: name(id), color: color(id, i), values: pts.map(p => p.e[id] ? m.get(p.e[id]) : null) }));
+  if (m.own) series.unshift({ name: dip.own?.name ? `${dip.own.name} (you)` : 'You', color: galColor(dip.own) || 'var(--acc)', values: pts.map(m.own) });
+  box.innerHTML = head + '<div id="dipChart" class="tchart"></div>';
+  drawChart($('dipChart'), pts, series, { fmt: m.fmt, ref: m.ref, height: 240 });
+}
+$('dipTrends').addEventListener('click', e => {
+  const b = e.target.closest('[data-dm], [data-dr]');
+  if (!b) return;
+  if (b.dataset.dm) { dipMeasure = b.dataset.dm; lsSet('overview.dipMeasure', dipMeasure); }
+  if (b.dataset.dr) { dipRange = b.dataset.dr; lsSet('overview.dipRange', dipRange); }
+  dipChartSig = '';
+  renderDipChart();
+});
+
 // ---- Start (last, so every declaration above exists before the first render) ----
 setFavicon(false, 0);
 // The tab is in the address (#ships…): Back and Forward move between tabs; a link to a tab opens it.
-const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'colonies', 'research', 'messages', 'reference'];
+// Messages has no button in the menu: the message icon at the top right opens it (Q opens the log on the side).
+const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'colonies', 'research', 'messages', 'reference'];
 let [startTab, ...startRef] = location.hash.slice(1).split('/');
 if (startTab === 'reference' && startRef.length) { try { refSel = decodeURIComponent(startRef.join('/')); } catch (e) { } }
 if (startTab === 'galaxy') galLoc = galParse(startRef.join('/'));
