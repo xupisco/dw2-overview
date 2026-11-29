@@ -137,6 +137,8 @@ Levantado em 2026-11-29 por descompilação e testado no jogo (save com 707 sist
 | Missão da frota | `Fleet.Mission` (`ShipMission`, null ou Undefined = "No mission"); texto com `TextHelper.ResolveMissionDescription(galaxy, empire, fleet.LeadShip, mission)` dá "Guard Yaga 3 Mining Station", igual à lista de frotas do jogo | confirmado (2026-11-29) |
 | Nave junto de qual orbe | `StellarObject.GetNearestOrb(galaxy, false, true, out _)`: a frota parada em Yaga 3 deu Yaga 3 | confirmado |
 | Posições dentro do sistema | `StellarObject.GalaxyX/GalaxyY` de orbes, bases e naves (os orbes andam na órbita), `Orb.OrbitalDistance`; destino atual de uma nave: `ShipMission.GetCurrentTarget(galaxy)` | lido; a escala de um sistema contra a distância entre estrelas a conferir no jogo |
+| Localização | `StellarObject.LocationId`: um planeta e os asteroides que orbitam em volta dele formam uma localização (Kintaris 6 + 21 asteroides); o painel de resumo do jogo mostra a localização (lá: 2 estações, uma num asteroide, 2 mineradoras, 1 cargueiro), não só o planeta | confirmado (2026-11-29) |
+| Escala de um sistema | Kintaris tem raio de ~1,1 milhão de unidades contra ~400 milhões da parte conhecida da galáxia: o mapa do sistema é ampliado; em SVG, geometria minúscula com coordenadas grandes perde precisão (círculos viram polígonos), por isso ele é desenhado em pixels | confirmado |
 | Encontrado e não usado | `VisibilityMap.SystemResources` (recursos por sistema), `SystemThreats`, `RuinsWonders`, `PotentialColonyInSystem`; `StarSystem.GetVisibleShips`, `GetFleets(empire)`; `ScaledRenderer.ZoomToSystem(star, ...)` | só nomes |
 
 ## Referência (definições do jogo)
