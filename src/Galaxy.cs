@@ -433,6 +433,35 @@ internal static class GalaxyView
 
     private static string Hex(Stride.Core.Mathematics.Color c) => c.A == 0 ? null : $"#{c.R:x2}{c.G:x2}{c.B:x2}";
 
+    private static string lastSelectedType;
+
+    /// <summary>
+    /// The game's selection (ScaledRenderer.SelectedObject) as the Galaxy tab can follow it: the orb, the ship or the
+    /// fleet selected, with its system. Runs on the game thread (the snapshot tick). Each new kind is logged once.
+    /// </summary>
+    public static object Selected(Galaxy galaxy, ScaledRenderer renderer)
+    {
+        var obj = Safe(() => renderer?.SelectedObject);
+        if (obj == null)
+        {
+            return null;
+        }
+        string typeName = obj.GetType().Name;
+        if (typeName != lastSelectedType)
+        {
+            lastSelectedType = typeName;
+            Log.Info($"Galaxy: the game's selection is a {typeName} ({(obj as INamed)?.Name})");
+        }
+        return obj switch
+        {
+            Orb o => new { kind = o.Category == OrbCategory.Star ? "star" : "orb", id = o.OrbId, sys = Safe(() => (int?)o.GetSystemId(galaxy)) },
+            Ship s => new { kind = "ship", id = s.ShipId, sys = Safe(() => (int?)s.GetSystemId(galaxy)) },
+            Fleet f => new { kind = "fleet", id = f.FleetId, sys = Safe(() => (int?)f.LeadShip?.GetSystemId(galaxy)) },
+            StarSystem y => new { kind = "system", id = y.SystemId, sys = (int?)y.SystemId },
+            _ => (object)new { kind = typeName },
+        };
+    }
+
     internal sealed class EmpireRow
     {
         public int Id { get; set; }

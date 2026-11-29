@@ -283,6 +283,8 @@ internal static class Snapshot
                 // Paused by the game itself (an event or a decision waiting), not by the player.
                 autoPaused = Safe(() => __instance.AutoPaused),
                 speed = Safe(() => __instance.GetGameSpeed()),
+                // What the player has selected in the game, for the Galaxy tab's "follow the game".
+                selected = GalaxyView.Selected(galaxy, __instance.Renderer as ScaledRenderer),
                 collectedAt,
                 collectMs = Math.Round(sw.Elapsed.TotalMilliseconds, 2),
                 timings = new
