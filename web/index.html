@@ -913,28 +913,16 @@
   .refhull .rhtop { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
   .refhull .rhtop b { font: 600 17px var(--cond); }
   .refhull .rhdesc { margin-top: 6px; }
-  /* A hull card: head with the main numbers, bays as tiles, defenses in a line, needs and bonuses side by side */
-  .refhull.hull { padding: 12px 14px; }
-  .refhull.hull.mine { box-shadow: inset 3px 0 0 var(--acc); }
-  .refhull:not(.mine) { box-shadow: none; }
-  .rhhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px 24px; flex-wrap: wrap; }
-  .rhname { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-  .rhname > b { font: 600 20px var(--cond); letter-spacing: .02em; }
-  .rhkpi { display: flex; gap: 22px; }
-  .rhkpi span, .rhbay { display: flex; flex-direction: column; }
-  .rhkpi small, .rhbay small, .rhfoot small { font: 600 11px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
-  .rhkpi b { font: 600 18px var(--cond); }
-  .rhkpi em, .rhbay em { font-style: normal; font-size: 12px; color: var(--mut); }
-  .refhull.hull .rhdesc { margin-top: 6px; color: var(--mut); font-style: italic; font-size: 13px; }
-  .rhbays { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-top: 12px; }
-  .rhbay { background: var(--panel); padding: 7px 10px; }
-  .rhbay b { font: 600 20px var(--cond); line-height: 1.1; }
-  .rhbay.zero { opacity: .4; }
-  .rhpairs { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; color: var(--mut); }
-  .rhpairs b { color: var(--tx); }
-  .rhpairs b.good, .refpill.good { color: var(--ok); } .rhpairs b.bad { color: var(--bad); }
-  .rhfoot { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 24px; margin-top: 12px; }
-  .rhfoot small { display: block; margin-bottom: 4px; }
+  /* Hulls side by side: a column per hull, a row per attribute, the best of a row in green */
+  .refcmpwrap { overflow-x: auto; max-width: 100%; margin: 4px 0 10px; }
+  .reftable.refcmp th { vertical-align: bottom; text-transform: none; letter-spacing: 0; font: inherit; color: var(--tx); padding: 4px 16px 6px 8px; min-width: 120px; }
+  .reftable.refcmp th b { display: block; font: 600 15px var(--cond); letter-spacing: .02em; }
+  .reftable.refcmp th small { color: var(--mut); }
+  .reftable.refcmp th.mine { box-shadow: inset 0 -2px 0 var(--acc); }
+  .reftable.refcmp td { padding: 3px 16px 3px 8px; vertical-align: top; white-space: nowrap; }
+  .reftable.refcmp td.lbl { color: var(--mut); }
+  .reftable.refcmp td.best, .reftable.refcmp td.best b { color: var(--ok); }
+  .reftable.refcmp td.note { white-space: normal; font-style: italic; color: var(--mut); font-size: 13px; min-width: 140px; }
   .refdetail details.refmore summary { cursor: pointer; color: var(--acc); margin: 4px 0 8px; }
   .refpill em { font-style: normal; color: var(--mut); margin-left: 4px; }
   .refopen { border: 0; background: none; padding: 0; color: var(--acc); cursor: pointer; font-size: 12px; }
@@ -4818,57 +4806,70 @@ function refResearchMark(id) {
 }
 
 /**
- * A hull as a card: name and tags with its three main numbers on the right; its bays as tiles (the total, then
- * standard · large; empty bays dimmed, so every hull has the same shape to compare); defenses and building in
- * one line; then what it needs and its bonuses side by side. The description is quiet: some are modders' notes.
+ * Hulls side by side: one column per hull, one row per attribute (size and cost first, then the bays, defenses,
+ * building, what it needs and its bonuses), the best value of a row marked when the columns differ. Easier to
+ * compare than cards: a project's levels, or every race's version of one hull.
  */
-function refHull(h, mine) {
+function refHullTable(hulls) {
   const info = refEmpire.info || {};
-  const pct = v => v ? (v > 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + '%' : null;
-  const sign = v => v > 0 ? 'good' : v < 0 ? 'bad' : '';
-  const kpi = (label, value, note) => value == null || value === '' ? '' : `<span><small>${label}</small><b>${esc(value)}</b>${note ? `<em>${esc(note)}</em>` : ''}</span>`;
-  const bays = (h.bays || []).map(([name, value]) => {
-    const m = String(value || '').match(/(\d+)\s*Standard,\s*(\d+)\s*Large/i);
-    const std = m ? +m[1] : null, large = m ? +m[2] : null, total = m ? std + large : null;
-    return `<span class="rhbay${total === 0 ? ' zero' : ''}"><small>${esc(name)}</small><b>${total ?? esc(value || '')}</b>${m ? `<em>${std} S · ${large} L</em>` : ''}</span>`;
-  }).join('');
-  const pairs = [
-    ['Armor reactive', h.armor || null], ['Ion defense', h.ionDefense || null], ['Damage reduction', h.damageReduction || null], ['Stealth', h.stealth || null],
-    ['Countermeasures', pct(h.countermeasures), sign(h.countermeasures)], ['Targeting', pct(h.targeting), sign(h.targeting)],
-    ['Cargo', h.cargo ? fmt.num(h.cargo) : null],
-    ['Build speed', h.buildSpeed && h.buildSpeed !== 1 ? '×' + h.buildSpeed : null, h.buildSpeed > 1 ? 'good' : h.buildSpeed < 1 ? 'bad' : ''],
-    ['Build cost', h.buildCost && h.buildCost !== 1 ? '×' + h.buildCost : null, h.buildCost < 1 ? 'good' : h.buildCost > 1 ? 'bad' : ''],
-  ].filter(x => x[1] != null && x[1] !== '');
-  const needs = (h.resources || []).map(r => `<button type="button" class="refpill" data-ref="resource:${r.id}">${esc(r.name)}<em>×${r.amount != null ? +r.amount.toFixed(1) : '?'}</em></button>`).join('');
-  const bonuses = (h.bonuses || []).map(b => `<span class="refpill good">${esc(b)}</span>`).join('');
-  return `<div class="refhull hull${mine ? ' mine' : ''}">
-    <div class="rhhead">
-      <div class="rhname"><b>${esc(h.name || h.role)}</b><span class="refmeta">${h.race ? refTag(h.race, h.raceId === info.raceId ? 'active' : '') : ''}</span></div>
-      <div class="rhkpi">${kpi('Size', h.size, h.maximumSize && h.maximumSize !== h.size ? 'up to ' + h.maximumSize : '')}${kpi('Base cost', h.baseCost ? fmt.num(h.baseCost) : null)}${kpi('Engines', h.engineLimit > 0 ? h.engineLimit : null)}</div>
-    </div>
-    ${h.description ? `<div class="rhdesc">${esc(refPlain(h.description))}</div>` : ''}
-    ${bays ? `<div class="rhbays">${bays}</div>` : ''}
-    ${pairs.length ? `<div class="rhpairs">${pairs.map(([k, v, c]) => `<span>${k} <b class="${c || ''}">${esc(v)}</b></span>`).join('')}</div>` : ''}
-    ${needs || bonuses ? `<div class="rhfoot">${needs ? `<div><small>Needs</small><div class="refpills">${needs}</div></div>` : ''}${bonuses ? `<div><small>Bonuses</small><div class="refpills">${bonuses}</div></div>` : ''}</div>` : ''}
-  </div>`;
+  const pct = v => v ? (v > 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + '%' : '';
+  const bay = (h, name) => {
+    const row = (h.bays || []).find(b => b[0] === name);
+    const m = row && String(row[1] || '').match(/(\d+)\s*Standard,\s*(\d+)\s*Large/i);
+    return m ? { total: +m[1] + +m[2], text: `${m[1]} S · ${m[2]} L` } : null;
+  };
+  const bayNames = [...new Set(hulls.flatMap(h => (h.bays || []).map(b => b[0])))];
+  // [label, value for sorting (or null), html, direction: 1 higher is better, -1 lower is better, 0 no best]
+  const rows = [
+    ['Size', h => h.size, h => `<b>${h.size}</b>${h.maximumSize && h.maximumSize !== h.size ? ` <span class="none">up to ${h.maximumSize}</span>` : ''}`, 1],
+    ['Base cost', h => h.baseCost, h => h.baseCost ? fmt.num(h.baseCost) : '', -1],
+    ['Engines', h => h.engineLimit > 0 ? h.engineLimit : null, h => h.engineLimit > 0 ? h.engineLimit : '', 1],
+    ...bayNames.map(n => [n + ' bays', h => bay(h, n)?.total ?? null, h => { const b = bay(h, n); return b ? `<b>${b.total}</b> <span class="none">${b.text}</span>` : ''; }, 1]),
+    ['Armor reactive', h => h.armor || null, h => h.armor || '', 1],
+    ['Ion defense', h => h.ionDefense || null, h => h.ionDefense || '', 1],
+    ['Damage reduction', h => h.damageReduction || null, h => h.damageReduction || '', 1],
+    ['Stealth', h => h.stealth || null, h => h.stealth || '', 1],
+    ['Countermeasures', h => h.countermeasures || null, h => `<span class="${h.countermeasures < 0 ? 'bad' : ''}">${pct(h.countermeasures)}</span>`, 1],
+    ['Targeting', h => h.targeting || null, h => `<span class="${h.targeting < 0 ? 'bad' : ''}">${pct(h.targeting)}</span>`, 1],
+    ['Cargo', h => h.cargo || null, h => h.cargo ? fmt.num(h.cargo) : '', 1],
+    ['Build speed', h => h.buildSpeed && h.buildSpeed !== 1 ? h.buildSpeed : null, h => h.buildSpeed && h.buildSpeed !== 1 ? '×' + h.buildSpeed : '', 1],
+    ['Build cost', h => h.buildCost && h.buildCost !== 1 ? h.buildCost : null, h => h.buildCost && h.buildCost !== 1 ? '×' + h.buildCost : '', -1],
+  ].filter(([, get]) => hulls.some(h => get(h) != null));
+  const cell = (row, h) => {
+    const [, get, html, dir] = row;
+    const values = hulls.map(get).filter(v => v != null);
+    const best = dir && hulls.length > 1 && new Set(values).size > 1 ? (dir > 0 ? Math.max(...values) : Math.min(...values)) : null;
+    return `<td class="${best != null && get(h) === best ? 'best' : ''}">${html(h)}</td>`;
+  };
+  const needs = h => (h.resources || []).map(r => `<button type="button" class="reflink" data-ref="resource:${r.id}">${esc(r.name)}</button> <span class="none">${r.amount != null ? +r.amount.toFixed(1) : '?'}</span>`).join('<br>');
+  const bonuses = h => (h.bonuses || []).map(b => `<span class="good">${esc(b)}</span>`).join('<br>');
+  const anyBonus = hulls.some(h => (h.bonuses || []).length), anyNote = hulls.some(h => h.description);
+  return `<div class="refcmpwrap"><table class="reftable refcmp"><thead><tr><th></th>${hulls.map(h => `<th class="${h.raceId === info.raceId ? 'mine' : ''}"><b>${esc(h.name || h.role)}</b><small>${esc([h.race, h.level ? 'level ' + h.level : ''].filter(Boolean).join(' · '))}</small></th>`).join('')}</tr></thead>
+    <tbody>${rows.map(row => `<tr><td class="lbl">${esc(row[0])}</td>${hulls.map(h => cell(row, h)).join('')}</tr>`).join('')}
+    <tr><td class="lbl">Needs</td>${hulls.map(h => `<td>${needs(h)}</td>`).join('')}</tr>
+    ${anyBonus ? `<tr><td class="lbl">Bonuses</td>${hulls.map(h => `<td>${bonuses(h)}</td>`).join('')}</tr>` : ''}
+    ${anyNote ? `<tr><td class="lbl">Notes</td>${hulls.map(h => `<td class="note">${esc(refPlain(h.description || ''))}</td>`).join('')}</tr>` : ''}</tbody></table></div>`;
 }
-/** The hulls a project brings: the ones the game resolved for this empire, else its race's, else every race's. */
+
+/** The hulls a project brings: the ones the game resolved for this empire (else its race's), side by side; every race's version of each in a fold. */
 function refProjectHulls(x) {
   const all = refCat.hulls || [], info = refEmpire.info || {};
   const resolved = (refEmpire.state?.hulls?.[x.id] || []).map(id => all.find(h => h.id === id)).filter(Boolean);
-  const out = [];
+  const groups = [];
   for (const [roleId, level, roleName] of x.hulls || []) {
     const same = all.filter(h => h.roleId === roleId && String(h.level) === String(level));
     if (!same.length) continue;   // a role and level with no hull in the game's data
     let mine = resolved.filter(h => same.includes(h));
     if (!mine.length) mine = same.filter(h => h.raceId === info.raceId);
-    const others = same.filter(h => !mine.includes(h));
-    out.push(`<h5>${esc(roleName || roleId)}${+level ? ' · level ' + level : ''}</h5>${mine.map(h => refHull(h, true)).join('')}
-      ${!others.length ? '' : mine.length || others.length > 3
-        ? `<details class="refmore"><summary>${mine.length ? "Other races' versions" : 'Every race’s version'} · ${others.length}</summary>${others.map(h => refHull(h, false)).join('')}</details>`
-        : others.map(h => refHull(h, false)).join('')}`);
+    groups.push({ title: `${roleName || roleId}${+level ? ' · level ' + level : ''}`, same, mine });
   }
-  return out.join('');
+  if (!groups.length) return '';
+  const mine = [...new Set(groups.flatMap(g => g.mine))];
+  const byRace = g => [...g.same].sort((a, b) => (b.raceId === info.raceId) - (a.raceId === info.raceId) || String(a.race).localeCompare(String(b.race)));
+  const others = groups.filter(g => g.same.length > g.mine.length);
+  if (!mine.length) return groups.map(g => `<h5>${esc(g.title)}</h5>${refHullTable(byRace(g))}`).join('');
+  return refHullTable(mine)
+    + (others.length ? `<details class="refmore"><summary>Every race's version · ${others.reduce((n, g) => n + g.same.length, 0)}</summary>${others.map(g => `<h5>${esc(g.title)}</h5>${refHullTable(byRace(g))}`).join('')}</details>` : '');
 }
 const refList = (title, list, link) => (list || []).length ? `<h4>${title}</h4><div class="refchips">${list.map(link).join(' · ')}</div>` : '';
 
