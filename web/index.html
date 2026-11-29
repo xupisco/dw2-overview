@@ -759,14 +759,18 @@
   .dipdetail h5 { margin: 0 0 6px; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); display: flex; gap: 8px; align-items: baseline; }
   .dipdetail h5 em { font: 12px Barlow, system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: var(--mut); font-style: normal; }
   .dcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px 28px; }
-  .dfactors { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 4px 12px; font-size: 13px; align-items: baseline; }
+  .dfactors { display: flex; flex-direction: column; font-size: 13px; margin: 0 -8px; }
+  .dfactors > div { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 12px; align-items: baseline; padding: 3px 8px; }
+  .dfactors > div:hover { background: var(--panel); }   /* the section is --panel-h, as its cards are --panel */
   .dfactors b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
   .dfactors .dtrend { font-size: 12px; text-align: right; }
   .dtrend { font-weight: 600; color: var(--mut); white-space: nowrap; }
   #tab-diplomacy .dtrend.up { color: var(--ok); } #tab-diplomacy .dtrend.down { color: var(--bad); }
   .dtreaties { display: flex; flex-wrap: wrap; gap: 4px; }
   .dtreaties .dtag { font-size: 12.5px; padding: 2px 8px; }
-  .dothers { display: grid; grid-template-columns: auto 1fr auto; gap: 5px 14px; font-size: 13px; align-items: baseline; }
+  .dothers { display: grid; grid-template-columns: auto 1fr auto; column-gap: 14px; font-size: 13px; margin: 0 -8px; }
+  .dothers > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 3px 8px; }   /* one row each (hover), the columns still shared */
+  .dothers > div:hover { background: var(--panel); }
   .dothers em { font-style: normal; color: var(--mut); }
   .dothers b { font-weight: 600; text-align: right; white-space: nowrap; }
   .dmeta { margin: 0; color: var(--mut); font-size: 12.5px; }
@@ -782,6 +786,11 @@
   .dmatrix td.dself { background: transparent; }
   .dmatrix td.dnone { background: transparent; outline: 1px dashed var(--line); outline-offset: -4px; color: var(--mut); font-weight: 400; }
   .dmatrix td.dwar { box-shadow: inset 0 0 0 2px var(--bad); }
+  .dmatrix th.hx { color: var(--acc); }
+  .dmatrix td.hx:not(.hon) { filter: brightness(1.35); }
+  .dmatrix td.dself.hx, .dmatrix td.dnone.hx { background: var(--track); filter: none; }
+  .dmatrix td.hon { outline: 2px solid var(--acc); outline-offset: -2px; }
+  .dmatinfo { margin: 10px 0 0; min-height: 1.4em; }
   .dmatrix td i { position: absolute; top: 1px; right: 4px; font-style: normal; color: var(--acc); }
   @media (max-width: 900px) { .dipmain { grid-template-columns: 1fr; } }
   .slegend.roles svg, .slegend.sline svg { color: var(--acc); }
@@ -6588,7 +6597,7 @@ $('galBody').addEventListener('dblclick', e => {
 // ---- Diplomacy: the factions met, as the game's diplomacy screen shows them, and their numbers over time ----
 // As the game: a list of the factions of one kind (empires, pirates, independent colonies, threats) and the chosen
 // one in full beside it. Over time (the monthly history) and Who likes whom are views of their own.
-let dip = null, dipSig = '', dipChartSig = '', dipShownSig = '';
+let dip = null, dipSig = '', dipChartSig = '', dipShownSig = '', dipDetailHtml = '';
 let dipMeasure = lsGet('overview.dipMeasure', 'them'), dipRange = lsGet('overview.dipRange', 'all');
 let dipKind = lsGet('overview.dipKind', 'empire'), dipView = lsGet('overview.dipView', 'relations'), dipSel = lsGet('overview.dipSel', '');
 const DIP_KINDS = [['empire', 'Empires'], ['pirate', 'Pirates'], ['independent', 'Independent colonies'], ['menace', 'Threats']];
@@ -6606,7 +6615,7 @@ const dipKindOf = e => e.kind || 'empire';
 const dipKey = e => e.orb != null ? 'c' + e.orb : String(e.id);
 /** The factors as the game lists them: value, reason, trend. */
 const dipFactors = list => list?.length
-  ? `<div class="dfactors">${list.map(f => `<b class="${dipTone(f.value)}">${dipSigned(f.value, Math.abs(f.value) < 10 && f.value % 1 ? 1 : 0)}</b><span>${esc(f.label)}</span>${dipTrend(f.trend)}`).join('')}</div>`
+  ? `<div class="dfactors">${list.map(f => `<div><b class="${dipTone(f.value)}">${dipSigned(f.value, Math.abs(f.value) < 10 && f.value % 1 ? 1 : 0)}</b><span>${esc(f.label)}</span>${dipTrend(f.trend)}</div>`).join('')}</div>`
   : '<p class="dmeta">Nothing in particular.</p>';
 const dipStat = (label, value, extra = '', cls = '', title = '') =>
   `<span class="dstat ${cls}"${title ? ` title="${esc(title)}"` : ''}><small>${label}</small><b>${value}</b>${extra}</span>`;
@@ -6628,7 +6637,7 @@ function dipGroups() {
 
 function renderDiplomacy() {
   if (!dip) {
-    $('dipOwn').innerHTML = ''; $('dipTools').innerHTML = ''; $('dipList').innerHTML = '<div class="empty">No game loaded.</div>'; $('dipDetail').innerHTML = '';
+    $('dipOwn').innerHTML = ''; $('dipTools').innerHTML = ''; $('dipList').innerHTML = '<div class="empty">No game loaded.</div>'; $('dipDetail').innerHTML = dipDetailHtml = '';
     $('dipTrends').hidden = $('dipMatrix').hidden = true; dipShownSig = ''; return;
   }
   const o = dip.own || {}, rep = o.reputation || {};
@@ -6667,7 +6676,9 @@ function renderDipRelations(groups) {
       : `<div class="empty">${groups[dipKind].length ? 'Nothing matches the filter.' : 'None met yet.'}</div>`;
   }
   $('dipDetail').hidden = !sel;
-  if (sel) $('dipDetail').innerHTML = dipKind === 'independent' ? dipColonyDetail(sel) : dipDetail(sel);
+  // Redrawn only when it changes, so a hover on it stays put between readings.
+  const html = sel ? (dipKind === 'independent' ? dipColonyDetail(sel) : dipDetail(sel)) : '';
+  if (html !== dipDetailHtml) { dipDetailHtml = html; $('dipDetail').innerHTML = html; }
 }
 
 function dipRow(e, on) {
@@ -6705,7 +6716,7 @@ function dipDetail(e) {
     const name = x ? x.name : r.name || 'Independent colony';
     const what = r.atWar ? 'At war' : (r.treaties || []).join(', ') || 'No treaties';
     const tip = `${name} toward ${e.name}: ${r.backText || '?'} (${dipSigned(r.back)}) · ${e.name} toward ${name}: ${r.towardText || '?'} (${dipSigned(r.toward)})`;
-    return `<span title="${esc(tip)}">${x ? dipDot(x) : '<i class="edot"></i>'}${esc(name)}</span><em${r.atWar ? ' class="down"' : ''}>${esc(what)}</em><b class="${dipTone(r.back)}" title="${esc(tip)}">${esc(r.backText || '')} ${dipSigned(r.back)}</b>`;
+    return `<div title="${esc(tip)}"><span>${x ? dipDot(x) : '<i class="edot"></i>'}${esc(name)}</span><em${r.atWar ? ' class="down"' : ''}>${esc(what)}</em><b class="${dipTone(r.back)}">${esc(r.backText || '')} ${dipSigned(r.back)}</b></div>`;
   }).join('');
   return `${dipHead(e, [e.government, e.race, e.leader].filter(Boolean).map(esc).join(' · ') + (e.firstContact ? ` · met ${histDate(e.firstContact)}` : ''))}
     <div class="dstats">${dipFeelings(e)}
@@ -6760,21 +6771,49 @@ $('dipTools').addEventListener('click', e => {
 function renderDipMatrix(groups) {
   const box = $('dipMatrix');
   const all = [dip.own, ...groups[dipKind]];
-  const cell = (a, b) => {
-    if (a === b) return '<td class="dself"></td>';
-    let v, text, treaties = [], war = false;
-    if (a === dip.own) { v = b.us?.level; text = b.us?.text; treaties = b.treaties || []; war = b.atWar; }
-    else if (b === dip.own) { v = a.them?.level; text = a.them?.text; treaties = a.treaties || []; war = a.atWar; }
-    else { const r = (a.others || []).find(x => x.id === b.id); if (!r) return '<td class="dnone" title="They have not met, as far as you know">–</td>'; v = r.toward; text = r.towardText; treaties = r.treaties || []; war = !!r.atWar; }
-    const tip = `${a === dip.own ? 'You' : a.name} toward ${b === dip.own ? 'you' : b.name}: ${text || '?'} (${dipSigned(v)})${war ? ' · at war' : treaties.length ? ' · ' + treaties.join(', ') : ''}`;
-    const s = v == null ? 0 : Math.max(-1, Math.min(1, v / 50));
-    return `<td class="${war ? 'dwar' : ''} ${dipTone(v)}" style="--a:${Math.abs(s).toFixed(2)};--h:${s >= 0 ? 'var(--ok)' : 'var(--bad)'}" title="${esc(tip)}">${Math.abs(v ?? 0) >= 1000 ? (v < 0 ? '−' : '+') + '999' : dipSigned(v)}${treaties.length && !war ? '<i>•</i>' : ''}</td>`;
+  dipMatrixAll = all;
+  const cell = (a, b, i, j) => {
+    if (a === b) return `<td class="dself" data-i="${i}" data-j="${j}"></td>`;
+    const f = dipFeel(a, b);
+    if (!f) return `<td class="dnone" data-i="${i}" data-j="${j}">–</td>`;
+    const s = f.v == null ? 0 : Math.max(-1, Math.min(1, f.v / 50));
+    return `<td class="${f.war ? 'dwar' : ''} ${dipTone(f.v)}" style="--a:${Math.abs(s).toFixed(2)};--h:${s >= 0 ? 'var(--ok)' : 'var(--bad)'}" data-i="${i}" data-j="${j}">${Math.abs(f.v ?? 0) >= 1000 ? (f.v < 0 ? '−' : '+') + '999' : dipSigned(f.v)}${f.treaties.length && !f.war ? '<i>•</i>' : ''}</td>`;
   };
   const name = e => esc(e === dip.own ? 'You' : e.name);
   box.innerHTML = `<div class="thead"><h3>Who likes whom</h3><span class="dmeta">Each row: how that one feels about each column. • a treaty, red edge at war, dashed: not met.</span></div>`
-    + `<div class="dmatwrap"><table class="dmatrix"><thead><tr><th></th>${all.map(e => `<th title="${name(e)}">${dipDot(e)}${name(e)}</th>`).join('')}</tr></thead>`
-    + `<tbody>${all.map(a => `<tr><th>${dipDot(a)}${name(a)}</th>${all.map(b => cell(a, b)).join('')}</tr>`).join('')}</tbody></table></div>`;
+    + `<div class="dmatwrap"><table class="dmatrix"><thead><tr><th></th>${all.map((e, j) => `<th data-j="${j}">${dipDot(e)}${name(e)}</th>`).join('')}</tr></thead>`
+    + `<tbody>${all.map((a, i) => `<tr><th data-i="${i}">${dipDot(a)}${name(a)}</th>${all.map((b, j) => cell(a, b, i, j)).join('')}</tr>`).join('')}</tbody></table></div>`
+    + `<p class="dmatinfo dmeta">Point at a cell for both sides of the pair.</p>`;
 }
+/** How a feels about b, as the game shows it (you: your relation; them: theirs to you; between two others: a's relation to b). Null when they have not met. */
+function dipFeel(a, b) {
+  if (a === dip.own) return { v: b.us?.level, text: b.us?.text, treaties: b.treaties || [], war: !!b.atWar };
+  if (b === dip.own) return { v: a.them?.level, text: a.them?.text, treaties: a.treaties || [], war: !!a.atWar };
+  const r = (a.others || []).find(x => x.id === b.id);
+  return r ? { v: r.toward, text: r.towardText, treaties: r.treaties || [], war: !!r.atWar } : null;
+}
+let dipMatrixAll = [];
+// The hovered cell lights its row and column (and both names), and the line under the table says both sides.
+$('dipMatrix').addEventListener('mouseover', e => {
+  const td = e.target.closest('.dmatrix td');
+  const table = $('dipMatrix').querySelector('.dmatrix');
+  if (!table) return;
+  table.querySelectorAll('.hx, .hon').forEach(el => el.classList.remove('hx', 'hon'));
+  if (!td) return;
+  const i = +td.dataset.i, j = +td.dataset.j;
+  table.querySelectorAll(`[data-i="${i}"], [data-j="${j}"]`).forEach(el => el.classList.add('hx'));
+  td.classList.add('hon');
+  const a = dipMatrixAll[i], b = dipMatrixAll[j], info = $('dipMatrix').querySelector('.dmatinfo');
+  if (!a || !b || !info) return;
+  const nm = e => esc(e === dip.own ? 'You' : e.name);
+  if (a === b) { info.innerHTML = nm(a); return; }
+  const ab = dipFeel(a, b), ba = dipFeel(b, a), side = (x, y, f) => `${nm(x)} → ${nm(y)}: ${f ? `<b class="${dipTone(f.v)}">${esc(f.text || '?')} ${dipSigned(f.v)}</b>` : 'not met'}`;
+  const t = ab || ba;
+  info.innerHTML = `${side(a, b, ab)} · ${side(b, a, ba)}${t ? ` · ${t.war ? '<b class="down">At war</b>' : t.treaties.length ? esc(t.treaties.join(', ')) : 'No treaties'}` : ''}`;
+});
+$('dipMatrix').addEventListener('mouseleave', () => {
+  $('dipMatrix').querySelectorAll('.hx, .hon').forEach(el => el.classList.remove('hx', 'hon'));
+});
 
 // The chart: the factions of the chosen kind on one scale, month by month (the mod's monthly history, "e" in each point).
 const DIP_MEASURES = {
