@@ -998,6 +998,11 @@
   #galSvg .gs.sel circle { stroke: var(--acc); stroke-width: calc(var(--r, 40px) * .7); }
   #galSvg .gs.dim { opacity: .18; }
   #galSvg .pulse { display: none; fill: none; pointer-events: none; }
+  #galConst line { stroke: var(--line-2); stroke-width: calc(var(--r, 40px) * .12); pointer-events: none; }
+  #galSvg:not(.fx) #galConst { display: none; }
+  #galRoutes line { stroke: var(--mut); stroke-opacity: .75; }
+  #galSvg.detail #galConst, #galSvg.detail #galRoutes { opacity: calc(1 - var(--dop, 0)); }
+  .galkey .kline { width: 14px; height: 0; border-radius: 0; border-top: 1.5px dashed var(--mut); }
   #galSvg.detail .gs { opacity: calc(1 - .88 * var(--dop, 0)); }
   #galSvg.detail .gs.sel { opacity: calc(1 - var(--dop, 0)); }
   #galDetail, #galMoving { opacity: var(--dop, 0); }
@@ -1318,7 +1323,7 @@
   </div>
   <div class="galmapwrap">
     <div id="galModes" class="seg galmodes" title="What the map shows"><button type="button" data-galmode="owners" title="Who holds each system, as far as your empire knows">Owners</button><button type="button" data-galmode="resources" title="Where a resource is known, and whether you mine it there">Resources</button><button type="button" data-galmode="activity" title="Where your ships are and what they are doing">Activity</button><button type="button" data-galmode="colonize" title="The best planet or moon with no colony you know of">Colonize</button><button type="button" data-galmode="danger" title="Dangerous systems, and where your ships are damaged">Danger</button></div>
-    <svg id="galSvg" aria-label="Galaxy map"><g id="galDots"></g><g id="galDetail"></g><g id="galMoving"></g></svg>
+    <svg id="galSvg" aria-label="Galaxy map"><g id="galWorld"><g id="galConst"></g><g id="galRoutes"></g><g id="galDots"></g></g><g id="galDetail"></g><g id="galMoving"></g></svg>
     <div id="galDetailKey" class="galdetailkey" hidden></div>
     <div class="galtools"><button type="button" data-galzoom="in" title="Zoom in (or the mouse wheel)">+</button><button type="button" data-galzoom="out" title="Zoom out">−</button><button type="button" data-galzoom="fit" title="Fit the map: your known systems, then the whole galaxy">⤢</button><button type="button" id="galFx" title="Map effects: pulsing rings (on or off)">✦</button><button type="button" id="galFollow" class="galfollow" title="Follow the game: what you select in the game opens here (a planet, a system, or a ship's system)">⌖ Follow the game</button></div>
     <div id="galEmpires" class="galempires"></div>
@@ -5526,7 +5531,8 @@ function galApplyView(dataTick = false) {
   // the galaxy's large coordinates, which lose precision at the closest zoom (circles turned into polygons).
   const unit = w / pw;   // galaxy units per screen pixel
   svg.setAttribute('viewBox', `0 0 ${pw} ${ph}`);
-  $('galDots').setAttribute('transform', `matrix(${1 / unit} 0 0 ${1 / unit} ${-(galView.cx - w / 2) / unit} ${-(galView.cy - h / 2) / unit})`);
+  $('galWorld').setAttribute('transform', `matrix(${1 / unit} 0 0 ${1 / unit} ${-(galView.cx - w / 2) / unit} ${-(galView.cy - h / 2) / unit})`);
+  renderGalLines(unit);
   svg.style.setProperty('--r', (4.5 * unit).toFixed(3) + 'px');
   svg.style.setProperty('--fs', (12 * unit).toFixed(2) + 'px');
   // Names once they no longer crowd each other (about 60 px apart on average): the known systems' first, then
@@ -5535,6 +5541,46 @@ function galApplyView(dataTick = false) {
   svg.classList.toggle('labels', Math.sqrt((kb.w * kb.h) / known) / unit > 60);
   svg.classList.toggle('labels-all', Math.sqrt((b.w * b.h) / all) / unit > 90);
   renderGalDetail(dataTick);
+}
+
+// ---- Lines between systems: the constellation (a decoration, with the effects) and, in Activity, the supply routes ----
+// The constellation joins the known systems by the shortest links that connect them all (a minimum spanning tree),
+// faint, behind everything. The supply routes are the legs your freighters and mining ships are flying now between
+// two systems (/api/galaxy routes), thicker for more ships, the dashes flowing towards where they go.
+let galConstFor = null, galConstHtml = '';
+function galConstellation() {
+  if (galConstFor === gal) return galConstHtml;
+  galConstFor = gal;
+  const pts = (gal?.systems || []).filter(s => s.status !== 'unknown').map(s => ({ s, p: galPos(s) }));
+  const n = pts.length, used = new Array(n).fill(false), best = new Array(n).fill(Infinity), from = new Array(n).fill(-1), out = [];
+  if (n) best[0] = 0;
+  for (let k = 0; k < n; k++) {
+    let i = -1;
+    for (let j = 0; j < n; j++) if (!used[j] && (i < 0 || best[j] < best[i])) i = j;
+    used[i] = true;
+    if (from[i] >= 0) out.push(`<line x1="${pts[from[i]].p.x}" y1="${pts[from[i]].p.y}" x2="${pts[i].p.x}" y2="${pts[i].p.y}"/>`);
+    for (let j = 0; j < n; j++) {
+      if (used[j]) continue;
+      const d = Math.hypot(pts[i].p.x - pts[j].p.x, pts[i].p.y - pts[j].p.y);
+      if (d < best[j]) { best[j] = d; from[j] = i; }
+    }
+  }
+  return galConstHtml = out.join('');
+}
+function renderGalLines(unit) {
+  const c = $('galConst'), r = $('galRoutes');
+  const cons = gal ? galConstellation() : '';
+  if (c.dataset.sig !== cons) { c.dataset.sig = cons; c.innerHTML = cons; }
+  const routes = gal && galMode === 'activity' ? (gal.routes || []) : [];
+  const dash = (6 * unit).toFixed(3);
+  const html = routes.map(([a, b, n]) => {
+    const s1 = galSysById(a), s2 = galSysById(b);
+    if (!s1 || !s2) return '';
+    const p = galPos(s1), q = galPos(s2);
+    const t1 = s1.name, t2 = s2.name;
+    return `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" style="stroke-width:calc(var(--r) * ${(0.22 + 0.1 * Math.min(n, 8)).toFixed(2)})" stroke-dasharray="${dash} ${dash}"><title>${esc(t1)} → ${esc(t2)}: ${n} ${n === 1 ? 'ship' : 'ships'}</title>${galFx ? `<animate attributeName="stroke-dashoffset" from="0" to="${(-12 * unit).toFixed(3)}" dur="1.2s" repeatCount="indefinite"/>` : ''}</line>`;
+  }).join('');
+  if (r.dataset.sig !== html) { r.dataset.sig = html; r.innerHTML = html; }
 }
 
 // ---- Close in on the open system: the system's own map (star, orbits, planets, moons, asteroids, bases, your ships) ----
@@ -5837,6 +5883,7 @@ function galResMatch(s) {
   const all = s.res || [];
   if (galResPick === 'missing') return all.filter(r => ['critical', 'low'].includes(resKnow.get(galResName(r[0]))));
   if (galResPick === 'unmined') return all.filter(r => !r[2]);
+  if (galResPick === 'place') { const ids = galOpenPlaceRes(); return all.filter(r => ids.has(r[0])); }
   return all.filter(r => String(r[0]) === galResPick);
 }
 function galModeStyle(s) {
@@ -5869,15 +5916,22 @@ function galModeStyle(s) {
   }
   return null;
 }
+/** The resources of the place open in the explorer (for the Resources mode's "like the open place"). */
+function galOpenPlaceRes() {
+  const o = galLoc.orb != null && galSys && !galSys.missing ? galSys.orbs.find(x => x.id === galLoc.orb) : null;
+  return new Set((o?.resources || []).map(r => r.id));
+}
 function galModeLegend() {
   const key = (color, text) => `<span class="galkey"><i style="background:${color}"></i>${esc(text)}</span>`;
   if (galMode === 'resources') {
     const names = Object.entries(gal.resources || {}).sort((a, b) => a[1].localeCompare(b[1]));
     const opt = (v, t) => `<option value="${esc(v)}"${galResPick === v ? ' selected' : ''}>${esc(t)}</option>`;
-    return `<select id="galResPick" title="Which resource to look for">${opt('missing', 'Short of (critical or low)')}${opt('unmined', 'Not mined by you')}${names.map(([id, n]) => opt(id, n + (resKnow.get(n) && resKnow.get(n) !== 'adequate' ? ` (${resKnow.get(n)})` : ''))).join('')}</select>`
+    const place = galLoc.orb != null && galSys && !galSys.missing ? galSys.orbs.find(x => x.id === galLoc.orb) : null;
+    const placeOpt = place && (place.resources || []).length ? opt('place', `Like ${place.name} (${place.resources.map(r => r.name).join(', ')})`) : galResPick === 'place' ? opt('place', 'Like the open place (open one)') : '';
+    return `<select id="galResPick" title="Which resource to look for">${opt('missing', 'Short of (critical or low)')}${opt('unmined', 'Not mined by you')}${placeOpt}${names.map(([id, n]) => opt(id, n + (resKnow.get(n) && resKnow.get(n) !== 'adequate' ? ` (${resKnow.get(n)})` : ''))).join('')}</select>`
       + key('var(--acc)', 'known, not mined by you') + key('var(--ok)', 'mined by you') + '<span class="galkeynote">bigger: more abundant</span>';
   }
-  if (galMode === 'activity') return GAL_ACT.map(([, label, color]) => key(color, label)).join('') + '<span class="galkeynote">your ships; bigger: more of them; any idle shows amber</span>';
+  if (galMode === 'activity') return GAL_ACT.map(([, label, color]) => key(color, label)).join('') + ((gal.routes || []).length ? '<span class="galkey"><i class="kline"></i>supply routes</span>' : '') + '<span class="galkeynote">your ships; bigger: more of them; any idle shows amber</span>';
   if (galMode === 'colonize') return key('var(--ok)', 'quality 60%+') + key('var(--acc)', '35%+') + key('var(--mut)', 'lower') + '<span class="galkeynote">best planet or moon with no colony you know of; other empires\' systems left out</span>';
   if (galMode === 'danger') return key('var(--bad)', 'dangerous') + key('var(--warn)', 'your ships damaged') ;
   return '';

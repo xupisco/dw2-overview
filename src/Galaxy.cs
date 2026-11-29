@@ -91,6 +91,7 @@ internal static class GalaxyView
         // the colonies it knows of (a planet with one is not free to colonize); its own ships per system by what they
         // do, and how many are damaged.
         var minedOrbs = new HashSet<int>(Copy(empire.Colonies).Select(o => o.OrbId));
+        var routes = new Dictionary<(int, int), int>();
         var shipStats = new Dictionary<int, Dictionary<string, int>>();
         foreach (var ship in Copy(empire.Ships))
         {
@@ -106,6 +107,17 @@ internal static class GalaxyView
             if (mission != null && (mission.Type == ShipMissionType.Mine || mission.Type == ShipMissionType.MineLoad) && Safe(() => mission.PrimaryTarget.Resolve(galaxy)) is Orb minedAt)
             {
                 minedOrbs.Add(minedAt.OrbId);
+            }
+            // Supply routes: the leg a freighter or mining ship is flying now, from one system to another.
+            var role = ship.Role;
+            if (mission != null && (role is ShipRole.FreighterSmall or ShipRole.FreighterMedium or ShipRole.FreighterLarge or ShipRole.MiningShip)
+                && Safe(() => mission.GetCurrentTarget(galaxy)) is StellarObject to)
+            {
+                int from = Safe(() => ship.GetSystemId(galaxy, true)), dest = Safe(() => to.GetSystemId(galaxy, true));
+                if (from >= 0 && dest >= 0 && from != dest)
+                {
+                    routes[(from, dest)] = routes.GetValueOrDefault((from, dest)) + 1;
+                }
             }
             int sid = Safe(() => ship.GetSystemId(galaxy));
             if (sid < 0)
@@ -239,6 +251,8 @@ internal static class GalaxyView
             systems = rows,
             orbs = orbRows,
             resources = resNames.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value),
+            // [from system, to system, ships]: own freighters and mining ships between systems right now.
+            routes = routes.Select(kv => new[] { kv.Key.Item1, kv.Key.Item2, kv.Value }).ToList(),
         };
     }
 
