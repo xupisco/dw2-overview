@@ -282,22 +282,42 @@ internal static class GalaxyView
             }
         }
 
-        // Own mining ships at work here, by the orb they mine.
-        var miners = new Dictionary<int, List<object>>();
+        // Own ships working on a place here (mining, building, colonizing, exploring, attacking...), by that place;
+        // freighters and the like are left out (they come and go all the time). A Build mission's primary target is
+        // where the materials come from, so the place is its secondary one. And the own ships in the system now.
+        var miners = new Dictionary<int, List<OnRow>>();
+        var shipsHere = new List<ShipHere>();
         foreach (var ship in Copy(empire.Ships))
         {
-            var mission = Safe(() => ship.Mission);
-            if (ship.IsBase || mission == null || (mission.Type != ShipMissionType.Mine && mission.Type != ShipMissionType.MineLoad))
+            if (ship.IsBase)
             {
                 continue;
             }
-            if (Safe(() => mission.PrimaryTarget.Resolve(galaxy)) is Orb mined)
+            var mission = Safe(() => ship.Mission);
+            if (Safe(() => ship.GetSystemId(galaxy)) == system.SystemId)
             {
-                if (!miners.TryGetValue(mined.OrbId, out var list))
+                shipsHere.Add(new ShipHere
                 {
-                    miners[mined.OrbId] = list = new();
+                    Id = ship.ShipId,
+                    Name = Safe(() => ship.Name),
+                    RoleName = Safe(() => TextHelper.ResolveDescription(ship.Role)),
+                    Mission = Views.MissionName(ship),
+                    Fleet = Safe(() => ship.Fleet?.Name),
+                });
+            }
+            if (mission == null || !OnPlaceMissions.Contains(mission.Type))
+            {
+                continue;
+            }
+            var target = mission.Type == ShipMissionType.Build ? Safe(() => mission.SecondaryTarget.Resolve(galaxy)) ?? Safe(() => mission.PrimaryTarget.Resolve(galaxy))
+                : Safe(() => mission.PrimaryTarget.Resolve(galaxy));
+            if (target is Orb at && Safe(() => at.GetSystemId(galaxy)) == system.SystemId)
+            {
+                if (!miners.TryGetValue(at.OrbId, out var list))
+                {
+                    miners[at.OrbId] = list = new();
                 }
-                list.Add(new { id = ship.ShipId, name = Safe(() => ship.Name) });
+                list.Add(new OnRow { Id = ship.ShipId, Name = Safe(() => ship.Name), Mission = mission.Type.ToString() });
             }
         }
 
@@ -341,7 +361,7 @@ internal static class GalaxyView
                 StarColor = orb.Category == OrbCategory.Star ? Safe(() => type == null ? null : Hex(type.StarColor)) : null,
                 Bases = basesByOrb.GetValueOrDefault(orb.OrbId),
                 Ruins = ruins.GetValueOrDefault(orb.OrbId),
-                Miners = miners.GetValueOrDefault(orb.OrbId),
+                On = miners.GetValueOrDefault(orb.OrbId),
             };
             if (level >= 1 && orb.Category is OrbCategory.Planet or OrbCategory.Moon)
             {
@@ -374,7 +394,7 @@ internal static class GalaxyView
             {
                 row.MinedBy = "station";
             }
-            else if (row.Miners != null)
+            else if (row.On?.Any(o => o.Mission is "Mine" or "MineLoad") == true)
             {
                 row.MinedBy = "ships";
             }
@@ -391,7 +411,7 @@ internal static class GalaxyView
             Log.Info($"Galaxy system {system.Name} ({system.SystemId}): status {status}, owner {owner}, {orbs.Count} orbs shown; levels "
                 + string.Join(", ", levelCount.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}={kv.Value}"))
                 + $"; known colonies {knownColonies.Count}, bases {bases.Count} ({looseBases.Count} not at an orb), ruins {ruins.Values.Sum(l => l.Count)}; {sw.Elapsed.TotalMilliseconds:0.0} ms. "
-                + string.Join(" | ", orbs.Take(8).Select(o => $"{o.Name} {o.Category} {o.Type} lvl={o.Level} q={o.Quality} res={o.Resources?.Count} col={o.Colony?.Empire} bases={o.Bases?.Count}")));
+                + string.Join(" | ", orbs.Take(8).Select(o => $"{o.Name} {o.Category} {o.Type} lvl={o.Level} q={o.Quality} res={o.Resources?.Count} col={o.Colony?.Empire} bases={o.Bases?.Count} on={o.On?.Count}")));
         }
         return new
         {
@@ -407,6 +427,7 @@ internal static class GalaxyView
             empires = empires.Values.Where(e => e.Own || e.Id == owner || orbs.Any(o => o.Colony?.Empire == e.Id || o.MinedByEmpire == e.Id || o.Bases?.Any(b => b.Empire == e.Id) == true) || looseBases.Any(b => b.Empire == e.Id)).ToList(),
             orbs,
             bases = looseBases,
+            ships = shipsHere.OrderBy(x => x.Fleet == null).ThenBy(x => x.Fleet).ThenBy(x => x.Name).ToList(),
         };
     }
 
@@ -463,10 +484,37 @@ internal static class GalaxyView
         public List<BaseRow> Bases { get; set; }
         public List<DepositResource> Resources { get; set; }
         public List<object> Ruins { get; set; }
-        public List<object> Miners { get; set; }
+        /// <summary>Own ships whose mission is about this place (mining, building, colonizing...), with the mission type.</summary>
+        public List<OnRow> On { get; set; }
         /// <summary>colony, station, ships (own), other (another empire's station), or null.</summary>
         public string MinedBy { get; set; }
         public int? MinedByEmpire { get; set; }
+    }
+
+    private static readonly HashSet<ShipMissionType> OnPlaceMissions = new()
+    {
+        ShipMissionType.Mine, ShipMissionType.MineLoad, ShipMissionType.Build, ShipMissionType.Colonize, ShipMissionType.EstablishOutpost,
+        ShipMissionType.Explore, ShipMissionType.ExploreSurvey, ShipMissionType.ExploreSystem, ShipMissionType.ExploreLocation, ShipMissionType.Scout,
+        ShipMissionType.Attack, ShipMissionType.AttackPrepare, ShipMissionType.Bombard, ShipMissionType.BombardPrepare, ShipMissionType.Invade,
+        ShipMissionType.InvadePrepare, ShipMissionType.Capture, ShipMissionType.CapturePrepare, ShipMissionType.Raid, ShipMissionType.RaidPrepare,
+        ShipMissionType.Blockade, ShipMissionType.Repair,
+    };
+
+    internal sealed class OnRow
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Mission { get; set; }
+    }
+
+    internal sealed class ShipHere
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string RoleName { get; set; }
+        /// <summary>Views.MissionName: the mission type, or Idle.</summary>
+        public string Mission { get; set; }
+        public string Fleet { get; set; }
     }
 
     internal sealed class ColonyInfo
