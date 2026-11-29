@@ -1049,7 +1049,8 @@
   .galships { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .galships .scard small { white-space: nowrap; }
   .galsrows { display: flex; flex-direction: column; gap: 2px; }
-  .galsrows .srow { grid-template-columns: 30px minmax(190px, 1.2fr) minmax(0, 1.4fr) auto; }
+  .galsrows .srow { grid-template-columns: 30px minmax(190px, 1.2fr) minmax(0, 1.4fr) 130px; }
+  .galsrows .srow .sname { min-width: 0; }
   .galsrows .srow .sname small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .galship { flex-direction: row; align-items: center; gap: 10px; }
   .galship .gsbody { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
