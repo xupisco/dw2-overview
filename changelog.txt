@@ -18,6 +18,9 @@ Next
 - Over time: the mod now also records each faction once a game month, and
   a chart compares them (their view of you, yours, colonies, population,
   known revenue, military seen).
+- A faction that leaves the game stays at the end of its list, under
+  Destroyed, with when it was last seen; the history now keeps the names
+  of the factions met.
 - Messages leaves the menu to make room: the message icon at the top right
   opens it; Q still opens the log on the side, which has "Open as page".
 - Colonies: wider cards, the tax was cut off.
