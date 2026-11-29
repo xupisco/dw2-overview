@@ -739,8 +739,8 @@
   .diprow.war { box-shadow: inset 3px 0 0 var(--bad); }
   .diprow b.n { font: 600 16px var(--cond); letter-spacing: .02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .diprow .lv { font: 600 20px var(--cond); text-align: right; font-variant-numeric: tabular-nums; grid-row: span 2; align-self: center; }
-  .diprow .lv small { display: block; font: 12px var(--sans, inherit); color: var(--mut); text-align: right; }
-  .diprow .sub { color: var(--mut); font-size: 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; min-width: 0; }
+  .diprow .lv small { display: block; font: 13px Barlow, system-ui, sans-serif; color: var(--mut); text-align: right; }
+  .diprow .dsub { color: var(--mut); font-size: 12px; display: flex; gap: 4px; flex-wrap: wrap; align-items: center; min-width: 0; padding-left: 11px; }   /* under the name, past its dot (7px + 4px) */
   .dtag { font-size: 11.5px; background: var(--acc-d); color: var(--acc); padding: 0 6px; }
   .dtag.war { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); font-weight: 600; }
   .dtag.mut { background: var(--track); color: var(--mut); }
@@ -754,10 +754,10 @@
   .dstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
   .dstat { background: var(--panel); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
   .dstat b { font: 600 18px var(--cond); font-variant-numeric: tabular-nums; }
-  .dstat b span { font: 500 14px var(--sans, inherit); color: var(--tx); margin-left: 6px; }
+  .dstat b span { font: 500 14px Barlow, system-ui, sans-serif; color: var(--tx); margin-left: 6px; }
   .dstat.big b { font-size: 22px; }
   .dipdetail h5 { margin: 0 0 6px; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); display: flex; gap: 8px; align-items: baseline; }
-  .dipdetail h5 em { font: 12px var(--sans, inherit); text-transform: none; letter-spacing: 0; color: var(--mut); font-style: normal; }
+  .dipdetail h5 em { font: 12px Barlow, system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: var(--mut); font-style: normal; }
   .dcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px 28px; }
   .dfactors { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 4px 12px; font-size: 13px; align-items: baseline; }
   .dfactors b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
@@ -6677,7 +6677,7 @@ function dipRow(e, on) {
   return `<div class="diprow${on ? ' on' : ''}${e.atWar ? ' war' : ''}" data-dsel="${esc(dipKey(e))}" style="--c:${galColor(e) || 'var(--mut)'}">
     <b class="n">${e.orb != null ? '' : dipDot(e)}${esc(e.name || '?')}</b>
     <span class="lv ${dipTone(t.level)}">${dipSigned(t.level)}<small>${esc(t.text || '')} ${dipTrend(t.trend)}</small></span>
-    <span class="sub">${tags || `<span>${sub}</span>`}</span>
+    <span class="dsub">${tags || `<span>${sub}</span>`}</span>
   </div>`;
 }
 
