@@ -1011,6 +1011,7 @@
   #galDetail .gorb.mine text { fill: var(--acc); }
   #galDetail .gorb:hover circle { stroke: var(--acc); }
   #galDetail .gbase, #galMoving .gtri { cursor: pointer; }
+  #galMoving .gtri polygon { stroke: var(--panel); stroke-width: 1px; vector-effect: non-scaling-stroke; }
   #galMoving .gtravel { stroke: var(--acc); stroke-opacity: .55; stroke-dasharray: var(--dash, 5) var(--dash, 5); pointer-events: none; }
   #galSvg.fx #galMoving .gtravel { animation: galflow 1s linear infinite; }
   #galSvg.fx #galMoving .gtri { transition: transform 2s linear; }
@@ -5593,7 +5594,7 @@ function galMoveShips(sys, P, unit, dataTick) {
   const keep = new Set();
   const ships = (sys.ships || []).filter(sh => sh.x != null);
   for (const sh of ships) {
-    const p = P(sh.x, sh.y), s = 3.4 * unit;
+    const p = P(sh.x, sh.y), s = 5 * unit;
     let line = '';
     if (sh.tx != null && (sh.tx !== sh.x || sh.ty !== sh.y)) {
       let q = P(sh.tx, sh.ty);
@@ -6053,9 +6054,9 @@ function galHere(o, sys) {
   const doing = new Map();
   for (const sh of o.on || []) { const v = galVerb(sh.mission); if (!doing.has(v)) doing.set(v, []); doing.get(v).push(sh); }
   for (const [verb, list] of doing) out.push(`<span class="me">${list.length === 1 ? esc(list[0].name) : list.length + ' ships'} ${esc(verb)}</span>`);
-  // Your ships at it (nearest to it) that are not already counted above: fleets by name, the rest by count.
+  // Your ships at it that are not already counted above: fleets by name, the rest by count.
   const working = new Set((o.on || []).map(x => x.id));
-  const at = (sys?.ships || []).filter(sh => sh.near === o.id && !working.has(sh.id));
+  const at = galShipsAtOrb(o, sys).filter(sh => !working.has(sh.id));
   if (at.length) {
     const fleets = new Map(), civil = [], loose = [];
     for (const sh of at) {
@@ -6069,10 +6070,27 @@ function galHere(o, sys) {
   if ((o.ruins || []).length) out.push(`<span>Ruins${o.ruins.some(r => !r.investigated) ? ' (not investigated)' : ''}</span>`);
   return out;
 }
+/**
+ * The game's locations: a planet with the asteroids and moons around it and what is there (its overview panel shows
+ * one). A location's ships show at its main place (a planet before a moon before an asteroid, the biggest first);
+ * without location data (an older mod), at the place each ship is nearest to.
+ */
+const GAL_ANCHOR = { Planet: 0, Moon: 1, Asteroid: 2, Star: 3 };
+function galAnchorOf(sys, loc) {
+  if (!loc || !sys) return null;
+  let best = null;
+  for (const o of sys.orbs) if (o.loc === loc && (!best || GAL_ANCHOR[o.category] < GAL_ANCHOR[best.category] || (GAL_ANCHOR[o.category] === GAL_ANCHOR[best.category] && o.diameter > best.diameter))) best = o;
+  return best;
+}
+function galShipsAtOrb(o, sys) {
+  const ships = sys?.ships || [];
+  if (!o.loc) return ships.filter(sh => sh.near === o.id);
+  return galAnchorOf(sys, o.loc)?.id === o.id ? ships.filter(sh => sh.loc === o.loc) : [];
+}
 function galHereTip(o, sys) {
   const lines = [];
   const working = new Set((o.on || []).map(x => x.id));
-  for (const sh of (sys?.ships || []).filter(x => x.near === o.id && !working.has(x.id))) lines.push(`${sh.name}: ${sh.roleName || 'ship'}${sh.fleet ? ' in ' + sh.fleet : ''}, ${human(sh.mission || '').toLowerCase()}`);
+  for (const sh of galShipsAtOrb(o, sys).filter(x => !working.has(x.id))) lines.push(`${sh.name}: ${sh.roleName || 'ship'}${sh.fleet ? ' in ' + sh.fleet : ''}, ${human(sh.mission || '').toLowerCase()}`);
   for (const b of o.bases || []) lines.push(`${b.name}: ${b.roleName || human(b.role)}${b.own ? '' : ' of ' + (galEmp(b.empire)?.name || 'another empire')}`);
   for (const sh of o.on || []) lines.push(`${sh.name}: ${galVerb(sh.mission)}`);
   for (const r of o.ruins || []) lines.push(r.name + (r.investigated ? '' : ' (not investigated)'));
@@ -6159,10 +6177,14 @@ function galOrbHtml(sys, o) {
     html += `<h4>${c.own ? 'Your colony' : 'Colony'}</h4><div class="galmeta">${empChip(c.empire)}${c.own ? [c.population ? `<span>${fmt.big(c.population)} people</span>` : '', c.race ? `<span>${refNameLink('race', c.race)}</span>` : ''].join('') : `<span>${esc(e?.name || 'Another empire')}</span>`}</div>`;
     if (c.facilities?.length) html += `<h4>Facilities · ${c.facilities.length}</h4><div class="refchips">${c.facilities.map(f => `<span class="chip">${esc(f)}</span>`).join('')}</div>`;
   }
-  if ((o.bases || []).length) html += `<h4>Bases · ${o.bases.length}</h4><div class="scards">${o.bases.map(galBaseCard).join('')}</div>`;
+  // Everything at its location, as the game's overview panel shows it: the bases (at it or at the asteroids
+  // around it), your ships there or working on it, and the other places of the location.
+  const sameLoc = o.loc ? sys.orbs.filter(x => x.loc === o.loc) : [o];
+  const bases = [...sameLoc.flatMap(x => (x.bases || []).map(b => ({ ...b, at: x.name, atId: x.id }))), ...(o.loc ? (sys.bases || []).filter(b => b.loc === o.loc) : [])];
+  if (bases.length) html += `<h4>Bases here · ${bases.length}</h4><div class="galsrows">${bases.map(galBaseRow).join('')}</div>`;
   // Your ships here: the ones at it (nearest to it) and the ones whose mission is about it (mining it, building
   // there...), each once; a ship working here from elsewhere comes with what the system knows of it.
-  const mine = new Map((sys.ships || []).filter(sh => sh.near === o.id).map(sh => [sh.id, sh]));
+  const mine = new Map((o.loc ? (sys.ships || []).filter(sh => sh.loc === o.loc) : (sys.ships || []).filter(sh => sh.near === o.id)).map(sh => [sh.id, sh]));
   for (const w of o.on || []) if (!mine.has(w.id)) mine.set(w.id, (sys.ships || []).find(sh => sh.id === w.id) || w);
   if (mine.size) html += galShipsHtml([...mine.values()], 'Your ships here');
   const res = o.resources || [];
@@ -6174,6 +6196,8 @@ function galOrbHtml(sys, o) {
   if ((o.ruins || []).length) html += `<h4>Ruins and wonders</h4><div class="refchips">${o.ruins.map(r => `<span class="chip">${esc(r.name)}${r.investigated ? '' : ' · not investigated'}</span>`).join('')}</div>`;
   const moons = sys.orbs.filter(m => m.category === 'Moon' && m.parent === o.id);
   if (moons.length && o.category !== 'Moon') html += `<h4>Moons · ${moons.length}</h4>${moons.map(m => galOrbRow(m, sys)).join('')}`;
+  const around = sameLoc.filter(x => x.id !== o.id && x.category !== 'Star' && !moons.includes(x));
+  if (around.length) html += `<h4>Around it · ${around.length}</h4>${around.map(x => galOrbRow(x, sys)).join('')}`;
   return html;
 }
 

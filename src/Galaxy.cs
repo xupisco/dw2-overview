@@ -346,6 +346,7 @@ internal static class GalaxyView
                 Own = ship.EmpireId == empire.EmpireId,
                 X = ship.GalaxyX,
                 Y = ship.GalaxyY,
+                Loc = Safe(() => ship.LocationId),
             };
             if (row.Own)
             {
@@ -390,6 +391,7 @@ internal static class GalaxyView
                     Near = Safe(() => ship.GetNearestOrb(galaxy, false, true, out _)?.OrbId),
                     X = ship.GalaxyX,
                     Y = ship.GalaxyY,
+                    Loc = Safe(() => ship.LocationId),
                 });
                 // Where it is going right now (ShipMission.GetCurrentTarget), for the system map's travel lines.
                 if (mission != null && mission.Type != ShipMissionType.Undefined && Safe(() => mission.GetCurrentTarget(galaxy)) is StellarObject to && to != ship)
@@ -450,6 +452,7 @@ internal static class GalaxyView
                 X = orb.GalaxyX,
                 Y = orb.GalaxyY,
                 Orbit = orb.OrbitalDistance,
+                Loc = Safe(() => orb.LocationId),
                 Level = level,
                 Diameter = orb.Diameter,
                 Rings = orb.HasRings ? true : null,
@@ -619,6 +622,8 @@ internal static class GalaxyView
         public int X { get; set; }
         public int Y { get; set; }
         public int Orbit { get; set; }
+        /// <summary>The game's location (StellarObject.LocationId): a planet with the asteroids around it and what is there; its overview panel shows one.</summary>
+        public int Loc { get; set; }
         public int Level { get; set; }
         public int Diameter { get; set; }
         public bool? Rings { get; set; }
@@ -667,6 +672,7 @@ internal static class GalaxyView
         public int X { get; set; }
         public int Y { get; set; }
         /// <summary>Its current destination (galaxy coordinates) and that destination's system.</summary>
+        public int Loc { get; set; }
         public int? TX { get; set; }
         public int? TY { get; set; }
         public int? TSys { get; set; }
@@ -692,5 +698,6 @@ internal static class GalaxyView
         public double? Building { get; set; }
         public int X { get; set; }
         public int Y { get; set; }
+        public int Loc { get; set; }
     }
 }
