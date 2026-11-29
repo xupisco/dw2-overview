@@ -1,5 +1,10 @@
 Empire Overview - changelog
 
+0.1.8-alpha (2026-11-29)
+- Muting the game could fail ("Unable to cast object of type
+  MMDeviceEnumerator"): the game and other mods declare the same Windows audio
+  class. The mod now creates it in a way that works alongside them.
+
 0.1.7-alpha (2026-11-27)
 - Trends: a legend under the chart names every line (the names at the line
   ends stopped at 4 and then vanished); the chart takes the full width.
