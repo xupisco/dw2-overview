@@ -5857,7 +5857,14 @@ function galSystemHtml(sys) {
     const sorted = [...asteroids].sort((a, b) => (b.bases || []).length - (a.bases || []).length || (b.resources || []).length - (a.resources || []).length || a.name.localeCompare(b.name));
     html += `<div class="galgrp"><button type="button" data-galgrp="ast" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>Asteroids <em>${asteroids.length}${withRes ? ` · ${withRes} with resources` : ''}</em></button>${open ? sorted.map(a => galOrbRow(a, sys)).join('') : ''}</div>`;
   }
-  if ((sys.bases || []).length) html += `<h4>In space, not at a planet · ${sys.bases.length}</h4><div class="scards">${sys.bases.map(galBaseCard).join('')}</div>`;
+  const otherLoose = (sys.bases || []).filter(b => !b.own);
+  if (otherLoose.length) html += `<h4>Other bases in space · ${otherLoose.length}</h4><div class="scards">${otherLoose.map(galBaseCard).join('')}</div>`;
+  // Everything of yours here at a glance: your bases (at their planet, or in space), then your ships.
+  const myBases = [...sys.orbs.flatMap(o => (o.bases || []).filter(b => b.own).map(b => ({ ...b, at: o.name }))), ...(sys.bases || []).filter(b => b.own)];
+  if (myBases.length) html += `<h4>Your bases here · ${myBases.length}</h4><div class="galships">${myBases.sort((a, b) => (a.roleName || '').localeCompare(b.roleName || '') || a.name.localeCompare(b.name)).map(b =>
+    `<button type="button" class="scard galship" data-ship="${b.id}" title="Go to ${esc(b.name)}"><span class="sicon">${icon('Bases', 15)}</span>
+    <span class="gsbody"><span class="sctop"><b>${esc(b.name)}</b><span class="go">Go to ›</span></span>
+    <small>${esc(b.roleName || human(b.role))}${b.building != null ? ` · <span class="mk-warn">building ${Math.round(b.building * 100)}%</span>` : ''}</small><small>${b.at ? 'at ' + esc(b.at) : 'in space'}</small></span></button>`).join('')}</div>`;
   if ((sys.ships || []).length) html += galShipsHtml(sys.ships, 'Your ships here', sys);
   // The system's resources at a glance: every one known here, with the best abundance and where.
   const best = new Map();
