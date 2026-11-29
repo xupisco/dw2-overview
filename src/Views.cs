@@ -95,6 +95,29 @@ internal sealed class ColonyRow
     /// <summary>Under attack: ships attacking it, or troops invading it.</summary>
     public int Attackers { get; set; }
     public int Invaders { get; set; }
+    /// <summary>The colony's events going on now (plagues, disasters, festivals...), as the game describes them.</summary>
+    public List<ColonyEventRow> Events { get; set; }
+}
+
+/// <summary>
+/// One colony event: the game's name and description, its kind (Plague, Disaster, or neither), whether it hurts,
+/// how long is left, the effects as the game's tooltip lists them (TextHelper.ResolveDescription of the event), and
+/// for a plague the yearly chance of an early cure.
+/// </summary>
+internal sealed class ColonyEventRow
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public string Description { get; set; }
+    public string Kind { get; set; }
+    public bool Bad { get; set; }
+    public long Start { get; set; }
+    public long End { get; set; }
+    public double? YearsLeft { get; set; }
+    public double? DurationMin { get; set; }
+    public double? DurationMax { get; set; }
+    public double? CureChance { get; set; }
+    public List<string[]> Effects { get; set; }
 }
 
 /// <summary>One research project: queued, recently finished, or available next.</summary>
@@ -696,6 +719,7 @@ internal static class Views
         row.Troops = Copy(Safe(() => colony.Troops)).Count;
         row.Attackers = Copy(Safe(() => colony.Attackers)).Count;
         row.Invaders = Copy(Safe(() => colony.TroopsInvading)).Count;
+        row.Events = ColonyEvents(galaxy, empire, colony);
         if (colonyLogged.Add(orb.OrbId))
         {
             // To see which growth matches the game's Population screen (+4.4% at Goma on 2026-11-26).
@@ -704,6 +728,65 @@ internal static class Views
         return row;
     }
 
+    /// <summary>The events going on at a colony (Colony.Events: active and not ended), with the game's own effect table.</summary>
+    private static List<ColonyEventRow> ColonyEvents(Galaxy galaxy, Empire empire, Colony colony)
+    {
+        var rows = new List<ColonyEventRow>();
+        long now = Safe(() => galaxy.StarDate);
+        foreach (var ev in Copy(Safe(() => colony.Events)))
+        {
+            if (!Safe(() => ev.Active && ev.IsCurrent(now)))
+            {
+                continue;
+            }
+            var def = Safe(() => ev.Event);
+            if (def == null)
+            {
+                continue;
+            }
+            var effects = new List<string[]>();
+            try
+            {
+                TextHelper.ResolveDescription(ev, def, ev.EventValueFactor, galaxy, 1f, out string[] labels, out string[] formatted, out float[] values);
+                for (int i = 0; i < (labels?.Length ?? 0); i++)
+                {
+                    string text = formatted != null && i < formatted.Length ? formatted[i] : null;
+                    float v = values != null && i < values.Length ? values[i] : 0f;
+                    effects.Add(new[] { labels[i], text ?? v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) });
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Colony event effects: " + e.Message);
+            }
+            var kind = Safe(() => def.Type);
+            // Plagues and disasters hurt; the others by what they do (unhappiness, people lost, damage).
+            bool bad = kind is ColonyEventType.Plague or ColonyEventType.Disaster
+                || Safe(() => def.ColonyHappiness) < 0f || Safe(() => def.PopulationAmount) < 0f || Safe(() => def.DamagePerYear) > 0f;
+            rows.Add(new ColonyEventRow
+            {
+                Id = ev.ColonyEventDefinitionId,
+                Name = Safe(() => def.Name),
+                Description = Safe(() => def.Description),
+                Kind = kind == ColonyEventType.Undefined ? null : kind.ToString(),
+                Bad = bad,
+                Start = ev.StartDate,
+                End = ev.EndDate,
+                YearsLeft = ev.EndDate > now ? Math.Round((double)(ev.EndDate - now) / Constants.YearDateUnits, 2) : null,
+                DurationMin = Num(Safe(() => def.DurationMinimum)),
+                DurationMax = Num(Safe(() => def.DurationMaximum)),
+                CureChance = kind == ColonyEventType.Plague ? Num(Safe(() => colony.CalculatePlagueCuringChance(empire, ev.ColonyEventDefinitionId))) : null,
+                Effects = effects,
+            });
+        }
+        if (rows.Count > 0 && eventLogged.Add(string.Join(",", rows.Select(r => r.Id))))
+        {
+            Log.Info("Colony events: " + string.Join("; ", rows.Select(r => $"{r.Name} ({r.Kind ?? "other"}, bad {r.Bad}, {r.YearsLeft} yr left of {r.DurationMin}-{r.DurationMax}, cure {r.CureChance}, time remaining {Safe(() => colony.Events.FirstOrDefault(x => x.ColonyEventDefinitionId == r.Id)?.CalculateTimeRemaining(galaxy.StarDate))}): {string.Join(", ", r.Effects.Select(x => x[0] + " " + x[1]))}")));
+        }
+        return rows;
+    }
+
+    private static readonly HashSet<string> eventLogged = new();
     private static readonly HashSet<int> colonyLogged = new();
     private static readonly HashSet<int> buildLogged = new();
 
