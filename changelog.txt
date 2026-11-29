@@ -20,7 +20,8 @@ Next
   system's own: the star, orbits, planets and moons by name, asteroids,
   bases as small squares and your ships as triangles, each where it is now;
   a planet opens on a click. Zoomed in on part of a system, its list shows
-  only what the map shows (with a way back to everything). A place shows everything at its game location
+  only what the map shows (with a way back to everything). A place shows
+  everything at its game location
   (the asteroids around it, their bases, the ships there), as the game's own
   overview does. With the effects on, your ships glide as they
   move and a dashed line flows to where each one is going (to the edge of
