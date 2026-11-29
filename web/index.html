@@ -845,13 +845,16 @@
   .refitem .rs { display: block; color: var(--mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .refitem .mine { color: var(--acc); }
   .refgrp { display: flex; align-items: center; gap: 6px; padding-right: 8px; }
-  .refgrp > button[data-grp] { flex: 1; display: flex; align-items: center; gap: 6px; border: 0; background: none; cursor: pointer; text-align: left;
-    padding: 7px 10px 5px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+  .refgrp > button[data-grp] { flex: 1; display: flex; align-items: center; gap: 4px; border: 0; background: none; cursor: pointer; text-align: left;
+    padding: 7px 10px 5px 8px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
   .refgrp > button[data-grp]:hover { color: var(--tx); background: var(--hover); }
   .refgrp > button i { font-style: normal; width: 10px; }
   .refgrp > button em { font-style: normal; font-weight: 500; margin-left: auto; letter-spacing: 0; }
-  .refgrp.sub > button[data-grp] { padding: 4px 10px 3px 24px; font: 500 13px Barlow, sans-serif; letter-spacing: 0; text-transform: none; }
-  .refsubitems .refitem { padding-left: 26px; }
+  .refgrp.sub { padding-left: 0; color: inherit; }   /* not the page's older .sub (table sub-rows) */
+  .refgrp.sub > button[data-grp] { padding: 4px 10px 3px 22px; font: 500 13px Barlow, sans-serif; letter-spacing: 0; text-transform: none; }
+  /* The index: each level 14px in, a list under the label of its group (8px + the 10px arrow + 4px gap) */
+  .reflist.index .refitem { padding-left: 20px; }
+  .reflist.index .refsubitems .refitem { padding-left: 34px; }
   .refhide { border: 0; background: var(--track); color: var(--mut); font-size: 12px; padding: 1px 7px; cursor: pointer; white-space: nowrap; }
   .refhide.on { background: var(--acc-d); color: var(--acc); }
   .refitem .rt small.note-critical { color: var(--bad); } .refitem .rt small.note-low { color: var(--warn); } .refitem .rt small.note-researching, .refitem .rt small.note-your { color: var(--acc); }
@@ -4506,6 +4509,7 @@ function renderReference() {
   const item = (e, note) => `<button type="button" class="refitem${e.key === refSel ? ' on' : ''}" data-key="${esc(e.key)}" role="option" aria-selected="${e.key === refSel}">
       <span class="rt"><b>${refHighlight(esc(e.title), words)}</b>${e.kind === 'research' ? refResearchMark(e.obj.id) : refMine(e) ? '<span class="mine" title="Your empire has this">●</span>' : ''}${note ? `<small class="note-${esc(note.split(' ')[0])}">${esc(note)}</small>` : words.length ? `<small>${esc(REF_KIND[e.kind])}</small>` : ''}</span>
       ${words.length ? refSnippet(e, words) : ''}</button>`;
+  list.classList.toggle('index', !words.length);
   if (words.length) list.innerHTML = refShown.map(item).join('') || '<div class="empty">Nothing matches.</div>';
   else {
     const visible = [], out = [];
