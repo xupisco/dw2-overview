@@ -1102,16 +1102,20 @@
   .refsnip mark { background: color-mix(in srgb, var(--warn) 30%, transparent); color: var(--tx); }
   .tarrow { font: 700 14px system-ui, sans-serif; margin-right: 3px; } .tarrow.in { color: var(--acc); } .tarrow.out { color: var(--ok); }
   .dipdetail h5 .tarrow { margin-right: -5px; }   /* the title's own 8px gap already spaces it */
-  .rtrade { margin: 12px 0 4px; }
-  .rtfold { display: flex; align-items: center; gap: 14px; border: 0; background: none; padding: 0; color: var(--acc); font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; cursor: pointer; }
-  .rtfold i { font-style: normal; width: 10px; margin-right: -8px; }
-  .rtfold span { font: 600 13px var(--cond); letter-spacing: 0; color: var(--tx); }
-  .rtfold:hover { color: var(--tx); }
-  .rtbody { display: none; flex-direction: column; gap: 10px; margin-top: 8px; }
-  .rtrade.open .rtbody { display: flex; }
+  .rtcard { cursor: pointer; } .rtcard:hover { background: var(--hover) !important; }
+  .rtline { display: flex; align-items: center; gap: 10px; font-style: normal; }
+  .rtline > span { white-space: nowrap; } .rtline .tarrow { font-size: 13px; margin-right: 1px; } .rtline i { font-style: normal; margin-left: auto; color: var(--acc); }
+  .tsheet { position: fixed; z-index: 12; background: var(--panel-h); box-shadow: 0 -10px 30px rgba(0,0,0,.5); padding: 12px 16px 16px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 12px; transform: translateY(100%); transition: transform .18s ease-out; box-sizing: border-box; }
+  .tsheet.up { transform: none; }
+  .tsheet[hidden] { display: none; }
+  .tshead { display: flex; justify-content: space-between; align-items: baseline; }
+  .tshead b { font: 600 16px var(--cond); letter-spacing: .03em; }
+  @media (prefers-reduced-motion: reduce) { .tsheet { transition: none; } }
   .rtgroup .rtl { display: block; color: var(--mut); font-size: 12.5px; margin-bottom: 4px; }
   .rtgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px; }
-  .rtgrid .dipbadge { display: grid; grid-template-columns: 1fr auto; }
+  .rtgrid .dipbadge { display: grid; grid-template-columns: 1fr auto; background: var(--panel); }
+  .rtgrid .dipbadge:hover { background: var(--hover); }
   .dipbadge { display: inline-grid; grid-template-columns: auto auto; gap: 0 14px; align-items: baseline; border: 0; background: var(--panel-h); color: var(--tx); padding: 5px 10px 5px 12px; font: inherit; text-align: left; cursor: pointer; box-shadow: inset 3px 0 0 var(--c); }
   .dipbadge:hover { background: var(--hover); }
   .dipbadge .bn { font: 600 14px var(--cond); letter-spacing: .02em; white-space: nowrap; }
@@ -1549,6 +1553,7 @@
     <div id="msgActions" class="mactions"></div>
   </div>
 </div>
+<div id="tradeSheet" class="tsheet" hidden role="dialog" aria-label="Trade"></div>
 <div id="resModal" class="modal" hidden>
   <div class="mbox wide" role="dialog" aria-label="Resource">
     <div class="mhead"><span id="resModalMeta"></span><button type="button" class="ovlink" id="resModalClose">Close ✕</button></div>
@@ -3829,7 +3834,7 @@ function resNums(r, cls = 'rdnums') {
       <span><small>Stock / maintain</small><b>${stockOf(r) != null ? fmt.big(Math.round(stockOf(r))) : '–'}${r.maintain ? ' / ' + fmt.big(Math.round(r.maintain)) : ''}</b>${r.onShips ? `<em title="Cargo on freighters and mining ships, not counted in the stock until it is delivered">+ ${fmt.big(Math.round(r.onShips))} on ships</em>` : ''}</span>
       <span title="What comes in minus what is used, per second"><small>Rate</small><b style="color:${net < 0 ? 'var(--bad)' : net > 0 ? 'var(--ok)' : ''}">${net ? `${net > 0 ? '+' : ''}${net.toFixed(2)}/s` : '–'}</b>
         <em>${out != null ? `<i style="color:${st === 'critical' ? 'var(--bad)' : st === 'low' ? 'var(--warn)' : 'inherit'}">${dur(out)}</i> · ` : ''}in ${perSec(r.rateCurrent)} / used ${perSec(r.rateRequired)}</em></span>
-      <span><small>Buy / sell price</small><b>${n(r.priceBuy)} / ${n(r.priceSell)}</b></span>
+      ${resPriceCard(r, n)}
     </div>`;
 }
 
@@ -3872,27 +3877,52 @@ async function loadDipTrade() {
 const tradeArrow = dir => dir === 'in'
   ? '<b class="tarrow in" title="Import: they supply you">↙</b>'
   : '<b class="tarrow out" title="Export: you supply them">↗</b>';
-let tradeOpen = false;
-try { tradeOpen = localStorage.getItem('overview.tradeOpen') === '1'; } catch (e) { }   // (lsGet comes later in the file)
-function resTrade(r) {
+/** Who has this resource to spare while you are short (in), and who is short of it while you have it to spare (out). */
+function tradeLists(r) {
   const d = (tab === 'diplomacy' && dip) || dipTrade.data;
-  if (!d?.empires) return '';
+  if (!d?.empires) return null;
   const has = (e, key) => (e[key] || []).some(x => x.id === r.id);
-  const from = d.empires.filter(e => has(e, 'supply')), to = d.empires.filter(e => has(e, 'needs'));
-  if (!from.length && !to.length) return '';
-  // Folded at first (remembered): the title says how many each way; open, each way with its badges in a grid.
+  return { from: d.empires.filter(e => has(e, 'supply')), to: d.empires.filter(e => has(e, 'needs')) };
+}
+/**
+ * The price card, with the trade counts as its third line (↙ they can supply you, ↗ they are short of it); clicked, the
+ * empires come up in a sheet from the bottom of the details.
+ */
+function resPriceCard(r, n) {
+  const t = tradeLists(r), any = t && (t.from.length || t.to.length);
+  const line = any ? `<em class="rtline">${t.from.length ? `<span>${tradeArrow('in')}${t.from.length}</span>` : ''}${t.to.length ? `<span>${tradeArrow('out')}${t.to.length}</span>` : ''}<i>trade ›</i></em>` : '';
+  return `<span${any ? ` class="rtcard" data-tradesheet="${r.id}" title="Who you could trade it with"` : ''}><small>Buy / sell price</small><b>${n(r.priceBuy)} / ${n(r.priceSell)}</b>${line}</span>`;
+}
+function openTradeSheet(id, from) {
+  const r = (resData.items || []).find(x => x.id === id), t = r && tradeLists(r);
+  if (!t) return;
   const group = (dir, title, list) => list.length ? `<div class="rtgroup"><span class="rtl">${tradeArrow(dir)}${title} · ${list.length}</span><div class="rtgrid">${list.map(dipBadge).join('')}</div></div>` : '';
-  return `<div class="rtrade${tradeOpen ? ' open' : ''}"><button type="button" class="rtfold" data-tradefold aria-expanded="${tradeOpen}"><i>${tradeOpen ? '▾' : '▸'}</i>Trade
-      ${from.length ? `<span>${tradeArrow('in')}${from.length}</span>` : ''}${to.length ? `<span>${tradeArrow('out')}${to.length}</span>` : ''}</button>
-    <div class="rtbody">${group('in', 'They can supply you', from)}${group('out', 'They are short of it', to)}</div></div>`;
+  const sh = $('tradeSheet');
+  sh.innerHTML = `<div class="tshead"><b>Trade ${esc(r.name)}</b><button type="button" class="ovlink" data-tsclose>Close ✕</button></div>`
+    + group('in', 'They can supply you', t.from) + group('out', 'They are short of it', t.to);
+  // Over the box it was opened from (the resource's details), else at the bottom of the window.
+  const box = from?.closest('.mbox')?.getBoundingClientRect();
+  const w = box ? box.width : Math.min(640, innerWidth - 32);
+  sh.style.left = (box ? box.left : (innerWidth - w) / 2) + 'px';
+  sh.style.width = w + 'px';
+  sh.style.bottom = (box ? innerHeight - box.bottom : 0) + 'px';
+  sh.style.maxHeight = Math.round((box ? box.height : innerHeight) * 0.75) + 'px';
+  sh.hidden = false;
+  requestAnimationFrame(() => sh.classList.add('up'));
+}
+function closeTradeSheet() {
+  const sh = $('tradeSheet');
+  if (sh.hidden) return false;
+  sh.classList.remove('up');
+  sh.hidden = true;
+  return true;
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest?.('[data-tradefold]');
-  if (!b) return;
-  tradeOpen = !tradeOpen;
-  lsSet('overview.tradeOpen', tradeOpen ? '1' : '0');
-  document.querySelectorAll('.rtrade').forEach(t => { t.classList.toggle('open', tradeOpen); const x = t.querySelector('[data-tradefold]'); x.setAttribute('aria-expanded', tradeOpen); x.querySelector('i').textContent = tradeOpen ? '▾' : '▸'; });
-});
+  const card = e.target.closest?.('[data-tradesheet]');
+  if (card) { e.stopPropagation(); openTradeSheet(+card.dataset.tradesheet, card); return; }
+  if (e.target.closest?.('[data-tsclose]') || (!$('tradeSheet').hidden && !e.target.closest?.('#tradeSheet'))) closeTradeSheet();
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && closeTradeSheet()) e.stopImmediatePropagation(); }, true);
 /** An empire as a badge: the Diplomacy list's row made small (its colour, name, government and race, how it feels about you). */
 function dipBadge(e) {
   const t = e.them || {}, trade = (e.treaties || []).some(x => /trade/i.test(x));
@@ -3908,6 +3938,7 @@ function dipGoTo(id) {
   dipView = 'relations'; lsSet('overview.dipView', dipView);
   dipSel = String(id); lsSet('overview.dipSel', dipSel);
   dipShownSig = ''; dipDetailHtml = '';
+  closeTradeSheet();
   closeResourceModal();
   if (tab === 'diplomacy') renderDiplomacy(); else setTab('diplomacy');
 }
@@ -3927,7 +3958,6 @@ function resExpand(r, withNums = true) {
   const cards = list => `<div class="scards">${list.map(site).join('')}</div>`;
   return `<div class="rexp">
     ${withNums ? resNums(r) : ''}
-    ${resTrade(r)}
     <h4>Mined at · ${mined.length}</h4>${mined.length ? cards(mined) : `<div class="none">${ships.length ? 'No station mines it.' : 'Not mined anywhere.'}</div>`}
     ${ships.length ? `<h4>Mined by ships, no station · ${ships.length}</h4>${cards(ships)}` : ''}
     ${building.length ? `<h4>Station being built · ${building.length}</h4>${cards(building)}` : ''}
