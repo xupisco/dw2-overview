@@ -1091,6 +1091,13 @@
   .galreslbl { font-size: 12px; color: var(--mut); margin: 8px 0 4px; }
   .galships { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .galships .scard small { white-space: nowrap; }
+  .galbaseview { margin: 0 0 6px; }
+  .galat { color: var(--acc); text-decoration: none; }
+  .galat:hover { color: var(--tx); }
+  .galbaseview button { height: 24px; border: 0; background: transparent; color: var(--mut); padding: 0 10px; font-size: 12px; cursor: pointer; }
+  .galbaseview button:hover { color: var(--tx); }
+  .galbaseview button.on { background: var(--acc-d); color: var(--acc); }
+  .galships .scard .gsbody small { overflow: hidden; text-overflow: ellipsis; }
   .galsrows { display: flex; flex-direction: column; gap: 2px; }
   /* The name over its kind and place (two lines), so the mission gets the room */
   .galsrows .srow { grid-template-columns: 30px minmax(150px, .8fr) minmax(0, 1.7fr) 96px; }
@@ -6123,6 +6130,23 @@ function galShipRow(base, where) {
     <span class="swarncol">${shipState(s).warn}</span></div>`;
 }
 /** A base: name, kind (and how far its construction is), the place it stands at (opens it here), and warnings. */
+/** Bases as cards (the default) or rows, by a switch at the top of the list, kept in this browser. */
+let galBaseView = 'cards';
+try { galBaseView = localStorage.getItem('overview.galBaseView') || 'cards'; } catch (e) { }
+function galBasesHtml(list) {
+  const sw = `<span class="seg galbaseview" title="Cards or rows"><button type="button" data-galbaseview="cards" class="${galBaseView === 'cards' ? 'on' : ''}">Cards</button><button type="button" data-galbaseview="rows" class="${galBaseView === 'rows' ? 'on' : ''}">Rows</button></span>`;
+  return sw + (galBaseView === 'rows' ? `<div class="galsrows">${list.map(galBaseRow).join('')}</div>` : `<div class="galships">${list.map(galBaseCard2).join('')}</div>`);
+}
+/** A base as a card: its name, kind (and construction), the place it stands at (opens it here), its warnings. */
+function galBaseCard2(b) {
+  const s = galShipRows.get(b.id) || { id: b.id, name: b.name, roleName: b.roleName, kind: 'Base ' + (b.role || ''), isBase: true, progress: b.building };
+  const built = s.progress != null && s.progress < 1 ? Math.round(Math.max(0, s.progress) * 100) : null;
+  const warn = shipState(s).warn;
+  return `<div class="scard galship" data-ship="${s.id}" title="Go to ${esc(s.name)}"><span class="sicon">${icon('Bases', 15)}</span>
+    <span class="gsbody"><span class="sctop"><b>${esc(s.name)}</b><span class="go">Go to ›</span></span>
+    <small>${esc(kindText(s))}${built != null ? ` · <span class="mk-warn">building ${built}%</span>` : ''}${b.own === false ? ' · ' + esc(galEmp(b.empire)?.name || 'another empire') : ''}</small>
+    <small>${b.atId != null ? `at <a class="galat" href="#" data-galat="${b.atId}" title="Open ${esc(b.at)} here">${esc(b.at)}</a>` : 'in space'}</small>${warn ? `<small>${warn}</small>` : ''}</span></div>`;
+}
 function galBaseRow(b) {
   const s = galShipRows.get(b.id) || { id: b.id, name: b.name, roleName: b.roleName, kind: 'Base ' + (b.role || ''), isBase: true, progress: b.building };
   const built = s.progress != null && s.progress < 1 ? Math.round(Math.max(0, s.progress) * 100) : null;
@@ -6272,8 +6296,7 @@ function galSystemHtml(sys) {
   // Everything of yours here at a glance: your ships, then your bases (at their planet, or in space).
   if ((sys.ships || []).length) mine += galShipsHtml(sys.ships, 'Your ships', sys);
   const myBases = [...sys.orbs.flatMap(o => (o.bases || []).filter(b => b.own).map(b => ({ ...b, at: o.name, atId: o.id }))), ...(sys.bases || []).filter(b => b.own)];
-  if (myBases.length) mine += `<h4>Your bases · ${myBases.length}</h4><div class="galsrows">${myBases.sort((a, b) => (a.roleName || '').localeCompare(b.roleName || '') || a.name.localeCompare(b.name))
-    .map(galBaseRow).join('')}</div>`;
+  if (myBases.length) mine += `<h4>Your bases · ${myBases.length}</h4>${galBasesHtml(myBases.sort((a, b) => (a.roleName || '').localeCompare(b.roleName || '') || a.name.localeCompare(b.name)))}`;
   // The system's resources at a glance: every one known here, with the best abundance and where.
   const best = new Map();
   for (const o of sys.orbs) for (const r of o.resources || []) { const b = best.get(r.id); if (!b || r.abundance > b.r.abundance) best.set(r.id, { r, o }); }
@@ -6316,7 +6339,7 @@ function galOrbHtml(sys, o) {
   const bases = [...sameLoc.flatMap(x => (x.bases || []).map(b => ({ ...b, at: x.name, atId: x.id }))), ...(o.loc ? (sys.bases || []).filter(b => b.loc === o.loc) : [])];
   // The same order as a system's: resources, your ships, bases; then ruins, moons and the places around it.
   let resources = '', ships = '', basesHtml = '';
-  if (bases.length) basesHtml = `<h4>Bases · ${bases.length}</h4><div class="galsrows">${bases.map(galBaseRow).join('')}</div>`;
+  if (bases.length) basesHtml = `<h4>Bases · ${bases.length}</h4>${galBasesHtml(bases)}`;
   // Your ships here: the ones at it (nearest to it) and the ones whose mission is about it (mining it, building
   // there...), each once; a ship working here from elsewhere comes with what the system knows of it.
   const mine = new Map((o.loc ? (sys.ships || []).filter(sh => sh.loc === o.loc) : (sys.ships || []).filter(sh => sh.near === o.id)).map(sh => [sh.id, sh]));
@@ -6371,6 +6394,13 @@ $('galBody').addEventListener('click', e => {
     const k = sec.dataset.galsec;
     galClosed.has(k) ? galClosed.delete(k) : galClosed.add(k);
     try { localStorage.setItem('overview.galClosed', JSON.stringify([...galClosed])); } catch (er) { }
+    galBodySig = ''; renderGalExplorer();
+    return;
+  }
+  const bv = e.target.closest('[data-galbaseview]');
+  if (bv) {
+    galBaseView = bv.dataset.galbaseview;
+    try { localStorage.setItem('overview.galBaseView', galBaseView); } catch (er) { }
     galBodySig = ''; renderGalExplorer();
     return;
   }
