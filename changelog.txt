@@ -12,7 +12,7 @@ Next
   known; mined by you or not, bigger where more abundant), Activity (where
   your ships are and what they do; amber where any is idle), Colonize (the
   best planet or moon with no colony you know of) and Danger (dangerous
-  systems, your damaged ships). It takes 40% of the width and moves to the
+  systems, your damaged ships). It takes half the width and moves to the
   system you open.
 - The map: drag to move, the wheel zooms after a click on it (or with Ctrl),
   the empires' chips show only their systems, a double click goes there in
