@@ -6363,8 +6363,13 @@ function galOrbHtml(sys, o) {
   if (c) {
     const e = galEmp(c.empire);
     html += `<h4>${c.own ? 'Your colony' : 'Colony'}</h4><div class="galmeta">${empChip(c.empire)}${c.own ? [c.population ? `<span>${fmt.big(c.population)} people</span>` : '', c.race ? `<span>${refNameLink('race', c.race)}</span>` : ''].join('') : `<span>${esc(e?.name || 'Another empire')}</span>`}</div>`;
-    if (c.facilities?.length) html += `<h4>Facilities · ${c.facilities.length}</h4><div class="refchips">${c.facilities.map(f => `<span class="chip">${esc(f)}</span>`).join('')}</div>`;
+    // Ruins and wonders are facilities found, not built: they show in their own section, not again here.
+    const found = new Set((o.ruins || []).map(r => r.name));
+    const built = (c.facilities || []).filter(f => !found.has(f));
+    if (built.length) html += `<h4>Facilities · ${built.length}</h4><div class="refchips">${built.map(f => `<span class="chip">${esc(f)}</span>`).join('')}</div>`;
   }
+  // What the place has, next to the colony's facilities: its ruins and wonders.
+  if ((o.ruins || []).length) html += `<h4>Ruins and wonders · ${o.ruins.length}</h4><div class="refchips">${o.ruins.map(r => `<span class="chip">${esc(r.name)}${r.investigated ? '' : ' · not investigated'}</span>`).join('')}</div>`;
   // Everything at its location, as the game's overview panel shows it: the bases (at it or at the asteroids
   // around it), your ships there or working on it, and the other places of the location.
   const sameLoc = o.loc ? sys.orbs.filter(x => x.loc === o.loc) : [o];
@@ -6384,7 +6389,7 @@ function galOrbHtml(sys, o) {
   else if (o.minedBy) resources += `<div class="galnote">Mined by ${esc(GAL_MINED[o.minedBy])}.</div>`;
   else if (res.length && o.category !== 'Star') resources += '<div class="galnote">Not mined by your empire.</div>';
   html += resources + ships + basesHtml;
-  if ((o.ruins || []).length) html += `<h4>Ruins and wonders</h4><div class="refchips">${o.ruins.map(r => `<span class="chip">${esc(r.name)}${r.investigated ? '' : ' · not investigated'}</span>`).join('')}</div>`;
+
   const moons = sys.orbs.filter(m => m.category === 'Moon' && m.parent === o.id);
   if (moons.length && o.category !== 'Moon') html += `<h4>Moons · ${moons.length}</h4>${moons.map(m => galOrbRow(m, sys)).join('')}`;
   const around = sameLoc.filter(x => x.id !== o.id && x.category !== 'Star' && !moons.includes(x));
