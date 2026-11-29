@@ -5933,24 +5933,27 @@ function galSystemHtml(sys) {
   let html = `<h3>${stars[0] ? `<span class="stardot big" style="--c:${esc(stars[0].starColor || '#ffd')}"></span>` : ''}${esc(sys.name)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div>`;
   if (sys.status === 'unknown') return html + '<p class="galnote">Not explored yet: your empire knows its name and where it is, nothing more.</p>';
   if (!sys.orbs.some(o => o.category !== 'Star')) html += `<p class="galnote">${sys.status === 'unexplored' ? 'Not explored yet: an exploration ship will tell what is here.' : 'Nothing explored here besides the star.'}</p>`;
+  // Order (the Leandro's): what is here and what is yours first (resources, your ships, your bases), then the
+  // system's places (stars, planets and moons, asteroids) and other empires' bases in space.
+  let places = '', mine = '', resources = '';
   const rows = [];
   for (const s of stars) rows.push(galOrbRow(s, sys));
   for (const p of planets) { rows.push(galOrbRow(p, sys)); for (const m of moonsOf.get(p.id) || []) rows.push(galOrbRow(m, sys, true)); }
   for (const m of loose) rows.push(galOrbRow(m, sys));
-  if (rows.length) html += `<h4>Stars, planets and moons · ${rows.length}</h4>${rows.join('')}`;
+  if (rows.length) places += `<h4>Stars, planets and moons · ${rows.length}</h4>${rows.join('')}`;
   if (asteroids.length) {
     const withRes = asteroids.filter(a => (a.resources || []).length).length;
     const sorted = [...asteroids].sort((a, b) => (b.bases || []).length - (a.bases || []).length || (b.resources || []).length - (a.resources || []).length || a.name.localeCompare(b.name));
     // A section of its own, folded at first when there are many ("~": folded until opened).
-    html += `<h4>${asteroids.length > 8 ? '~' : ''}Asteroids · ${asteroids.length}${withRes ? `, ${withRes} with resources` : ''}</h4>${sorted.map(a => galOrbRow(a, sys)).join('')}`;
+    places += `<h4>${asteroids.length > 8 ? '~' : ''}Asteroids · ${asteroids.length}${withRes ? `, ${withRes} with resources` : ''}</h4>${sorted.map(a => galOrbRow(a, sys)).join('')}`;
   }
   const otherLoose = (sys.bases || []).filter(b => !b.own);
-  if (otherLoose.length) html += `<h4>Other bases in space · ${otherLoose.length}</h4><div class="scards">${otherLoose.map(galBaseCard).join('')}</div>`;
-  // Everything of yours here at a glance: your bases (at their planet, or in space), then your ships.
+  if (otherLoose.length) places += `<h4>Other bases in space · ${otherLoose.length}</h4><div class="scards">${otherLoose.map(galBaseCard).join('')}</div>`;
+  // Everything of yours here at a glance: your ships, then your bases (at their planet, or in space).
+  if ((sys.ships || []).length) mine += galShipsHtml(sys.ships, 'Your ships here', sys);
   const myBases = [...sys.orbs.flatMap(o => (o.bases || []).filter(b => b.own).map(b => ({ ...b, at: o.name, atId: o.id }))), ...(sys.bases || []).filter(b => b.own)];
-  if (myBases.length) html += `<h4>Your bases here · ${myBases.length}</h4><div class="galsrows">${myBases.sort((a, b) => (a.roleName || '').localeCompare(b.roleName || '') || a.name.localeCompare(b.name))
+  if (myBases.length) mine += `<h4>Your bases here · ${myBases.length}</h4><div class="galsrows">${myBases.sort((a, b) => (a.roleName || '').localeCompare(b.roleName || '') || a.name.localeCompare(b.name))
     .map(galBaseRow).join('')}</div>`;
-  if ((sys.ships || []).length) html += galShipsHtml(sys.ships, 'Your ships here', sys);
   // The system's resources at a glance: every one known here, with the best abundance and where.
   const best = new Map();
   for (const o of sys.orbs) for (const r of o.resources || []) { const b = best.get(r.id); if (!b || r.abundance > b.r.abundance) best.set(r.id, { r, o }); }
@@ -5963,9 +5966,9 @@ function galSystemHtml(sys) {
       const html = resPill(r.name, `<b>${r.abundance}%</b>`, { id: r.id, note: (mined ? 'mined by you in this system' : nowhere ? 'not mined anywhere in your empire' : 'not mined by you in this system') + ' · best at ' + o.name });
       return mined ? html : html.replace('class="lchip ', 'class="lchip notmined ');
     };
-    html += `<h4>Resources known here · ${best.size}</h4><div class="galres">${[...best.values()].sort((a, b) => a.r.name.localeCompare(b.r.name)).map(chip).join('')}</div>`;
+    resources = `<h4>Resources known here · ${best.size}</h4><div class="galres">${[...best.values()].sort((a, b) => a.r.name.localeCompare(b.r.name)).map(chip).join('')}</div>`;
   }
-  return html;
+  return html + resources + mine + places;
 }
 
 function galBaseCard(b) {
