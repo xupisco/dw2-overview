@@ -5370,8 +5370,11 @@ function galGo(loc, how = 'push') {
   if (galSys && (galLoc.orb != null ? !(galSys.orbs || []).some(o => o.id === galLoc.orb) : galLoc.sys !== galSys.id)) { galSys = null; galSysSig = ''; }
   galBodySig = '';
   renderGalaxy();
-  // The map follows the explorer, except inside the open system's own map (a planet clicked there stays where it is).
-  if (galLoc.sys != null && !$('galSvg').classList.contains('detail')) galEnsureVisible(galLoc.sys);
+  // The map follows the explorer, except inside the open system's own map (a planet clicked there stays where it
+  // is): a place opens the map close on its system (the system's own map), a system brings it into view.
+  if (galLoc.sys != null && !$('galSvg').classList.contains('detail')) {
+    if (galLoc.orb != null) galCenter(galLoc.sys, true); else galEnsureVisible(galLoc.sys);
+  }
   if (galLoc.sys != null || galLoc.orb != null) galFetchSystem();
 }
 /** The map follows the explorer: an opened system out of the map's view (or near its edge) is brought to the middle. */
@@ -5423,7 +5426,10 @@ async function galFetchSystem() {
     const d = await getJson('/api/system?' + (byOrb ? 'orb=' + galLoc.orb : 'id=' + (galLoc.sys ?? galSys?.id)));
     if (tab !== 'galaxy') return;
     const sig = JSON.stringify(d);
-    if (d.loaded && !d.missing && galLoc.sys == null) galLoc.sys = d.id;   // came by an orb
+    if (d.loaded && !d.missing && galLoc.sys == null) {   // came by an orb: now its system is known, the map goes close on it
+      galLoc.sys = d.id;
+      if (galLoc.orb != null && !$('galSvg').classList.contains('detail')) galCenter(d.id, true);
+    }
     if (d.loaded && galLoc.orb != null && (d.orbs || []).some(o => o.id === galLoc.orb && o.category === 'Star')) {   // a star is its system
       galLoc.orb = null;
       if (tab === 'galaxy') history.replaceState({ tab: 'galaxy' }, '', galHash(galLoc));
@@ -5451,7 +5457,7 @@ function refreshGalaxy(info, data) {
       if (s) { galGo({ sys: s.id }, 'replace'); galCenter(s.id); return; }
     }
     renderGalaxy();
-    if (first && galLoc.sys != null) galCenter(galLoc.sys);
+    if (first && galLoc.sys != null) galCenter(galLoc.sys, galLoc.orb != null);   // a place in the address: close, on its system's own map
   }
   if (galFollowGame(info.selected)) return;
   if (galLoc.sys != null || galLoc.orb != null) galFetchSystem();
