@@ -4512,11 +4512,12 @@ function refPlanet(o) {
 function refRace(r) {
   const info = refEmpire.info || {};
   const inEmpire = (info.colonyRaces || []).find(x => x.id === r.id);
-  const chars = (r.characteristics || []).map(c => c.filter(Boolean)).filter(c => c.length);
+  // The game's race summary (TextHelper.ResolveRaceSummary) starts with lines like "Aggression: +20% (Aggressive)";
+  // the rest repeats the bonuses. The characteristics list itself holds only the words ("Aggressive").
+  const chars = String(r.summary || '').split(/\r?\n/).map(l => l.match(/^([^:]+):\s*(\S+)\s*(?:\((.*)\))?$/)).filter(Boolean).map(m => [m[1], m[2], m[3] || '']);
   return `${refTags(refTag('Race'), r.id === info.raceId ? refTag('Your race', 'active') : inEmpire ? refTag('In your empire', 'active') : '', r.playable ? '' : refTag('Not playable', 'idle'))}
     <h3>${esc(r.name)}</h3>
     ${refMarkup(r.description)}
-    ${r.summary && r.summary !== r.description ? `<p class="none">${esc(refPlain(r.summary))}</p>` : ''}
     ${inEmpire ? `<div class="refkv"><span>In your colonies <b>${fmt.big(inEmpire.amount)}</b></span></div>` : ''}
     ${chars.length ? `<h4>Characteristics</h4><table class="reftable"><tbody>${chars.map(c => `<tr>${c.map((t, i) => `<td${i ? ' class="num"' : ''}>${esc(refPlain(t))}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
     ${refBonuses(r.bonuses)}

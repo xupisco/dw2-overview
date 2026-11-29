@@ -116,3 +116,23 @@ Reconstruída em 2026-11-26 e conferida com o jogo (Fuel 1/0/0, Construction 15/
 ## Publicação
 - O DW2 Mod Launcher publica a pasta inteira do mod em `mods\<nome>`, inclusive arquivos que não vieram do build (2026-11-27: o `overview.json` de desenvolvimento foi para a Workshop da 0.1.0 à 0.1.3). Nada de configuração local dentro da pasta do mod.
 - A cópia da Workshop fica em `steamapps\workshop\content\1531540\<id>` (a pasta `web` vai junto); o `mods.json` a lista como `steam/<id>`.
+
+## Referência (definições do jogo)
+
+Levantado em 2026-11-29 por reflexão nos assemblies e testado no jogo (save com mods Refreshed).
+
+| O quê | Onde | Estado |
+|---|---|---|
+| Recursos, tipos de planeta, raças da partida | `Galaxy.Resources`, `Galaxy.OrbTypes`, `Galaxy.Races` (cópias da galáxia, vão no save); os estáticos carregados de `data` e mods são `Galaxy.ResourcesStatic`, `OrbTypesStatic`, `RacesStatic` (`CopyStaticBaseDataToGalaxyInstance` copia uns para os outros) | confirmado: 79 recursos, 40 tipos, 23 raças, iguais aos estáticos |
+| Governos, componentes | só estáticos: `Galaxy.GovernmentTypesStatic` (14, incluindo Pirate Raider, Zombie Hive e a IA do Planet Destroyer), `Galaxy.ComponentsStatic` (372) | confirmado |
+| Outros estáticos para depois | `ArtifactsStatic`, `SpaceItemTypesStatic`, `PlanetaryFacilitiesStatic`, `ResearchProjectsStatic`, `TroopDefinitionsStatic`, `CreatureTypesStatic`, `ShipHullsStatic` | só nomes |
+| Categoria do recurso | `Resource.IsFuel`, `IsConstruction`, `IsLuxury`, `IsHighValue` (16 de construção, 1 combustível, 62 luxos) | confirmado |
+| Onde o recurso ocorre | `OrbType.PossibleResources` (`ResourcePrevalence`: `Prevalence`, `AbundanceMinimum`, `AbundanceMaximum`, de 0 a 1) | confirmado |
+| Quem usa | `ComponentDefinition.ResourcesRequired` (Mebnar: 98 componentes) | confirmado |
+| Texto de bônus | `TextHelper.ResolveDescription(Bonus)`: "+26% Colony Development" | confirmado |
+| Raças | `TextHelper.ResolveRaceSummary(race)` dá as linhas "Aggression: +20% (Aggressive)" e depois os bônus; `GenerateRaceCharacteristics` só traz as palavras ("Aggressive"). `FeatureExplanations` (raça e governo) usa a marcação `[HL]` | confirmado |
+| Habitabilidade | `Race.GetOrbSuitabilityModifiers(orbTypeId)` e `GetOrbMinimumColonizationSuitability(orbTypeId)` (padrão 0,5); regra do Galactopedia (Colonization.txt): adequação = (qualidade − mínimo) + modificador. Valores de base, sem a pesquisa de colonização do império | confirmado (Human +15 em Continental) |
+| Império | `Empire.DominantRaceId`, `GovernmentId`, `GetColonyRaces()` (`Population`: `RaceId`, `Amount`) | confirmado |
+| Galactopedia | os tópicos ficam em `UserInterfaceController.GalactopediaDialog.Topics` (`GalactopediaTopic`: `Title`, `Text`, `Category`, `RelatedTopics`); antes de abrir o Galactopedia no jogo a lista vem **vazia**, então o mod lê `data\Galactopedia\GameConcepts` e `GameScreens` (105 arquivos) e `Hints_eng.txt`. Tópicos acrescentados por outros mods só apareceriam pela lista do jogo | confirmado (vazia); com o diálogo aberto, não testado |
+| Codificação dos textos | os arquivos misturam UTF-8 (com e sem BOM) e Windows-1252; o mod tenta UTF-8 estrito e cai para 1252. Marcação: `[H2] [H3] [B] [HL] [ULI] [OLI] [WARN] [BAD] [GOOD]`, sempre numa linha; as descrições do XML trazem `\n` literal | confirmado |
+| Custo | catálogo em 11 ms no jogo + 12 ms para os artigos, 533 KB de JSON, feito uma vez por partida carregada | medido |
