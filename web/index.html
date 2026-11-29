@@ -836,7 +836,9 @@
   #tip.on { opacity: 1; transform: none; }
 
   /* Reference: the list on the left (it scrolls on its own), the entry on the right */
-  .refgrid { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); gap: 10px; align-items: start; }
+  /* The entry on the left, the sidebar on the right (trying it out); on a phone the list stays on top */
+  .refgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 320px); gap: 10px; align-items: start; }
+  .refgrid > .refside { order: 2; }
   .refgrid[hidden] { display: none; }
   /* The sidebar: the search on top (the page's own search box, moved here while this tab is open), the list scrolls under it */
   .refside { background: var(--panel); position: sticky; top: calc(var(--hdrh, 90px) + var(--filtersh, 0px)); max-height: var(--refsideh, calc(100vh - var(--hdrh, 90px) - var(--filtersh, 0px) - 20px)); display: flex; flex-direction: column; min-width: 0; }
@@ -949,6 +951,7 @@
   .refmore { margin-top: 4px; }
   @media (max-width: 760px) {
     .refgrid { grid-template-columns: 1fr; }
+    .refgrid > .refside { order: 0; }
     .refside { position: static; max-height: 60vh; }
     .refdetail { padding: 12px; }
   }
