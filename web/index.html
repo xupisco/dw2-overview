@@ -836,7 +836,7 @@
   .refgrid { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); gap: 10px; align-items: start; margin-top: 10px; }
   .refgrid[hidden] { display: none; }
   /* The sidebar: the search on top (the page's own search box, moved here while this tab is open), the list scrolls under it */
-  .refside { background: var(--panel); position: sticky; top: calc(var(--hdrh, 90px) + var(--filtersh, 0px) + 8px); max-height: var(--refsideh, calc(100vh - var(--hdrh, 90px) - 16px)); display: flex; flex-direction: column; min-width: 0; }
+  .refside { background: var(--panel); position: sticky; top: calc(var(--hdrh, 90px) + var(--filtersh, 0px)); max-height: var(--refsideh, calc(100vh - var(--hdrh, 90px) - var(--filtersh, 0px) - 20px)); display: flex; flex-direction: column; min-width: 0; }
   .refsearch { padding: 8px 8px 4px; display: flex; gap: 6px; }
   .refsearch input { flex: 1; min-width: 0; height: 30px; background: var(--panel-h); border: 0; padding: 0 8px; }
   .refsearch .refcollapse { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: var(--panel-h); color: var(--mut); cursor: pointer; }
@@ -873,7 +873,7 @@
   .refhide { border: 0; background: var(--track); color: var(--mut); font-size: 12px; padding: 1px 7px; cursor: pointer; white-space: nowrap; }
   .refhide.on { background: var(--acc-d); color: var(--acc); }
   .refitem .rt small.note-critical { color: var(--bad); } .refitem .rt small.note-low { color: var(--warn); } .refitem .rt small.note-researching, .refitem .rt small.note-your { color: var(--acc); }
-  .refdetail { background: var(--panel); padding: 14px 18px 18px; min-height: 200px; min-width: 0; }
+  .refdetail { padding: 6px 4px 18px; min-height: 200px; min-width: 0; }   /* no panel behind the entry (trying it out) */
   .refdetail h3 { margin: 4px 0 6px; font: 600 24px var(--cond); letter-spacing: .02em; }
   .refdetail h4 { margin: 18px 0 6px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
   .refdetail h5 { margin: 14px 0 4px; font: 600 15px var(--cond); letter-spacing: .03em; color: var(--tx); }
@@ -4398,7 +4398,7 @@ function fitRefSide() {
   const side = document.querySelector('.refside');
   setHdrH();
   if (tab !== 'reference' || !side || !side.offsetParent || window.innerWidth <= 760) return;
-  document.documentElement.style.setProperty('--refsideh', Math.max(200, window.innerHeight - side.getBoundingClientRect().top - 8) + 'px');
+  document.documentElement.style.setProperty('--refsideh', Math.max(200, window.innerHeight - side.getBoundingClientRect().top - 20) + 'px');   // 20: the page's bottom padding and a little air, or the grid's end would push it up
 }
 window.addEventListener('scroll', fitRefSide, { passive: true });
 window.addEventListener('resize', fitRefSide);
