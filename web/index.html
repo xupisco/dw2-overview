@@ -878,6 +878,14 @@
   button.refpill { cursor: pointer; }
   button.refpill:hover { background: var(--hover); color: var(--acc); }
   .reftable td.lvl { color: var(--mut); width: 1%; white-space: nowrap; }
+  .rsmark { flex: none; font-size: 12px; margin-left: 4px; }
+  .rs-done { color: var(--ok); } .rs-active { color: var(--acc); } .rs-queued, .rs-started { color: var(--warn); }
+  .refhull { background: var(--panel-h); padding: 10px 12px; margin: 6px 0 10px; }
+  .refhull.mine { box-shadow: inset 3px 0 0 var(--acc); }
+  .refhull .rhtop { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .refhull .rhtop b { font: 600 17px var(--cond); }
+  .refhull .rhdesc { margin-top: 6px; }
+  .refdetail details.refmore summary { cursor: pointer; color: var(--acc); margin: 4px 0 8px; }
   .refpill em { font-style: normal; color: var(--mut); margin-left: 4px; }
   .refopen { border: 0; background: none; padding: 0; color: var(--acc); cursor: pointer; font-size: 12px; }
   .refopen:hover { text-decoration: underline; }
@@ -1430,7 +1438,7 @@ $('colview').addEventListener('click', e => {
 function setTab(name, fromHistory) {
   setMenu(false);
   setTimeout(syncFilters, 0);
-  if (!fromHistory && name !== tab) history.pushState({ tab: name }, '', '#' + name);
+  if (!fromHistory && name !== tab) history.pushState({ tab: name }, '', name === 'reference' ? refHash(refSel) : '#' + name);
   tab = name;
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('tab-construction').hidden = tab !== 'construction';
@@ -3321,7 +3329,7 @@ function openReference(key) {
   refSel = key;
   refDetailKey = null;
   try { localStorage.setItem('overview.refSel', key); } catch (e) { }
-  if (tab === 'reference') renderReference(); else setTab('reference');
+  if (tab === 'reference') { renderReference(); refHistory(key, 'push'); } else setTab('reference');
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-refopen]');
@@ -4323,7 +4331,7 @@ addEventListener('blur', hideTip);
 // empire's side (stock, deposits, colonies) comes from /api/resources and /api/colonies on each refresh, and
 // only that box of the entry is redrawn when it changes, so reading and clicking are not disturbed.
 let refCat = null, refGame = null, refLoading = false, refError = null, refEntries = [], refShown = [], refSnap = null;
-const refEmpire = { res: null, colonies: [], info: null, research: [] };
+const refEmpire = { res: null, colonies: [], info: null, research: [], state: null };
 let refKind = 'all', refSel = null;
 try { refKind = localStorage.getItem('overview.refKind') || 'all'; refSel = localStorage.getItem('overview.refSel'); } catch (e) { }
 const REF_KIND = { resource: 'Resource', planet: 'Planet type', race: 'Race', government: 'Government', component: 'Component', research: 'Research', article: 'Galactopedia' };
@@ -4454,7 +4462,7 @@ function renderReference() {
   refShown = refFiltered();
   if (!refShown.some(e => e.key === refSel) && refShown.length && (words.length || refKind !== 'all' || !refEntries.some(e => e.key === refSel))) selectRef(refShown[0].key, true);
   const item = e => `<button type="button" class="refitem${e.key === refSel ? ' on' : ''}" data-key="${esc(e.key)}" role="option" aria-selected="${e.key === refSel}">
-      <span class="rt"><b>${refHighlight(esc(e.title), words)}</b>${refMine(e) ? '<span class="mine" title="Your empire has this">●</span>' : ''}${words.length ? `<small>${esc(REF_KIND[e.kind])}</small>` : e.sub && e.kind !== 'article' ? `<small>${esc(e.sub)}</small>` : ''}</span>
+      <span class="rt"><b>${refHighlight(esc(e.title), words)}</b>${e.kind === 'research' ? refResearchMark(e.obj.id) : refMine(e) ? '<span class="mine" title="Your empire has this">●</span>' : ''}${words.length ? `<small>${esc(REF_KIND[e.kind])}</small>` : e.sub && e.kind !== 'article' ? `<small>${esc(e.sub)}</small>` : ''}</span>
       ${words.length ? refSnippet(e, words) : ''}</button>`;
   if (words.length) list.innerHTML = refShown.map(item).join('') || '<div class="empty">Nothing matches.</div>';
   else {
@@ -4475,10 +4483,25 @@ function renderReference() {
   renderRefDetail();
 }
 
-function selectRef(key, quiet) {
+const refHash = key => '#reference' + (key ? '/' + encodeURIComponent(key) : '');
+/** Puts the entry in the address: a new history step (push), or the current one corrected (replace). */
+function refHistory(key, how) {
+  if (tab !== 'reference' || how === 'none' || location.hash === refHash(key)) return;
+  history[how === 'replace' ? 'replaceState' : 'pushState']({ tab: 'reference', ref: key }, '', refHash(key));
+}
+/** Shows an entry from the address (Back, Forward, a link): out of any search or kind filter that hides it. */
+function refShow(key) {
+  refSel = key;
+  refDetailKey = null;
+  try { localStorage.setItem('overview.refSel', key); } catch (e) { }
+  if (refEntries.length && !refFiltered().some(x => x.key === key)) { $('search').value = ''; setRefKind('all'); syncFilters(); }
+  if (tab === 'reference') { renderReference(); selectRef(key, false, 'none'); }
+}
+function selectRef(key, quiet, how = 'push') {
   refSel = key;
   try { localStorage.setItem('overview.refSel', key); } catch (e) { }
-  if (quiet) return;
+  if (quiet) { refHistory(key, 'replace'); return; }
+  refHistory(key, how);
   document.querySelectorAll('#refList .refitem').forEach(b => { const on = b.dataset.key === key; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest' }); });
   renderRefDetail();
 }
@@ -4619,22 +4642,81 @@ function refComponent(x) {
 }
 
 /** Where a research project stands for the empire, from the Research tab's list. */
-function refResearchState(id) {
-  const row = refEmpire.research.find(x => x.id === id);
-  if (!row) return '';
-  const label = { active: 'researching', queued: 'queued', latest: 'researched', next: 'available' }[row.state] || row.state;
-  return `<span class="tag ${esc(row.state)}">${esc(label)}${row.state === 'active' && row.progress != null ? ' ' + fmt.pct(row.progress) : ''}</span>`;
+function refResearchStatus(id) {
+  const row = refEmpire.research.find(x => x.id === id), st = refEmpire.state;
+  if (row && (row.state === 'active' || row.state === 'queued')) return { k: row.state, label: row.state === 'active' ? 'researching' : 'queued', pct: row.progress };
+  if (st && st.researched.includes(id)) return { k: 'done', label: 'researched' };
+  if (row && row.state === 'latest') return { k: 'done', label: 'researched' };
+  if (st && st.progress[id] != null) return { k: 'started', label: 'started', pct: st.progress[id] };
+  if (row && row.state === 'next') return { k: 'next', label: 'available' };
+  if (st && st.unavailable.includes(id)) return { k: 'closed', label: 'not for your empire' };
+  return null;
 }
+const REF_RS_TAG = { active: 'active', queued: 'queued', done: 'latest', started: 'enroute', next: 'idle', closed: 'idle' };
+function refResearchState(id) {
+  const r = refResearchStatus(id);
+  return r ? `<span class="tag ${REF_RS_TAG[r.k]}">${esc(r.label)}${r.pct != null ? ' ' + fmt.pct(r.pct) : ''}</span>` : '';
+}
+/** The mark beside a project in the list. */
+function refResearchMark(id) {
+  const r = refResearchStatus(id);
+  if (!r) return '';
+  const glyph = { done: '✓', active: '▶', queued: '⋯', started: '◔', next: '', closed: '' }[r.k];
+  return glyph ? `<span class="rsmark rs-${r.k}" title="${esc(r.label)}${r.pct != null ? ' ' + fmt.pct(r.pct) : ''}">${glyph}</span>` : '';
+}
+
+/** A hull as the research screen would show it: role, size, defenses, its bays in the game's words, cost. */
+function refHull(h, mine) {
+  const pct = v => v ? (v > 0 ? '+' : '') + Math.round(v * 100) + '%' : null;
+  const kv = [['Size', h.maximumSize && h.maximumSize !== h.size ? `${h.size} (up to ${h.maximumSize})` : h.size], ['Engines', h.engineLimit || null], ['Base cost', h.baseCost ? fmt.num(h.baseCost) : null],
+    ['Cargo', h.cargo ? fmt.num(h.cargo) : null], ['Armor reactive', h.armor || null], ['Ion defense', h.ionDefense || null], ['Countermeasures', pct(h.countermeasures)], ['Targeting', pct(h.targeting)],
+    ['Stealth', h.stealth || null], ['Damage reduction', h.damageReduction || null], ['Build speed', h.buildSpeed && h.buildSpeed !== 1 ? '×' + h.buildSpeed : null], ['Build cost', h.buildCost && h.buildCost !== 1 ? '×' + h.buildCost : null]]
+    .filter(x => x[1] != null && x[1] !== '');
+  return `<div class="refhull${mine ? ' mine' : ''}">
+    <div class="rhtop"><b>${esc(h.name || h.role)}</b><span class="none">${esc([h.role, h.level ? 'level ' + h.level : '', h.race].filter(Boolean).join(' · '))}</span></div>
+    ${h.description ? `<div class="rhdesc">${refMarkup(h.description)}</div>` : ''}
+    <div class="refkv">${kv.map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join('')}</div>
+    ${(h.bays || []).length ? `<table class="reftable"><tbody>${h.bays.map(b => b[1] ? `<tr><td>${esc(b[0])}</td><td class="num">${esc(b[1])}</td></tr>` : `<tr><td colspan="2"><b>${esc(b[0])}</b></td></tr>`).join('')}</tbody></table>` : ''}
+    ${(h.resources || []).length ? `<div class="refpills" style="margin-top:8px">${h.resources.map(r => `<button type="button" class="refpill" data-ref="resource:${r.id}">${esc(r.name)}<em>×${r.amount != null ? +r.amount.toFixed(1) : '?'}</em></button>`).join('')}</div>` : ''}
+    ${(h.bonuses || []).length ? `<ul>${h.bonuses.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
+  </div>`;
+}
+/** The hulls a project brings: the ones the game resolved for this empire, else its race's, else every race's. */
+function refProjectHulls(x) {
+  const all = refCat.hulls || [], info = refEmpire.info || {};
+  const resolved = (refEmpire.state?.hulls?.[x.id] || []).map(id => all.find(h => h.id === id)).filter(Boolean);
+  const out = [];
+  for (const [roleId, level, roleName] of x.hulls || []) {
+    const same = all.filter(h => h.roleId === roleId && String(h.level) === String(level));
+    const mine = resolved.filter(h => h.roleId === roleId) .concat(same.filter(h => h.raceId === info.raceId && !resolved.length));
+    const others = same.filter(h => !mine.includes(h));
+    out.push(`<h5>${esc(roleName || roleId)}${+level ? ' · level ' + level : ''}</h5>${mine.map(h => refHull(h, true)).join('')}
+      ${others.length ? `<details class="refmore"><summary>${mine.length ? 'Other races' : 'Every race'}' version${others.length === 1 ? '' : 's'} · ${others.length}</summary>${others.map(h => refHull(h, false)).join('')}</details>` : ''}`);
+  }
+  return out.join('');
+}
+const refList = (title, list, link) => (list || []).length ? `<h4>${title}</h4><div class="refchips">${list.map(link).join(' · ')}</div>` : '';
 
 function refResearch(x) {
   const comps = x.components || [];
-  return `${refTags(refTag('Research project'), refResearchState(x.id))}
+  const facilities = (x.facilities || []).map(id => (refCat.facilities || []).find(f => f.id === id)).filter(Boolean);
+  const children = (refCat.research || []).filter(r => (r.parents || []).some(p => p.id === x.id));
+  const pLink = r => `${refLink('research', r.id, r.name)}${refResearchMark(r.id)}`;
+  return `${refTags(refTag('Research project'), refTag(x.field || 'Other', 'latest'), refResearchState(x.id))}
     <h3>${esc(x.name)}</h3>
     ${x.description ? refMarkup(x.description) : ''}
-    <div class="refkv">${x.size != null ? `<span>Size <b>${fmt.big(x.size)}</b></span>` : ''}${x.facilities ? `<span>Planetary facilities <b>${x.facilities}</b></span>` : ''}${x.hulls ? `<span>Ship hulls <b>${x.hulls}</b></span>` : ''}
+    <div class="refkv">${x.size != null ? `<span>Size <b>${fmt.big(x.size)}</b></span>` : ''}
       <button type="button" class="refopen" data-research="${x.id}" title="Open the game's research screen on this project">Open in the game ›</button></div>
+    ${x.benefit ? `<h4>What it gives</h4>${refMarkup(x.benefit)}` : ''}
     ${comps.length ? `<h4>Components</h4><table class="reftable"><tbody>${comps.map(k => `<tr><td>${refLink('component', k.id, k.name)}</td><td class="lvl">${k.amount ? 'level ' + k.amount : 'new'}</td></tr>`).join('')}</tbody></table>` : ''}
-    ${refBonuses(x.bonuses)}`;
+    ${(x.hulls || []).length ? `<h4>Ship hulls</h4>${refProjectHulls(x)}` : ''}
+    ${facilities.length ? `<h4>Planetary facilities</h4>${facilities.map(f => `<div class="refhull"><div class="rhtop"><b>${esc(f.name)}</b>${f.cost ? `<span class="none">${esc(f.cost)}${f.maintenance ? ' · upkeep ' + fmt.num(f.maintenance) : ''}</span>` : ''}</div>${f.description ? refMarkup(f.description) : ''}${[...(f.bonuses || []), ...(f.empireBonuses || []).map(b => b + ' (empire-wide)')].length ? `<ul>${[...(f.bonuses || []), ...(f.empireBonuses || []).map(b => b + ' (empire-wide)')].map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}${f.maxPerEmpire > 0 ? `<p class="none">At most ${f.maxPerEmpire} per empire${f.maxPerGalaxy > 0 ? `, ${f.maxPerGalaxy} in the galaxy` : ''}.</p>` : ''}</div>`).join('')}` : ''}
+    ${(x.colonization || []).length ? `<h4>Colonization</h4><table class="reftable"><tbody>${x.colonization.map(c => `<tr><td>${refLink('planet', c.id, c.name)}</td><td class="num">${c.category === 'minimum' ? 'minimum ' : 'suitability '}${refSigned(c.amount)}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${(x.troops || []).length ? `<h4>Troops</h4><ul>${x.troops.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    ${refBonuses(x.bonuses)}
+    ${refList('Comes after (any one)', x.parents, pLink)}
+    ${refList('Also needs', x.prerequisites, pLink)}
+    ${refList('Leads to', children, pLink)}`;
 }
 
 function refArticle(a) {
@@ -4700,13 +4782,14 @@ async function refreshReference(info) {
   try {
     const [res, col, rs] = await Promise.all([getJson('/api/resources'), getJson('/api/colonies'), getJson('/api/research').catch(() => null)]);
     if (rs) refEmpire.research = rs.items || [];
+    try { const st = await getJson('/api/refstate'); if (st.loaded) refEmpire.state = st; } catch (er) { }
     refEmpire.res = res; refEmpire.colonies = col.items || [];
     resData = { items: res.items || [], deposits: res.deposits || [] };
     learnResources(res.items || []);
   } catch (e) { }
   if (tab !== 'reference') return;
   loadHistory().then(changed => { if (changed && tab === 'reference') refEmpChart(refEntries.find(x => x.key === refSel)); }).catch(() => { });
-  const snap = JSON.stringify([refEmpire.research.map(r => [r.id, r.state]), refError, refEntries.length, info.raceId, info.governmentId, info.colonyRaces, refEmpire.colonies.map(c => [c.orbId, c.planetType, c.race]),
+  const snap = JSON.stringify([refEmpire.research.map(r => [r.id, r.state]), refEmpire.state && [refEmpire.state.researched.length, Object.keys(refEmpire.state.progress)], refError, refEntries.length, info.raceId, info.governmentId, info.colonyRaces, refEmpire.colonies.map(c => [c.orbId, c.planetType, c.race]),
     (refEmpire.res?.items || []).map(r => [r.id, (r.stock ?? 0) > 0, r.mined])]);
   if (snap !== refSnap) { refSnap = snap; refDetailKey = null; renderReference(); }
   else renderRefDetail();   // only the empire box, if it changed
@@ -4747,19 +4830,27 @@ $('search').addEventListener('keydown', e => {
   if (e.key === 'Enter') { $('search').blur(); return; }
   const i = refShown.findIndex(x => x.key === refSel);
   const next = refShown[Math.max(0, Math.min(refShown.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
-  if (next) selectRef(next.key);
+  if (next) selectRef(next.key, false, 'replace');
 });
 
 // ---- Start (last, so every declaration above exists before the first render) ----
 setFavicon(false, 0);
 // The tab is in the address (#ships…): Back and Forward move between tabs; a link to a tab opens it.
 const TABS = ['overview', 'construction', 'ships', 'resources', 'colonies', 'research', 'messages', 'reference'];
-let startTab = location.hash.slice(1);
+let [startTab, ...startRef] = location.hash.slice(1).split('/');
+if (startTab === 'reference' && startRef.length) { try { refSel = decodeURIComponent(startRef.join('/')); } catch (e) { } }
 if (!TABS.includes(startTab)) { try { startTab = localStorage.getItem('overview.tab') || 'overview'; } catch (e) { startTab = 'overview'; } }
 if (!TABS.includes(startTab)) startTab = 'overview';
-history.replaceState({ tab: startTab }, '', '#' + startTab);
+history.replaceState({ tab: startTab }, '', startTab === 'reference' ? refHash(refSel) : '#' + startTab);
 setTab(startTab, true);
-window.addEventListener('popstate', () => { const t = location.hash.slice(1); if (TABS.includes(t) && t !== tab) setTab(t, true); });
+window.addEventListener('popstate', () => {
+  const [t, ...rest] = location.hash.slice(1).split('/');
+  if (!TABS.includes(t)) return;
+  let ref = null;
+  try { ref = rest.length ? decodeURIComponent(rest.join('/')) : null; } catch (e) { }
+  if (t === 'reference' && ref) refShow(ref);
+  if (t !== tab) setTab(t, true);
+});
 if (logOpen) setLog(true);
 setInterval(refresh, 2000);
 </script>

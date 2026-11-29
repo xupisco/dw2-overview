@@ -49,7 +49,7 @@ internal static class Reference
                     return (id, null);
                 }
             }
-            return (id, Build(galaxy));
+            return (id, Build(galaxy, empire));
         }, 8000);
         if (built.Item1 == 0)
         {
@@ -73,6 +73,33 @@ internal static class Reference
         }
     }
 
+    /// <summary>
+    /// GET /api/refstate: the empire's side of the research projects, which changes as it plays: researched,
+    /// in progress (with how far), not open to this empire, and the hulls each project resolves to for it.
+    /// </summary>
+    public static string StateJson()
+    {
+        var state = Commands.OnGameThread(game =>
+        {
+            var empire = (game.Renderer as ScaledRenderer)?.PlayerEmpire;
+            if (game.Galaxy == null || empire == null) return null;
+            var researched = new List<int>();
+            var unavailable = new List<int>();
+            var progress = new Dictionary<int, double>();
+            var hulls = new Dictionary<int, List<int>>();
+            foreach (var p in Copy(Safe(() => empire.Research.Projects)))
+            {
+                if (p.Researched) researched.Add(p.ResearchProjectId);
+                else if (!p.Enabled) unavailable.Add(p.ResearchProjectId);
+                else if (p.Progress > 0) progress[p.ResearchProjectId] = Math.Round(Safe(() => p.ProgressRatio), 3);
+                var ids = Copy(Safe(() => p.ShipHullIdsResolved));
+                if (ids.Count > 0) hulls[p.ResearchProjectId] = ids.Select(x => (int)x).ToList();
+            }
+            return new { loaded = true, researched, unavailable, progress, hulls };
+        }, 2000);
+        return state == null ? "{\"loaded\":false}" : JsonSerializer.Serialize(state, json);
+    }
+
     // ---- The catalog ----
 
     internal sealed class Catalog
@@ -91,6 +118,8 @@ internal static class Reference
         public List<ResearchDef> Research { get; set; } = new();
         /// <summary>The game's description of each component category (ComponentDefinition.ResolveComponentCategoryDescription).</summary>
         public Dictionary<string, string> ComponentCategories { get; set; } = new();
+        public List<HullDef> Hulls { get; set; } = new();
+        public List<FacilityDef> Facilities { get; set; } = new();
         public List<Article> Articles { get; set; } = new();
         [JsonIgnore] public List<Article> GameArticles { get; set; } = new();
     }
@@ -202,8 +231,61 @@ internal static class Reference
         public double? Size { get; set; }
         public List<Ref> Components { get; set; }
         public List<string> Bonuses { get; set; }
-        public int Facilities { get; set; }
-        public int Hulls { get; set; }
+        /// <summary>What it is mostly about, from what it brings (the game has no field for a project): Weapons, Ship hulls, Diplomacy…</summary>
+        public string Field { get; set; }
+        /// <summary>The game's own summary of what it gives, for the player's empire (ResearchProject.ResolveBenefitDescription).</summary>
+        public string Benefit { get; set; }
+        /// <summary>Hulls as the game names them: a role and a level; each race has its own hull for them.</summary>
+        public List<string[]> Hulls { get; set; }
+        public List<int> Facilities { get; set; }
+        public List<Ref> Colonization { get; set; }
+        public List<string> Troops { get; set; }
+        /// <summary>The projects it comes after in the tree (any one of them), and the ones it also needs (all).</summary>
+        public List<Ref> Parents { get; set; }
+        public List<Ref> Prerequisites { get; set; }
+    }
+
+    internal sealed class HullDef
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public int RaceId { get; set; }
+        public string Race { get; set; }
+        /// <summary>The role as an id (ShipRole) and as the game writes it.</summary>
+        public string RoleId { get; set; }
+        public string Role { get; set; }
+        public int Level { get; set; }
+        public int Size { get; set; }
+        public int MaximumSize { get; set; }
+        public int EngineLimit { get; set; }
+        public double? BaseCost { get; set; }
+        public double? Cargo { get; set; }
+        public double? Armor { get; set; }
+        public double? IonDefense { get; set; }
+        public double? Countermeasures { get; set; }
+        public double? Targeting { get; set; }
+        public double? Stealth { get; set; }
+        public double? DamageReduction { get; set; }
+        public double? BuildSpeed { get; set; }
+        public double? BuildCost { get; set; }
+        public List<string> Bonuses { get; set; }
+        public List<Ref> Resources { get; set; }
+        /// <summary>The game's own lines for the component bays (TextHelper.ResolveDescription(ComponentBayList, engineLimit)).</summary>
+        public List<string[]> Bays { get; set; }
+    }
+
+    internal sealed class FacilityDef
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public string Cost { get; set; }
+        public double? Maintenance { get; set; }
+        public List<string> Bonuses { get; set; }
+        public List<string> EmpireBonuses { get; set; }
+        public int MaxPerEmpire { get; set; }
+        public int MaxPerGalaxy { get; set; }
     }
 
     internal sealed class GovernmentDef
@@ -228,7 +310,7 @@ internal static class Reference
         public List<string> Related { get; set; }
     }
 
-    private static Catalog Build(Galaxy galaxy)
+    private static Catalog Build(Galaxy galaxy, Empire empire)
     {
         var sw = Stopwatch.StartNew();
         var notes = new List<string>();
@@ -374,6 +456,27 @@ internal static class Reference
         // Research projects, and which bring each component (and at which level).
         var research = Copy(Galaxy.ResearchProjectsStatic);
         var componentName = components.GroupBy(x => (int)x.ComponentId).ToDictionary(g => g.Key, g => Safe(() => g.First().Name));
+        var componentById = components.GroupBy(x => (int)x.ComponentId).ToDictionary(g => g.Key, g => g.First());
+        var projectName = research.GroupBy(x => (int)x.ResearchProjectId).ToDictionary(g => g.Key, g => Text(g.First().Name));
+        var empireProjects = Copy(Safe(() => empire.Research.Projects)).GroupBy(x => (int)x.ResearchProjectId).ToDictionary(g => g.Key, g => g.First());
+        // A project's field: the bay its first component goes in (Weapons, Defenses, Engines…), else what else it brings.
+        string Field(ResearchProjectDefinition project)
+        {
+            var first = Copy(Safe(() => project.Components)).FirstOrDefault();
+            if (first != null && componentById.TryGetValue(first.ComponentId, out var def))
+            {
+                var bay = Safe(() => ComponentBay.ResolveBayTypeForComponentCategory(def.Category));
+                return Text(Safe(() => TextHelper.ResolveDescription(bay))) ?? bay.ToString();
+            }
+            if (Copy(Safe(() => project.ShipHulls)).Count > 0) return "Ship hulls";
+            if (Copy(Safe(() => project.PlanetaryFacilityIds)).Count > 0) return "Planetary facilities";
+            if (Copy(Safe(() => project.ColonizationSuitabilityModifiers)).Count > 0 || Copy(Safe(() => project.MinimumColonizationSuitabilityModifiers)).Count > 0) return "Colonization";
+            if (Copy(Safe(() => project.TroopTechs)).Count > 0) return "Troops";
+            if (Copy(Safe(() => project.DiplomacyFactors)).Count > 0) return "Diplomacy";
+            if (Copy(Safe(() => project.EmpireBonuses)).Count > 0) return "Empire bonuses";
+            return "Other";
+        }
+        string Percent(float factor) => factor == 1f || factor == 0f || !float.IsFinite(factor) ? null : $"{(factor > 1 ? "+" : "")}{(factor - 1) * 100:0}%";
         var broughtBy = new Dictionary<int, List<Ref>>();
         foreach (var project in research)
         {
@@ -392,10 +495,83 @@ internal static class Reference
                 Size = Clean(project.Size),
                 Components = brings.Count > 0 ? brings : null,
                 Bonuses = Bonuses(Safe(() => project.EmpireBonuses)),
-                Facilities = Copy(Safe(() => project.PlanetaryFacilityIds)).Count,
-                Hulls = Copy(Safe(() => project.ShipHulls)).Count,
+                Field = Field(project),
+                Benefit = Text(Safe(() => empireProjects.GetValueOrDefault(project.ResearchProjectId)?.ResolveBenefitDescription(galaxy, "\n"))),
+                Hulls = Copy(Safe(() => project.ShipHulls)).Select(h => new[] { h.Role.ToString(), h.Level.ToString(), Text(Safe(() => TextHelper.ResolveDescription(h.Role))) }).ToList() is { Count: > 0 } hl ? hl : null,
+                Facilities = Copy(Safe(() => project.PlanetaryFacilityIds)).Select(x => (int)x).ToList() is { Count: > 0 } fl ? fl : null,
+                Colonization = Copy(Safe(() => project.ColonizationSuitabilityModifiers)).Select(f => new Ref { Id = f.OrbTypeId, Name = orbTypeName.GetValueOrDefault(f.OrbTypeId), Amount = Clean(f.Factor), Category = "modifier" })
+                    .Concat(Copy(Safe(() => project.MinimumColonizationSuitabilityModifiers)).Select(f => new Ref { Id = f.OrbTypeId, Name = orbTypeName.GetValueOrDefault(f.OrbTypeId), Amount = Clean(f.Factor), Category = "minimum" }))
+                    .ToList() is { Count: > 0 } cl ? cl : null,
+                Troops = Copy(Safe(() => project.TroopTechs)).Select(t =>
+                {
+                    var parts = new[] { ("attack", Percent(t.AttackStrengthFactor)), ("defense", Percent(t.DefendStrengthFactor)), ("recovery", Percent(t.RecoveryRateFactor)), ("maintenance", Percent(t.MaintenanceFactor)) }
+                        .Where(x => x.Item2 != null).Select(x => $"{x.Item1} {x.Item2}");
+                    return $"{Text(Safe(() => TextHelper.ResolveDescription(t.Type))) ?? t.Type.ToString()}: {string.Join(", ", parts)}";
+                }).ToList() is { Count: > 0 } tl ? tl : null,
+                Parents = Copy(Safe(() => project.ParentProjects)).Select(x => new Ref { Id = x.ResearchProjectId, Name = projectName.GetValueOrDefault(x.ResearchProjectId) }).ToList() is { Count: > 0 } pl ? pl : null,
+                Prerequisites = Copy(Safe(() => project.PrerequisiteProjects)).Select(x => new Ref { Id = x.ResearchProjectId, Name = projectName.GetValueOrDefault(x.ResearchProjectId) }).ToList() is { Count: > 0 } ql ? ql : null,
             });
         }
+        // Hulls (every race's) and planetary facilities, for the projects that bring them.
+        var raceName = races.GroupBy(r => (int)r.RaceId).ToDictionary(g => g.Key, g => Safe(() => g.First().Name));
+        foreach (var h in Copy(Galaxy.ShipHullsStatic))
+        {
+            List<string[]> bays = null;
+            try
+            {
+                TextHelper.ResolveDescription(h.ComponentBays, h.EngineLimit, out string[] labels, out string[] values);
+                bays = Enumerable.Range(0, Math.Min(labels?.Length ?? 0, values?.Length ?? 0)).Select(i => new[] { Text(labels[i]), Text(values[i]) }).Where(r => r[0] != null || r[1] != null).ToList();
+            }
+            catch (Exception e)
+            {
+                if (c.Hulls.Count == 0) notes.Add("hull bays: " + e.Message);
+            }
+            c.Hulls.Add(new HullDef
+            {
+                Id = h.ShipHullId,
+                Name = Text(Safe(() => h.Name)),
+                Description = Text(Safe(() => h.Description)) ?? Text(h.MarketingDescription),
+                RaceId = h.RaceId,
+                Race = raceName.GetValueOrDefault(h.RaceId),
+                RoleId = h.Role.ToString(),
+                Role = Text(Safe(() => TextHelper.ResolveDescription(h.Role))),
+                Level = h.Level,
+                Size = h.Size,
+                MaximumSize = h.MaximumSize,
+                EngineLimit = h.EngineLimit,
+                BaseCost = Clean(h.BaseCost),
+                Cargo = Clean(h.CargoCapacity),
+                Armor = Clean(h.ArmorReactiveRating),
+                IonDefense = Clean(h.IonDefense),
+                Countermeasures = Clean(h.CountermeasuresBonus),
+                Targeting = Clean(h.TargetingBonus),
+                Stealth = Clean(h.Stealth),
+                DamageReduction = Clean(h.DamageReduction),
+                BuildSpeed = Clean(h.BuildSpeedFactor),
+                BuildCost = Clean(h.BuildCostFactor),
+                Bonuses = Bonuses(h.Bonuses),
+                Resources = Copy(Safe(() => h.ResourcesRequired)).Select(q => new Ref { Id = q.ResourceId, Name = resourceName.GetValueOrDefault(q.ResourceId), Amount = Clean(q.Amount) }).ToList(),
+                Bays = bays,
+            });
+        }
+        foreach (var f in Copy(Galaxy.PlanetaryFacilitiesStatic))
+        {
+            c.Facilities.Add(new FacilityDef
+            {
+                Id = f.PlanetaryFacilityDefinitionId,
+                Name = Text(Safe(() => f.Name)),
+                Description = Text(Safe(() => f.Description)),
+                Cost = Text(Safe(() => TextHelper.ResolveDescription(f.BuildCost, ", "))),
+                Maintenance = Clean(f.MaintenanceCost),
+                Bonuses = Bonuses(f.ItemBonuses),
+                EmpireBonuses = Bonuses(f.EmpireBonuses),
+                MaxPerEmpire = f.MaximumBuildCountPerEmpire,
+                MaxPerGalaxy = f.MaximumBuildCountPerGalaxy,
+            });
+        }
+        notes.Add($"hulls {c.Hulls.Count} (sample bays: {string.Join("; ", c.Hulls.FirstOrDefault(h => h.Bays?.Count > 0)?.Bays.Take(6).Select(b => b[0] + "=" + b[1]) ?? Array.Empty<string>())}), facilities {c.Facilities.Count} ({c.Facilities.Count(f => f.Description != null)} with a description); "
+            + $"research fields: {string.Join(", ", c.Research.GroupBy(r => r.Field).Select(g => $"{g.Key}={g.Count()}"))}; benefit sample: {c.Research.FirstOrDefault(r => r.Benefit != null)?.Benefit?.Replace("\n", " | ")}");
+
         int statErrors = 0;
         List<string[]> Stats(ComponentStats stats)
         {

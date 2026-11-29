@@ -162,6 +162,10 @@ internal static class Server
                     Snapshot.Touch();
                     Send(response, 200, contentTypes[".json"], Reference.Json());
                     return;
+                case "/api/refstate":
+                    Snapshot.Touch();
+                    Send(response, 200, contentTypes[".json"], Reference.StateJson());
+                    return;
                 case "/api/index":
                     Snapshot.TouchIndex();
                     Send(response, 200, contentTypes[".json"], Snapshot.IndexJson);
