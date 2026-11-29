@@ -1012,11 +1012,20 @@
   #galDetail .gorb:hover circle { stroke: var(--acc); }
   #galDetail .gbase, #galMoving .gtri { cursor: pointer; }
   #galMoving .gtri polygon { stroke: var(--panel); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-  #galMoving .gtravel { stroke: var(--acc); stroke-opacity: .55; stroke-dasharray: var(--dash, 5) var(--dash, 5); pointer-events: none; }
-  #galSvg.fx #galMoving .gtravel { animation: galflow 1s linear infinite; }
+  #galMoving .gtravel { stroke: var(--acc); stroke-opacity: .55; pointer-events: none; }
+  #galMoving .gdests text { fill: var(--acc); font-family: Barlow, sans-serif; pointer-events: none; paint-order: stroke; stroke: var(--panel); }
   #galSvg.fx #galMoving .gtri { transition: transform 2s linear; }
   #galSvg.fx #galMoving.still .gtri { transition: none; }
-  @keyframes galflow { to { stroke-dashoffset: calc(var(--dash, 5) * -2); } }
+>>>
+<<<A
+  $('galSvg').classList.toggle('fx', on);
+  $('galFx').classList.toggle('on', on);
+}
+===
+  $('galSvg').classList.toggle('fx', on);
+  $('galFx').classList.toggle('on', on);
+  if (typeof gal !== 'undefined' && gal && galView) renderGalDetail(false);
+}
   #galSvg.fx .pulse { display: block; stroke-width: calc(var(--r, 40px) * .3); transform-box: fill-box; transform-origin: center; animation: galpulse 2.2s ease-out infinite; }
   @keyframes galpulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(4.5); opacity: 0; } }
   .galtools #galFx.on { color: var(--acc); background: var(--acc-d); }
@@ -5584,26 +5593,34 @@ function renderGalDetail(dataTick) {
   }
   const html = out.join('');
   if (g.dataset.sig !== html) { g.dataset.sig = html; g.innerHTML = html; }
-  galMoveShips(sys, P, unit, dataTick);
+  galMoveShips(sys, P, unit, dataTick, c, R * galNorm.k * m);
 }
 /**
  * Your ships in the open system's map: a triangle each (amber when idle), kept from one reading to the next so a
  * moving ship glides to its new place (with the effects on), and a dashed line flowing to where it is going now
  * (to the place, or towards it when it is outside the system).
  */
-function galMoveShips(sys, P, unit, dataTick) {
+function galMoveShips(sys, P, unit, dataTick, c, rim) {
   const layer = $('galMoving'), f = n => n.toFixed(2);
   layer.classList.toggle('still', !dataTick);   // zooming or panning moves them at once, a new reading glides
-  const keep = new Set();
+  const keep = new Set(['dests']);
   const ships = (sys.ships || []).filter(sh => sh.x != null);
+  const dests = new Map();   // another system a ship is going to: where its line meets the system's edge, and its name
+  const edge = rim * 1.12;
   for (const sh of ships) {
     const p = P(sh.x, sh.y), s = 5 * unit;
     let line = '';
     if (sh.tx != null && (sh.tx !== sh.x || sh.ty !== sh.y)) {
       let q = P(sh.tx, sh.ty);
-      if (sh.tSys !== sys.id) {   // outside the system: a stretch towards it
-        const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, len = 0.3 * galView.w;
-        q = { x: p.x + dx / d * len, y: p.y + dy / d * len };
+      if (sh.tSys !== sys.id) {
+        // Outside the system: the line runs towards it up to the system's edge, where the destination is named.
+        const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+        const ox = p.x - c.x, oy = p.y - c.y, b = ux * ox + uy * oy, cc = ox * ox + oy * oy - edge * edge;
+        const t = -b + Math.sqrt(Math.max(0, b * b - cc));
+        q = { x: p.x + ux * t, y: p.y + uy * t };
+        const to = galSysById(sh.tSys);
+        const name = to?.name || 'another system';
+        if (!dests.has(name)) dests.set(name, { x: q.x + ux * 10 * unit, y: q.y + uy * 10 * unit, right: ux >= 0 });
       }
       if (Math.hypot(q.x - p.x, q.y - p.y) > 4 * unit) line = `${f(p.x)},${f(p.y)},${f(q.x)},${f(q.y)}`;
     }
@@ -5626,10 +5643,21 @@ function galMoveShips(sys, P, unit, dataTick) {
       const [x1, y1, x2, y2] = line.split(',');
       lineEl.setAttribute('x1', x1); lineEl.setAttribute('y1', y1); lineEl.setAttribute('x2', x2); lineEl.setAttribute('y2', y2);
       lineEl.setAttribute('stroke-width', f(unit * 1.2));
-      lineEl.style.setProperty('--dash', f(unit * 5));
+      const dash = unit * 5;
+      lineEl.setAttribute('stroke-dasharray', `${f(dash)} ${f(dash)}`);
+      // The dashes flow towards the destination (an SVG animation: CSS ones with a variable did not run everywhere).
+      let anim = lineEl.querySelector('animate');
+      if (galFx) {
+        if (!anim) { anim = document.createElementNS('http://www.w3.org/2000/svg', 'animate'); anim.setAttribute('attributeName', 'stroke-dashoffset'); anim.setAttribute('dur', '1s'); anim.setAttribute('repeatCount', 'indefinite'); lineEl.appendChild(anim); }
+        anim.setAttribute('from', '0');
+        anim.setAttribute('to', f(-2 * dash));
+      } else if (anim) anim.remove();
       lineEl.style.display = '';
     } else lineEl.style.display = 'none';
   }
+  let labels = layer.querySelector('g[data-ship="dests"]');
+  if (!labels) { labels = document.createElementNS('http://www.w3.org/2000/svg', 'g'); labels.dataset.ship = 'dests'; labels.setAttribute('class', 'gdests'); layer.appendChild(labels); }
+  labels.innerHTML = [...dests].map(([name, d]) => `<text x="${f(d.x)}" y="${f(d.y)}" text-anchor="${d.right ? 'start' : 'end'}" font-size="${f(11 * unit)}">→ ${esc(name)}</text>`).join('');
   for (const el of [...layer.children]) if (!keep.has(el.dataset.ship)) el.remove();
 }
 /** The systems the search and the empire filter leave, or null when neither is on. */

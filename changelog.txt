@@ -20,7 +20,8 @@ Next
   a planet opens on a click. A place shows everything at its game location
   (the asteroids around it, their bases, the ships there), as the game's own
   overview does. With the effects on, your ships glide as they
-  move and a dashed line flows to where each one is going.
+  move and a dashed line flows to where each one is going (to the edge of
+  the system, with the destination's name, when it is another system).
 - Map effects (✦, on or off): a ring pulses out of the open system, out of
   systems with idle ships in Activity and dangerous ones in Danger. Off at
   first if your system asks for less motion.
