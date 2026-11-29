@@ -14,6 +14,11 @@ Next
   best planet or moon with no colony you know of) and Danger (dangerous
   systems, your damaged ships). It takes half the width and moves to the
   system you open.
+- Close in on the open system (or "Show on map") and the map becomes the
+  system's own: the star, orbits, planets and moons by name, asteroids,
+  bases as small squares and your ships as triangles, each where it is now;
+  a planet opens on a click. With the effects on, your ships glide as they
+  move and a dashed line flows to where each one is going.
 - Map effects (✦, on or off): a ring pulses out of the open system, out of
   systems with idle ships in Activity and dangerous ones in Danger. Off at
   first if your system asks for less motion.

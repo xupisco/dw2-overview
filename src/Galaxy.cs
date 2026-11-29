@@ -344,6 +344,8 @@ internal static class GalaxyView
                 RoleName = Safe(() => TextHelper.ResolveDescription(ship.Role)),
                 Empire = empires.ContainsKey(ship.EmpireId) ? ship.EmpireId : null,
                 Own = ship.EmpireId == empire.EmpireId,
+                X = ship.GalaxyX,
+                Y = ship.GalaxyY,
             };
             if (row.Own)
             {
@@ -386,7 +388,17 @@ internal static class GalaxyView
                     Mission = Views.MissionName(ship),
                     Fleet = Safe(() => ship.Fleet?.Name),
                     Near = Safe(() => ship.GetNearestOrb(galaxy, false, true, out _)?.OrbId),
+                    X = ship.GalaxyX,
+                    Y = ship.GalaxyY,
                 });
+                // Where it is going right now (ShipMission.GetCurrentTarget), for the system map's travel lines.
+                if (mission != null && mission.Type != ShipMissionType.Undefined && Safe(() => mission.GetCurrentTarget(galaxy)) is StellarObject to && to != ship)
+                {
+                    var here = shipsHere[^1];
+                    here.TX = to.GalaxyX;
+                    here.TY = to.GalaxyY;
+                    here.TSys = Safe(() => (int?)to.GetSystemId(galaxy));
+                }
             }
             if (mission == null || !OnPlaceMissions.Contains(mission.Type))
             {
@@ -435,6 +447,9 @@ internal static class GalaxyView
                 Category = orb.Category.ToString(),
                 Type = Safe(() => type?.Name),
                 Parent = Safe(() => orb.ParentId),
+                X = orb.GalaxyX,
+                Y = orb.GalaxyY,
+                Orbit = orb.OrbitalDistance,
                 Level = level,
                 Diameter = orb.Diameter,
                 Rings = orb.HasRings ? true : null,
@@ -600,6 +615,10 @@ internal static class GalaxyView
         public string Category { get; set; }
         public string Type { get; set; }
         public int Parent { get; set; }
+        /// <summary>Where it is now (galaxy coordinates; orbs move along their orbits) and its orbit's radius.</summary>
+        public int X { get; set; }
+        public int Y { get; set; }
+        public int Orbit { get; set; }
         public int Level { get; set; }
         public int Diameter { get; set; }
         public bool? Rings { get; set; }
@@ -645,6 +664,12 @@ internal static class GalaxyView
         public string Fleet { get; set; }
         /// <summary>The orb it is nearest to (StellarObject.GetNearestOrb), so a planet's page lists the ships at it.</summary>
         public int? Near { get; set; }
+        public int X { get; set; }
+        public int Y { get; set; }
+        /// <summary>Its current destination (galaxy coordinates) and that destination's system.</summary>
+        public int? TX { get; set; }
+        public int? TY { get; set; }
+        public int? TSys { get; set; }
     }
 
     internal sealed class ColonyInfo
@@ -665,5 +690,7 @@ internal static class GalaxyView
         public int? Empire { get; set; }
         public bool Own { get; set; }
         public double? Building { get; set; }
+        public int X { get; set; }
+        public int Y { get; set; }
     }
 }

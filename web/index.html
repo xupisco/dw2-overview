@@ -998,6 +998,21 @@
   #galSvg .gs.sel circle { stroke: var(--acc); stroke-width: calc(var(--r, 40px) * .7); }
   #galSvg .gs.dim { opacity: .18; }
   #galSvg .pulse { display: none; fill: none; pointer-events: none; }
+  #galSvg.detail .gs { opacity: .12; }
+  #galSvg.detail .gs.sel { display: none; }
+  #galDetail .gorbit { fill: none; stroke: var(--line-2); pointer-events: none; }
+  #galDetail .gorbit.moon { stroke: var(--line); }
+  #galDetail .gstar { pointer-events: none; }
+  #galDetail .gorb { cursor: pointer; }
+  #galDetail .gorb text { fill: var(--mut); font-family: Barlow, sans-serif; pointer-events: none; paint-order: stroke; stroke: var(--panel); }
+  #galDetail .gorb.mine text { fill: var(--acc); }
+  #galDetail .gorb:hover circle { stroke: var(--acc); }
+  #galDetail .gbase, #galMoving .gtri { cursor: pointer; }
+  #galMoving .gtravel { stroke: var(--acc); stroke-opacity: .55; stroke-dasharray: var(--dash, 5) var(--dash, 5); pointer-events: none; }
+  #galSvg.fx #galMoving .gtravel { animation: galflow 1s linear infinite; }
+  #galSvg.fx #galMoving .gtri { transition: transform 2s linear; }
+  #galSvg.fx #galMoving.still .gtri { transition: none; }
+  @keyframes galflow { to { stroke-dashoffset: calc(var(--dash, 5) * -2); } }
   #galSvg.fx .pulse { display: block; stroke-width: calc(var(--r, 40px) * .3); transform-box: fill-box; transform-origin: center; animation: galpulse 2.2s ease-out infinite; }
   @keyframes galpulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(4.5); opacity: 0; } }
   .galtools #galFx.on { color: var(--acc); background: var(--acc-d); }
@@ -1283,7 +1298,7 @@
   </div>
   <div class="galmapwrap">
     <div id="galModes" class="seg galmodes" title="What the map shows"><button type="button" data-galmode="owners" title="Who holds each system, as far as your empire knows">Owners</button><button type="button" data-galmode="resources" title="Where a resource is known, and whether you mine it there">Resources</button><button type="button" data-galmode="activity" title="Where your ships are and what they are doing">Activity</button><button type="button" data-galmode="colonize" title="The best planet or moon with no colony you know of">Colonize</button><button type="button" data-galmode="danger" title="Dangerous systems, and where your ships are damaged">Danger</button></div>
-    <svg id="galSvg" aria-label="Galaxy map"><g id="galDots"></g></svg>
+    <svg id="galSvg" aria-label="Galaxy map"><g id="galDots"></g><g id="galDetail"></g><g id="galMoving"></g></svg>
     <div class="galtools"><button type="button" data-galzoom="in" title="Zoom in (or the mouse wheel)">+</button><button type="button" data-galzoom="out" title="Zoom out">−</button><button type="button" data-galzoom="fit" title="Fit the map: your known systems, then the whole galaxy">⤢</button><button type="button" id="galFx" title="Map effects: pulsing rings (on or off)">✦</button><button type="button" id="galFollow" class="galfollow" title="Follow the game: what you select in the game opens here (a planet, a system, or a ship's system)">⌖ Follow the game</button></div>
     <div id="galEmpires" class="galempires"></div>
   </div>
@@ -5474,7 +5489,7 @@ function galFit(scope = 'known') {
   const aspect = (svg.clientHeight || 380) / (svg.clientWidth || 1000);
   galView = { cx: b.x + b.w / 2, cy: b.y + b.h / 2, w: Math.max(b.w, b.h / aspect) };
 }
-function galApplyView() {
+function galApplyView(dataTick = false) {
   const svg = $('galSvg');
   if (!galView) galFit();
   const pw = svg.clientWidth || 1000, ph = svg.clientHeight || 380;
@@ -5488,6 +5503,112 @@ function galApplyView() {
   const all = (gal?.systems || []).length || 1, known = (gal?.systems || []).filter(s => s.status !== 'unknown').length || 1, b = galBounds(), kb = galBounds(true);
   svg.classList.toggle('labels', Math.sqrt((kb.w * kb.h) / known) / unit > 60);
   svg.classList.toggle('labels-all', Math.sqrt((b.w * b.h) / all) / unit > 90);
+  renderGalDetail(dataTick);
+}
+
+// ---- Close in on the open system: the system's own map (star, orbits, planets, moons, asteroids, bases, your ships) ----
+// Each thing at its place now (the game's coordinates, read with the system), scaled up around the star as much as
+// it takes for the system to fill the view (a system is small next to the distances between stars). The other
+// systems fade while it shows. Only what the empire has explored, as in the list.
+function galDetailOn() {
+  if (!galSys || galSys.missing || !galView || !(galSys.orbs || []).some(o => o.category !== 'Star')) return false;
+  const s = galSysById(galSys.id);
+  if (!s) return false;
+  const kb = galBounds(true), p = galPos(s);
+  return galView.w < Math.max(kb.w, kb.h) * 0.06 && Math.abs(p.x - galView.cx) < galView.w * 0.5 && Math.abs(p.y - galView.cy) < galView.w * 0.5;
+}
+function renderGalDetail(dataTick) {
+  const g = $('galDetail'), svg = $('galSvg');
+  const on = galDetailOn();
+  svg.classList.toggle('detail', on);
+  if (!on) { if (g.dataset.sig) { g.innerHTML = ''; g.dataset.sig = ''; } $('galMoving').innerHTML = ''; return; }
+  const sys = galSys, listed = galSysById(sys.id), c = galPos(listed);
+  const star = sys.orbs.find(o => o.category === 'Star');
+  const sx = star?.x ?? listed.x, sy = star?.y ?? listed.y;
+  let R = 1;
+  for (const o of sys.orbs) R = Math.max(R, Math.hypot(o.x - sx, o.y - sy));
+  const pw = svg.clientWidth || 1, ph = svg.clientHeight || 1, unit = galView.w / pw;
+  const m = 0.42 * Math.min(galView.w, galView.w * ph / pw) / (R * galNorm.k);   // the system fits the view, whatever its true size
+  const P = (x, y) => ({ x: c.x + (x - sx) * galNorm.k * m, y: c.y + (y - sy) * galNorm.k * m });
+  const f = n => n.toFixed(2);
+  const own = gal.empireId;
+  const byId = new Map(sys.orbs.map(o => [o.id, o]));
+  const out = [];
+  // Orbits: planets around the star, moons around their planet.
+  for (const o of sys.orbs) {
+    if (o.category === 'Planet') out.push(`<circle class="gorbit" cx="${f(c.x)}" cy="${f(c.y)}" r="${f(Math.hypot(o.x - sx, o.y - sy) * galNorm.k * m)}" stroke-width="${f(unit)}"/>`);
+    else if (o.category === 'Moon' && byId.get(o.parent)?.category === 'Planet') {
+      const pp = P(byId.get(o.parent).x, byId.get(o.parent).y), mp = P(o.x, o.y);
+      out.push(`<circle class="gorbit moon" cx="${f(pp.x)}" cy="${f(pp.y)}" r="${f(Math.hypot(mp.x - pp.x, mp.y - pp.y))}" stroke-width="${f(unit * 0.7)}"/>`);
+    }
+  }
+  out.push(`<circle class="gstar" cx="${f(c.x)}" cy="${f(c.y)}" r="${f(9 * unit)}" fill="${esc(star?.starColor || listed.starColor || '#ffe9a0')}"/>`);
+  const size = { Planet: 6, Moon: 4, Asteroid: 2.4 };
+  for (const o of sys.orbs) {
+    if (o.category === 'Star') continue;
+    const p = P(o.x, o.y), r = (size[o.category] || 3) * unit;
+    const col = o.colony ? (o.colony.own ? 'var(--acc)' : galColor(galEmp(o.colony.empire)) || 'var(--mut)') : o.category === 'Asteroid' ? 'var(--mut)' : (o.gas || o.atmosphere || '#8a8f96');
+    const tip = [o.name, o.type || o.category, o.colony ? (o.colony.own ? 'your colony' : (galEmp(o.colony.empire)?.name || 'another empire') + ' colony') : '', (o.resources || []).length ? o.resources.slice(0, 3).map(x => `${x.name} ${x.abundance}%`).join(', ') : ''].filter(Boolean).join(' · ');
+    out.push(`<g class="gorb ${o.category.toLowerCase()}${o.colony?.own ? ' mine' : ''}" data-galorbmap="${o.id}" title="${esc(tip)}"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r)}" fill="${esc(col)}"/>${o.category !== 'Asteroid' ? `<text x="${f(p.x)}" y="${f(p.y + r + 13 * unit)}" text-anchor="middle" font-size="${f((o.category === 'Planet' ? 12 : 10.5) * unit)}">${esc(o.name)}</text>` : ''}</g>`);
+    // Bases at it: small squares beside it, yours in the accent colour.
+    (o.bases || []).forEach((b, i) => {
+      const s = 4.6 * unit, bx = p.x + r + 3 * unit + i * (s + 1.5 * unit), by = p.y - r - s;
+      out.push(`<rect class="gbase" data-ship="${b.id}" x="${f(bx)}" y="${f(by)}" width="${f(s)}" height="${f(s)}" fill="${b.own ? 'var(--acc)' : esc(galColor(galEmp(b.empire)) || 'var(--mut)')}"><title>${esc(b.name)} · ${esc(b.roleName || '')}${b.own ? '' : ' · ' + esc(galEmp(b.empire)?.name || 'another empire')}</title></rect>`);
+    });
+  }
+  for (const b of sys.bases || []) {
+    const p = P(b.x, b.y), s = 4.6 * unit;
+    out.push(`<rect class="gbase" data-ship="${b.id}" x="${f(p.x - s / 2)}" y="${f(p.y - s / 2)}" width="${f(s)}" height="${f(s)}" fill="${b.own ? 'var(--acc)' : esc(galColor(galEmp(b.empire)) || 'var(--mut)')}"><title>${esc(b.name)} · ${esc(b.roleName || '')}</title></rect>`);
+  }
+  const html = out.join('');
+  if (g.dataset.sig !== html) { g.dataset.sig = html; g.innerHTML = html; }
+  galMoveShips(sys, P, unit, dataTick);
+}
+/**
+ * Your ships in the open system's map: a triangle each (amber when idle), kept from one reading to the next so a
+ * moving ship glides to its new place (with the effects on), and a dashed line flowing to where it is going now
+ * (to the place, or towards it when it is outside the system).
+ */
+function galMoveShips(sys, P, unit, dataTick) {
+  const layer = $('galMoving'), f = n => n.toFixed(2);
+  layer.classList.toggle('still', !dataTick);   // zooming or panning moves them at once, a new reading glides
+  const keep = new Set();
+  const ships = (sys.ships || []).filter(sh => sh.x != null);
+  for (const sh of ships) {
+    const p = P(sh.x, sh.y), s = 3.4 * unit;
+    let line = '';
+    if (sh.tx != null && (sh.tx !== sh.x || sh.ty !== sh.y)) {
+      let q = P(sh.tx, sh.ty);
+      if (sh.tSys !== sys.id) {   // outside the system: a stretch towards it
+        const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, len = 0.3 * galView.w;
+        q = { x: p.x + dx / d * len, y: p.y + dy / d * len };
+      }
+      if (Math.hypot(q.x - p.x, q.y - p.y) > 4 * unit) line = `${f(p.x)},${f(p.y)},${f(q.x)},${f(q.y)}`;
+    }
+    const key = String(sh.id);
+    keep.add(key);
+    let el = layer.querySelector(`g[data-ship="${key}"]`);
+    if (!el) {
+      el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      el.setAttribute('class', 'gship');
+      el.dataset.ship = key;
+      el.innerHTML = '<line class="gtravel"/><g class="gtri"><polygon/><title></title></g>';
+      layer.appendChild(el);
+    }
+    const tri = el.querySelector('.gtri'), poly = el.querySelector('polygon'), lineEl = el.querySelector('line');
+    poly.setAttribute('points', `0,${f(-s)} ${f(s * 0.87)},${f(s * 0.5)} ${f(-s * 0.87)},${f(s * 0.5)}`);
+    poly.setAttribute('fill', sh.mission === 'Idle' ? 'var(--warn)' : 'var(--tx)');
+    tri.style.transform = `translate(${f(p.x)}px, ${f(p.y)}px)`;
+    el.querySelector('title').textContent = `${sh.name} · ${sh.roleName || ''} · ${human(sh.mission || '')}${sh.fleet ? ' · ' + sh.fleet : ''}`;
+    if (line) {
+      const [x1, y1, x2, y2] = line.split(',');
+      lineEl.setAttribute('x1', x1); lineEl.setAttribute('y1', y1); lineEl.setAttribute('x2', x2); lineEl.setAttribute('y2', y2);
+      lineEl.setAttribute('stroke-width', f(unit * 1.2));
+      lineEl.style.setProperty('--dash', f(unit * 5));
+      lineEl.style.display = '';
+    } else lineEl.style.display = 'none';
+  }
+  for (const el of [...layer.children]) if (!keep.has(el.dataset.ship)) el.remove();
 }
 /** The systems the search and the empire filter leave, or null when neither is on. */
 function galMatches() {
@@ -5500,7 +5621,7 @@ function galMatches() {
 function renderGalMap() {
   const dots = $('galDots');
   if (!gal) { dots.innerHTML = ''; dots.dataset.sig = ''; $('galEmpires').innerHTML = ''; $('galEmpires').dataset.sig = ''; return; }
-  galApplyView();
+  galApplyView(true);
   const match = galMatches(), own = gal.empireId, sel = galLoc.sys ?? galSys?.id;
   const html = gal.systems.map(s => {
     const e = galEmp(s.owner);
@@ -5544,14 +5665,14 @@ function galZoom(factor, px, py) {
   galView = { w: nw, cx: gx - fx * nw + nw / 2, cy: gy - fy * nh + nh / 2 };
   galApplyView();
 }
-/** Moves the map to a system, zooming in a little if the whole galaxy is in view. */
-function galCenter(id) {
+/** Moves the map to a system, zooming in a little if the whole galaxy is in view; close, its own map shows. */
+function galCenter(id, close) {
   const s = galSysById(id);
   if (!s) return;
   if (!galView) galFit();
-  const b = galBounds();
+  const b = galBounds(), kb = galBounds(true);
   const pos = galPos(s);
-  galView = { cx: pos.x, cy: pos.y, w: Math.min(galView.w, Math.max(b.w, b.h) / 3) };
+  galView = { cx: pos.x, cy: pos.y, w: close ? Math.max(kb.w, kb.h) * 0.035 : Math.min(galView.w, Math.max(b.w, b.h) / 3) };
   galApplyView();
 }
 {
@@ -5574,8 +5695,14 @@ function galCenter(id) {
   svg.addEventListener('pointerup', e => {
     const d = drag; drag = null; svg.classList.remove('drag');
     if (!d || d.moved) return;
-    // A click: the system under the pointer (with the pointer captured, the event comes to the svg itself).
-    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-sys]');
+    // A click: in a system's own map a planet (opens it here) or a base or ship (goes to it in the game); else the
+    // system under the pointer (with the pointer captured, the event comes to the svg itself).
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const orbHit = hit?.closest?.('[data-galorbmap]');
+    if (orbHit && svg.classList.contains('detail')) { galGo({ sys: galSys?.id, orb: +orbHit.dataset.galorbmap }); return; }
+    const shipHit = hit?.closest?.('#galDetail [data-ship], #galMoving [data-ship]');
+    if (shipHit && svg.classList.contains('detail')) { goTo('ship', +shipHit.dataset.ship); return; }
+    const el = hit?.closest?.('[data-sys]');
     if (el) { if ($('search').value) { $('search').value = ''; syncFilters(); } galGo({ sys: +el.dataset.sys }); }
   });
   svg.addEventListener('dblclick', e => {
@@ -6050,7 +6177,7 @@ $('galCrumbs').addEventListener('click', e => {
     return;
   }
   const c = e.target.closest('[data-galcenter]');
-  if (c) { galCenter(+c.dataset.galcenter); return; }
+  if (c) { galCenter(+c.dataset.galcenter, true); return; }
   const go = e.target.closest('[data-goto]');
   if (go) { goTo('orb', +go.dataset.goto); return; }
   const to = e.target.closest('[data-galto]');
