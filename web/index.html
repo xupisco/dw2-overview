@@ -1100,6 +1100,7 @@
   .refbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acc); }
   .refsnip { color: var(--mut); font-size: 12px; }
   .refsnip mark { background: color-mix(in srgb, var(--warn) 30%, transparent); color: var(--tx); }
+  .tarrow { font: 700 14px system-ui, sans-serif; margin-right: 6px; } .tarrow.in { color: var(--acc); } .tarrow.out { color: var(--ok); }
   .rtrade { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
   .rtrade > div { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
   .rtrade .rtl { color: var(--mut); font-size: 12.5px; min-width: 140px; }
@@ -3859,6 +3860,10 @@ async function loadDipTrade() {
   if (dipTrade.data && Date.now() - dipTrade.at < 15000) return;
   try { const d = await getJson('/api/diplomacy'); if (d.loaded) dipTrade = { at: Date.now(), data: d }; } catch (e) { }
 }
+/** Which way the goods go: in (import, they supply you) or out (export, you supply them). */
+const tradeArrow = dir => dir === 'in'
+  ? '<b class="tarrow in" title="Import: they supply you">↙</b>'
+  : '<b class="tarrow out" title="Export: you supply them">↗</b>';
 function resTrade(r) {
   const d = (tab === 'diplomacy' && dip) || dipTrade.data;
   if (!d?.empires) return '';
@@ -3867,8 +3872,8 @@ function resTrade(r) {
   const from = d.empires.filter(e => has(e, 'supply')), to = d.empires.filter(e => has(e, 'needs'));
   if (!from.length && !to.length) return '';
   return `<h4>Trade with other empires</h4><div class="rtrade">
-    ${from.length ? `<div><span class="rtl">They can supply you</span>${from.map(chip).join('')}</div>` : ''}
-    ${to.length ? `<div><span class="rtl">They are short of it</span>${to.map(chip).join('')}</div>` : ''}</div>`;
+    ${from.length ? `<div><span class="rtl">${tradeArrow('in')}They can supply you</span>${from.map(chip).join('')}</div>` : ''}
+    ${to.length ? `<div><span class="rtl">${tradeArrow('out')}They are short of it</span>${to.map(chip).join('')}</div>` : ''}</div>`;
 }
 /** An empire as a badge: the Diplomacy list's row made small (its colour, name, government and race, how it feels about you). */
 function dipBadge(e) {
@@ -6982,14 +6987,14 @@ $('dipVersus').addEventListener('click', e => {
  */
 function dipSupply(e) {
   // The resource pills of the other tabs (they open the resource's details), each kind on a line, the resources under it.
-  const block = (title, note, list) => {
+  const block = (title, note, list, dir) => {
     if (!list?.length) return '';
     const groups = ['construction', 'fuel', 'luxury'].map(c => [c, list.filter(x => x.category === c)]).filter(([, l]) => l.length);
-    return `<h5 style="margin-top:12px">${title} <em>${note}</em></h5>`
+    return `<h5 style="margin-top:12px">${tradeArrow(dir)}${title} <em>${note}</em></h5>`
       + groups.map(([c, l]) => `<div class="dsupply"><em>${human(c)}</em><div>${l.map(x => resPill(x.name, '', { id: x.id, cat: x.category })).join('')}</div></div>`).join('');
   };
-  return block('They can supply your shortages', 'with a trade agreement', e.supply)
-    + block('You can supply theirs', 'they use more than they make, you have to spare', e.needs);
+  return block('They can supply your shortages', 'with a trade agreement', e.supply, 'in')
+    + block('You can supply theirs', 'they use more than they make, you have to spare', e.needs, 'out');
 }
 
 function dipColonyDetail(c) {
