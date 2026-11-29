@@ -15,9 +15,8 @@ Next
   systems, your damaged ships). It takes half the width and moves to the
   system you open.
 - Map effects (✦, on or off): a ring pulses out of the open system, out of
-  systems with idle ships in Activity and dangerous ones in Danger; the
-  stars you have not found twinkle. Off at first if your system asks for
-  less motion.
+  systems with idle ships in Activity and dangerous ones in Danger. Off at
+  first if your system asks for less motion.
 - The map: drag to move, the wheel zooms after a click on it (or with Ctrl),
   the empires' chips show only their systems, a double click goes there in
   the game. Search finds systems and explored places by name; Back and

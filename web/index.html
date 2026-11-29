@@ -999,9 +999,7 @@
   #galSvg .gs.dim { opacity: .18; }
   #galSvg .pulse { display: none; fill: none; pointer-events: none; }
   #galSvg.fx .pulse { display: block; stroke-width: calc(var(--r, 40px) * .3); transform-box: fill-box; transform-origin: center; animation: galpulse 2.2s ease-out infinite; }
-  #galSvg.fx .gs.st-unknown circle { animation: galtwinkle var(--t, 4s) ease-in-out var(--d, 0s) infinite; }
   @keyframes galpulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(4.5); opacity: 0; } }
-  @keyframes galtwinkle { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
   .galtools #galFx.on { color: var(--acc); background: var(--acc-d); }
   #galSvg .gs:hover circle { stroke: var(--acc); }
   #galSvg text { font: 500 var(--fs, 200px) Barlow, sans-serif; fill: var(--mut); pointer-events: none; display: none; paint-order: stroke; stroke: var(--panel); stroke-width: calc(var(--fs, 200px) * .25); }
@@ -1286,7 +1284,7 @@
   <div class="galmapwrap">
     <div id="galModes" class="seg galmodes" title="What the map shows"><button type="button" data-galmode="owners" title="Who holds each system, as far as your empire knows">Owners</button><button type="button" data-galmode="resources" title="Where a resource is known, and whether you mine it there">Resources</button><button type="button" data-galmode="activity" title="Where your ships are and what they are doing">Activity</button><button type="button" data-galmode="colonize" title="The best planet or moon with no colony you know of">Colonize</button><button type="button" data-galmode="danger" title="Dangerous systems, and where your ships are damaged">Danger</button></div>
     <svg id="galSvg" aria-label="Galaxy map"><g id="galDots"></g></svg>
-    <div class="galtools"><button type="button" data-galzoom="in" title="Zoom in (or the mouse wheel)">+</button><button type="button" data-galzoom="out" title="Zoom out">−</button><button type="button" data-galzoom="fit" title="Fit the map: your known systems, then the whole galaxy">⤢</button><button type="button" id="galFx" title="Map effects: pulsing rings and twinkling stars (on or off)">✦</button><button type="button" id="galFollow" class="galfollow" title="Follow the game: what you select in the game opens here (a planet, a system, or a ship's system)">⌖ Follow the game</button></div>
+    <div class="galtools"><button type="button" data-galzoom="in" title="Zoom in (or the mouse wheel)">+</button><button type="button" data-galzoom="out" title="Zoom out">−</button><button type="button" data-galzoom="fit" title="Fit the map: your known systems, then the whole galaxy">⤢</button><button type="button" id="galFx" title="Map effects: pulsing rings (on or off)">✦</button><button type="button" id="galFollow" class="galfollow" title="Follow the game: what you select in the game opens here (a planet, a system, or a ship's system)">⌖ Follow the game</button></div>
     <div id="galEmpires" class="galempires"></div>
   </div>
 </div>
@@ -5515,12 +5513,11 @@ function renderGalMap() {
     const pos = galPos(s);
     const size = st && !st.dim && st.k ? `;r:calc(var(--r) * ${st.k.toFixed(2)})` : '';
     // Effects (when on): a ring pulsing out of the open system, and out of the ones the mode flags (idle ships in
-    // Activity, danger in Danger); the unknown stars twinkle, each at its own pace (from its id, so it is stable).
+    // Activity, danger in Danger). (Twinkling the ~650 unknown stars was tried and dropped: it made the page heavy.)
     const alert = (galMode === 'activity' && s.ships?.idle) ? 'var(--warn)' : (galMode === 'danger' && s.danger) ? 'var(--bad)' : null;
     const pulse = s.id === sel ? 'var(--acc)' : alert;
     const ring = pulse ? `<circle class="pulse" cx="${pos.x}" cy="${pos.y}" style="stroke:${pulse}${size}"/>` : '';
-    const tw = s.status === 'unknown' ? ` style="--d:${-((s.id * 7919) % 5000) / 1000}s;--t:${3 + (s.id * 104729) % 4}s"` : '';
-    return `<g class="${cls}" data-sys="${s.id}" title="${esc(tip)}"${tw}>${ring}<circle cx="${pos.x}" cy="${pos.y}" style="fill:${esc(fill)}${e || st ? '' : ';fill-opacity:.55'}${size}"/><text x="${pos.x}" y="${pos.y}" dy="-1.1em" text-anchor="middle">${esc(s.name)}</text></g>`;
+    return `<g class="${cls}" data-sys="${s.id}" title="${esc(tip)}">${ring}<circle cx="${pos.x}" cy="${pos.y}" style="fill:${esc(fill)}${e || st ? '' : ';fill-opacity:.55'}${size}"/><text x="${pos.x}" y="${pos.y}" dy="-1.1em" text-anchor="middle">${esc(s.name)}</text></g>`;
   }).join('');
   if (dots.dataset.sig !== html) { dots.dataset.sig = html; dots.innerHTML = html; }
   document.querySelectorAll('#galModes button').forEach(b => b.classList.toggle('on', b.dataset.galmode === galMode));
