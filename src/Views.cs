@@ -118,6 +118,8 @@ internal sealed class ColonyEventRow
     public double? DurationMax { get; set; }
     public double? CureChance { get; set; }
     public List<string[]> Effects { get; set; }
+    /// <summary>The definition's own numbers, to read the effects' signs (the game's text gave "Colony Happiness 15" where its tooltip says -15).</summary>
+    public Dictionary<string, double?> Raw { get; set; }
 }
 
 /// <summary>One research project: queued, recently finished, or available next.</summary>
@@ -752,7 +754,7 @@ internal static class Views
                 {
                     string text = formatted != null && i < formatted.Length ? formatted[i] : null;
                     float v = values != null && i < values.Length ? values[i] : 0f;
-                    effects.Add(new[] { labels[i], text ?? v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) });
+                    effects.Add(new[] { labels[i], text ?? "", v.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) });   // label, the game's text, the raw value
                 }
             }
             catch (Exception e)
@@ -777,11 +779,23 @@ internal static class Views
                 DurationMax = Num(Safe(() => def.DurationMaximum)),
                 CureChance = kind == ColonyEventType.Plague ? Num(Safe(() => colony.CalculatePlagueCuringChance(empire, ev.ColonyEventDefinitionId))) : null,
                 Effects = effects,
+                Raw = new Dictionary<string, double?>
+                {
+                    ["colonyHappiness"] = Num(Safe(() => def.ColonyHappiness)),
+                    ["empireHappiness"] = Num(Safe(() => def.EmpireHappiness)),
+                    ["populationAmount"] = Num(Safe(() => def.PopulationAmount)),
+                    ["developmentChange"] = Num(Safe(() => def.DevelopmentChange)),
+                    ["damagePerYear"] = Num(Safe(() => def.DamagePerYear)),
+                    ["plagueCuringFactor"] = Num(Safe(() => def.PlagueCuringFactor)),
+                    ["spreadChance"] = Num(Safe(() => def.SpreadToOtherColoniesChance)),
+                    ["valueFactor"] = Num(Safe(() => ev.EventValueFactor)),
+                    ["ratioRemaining"] = Num(Safe(() => ev.CalculateRatioRemaining(now))),
+                },
             });
         }
         if (rows.Count > 0 && eventLogged.Add(string.Join(",", rows.Select(r => r.Id))))
         {
-            Log.Info("Colony events: " + string.Join("; ", rows.Select(r => $"{r.Name} ({r.Kind ?? "other"}, bad {r.Bad}, {r.YearsLeft} yr left of {r.DurationMin}-{r.DurationMax}, cure {r.CureChance}, time remaining {Safe(() => colony.Events.FirstOrDefault(x => x.ColonyEventDefinitionId == r.Id)?.CalculateTimeRemaining(galaxy.StarDate))}): {string.Join(", ", r.Effects.Select(x => x[0] + " " + x[1]))}")));
+            Log.Info("Colony events: " + string.Join("; ", rows.Select(r => $"{r.Name} ({r.Kind ?? "other"}, bad {r.Bad}, {r.YearsLeft} yr left of {r.DurationMin}-{r.DurationMax}, cure {r.CureChance}, time remaining {Safe(() => colony.Events.FirstOrDefault(x => x.ColonyEventDefinitionId == r.Id)?.CalculateTimeRemaining(galaxy.StarDate))}): {string.Join(", ", r.Effects.Select(x => x[0] + " " + x[1] + " [" + x[2] + "]"))}")));
         }
         return rows;
     }
