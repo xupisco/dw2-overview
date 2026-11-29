@@ -834,7 +834,7 @@
   .refgrid { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); gap: 10px; align-items: start; margin-top: 10px; }
   .refgrid[hidden] { display: none; }
   /* The sidebar: the search on top (the page's own search box, moved here while this tab is open), the list scrolls under it */
-  .refside { background: var(--panel); position: sticky; top: 8px; max-height: calc(100vh - 150px); display: flex; flex-direction: column; min-width: 0; }
+  .refside { background: var(--panel); position: sticky; top: calc(var(--hdrh, 90px) + 8px); max-height: var(--refsideh, calc(100vh - var(--hdrh, 90px) - 16px)); display: flex; flex-direction: column; min-width: 0; }
   .refsearch { padding: 8px 8px 4px; }
   .refsearch input { width: 100%; height: 30px; background: var(--panel-h); border: 0; padding: 0 8px; }
   .refsearch input.active { outline: 1px solid var(--acc); outline-offset: -1px; color: var(--acc); }
@@ -908,7 +908,9 @@
   .refpill em { font-style: normal; color: var(--mut); margin-left: 4px; }
   .refopen { border: 0; background: none; padding: 0; color: var(--acc); cursor: pointer; font-size: 12px; }
   .refopen:hover { text-decoration: underline; }
-  .reftable { border-collapse: collapse; width: 100%; }
+  /* As wide as their content: the first column is its longest name, the values right after it */
+  .reftable { border-collapse: collapse; width: auto; max-width: 100%; }
+  .reftable td.num, .reftable th.num { padding-left: 28px; }
   .reftable th { text-align: left; font: 600 12px var(--cond); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); padding: 4px 8px; background: none; position: static; }
   .reftable td { padding: 3px 8px; border-top: 1px solid var(--line); }
   .reftable td.num, .reftable th.num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -1471,6 +1473,7 @@ function setTab(name, fromHistory) {
   $('tab-resources').hidden = tab !== 'resources';
   $('search').hidden = tab === 'overview';
   placeSearch();
+  setTimeout(fitRefSide, 0);
   if (tab !== 'overview') $('ovPanel').hidden = true;
   $('sfilters').hidden = tab !== 'ships';
   $('colfilters').hidden = tab !== 'colonies';
@@ -4359,6 +4362,19 @@ try { refKind = localStorage.getItem('overview.refKind') || 'all'; refSel = loca
 const REF_KIND = { resource: 'Resource', planet: 'Planet type', race: 'Race', government: 'Government', component: 'Component', research: 'Research', article: 'Galactopedia' };
 const REF_GROUP = { resource: 'Resources', planet: 'Planet types', race: 'Races', government: 'Governments', component: 'Components', research: 'Research projects', article: 'Galactopedia' };
 
+// The header is sticky: the Reference's sidebar sticks just under it and fits the rest of the window (--hdrh).
+const setHdrH = () => document.documentElement.style.setProperty('--hdrh', document.querySelector('header').offsetHeight + 'px');
+setHdrH();
+new ResizeObserver(setHdrH).observe(document.querySelector('header'));
+// …and its height is what the window shows below its top, so its end is always in view (at the top of the page it starts lower).
+function fitRefSide() {
+  const side = document.querySelector('.refside');
+  setHdrH();
+  if (tab !== 'reference' || !side || !side.offsetParent || window.innerWidth <= 760) return;
+  document.documentElement.style.setProperty('--refsideh', Math.max(200, window.innerHeight - side.getBoundingClientRect().top - 8) + 'px');
+}
+window.addEventListener('scroll', fitRefSide, { passive: true });
+window.addEventListener('resize', fitRefSide);
 let searchHome = null;
 /** The page's search box: in the Reference's sidebar while that tab is open (it searches the kind picked above), in the filter bar otherwise. */
 function placeSearch() {
