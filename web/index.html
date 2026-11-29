@@ -774,6 +774,10 @@
   .dothers > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 3px 8px; }   /* one row each (hover), the columns still shared */
   .dothers > div:hover { background: var(--panel); }
   .dothers em { font-style: normal; color: var(--mut); }
+  .dkind { font: 600 10.5px var(--cond); text-transform: uppercase; letter-spacing: .06em; padding: 1px 5px; margin-left: 8px; vertical-align: 1px; background: var(--track); color: var(--mut); }
+  .dkind.empire { background: var(--acc-d); color: var(--acc); }
+  .dkind.pirate { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+  .dkind.menace { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
   .dothers b { font-weight: 600; text-align: right; white-space: nowrap; }
   .dmeta { margin: 0; color: var(--mut); font-size: 12.5px; }
   .dipview { background: var(--panel); padding: 12px 16px 16px; }
@@ -6614,6 +6618,8 @@ const dipTrend = t => t == null || Math.abs(t) < 0.05
 const dipEmp = id => id === dip?.own?.id ? dip.own : dip?.empires.find(e => e.id === id);
 const dipDot = e => `<i class="edot" style="--c:${galColor(e) || 'var(--mut)'}"></i>`;
 const dipKindOf = e => e.kind || 'empire';
+/** Which kind of faction, beside a name where several kinds are listed together. */
+const dipKindTag = k => `<span class="dkind ${k}">${{ empire: 'Empire', pirate: 'Pirate', independent: 'Colony', menace: 'Threat' }[k] || k}</span>`;
 const dipKey = e => e.orb != null ? 'c' + e.orb : String(e.id);
 /** The factors as the game lists them: value, reason, trend. */
 const dipFactors = list => list?.length
@@ -6718,7 +6724,8 @@ function dipDetail(e) {
     const name = x ? x.name : r.name || 'Independent colony';
     const what = r.atWar ? 'At war' : (r.treaties || []).join(', ') || 'No treaties';
     const tip = `${name} toward ${e.name}: ${r.backText || '?'} (${dipSigned(r.back)}) · ${e.name} toward ${name}: ${r.towardText || '?'} (${dipSigned(r.toward)})`;
-    return `<div title="${esc(tip)}"><span>${x ? dipDot(x) : '<i class="edot"></i>'}${esc(name)}</span><em${r.atWar ? ' class="down"' : ''}>${esc(what)}</em><b class="${dipTone(r.back)}">${esc(r.backText || '')} ${dipSigned(r.back)}</b></div>`;
+    const kind = x ? dipKindOf(x) : 'independent';
+    return `<div title="${esc(tip)}"><span>${x ? dipDot(x) : '<i class="edot"></i>'}${esc(name)}${dipKindTag(kind)}</span><em${r.atWar ? ' class="down"' : ''}>${esc(what)}</em><b class="${dipTone(r.back)}">${esc(r.backText || '')} ${dipSigned(r.back)}</b></div>`;
   }).join('');
   return `${dipHead(e, [e.government, e.race, e.leader].filter(Boolean).map(esc).join(' · ') + (e.firstContact ? ` · met ${histDate(e.firstContact)}` : ''))}
     <div class="dstats">${dipFeelings(e)}
