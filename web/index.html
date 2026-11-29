@@ -715,7 +715,13 @@
   /* Diplomacy: the game's own layout. The factions on the left (as its relation list), the chosen one on the right
      (as its relation panel); Over time and Who likes whom are views of their own. */
   #tab-diplomacy .up { color: var(--ok); } #tab-diplomacy .down { color: var(--bad); } #tab-diplomacy .mid { color: var(--tx); }
-  .dipme { display: inline-flex; gap: 6px 20px; align-items: center; flex-wrap: wrap; color: var(--mut); font-size: 13px; padding: 0 8px; }
+  .count.dipcount { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 20px; margin-left: 0; }
+  .dipme { display: inline-flex; gap: 6px 22px; align-items: center; flex-wrap: wrap; color: var(--mut); font-size: 13px; }
+  .dvic { display: inline-flex; align-items: center; gap: 8px; background: var(--acc-d); color: var(--acc); padding: 3px 10px; }
+  .dvic b { font: 600 18px var(--cond); margin: 0; color: var(--acc); }
+  .dvic .vb { width: 70px; height: 5px; }
+  .dvic em { color: var(--tx); }
+  .dvic.lead { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); } .dvic.lead b { color: var(--ok); } .dvic.lead .vb > i { background: var(--ok); }
   .dipme b { font: 600 16px var(--cond); font-variant-numeric: tabular-nums; margin-left: 4px; }
   .dipme em { font-style: normal; }
   .dstat small { font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
@@ -1850,6 +1856,7 @@ function setTab(name, fromHistory) {
   $('sfilters').hidden = tab !== 'ships';
   $('colfilters').hidden = tab !== 'colonies';
   $('dipfilters').hidden = tab !== 'diplomacy';
+  $('count').classList.toggle('dipcount', tab === 'diplomacy');
   if (tab !== 'colonies') $('colCards').hidden = true;
   $('resfilters').hidden = tab !== 'resources';
   $('cfilters').hidden = tab !== 'construction';
@@ -6681,18 +6688,20 @@ function renderDiplomacy() {
   // Yours, as the game's diplomacy screen has them on top: reputation (its factors on hover) and war weariness; and
   // where you stand on the game's victory screen.
   const myVic = dipVic(o.id), myRank = dipRank(o.id);
-  const me = `<span class="dipme"><span class="dhover">Your reputation <b class="${dipTone(rep.level)}">${dipSigned(rep.level, 1)}</b> ${dipTrend(rep.trend)} <em>${esc(rep.text || '')}</em>`
+  // Victory first, as a chip: how far you are (a bar up to the threshold that wins) and your place.
+  const vic = myVic ? `<span class="dvic${myRank?.[0] === 1 ? ' lead' : ''}" title="Your progress on the game's Victory Conditions screen; ${dipPct(dip.victory.threshold)} wins">Victory <b>${dipPct(myVic.total)}</b><i class="vb you"><i style="--w:${Math.min(100, (myVic.total ?? 0) / (dip.victory.threshold || 1) * 100).toFixed(1)}"></i></i><em>${myRank ? `${dipOrd(myRank[0])} of ${myRank[1]}` : ''}</em></span>` : '';
+  const me = `<span class="dipme">${vic}<span class="dhover">Your reputation <b class="${dipTone(rep.level)}">${dipSigned(rep.level, 1)}</b> ${dipTrend(rep.trend)} <em>${esc(rep.text || '')}</em>`
     + `${rep.factors?.length ? `<span class="dpop">${dipFactors(rep.factors)}</span>` : ''}</span>`
-    + (myVic ? `<span title="Your progress on the game's Victory Conditions screen; ${dipPct(dip.victory.threshold)} wins">Victory <b>${dipPct(myVic.total)}</b> <em>${myRank ? `${dipOrd(myRank[0])} of ${myRank[1]}` : ''}</em></span>` : '')
     + `<span title="War weariness grows while at war, and fast with losses; high, colonies grow unhappy">War weariness <b class="${o.warWeariness > 0 ? 'down' : ''}">${o.warWeariness == null ? '?' : Math.round(o.warWeariness)}</b> <em>${o.wars ?? 0} war${o.wars === 1 ? '' : 's'}</em></span></span>`;
   const groups = dipGroups();
   if (!groups[dipKind]?.length) dipKind = DIP_KINDS.find(([k]) => groups[k].length)?.[0] || 'empire';
   $('dipfilters').innerHTML = `<span class="seg" title="As the game keeps them apart">${DIP_KINDS.filter(([k]) => groups[k].length || k === 'empire')
-      .map(([k, l]) => `<button type="button" data-dk="${k}" class="${k === dipKind ? 'on' : ''}">${l}<em>${groups[k].length}</em></button>`).join('')}</span>` + me
+      .map(([k, l]) => `<button type="button" data-dk="${k}" class="${k === dipKind ? 'on' : ''}">${l}<em>${groups[k].length}</em></button>`).join('')}</span>`
     + `<span class="seg">${DIP_VIEWS.filter(([k]) => dipKind !== 'independent' || k === 'relations')
       .map(([k, l]) => `<button type="button" data-dv="${k}" class="${k === dipView ? 'on' : ''}">${l}</button>`).join('')}</span>`;
   const view = dipKind === 'independent' ? 'relations' : dipView;
-  $('count').textContent = `${groups.empire.length} empires · ${groups.pirate.length} pirates · ${groups.independent.length} independent colonies met`;
+  // The second line: your numbers on the left, the counts on the right.
+  $('count').innerHTML = me + `<span>${groups.empire.length} empires · ${groups.pirate.length} pirates · ${groups.independent.length} independent colonies met</span>`;
   $('dipMain').hidden = view !== 'relations';
   $('dipTrends').hidden = view !== 'time';
   $('dipMatrix').hidden = view !== 'matrix';
