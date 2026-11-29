@@ -1,66 +1,38 @@
 Empire Overview - changelog
 
-Next
+0.3.0-alpha (2026-11-29)
 - New Galaxy tab: the systems your empire knows, on a map beside an explorer
-  where each system is a folder. Open a system for its star, planets (moons
-  under their planet) and asteroids; open a place for who holds it, its
-  colony and bases, its resources with their abundance and who mines it,
-  ruins and moons. Only what your empire has found shows: the stars it has
-  not explored are just names on the map, as in the game.
-- The map answers one question at a time: Owners (who holds what),
-  Resources (where a resource you are short of, do not mine, the open
-  place's resources, or one you pick is known; mined by you or not, bigger
-  where more abundant), Activity (where your ships are and what they do;
-  amber where any is idle; your freighters' and mining ships' routes between
-  systems, thicker for more ships), Colonize (the
-  best planet or moon with no colony you know of) and Danger (dangerous
-  systems, your damaged ships). It takes half the width and moves to the
-  system you open.
-- Close in on the open system (or "Show on map") and the map becomes the
-  system's own: the star, orbits, planets and moons by name, asteroids,
-  bases as small squares and your ships as triangles, each where it is now;
-  a planet opens on a click. Zoomed in on part of a system, its list shows
-  only what the map shows (with a way back to everything). A place shows
-  everything at its game location
-  (the asteroids around it, their bases, the ships there), as the game's own
-  overview does. With the effects on, your ships glide as they
-  move and a dashed line flows to where each one is going (to the edge of
-  the system, with the destination's name, when it is another system).
-  Ships and their lines are coloured by what they do (as in Activity), with
-  a key for what is on the system map.
-- Map effects (✦, on or off): a faint constellation joins the known
-  systems; a ring pulses out of the open system, out of
-  systems with idle ships in Activity and dangerous ones in Danger. Off at
-  first if your system asks for less motion.
-- The map: drag to move, the wheel zooms after a click on it (or with Ctrl),
-  the empires' chips show only their systems, a double click goes there in
-  the game. Search finds systems and explored places by name; Back and
-  Forward walk the folders. The page holds still there: only the list
-  scrolls, beside the map.
-- Each place says who is on it in one line (your colony, bases by kind,
-  your ships mining, building or exploring it, ruins), its resources on the
-  right; a system also lists your bases in it (where each one is) and your
-  ships, by fleet, three to a row (every section of a system or a place
-  folds, and stays as you left it),
-  with freighters and other civilian ships folded away.
-- Resources your empire does not mine show at half opacity, at each place
-  and in a system's list of known resources.
-- Your ships and bases in a system are rows as in the Ships tab (the
-  mission with its places as links, fuel and energy warnings), saying which
-  planet each is at; each place's line names your fleets and ships at it,
-  and a planet's page lists them.
-- "Follow the game": what you select in the game (a planet, a star, a
-  system by its name on the map, a ship or a fleet) opens in the Galaxy tab
-  while it is open.
-- Ships: grouped by role, Military folds by fleet, each fleet with its own
-  mission beside its name ("Guard Yaga 3 Mining Station", the place a link
-  that goes there in the game) and its ships indented under it; grouped by
-  fleet, each fleet's header shows its mission too.
-- Command palette: an item's kind shows as a pill; Shift+Enter on a place or
-  a system opens it in the Galaxy tab.
+  where each system and each place is a folder. Only what your empire has
+  found shows: the stars it has not explored are just names, as in the game.
+- The map answers one question at a time: Owners, Resources (where a
+  resource you are short of, do not mine, pick, or that the open place has
+  is known), Activity (where your ships are and what they do, idle ones in
+  amber, your freighters' and mining ships' routes between systems),
+  Colonize (the best planet with no colony you know of) and Danger.
+- Close in on a system and the map becomes the system's own: star, orbits,
+  planets, moons, asteroids, bases, and your ships coloured by what they do,
+  gliding as they move with a line to where each is going. The list then
+  shows only what the map shows (or everything, if you prefer).
+- A system lists its resources (the ones you do not mine fainter), your
+  ships (by fleet, as rows of the Ships tab), your bases (cards or rows) and
+  its places, each saying who is on it. A place shows everything at its game
+  location, as the game's own overview does: the asteroids around it, their
+  bases, the ships there, its colony, ruins and resources.
+- Hover a ship, base or place on one side and it lights on the other; open
+  a place and the map goes to it. Every section folds; collapse or expand
+  all with one button. Search, Back and Forward, "Go to in the game".
+- "Follow the game": what you select in the game opens in the Galaxy tab.
+- Map effects (✦, on or off): pulsing rings on what is open or needs you, a
+  faint constellation joining the known systems. Off at first if your
+  system asks for less motion.
 - Links into the Galaxy tab: system names in Construction, Colonies and the
-  Resources locations, a folder button beside a place's name, and "Open in
-  Galaxy" on a place's details.
+  Resources locations, "Open in Galaxy" on a place's details, and
+  Shift+Enter on a place or a system in the command palette, where each
+  item's kind now shows as a pill.
+- Ships: grouped by role, Military folds by fleet, each fleet with its own
+  mission beside its name (its place a link).
+- The header's search button is just the icon; the bell comes after the
+  message log.
 
 0.2.0-alpha (2026-11-29)
 - New Reference tab: a searchable manual of the game, beside your empire.
