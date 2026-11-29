@@ -1018,6 +1018,8 @@
   .galcrumbs .crumb.here { color: var(--tx); cursor: default; }
   .galcrumbs .sep { color: var(--mut); }
   .galcrumbs .gright { margin-left: auto; display: flex; gap: 6px; }
+  .galcrumbs .galcollapse { padding: 0 7px; color: var(--mut); }
+  .galcrumbs .galcollapse:hover { color: var(--tx); }
   .galbody { min-height: 120px; }
   .galbody h3 { margin: 2px 0 4px; font: 600 24px var(--cond); letter-spacing: .02em; display: flex; align-items: center; gap: 10px; }
   .galbody h4 { margin: 16px 0 6px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
@@ -5676,7 +5678,8 @@ function galCrumbs() {
   if (orb) parts.push(`<span class="sep">›</span><button type="button" class="crumb here">${esc(orb.name)}</button>`);
   const goId = orb ? orb.id : sys ? (sys.orbs.find(o => o.category === 'Star')?.id ?? listed?.starOrbId) : listed?.starOrbId;
   const sysId = sys?.id ?? listed?.id;
-  const right = goId != null ? `<span class="gright">${sysId != null ? `<button type="button" class="abtn" data-galcenter="${sysId}" title="Center the map on this system">Show on map</button>` : ''}<button type="button" class="abtn" data-goto="${goId}" title="Select it in the game and move the view there">Go to in the game ›</button></span>` : '';
+  const collapse = `<button type="button" class="abtn galcollapse" data-galcollapse title="Collapse all groups" aria-label="Collapse all groups"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button>`;
+  const right = `<span class="gright">${collapse}${goId != null ? `${sysId != null ? `<button type="button" class="abtn" data-galcenter="${sysId}" title="Center the map on this system">Show on map</button>` : ''}<button type="button" class="abtn" data-goto="${goId}" title="Select it in the game and move the view there">Go to in the game ›</button>` : ''}</span>`;
   return `<button type="button" class="nav" data-galnav="back" title="Back">‹</button><button type="button" class="nav" data-galnav="fwd" title="Forward">›</button>${parts.join('')}${right}`;
 }
 
@@ -6005,6 +6008,18 @@ function galOrbHtml(sys, o) {
 $('galCrumbs').addEventListener('click', e => {
   const nav = e.target.closest('[data-galnav]');
   if (nav) { nav.dataset.galnav === 'back' ? history.back() : history.forward(); return; }
+  // Collapse all: every section and group open on this page folds (and stays folded, as when folded one by one).
+  if (e.target.closest('[data-galcollapse]')) {
+    for (const b of document.querySelectorAll('#galBody [data-galsec][aria-expanded="true"]')) {
+      const k = b.dataset.galsec;
+      if (k.startsWith('open:')) galClosed.delete(k); else galClosed.add(k);
+    }
+    for (const b of document.querySelectorAll('#galBody [data-galgrp][aria-expanded="true"]')) galOpen.delete(b.dataset.galgrp);
+    try { localStorage.setItem('overview.galClosed', JSON.stringify([...galClosed])); } catch (er) { }
+    saveGalOpen();
+    galBodySig = ''; renderGalExplorer();
+    return;
+  }
   const c = e.target.closest('[data-galcenter]');
   if (c) { galCenter(+c.dataset.galcenter); return; }
   const go = e.target.closest('[data-goto]');
