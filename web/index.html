@@ -844,6 +844,17 @@
   .refitem .rt small { color: var(--mut); flex: none; }
   .refitem .rs { display: block; color: var(--mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .refitem .mine { color: var(--acc); }
+  .refgrp { display: flex; align-items: center; gap: 6px; padding-right: 8px; }
+  .refgrp > button[data-grp] { flex: 1; display: flex; align-items: center; gap: 6px; border: 0; background: none; cursor: pointer; text-align: left;
+    padding: 7px 10px 5px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+  .refgrp > button[data-grp]:hover { color: var(--tx); background: var(--hover); }
+  .refgrp > button i { font-style: normal; width: 10px; }
+  .refgrp > button em { font-style: normal; font-weight: 500; margin-left: auto; letter-spacing: 0; }
+  .refgrp.sub > button[data-grp] { padding: 4px 10px 3px 24px; font: 500 13px Barlow, sans-serif; letter-spacing: 0; text-transform: none; }
+  .refsubitems .refitem { padding-left: 26px; }
+  .refhide { border: 0; background: var(--track); color: var(--mut); font-size: 12px; padding: 1px 7px; cursor: pointer; white-space: nowrap; }
+  .refhide.on { background: var(--acc-d); color: var(--acc); }
+  .refitem .rt small.note-critical { color: var(--bad); } .refitem .rt small.note-low { color: var(--warn); } .refitem .rt small.note-researching, .refitem .rt small.note-your { color: var(--acc); }
   .refdetail { background: var(--panel); padding: 14px 18px 18px; min-height: 200px; min-width: 0; }
   .refdetail h3 { margin: 4px 0 6px; font: 600 24px var(--cond); letter-spacing: .02em; }
   .refdetail h4 { margin: 18px 0 6px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
@@ -3329,6 +3340,8 @@ function openReference(key) {
   refSel = key;
   refDetailKey = null;
   try { localStorage.setItem('overview.refSel', key); } catch (e) { }
+  refReveal(key);
+  refRemember(key);
   if (tab === 'reference') { renderReference(); refHistory(key, 'push'); } else setTab('reference');
 }
 document.addEventListener('click', e => {
@@ -4408,7 +4421,7 @@ const refQuery = () => $('search').value.trim().toLowerCase();
 /** The list: everything by kind when there is no search; with one, every word must match, names first. */
 function refFiltered() {
   const q = refQuery(), words = q.split(/\s+/).filter(Boolean);
-  let rows = refEntries.filter(e => refKind === 'all' || e.kind === refKind);
+  let rows = refEntries.filter(e => (refKind === 'all' || e.kind === refKind) && !(refHideDone && e.kind === 'research' && refResearchStatus(e.obj.id)?.k === 'done'));
   if (!words.length) return rows;
   rows = rows.filter(e => words.every(w => e.blob.includes(w)));
   const rank = e => { const t = e.title.toLowerCase(); return t === q ? 0 : t.startsWith(q) ? 1 : words.every(w => t.includes(w)) ? 2 : 3; };
@@ -4446,6 +4459,35 @@ function refMine(e) {
   return false;
 }
 
+let refOpen = new Set(['recent', 'empire']), refRecent = [], refHideDone = false;
+try {
+  const o = localStorage.getItem('overview.refOpen'); if (o) refOpen = new Set(JSON.parse(o));
+  refRecent = JSON.parse(localStorage.getItem('overview.refRecent') || '[]');
+  refHideDone = localStorage.getItem('overview.refHideDone') === '1';
+} catch (e) { }
+const saveRefOpen = () => { try { localStorage.setItem('overview.refOpen', JSON.stringify([...refOpen])); } catch (e) { } };
+const REF_SUB = {
+  resource: e => (e.obj.categories || [])[0],
+  planet: e => ({ Planet: 'Planets', Moon: 'Moons', Asteroid: 'Asteroids', Star: 'Stars' })[e.obj.category] || e.obj.category,
+  component: e => e.obj.category,
+  research: e => e.obj.field,
+  article: e => ({ Concepts: 'Game concepts', Screens: 'Game screens', Hints: 'Hints' })[e.obj.category],
+};
+const REF_SUB_ORDER = { resource: ['Fuel', 'Construction', 'Luxury'], planet: ['Planets', 'Moons', 'Asteroids', 'Stars'], article: ['Game concepts', 'Game screens', 'Hints'] };
+/** Opens the groups that hold the selected entry, so the list shows where it is. */
+function refReveal(key) {
+  const e = refEntries.find(x => x.key === key);
+  if (!e) return;
+  refOpen.add('kind:' + e.kind);
+  const sub = REF_SUB[e.kind] && REF_SUB[e.kind](e);
+  if (REF_SUB[e.kind]) refOpen.add(`sub:${e.kind}:${sub || 'Other'}`);
+  saveRefOpen();
+}
+function refRemember(key) {
+  refRecent = [key, ...refRecent.filter(k => k !== key)].slice(0, 12);
+  try { localStorage.setItem('overview.refRecent', JSON.stringify(refRecent)); } catch (e) { }
+}
+
 function renderReference() {
   const list = $('refList'), detail = $('refDetail');
   if (!refCat) {
@@ -4461,25 +4503,66 @@ function renderReference() {
   const q = refQuery(), words = q.split(/\s+/).filter(Boolean);
   refShown = refFiltered();
   if (!refShown.some(e => e.key === refSel) && refShown.length && (words.length || refKind !== 'all' || !refEntries.some(e => e.key === refSel))) selectRef(refShown[0].key, true);
-  const item = e => `<button type="button" class="refitem${e.key === refSel ? ' on' : ''}" data-key="${esc(e.key)}" role="option" aria-selected="${e.key === refSel}">
-      <span class="rt"><b>${refHighlight(esc(e.title), words)}</b>${e.kind === 'research' ? refResearchMark(e.obj.id) : refMine(e) ? '<span class="mine" title="Your empire has this">●</span>' : ''}${words.length ? `<small>${esc(REF_KIND[e.kind])}</small>` : e.sub && e.kind !== 'article' ? `<small>${esc(e.sub)}</small>` : ''}</span>
+  const item = (e, note) => `<button type="button" class="refitem${e.key === refSel ? ' on' : ''}" data-key="${esc(e.key)}" role="option" aria-selected="${e.key === refSel}">
+      <span class="rt"><b>${refHighlight(esc(e.title), words)}</b>${e.kind === 'research' ? refResearchMark(e.obj.id) : refMine(e) ? '<span class="mine" title="Your empire has this">●</span>' : ''}${note ? `<small class="note-${esc(note.split(' ')[0])}">${esc(note)}</small>` : words.length ? `<small>${esc(REF_KIND[e.kind])}</small>` : ''}</span>
       ${words.length ? refSnippet(e, words) : ''}</button>`;
   if (words.length) list.innerHTML = refShown.map(item).join('') || '<div class="empty">Nothing matches.</div>';
   else {
-    const groups = [];
-    for (const kind of Object.keys(REF_GROUP)) {
-      let rows = refShown.filter(e => e.kind === kind);
-      if (!rows.length) continue;
-      if (kind === 'article') {
-        // Concepts first, then the game's screens, as the Galactopedia orders them.
-        const cat = { Concepts: 0, Screens: 1, Hints: 2 };
-        rows = [...rows].sort((a, b) => (cat[a.obj.category] ?? 3) - (cat[b.obj.category] ?? 3) || a.title.localeCompare(b.title));
-      } else rows = [...rows].sort((a, b) => a.title.localeCompare(b.title));
-      groups.push(`<h4>${REF_GROUP[kind]} <em>${rows.length}</em></h4>` + rows.map(item).join(''));
+    const visible = [], out = [];
+    const head = (key, title, count, sub, extra = '') => {
+      const open = refOpen.has(key);
+      return `<div class="refgrp${sub ? ' sub' : ''}"><button type="button" data-grp="${esc(key)}" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>${title}<em>${count}</em></button>${extra}</div>`;
+    };
+    const rows = (list, note) => list.map(e => { visible.push(e); return item(e, note && note(e)); }).join('');
+    const byKey = new Map(refEntries.map(e => [e.key, e]));
+    // Seen lately
+    const recent = refRecent.map(k => byKey.get(k)).filter(Boolean).slice(0, 8);
+    if (recent.length && refKind === 'all') out.push(head('recent', 'Recent', recent.length) + (refOpen.has('recent') ? rows(recent) : ''));
+    // Your empire
+    if (refKind === 'all') {
+      const info = refEmpire.info || {}, mine = [];
+      const add = (key, note) => { const e = byKey.get(key); if (e && !mine.some(m => m[0] === e)) mine.push([e, note]); };
+      add('race:' + info.raceId, 'your race');
+      add('government:' + info.governmentId, 'your government');
+      const rank = { critical: 0, low: 1 };
+      refEntries.filter(e => e.kind === 'resource' && rank[resKnow.get(e.title)] != null)
+        .sort((a, b) => rank[resKnow.get(a.title)] - rank[resKnow.get(b.title)] || a.title.localeCompare(b.title))
+        .forEach(e => add(e.key, resKnow.get(e.title)));
+      refEmpire.research.filter(r => r.state === 'active' || r.state === 'queued').sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
+        .forEach(r => add('research:' + r.id, r.state === 'active' ? 'researching' : 'queued'));
+      if (mine.length) {
+        const notes = new Map(mine.map(([e, n]) => [e, n]));
+        out.push(head('empire', 'Your empire', mine.length) + (refOpen.has('empire') ? rows(mine.map(m => m[0]), e => notes.get(e)) : ''));
+      }
     }
-    list.innerHTML = groups.join('');
+    for (const kind of Object.keys(REF_GROUP)) {
+      const list = refShown.filter(e => e.kind === kind);
+      if (!list.length) continue;
+      const gkey = 'kind:' + kind;
+      if (refKind === kind) refOpen.add(gkey);
+      const extra = kind === 'research' && refEmpire.state
+        ? `<button type="button" class="refhide${refHideDone ? ' on' : ''}" data-hidedone title="Hide the projects your empire has researched">Hide researched</button>` : '';
+      let html = head(gkey, REF_GROUP[kind], list.length, false, refOpen.has(gkey) ? extra : '');
+      if (refOpen.has(gkey)) {
+        const subOf = REF_SUB[kind];
+        if (!subOf) html += rows([...list].sort((a, b) => a.title.localeCompare(b.title)));
+        else {
+          const subs = new Map();
+          for (const e of list) { const k = subOf(e) || 'Other'; if (!subs.has(k)) subs.set(k, []); subs.get(k).push(e); }
+          const order = REF_SUB_ORDER[kind] || [];
+          const names = [...subs.keys()].sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99) || (a === 'Other') - (b === 'Other') || a.localeCompare(b));
+          for (const name of names) {
+            const skey = `sub:${kind}:${name}`, items = subs.get(name).sort((a, b) => a.title.localeCompare(b.title));
+            html += head(skey, esc(name), items.length, true) + (refOpen.has(skey) ? `<div class="refsubitems">${rows(items)}</div>` : '');
+          }
+        }
+      }
+      out.push(html);
+    }
+    list.innerHTML = out.join('') || '<div class="empty">Nothing here.</div>';
+    refShown = visible;   // ↑ ↓ move through what is open
   }
-  $('count').textContent = `${refShown.length} of ${refEntries.length}`;
+  $('count').textContent = `${refFiltered().length} of ${refEntries.length}`;
   renderRefDetail();
 }
 
@@ -4495,6 +4578,7 @@ function refShow(key) {
   refDetailKey = null;
   try { localStorage.setItem('overview.refSel', key); } catch (e) { }
   if (refEntries.length && !refFiltered().some(x => x.key === key)) { $('search').value = ''; setRefKind('all'); syncFilters(); }
+  refReveal(key);
   if (tab === 'reference') { renderReference(); selectRef(key, false, 'none'); }
 }
 function selectRef(key, quiet, how = 'push') {
@@ -4502,6 +4586,7 @@ function selectRef(key, quiet, how = 'push') {
   try { localStorage.setItem('overview.refSel', key); } catch (e) { }
   if (quiet) { refHistory(key, 'replace'); return; }
   refHistory(key, how);
+  refRemember(key);
   document.querySelectorAll('#refList .refitem').forEach(b => { const on = b.dataset.key === key; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest' }); });
   renderRefDetail();
 }
@@ -4668,7 +4753,7 @@ function refResearchMark(id) {
 /** A hull as the research screen would show it: role, size, defenses, its bays in the game's words, cost. */
 function refHull(h, mine) {
   const pct = v => v ? (v > 0 ? '+' : '') + Math.round(v * 100) + '%' : null;
-  const kv = [['Size', h.maximumSize && h.maximumSize !== h.size ? `${h.size} (up to ${h.maximumSize})` : h.size], ['Engines', h.engineLimit || null], ['Base cost', h.baseCost ? fmt.num(h.baseCost) : null],
+  const kv = [['Size', h.maximumSize && h.maximumSize !== h.size ? `${h.size} (up to ${h.maximumSize})` : h.size], ['Engines', h.engineLimit > 0 ? h.engineLimit : null], ['Base cost', h.baseCost ? fmt.num(h.baseCost) : null],
     ['Cargo', h.cargo ? fmt.num(h.cargo) : null], ['Armor reactive', h.armor || null], ['Ion defense', h.ionDefense || null], ['Countermeasures', pct(h.countermeasures)], ['Targeting', pct(h.targeting)],
     ['Stealth', h.stealth || null], ['Damage reduction', h.damageReduction || null], ['Build speed', h.buildSpeed && h.buildSpeed !== 1 ? '×' + h.buildSpeed : null], ['Build cost', h.buildCost && h.buildCost !== 1 ? '×' + h.buildCost : null]]
     .filter(x => x[1] != null && x[1] !== '');
@@ -4676,7 +4761,7 @@ function refHull(h, mine) {
     <div class="rhtop"><b>${esc(h.name || h.role)}</b><span class="none">${esc([h.role, h.level ? 'level ' + h.level : '', h.race].filter(Boolean).join(' · '))}</span></div>
     ${h.description ? `<div class="rhdesc">${refMarkup(h.description)}</div>` : ''}
     <div class="refkv">${kv.map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join('')}</div>
-    ${(h.bays || []).length ? `<table class="reftable"><tbody>${h.bays.map(b => b[1] ? `<tr><td>${esc(b[0])}</td><td class="num">${esc(b[1])}</td></tr>` : `<tr><td colspan="2"><b>${esc(b[0])}</b></td></tr>`).join('')}</tbody></table>` : ''}
+    ${(h.bays || []).length ? `<table class="reftable"><tbody>${h.bays.filter(b => !/^0 Standard, 0 Large$/.test(b[1] || '')).map(b => b[1] ? `<tr><td>${esc(b[0])}</td><td class="num">${esc(b[1])}</td></tr>` : `<tr><td colspan="2"><b>${esc(b[0])}</b></td></tr>`).join('')}</tbody></table>` : ''}
     ${(h.resources || []).length ? `<div class="refpills" style="margin-top:8px">${h.resources.map(r => `<button type="button" class="refpill" data-ref="resource:${r.id}">${esc(r.name)}<em>×${r.amount != null ? +r.amount.toFixed(1) : '?'}</em></button>`).join('')}</div>` : ''}
     ${(h.bonuses || []).length ? `<ul>${h.bonuses.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
   </div>`;
@@ -4688,10 +4773,14 @@ function refProjectHulls(x) {
   const out = [];
   for (const [roleId, level, roleName] of x.hulls || []) {
     const same = all.filter(h => h.roleId === roleId && String(h.level) === String(level));
-    const mine = resolved.filter(h => h.roleId === roleId) .concat(same.filter(h => h.raceId === info.raceId && !resolved.length));
+    if (!same.length) continue;   // a role and level with no hull in the game's data
+    let mine = resolved.filter(h => same.includes(h));
+    if (!mine.length) mine = same.filter(h => h.raceId === info.raceId);
     const others = same.filter(h => !mine.includes(h));
     out.push(`<h5>${esc(roleName || roleId)}${+level ? ' · level ' + level : ''}</h5>${mine.map(h => refHull(h, true)).join('')}
-      ${others.length ? `<details class="refmore"><summary>${mine.length ? 'Other races' : 'Every race'}' version${others.length === 1 ? '' : 's'} · ${others.length}</summary>${others.map(h => refHull(h, false)).join('')}</details>` : ''}`);
+      ${!others.length ? '' : mine.length || others.length > 3
+        ? `<details class="refmore"><summary>${mine.length ? "Other races' versions" : 'Every race’s version'} · ${others.length}</summary>${others.map(h => refHull(h, false)).join('')}</details>`
+        : others.map(h => refHull(h, false)).join('')}`);
   }
   return out.join('');
 }
@@ -4775,7 +4864,7 @@ async function refreshReference(info) {
     refLoading = true;
     try {
       const c = await getJson('/api/reference');
-      if (c.loaded) { refCat = c; refGame = game; refError = null; buildRefEntries(); refDetailKey = null; } else refError = 'notloaded';
+      if (c.loaded) { refCat = c; refGame = game; refError = null; buildRefEntries(); refDetailKey = null; if (refSel) refReveal(refSel); } else refError = 'notloaded';
     } catch (e) { refError = e.message === '404' ? 'old' : 'failed'; }
     refLoading = false;
   }
@@ -4795,13 +4884,20 @@ async function refreshReference(info) {
   else renderRefDetail();   // only the empire box, if it changed
 }
 
-$('refList').addEventListener('click', e => { const b = e.target.closest('.refitem'); if (b) selectRef(b.dataset.key); });
+$('refList').addEventListener('click', e => {
+  const g = e.target.closest('[data-grp]');
+  if (g) { const k = g.dataset.grp; refOpen.has(k) ? refOpen.delete(k) : refOpen.add(k); saveRefOpen(); renderReference(); return; }
+  if (e.target.closest('[data-hidedone]')) { refHideDone = !refHideDone; try { localStorage.setItem('overview.refHideDone', refHideDone ? '1' : '0'); } catch (er) { } renderReference(); return; }
+  const b = e.target.closest('.refitem');
+  if (b) selectRef(b.dataset.key);
+});
 $('refDetail').addEventListener('click', e => {
   const link = e.target.closest('[data-ref]');
   if (link) {
     const key = link.dataset.ref;
     // Following a link leaves the search, so the list shows where the entry is.
     if (!refFiltered().some(x => x.key === key)) { $('search').value = ''; setRefKind('all'); syncFilters(); }
+    refReveal(key);
     refSel = key;
     renderReference();
     selectRef(key);
