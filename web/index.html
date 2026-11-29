@@ -1051,6 +1051,9 @@
   .galsrows { display: flex; flex-direction: column; gap: 2px; }
   .galsrows .srow { grid-template-columns: 30px minmax(190px, 1.2fr) minmax(0, 1.4fr) 130px; }
   .galsrows .srow .sname { min-width: 0; }
+  .galsrows .srow.galbaserow { grid-template-columns: 30px minmax(160px, 1.2fr) minmax(0, 1fr) minmax(0, .8fr) 130px; }
+  .galbaserow .gbkind { color: var(--mut); display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .galbaserow .gbat { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .galsrows .srow .sname small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .galship { flex-direction: row; align-items: center; gap: 10px; }
   .galship .gsbody { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
@@ -5813,6 +5816,17 @@ function galShipRow(base, where) {
     <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
     <span class="swarncol">${shipState(s).warn}</span></div>`;
 }
+/** A base: name, kind (and how far its construction is), the place it stands at (opens it here), and warnings. */
+function galBaseRow(b) {
+  const s = galShipRows.get(b.id) || { id: b.id, name: b.name, roleName: b.roleName, kind: 'Base ' + (b.role || ''), isBase: true, progress: b.building };
+  const built = s.progress != null && s.progress < 1 ? Math.round(Math.max(0, s.progress) * 100) : null;
+  return `<div class="srow galbaserow" data-ship="${s.id}" title="Go to ${esc(s.name)}">
+    <span class="sicon">${icon('Bases', 15)}</span>
+    <span class="sname one"><b>${esc(s.name)}</b></span>
+    <span class="gbkind">${esc(kindText(s))}${built != null ? ` <span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : ''}</span>
+    <span class="gbat">${b.atId != null ? `<a class="go" href="#" data-galat="${b.atId}" title="Open ${esc(b.at)} here">${esc(b.at)}</a>` : '<span class="mut">in space</span>'}</span>
+    <span class="swarncol">${shipState(s).warn}</span></div>`;
+}
 function galShipsHtml(ships, title = 'Your ships here', sys = null) {
   galLoadShips();
   const orbName = id => sys?.orbs?.find(o => o.id === id)?.name;
@@ -5930,9 +5944,9 @@ function galSystemHtml(sys) {
   const otherLoose = (sys.bases || []).filter(b => !b.own);
   if (otherLoose.length) html += `<h4>Other bases in space · ${otherLoose.length}</h4><div class="scards">${otherLoose.map(galBaseCard).join('')}</div>`;
   // Everything of yours here at a glance: your bases (at their planet, or in space), then your ships.
-  const myBases = [...sys.orbs.flatMap(o => (o.bases || []).filter(b => b.own).map(b => ({ ...b, at: o.name }))), ...(sys.bases || []).filter(b => b.own)];
+  const myBases = [...sys.orbs.flatMap(o => (o.bases || []).filter(b => b.own).map(b => ({ ...b, at: o.name, atId: o.id }))), ...(sys.bases || []).filter(b => b.own)];
   if (myBases.length) html += `<h4>Your bases here · ${myBases.length}</h4><div class="galsrows">${myBases.sort((a, b) => (a.roleName || '').localeCompare(b.roleName || '') || a.name.localeCompare(b.name))
-    .map(b => galShipRow(b, b.at ? 'at ' + b.at : 'in space')).join('')}</div>`;
+    .map(galBaseRow).join('')}</div>`;
   if ((sys.ships || []).length) html += galShipsHtml(sys.ships, 'Your ships here', sys);
   // The system's resources at a glance: every one known here, with the best abundance and where.
   const best = new Map();
@@ -6011,6 +6025,8 @@ $('galBody').addEventListener('click', e => {
   }
   const g = e.target.closest('[data-galgrp]');
   if (g) { const k = g.dataset.galgrp; galOpen.has(k) ? galOpen.delete(k) : galOpen.add(k); saveGalOpen(); galBodySig = ''; renderGalExplorer(); return; }
+  const at = e.target.closest('[data-galat]');
+  if (at) { e.preventDefault(); galGo({ sys: galSys?.id ?? galLoc.sys, orb: +at.dataset.galat }); return; }
   const tt = e.target.closest('[data-tt]');
   if (tt) { e.preventDefault(); goTo(tt.dataset.tt, +tt.dataset.tid); return; }
   const ship = e.target.closest('[data-ship]');
