@@ -27,8 +27,9 @@ Next
   with freighters and other civilian ships folded away.
 - Resources your empire does not mine show at half opacity, at each place
   and in a system's list of known resources.
-- Ship cards carry their role's icon, as in the Ships tab, and say which
-  planet they are at; each place's line names your fleets and ships at it,
+- Your ships and bases in a system are rows as in the Ships tab (the
+  mission with its places as links, fuel and energy warnings), saying which
+  planet each is at; each place's line names your fleets and ships at it,
   and a planet's page lists them.
 - "Follow the game": what you select in the game (a planet, a star, a
   system by its name on the map, a ship or a fleet) opens in the Galaxy tab

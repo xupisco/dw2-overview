@@ -1048,6 +1048,9 @@
   .galreslbl { font-size: 12px; color: var(--mut); margin: 8px 0 4px; }
   .galships { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .galships .scard small { white-space: nowrap; }
+  .galsrows { display: flex; flex-direction: column; gap: 2px; }
+  .galsrows .srow { grid-template-columns: 30px minmax(190px, 1.2fr) minmax(0, 1.4fr) auto; }
+  .galsrows .srow .sname small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .galship { flex-direction: row; align-items: center; gap: 10px; }
   .galship .gsbody { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
   .galship .sicon { flex: none; }
@@ -2985,8 +2988,8 @@ function fleetOrdered(list) {
   return [...names.flatMap(n => list.filter(s => s.fleet === n)), ...list.filter(s => !s.fleet)];
 }
 /** A fleet's own mission, as the game's fleet list writes it ("Guard Yaga 3 Mining Station", or "No mission"). */
-function fleetMissionHtml(id) {
-  const f = (other.fleets || []).find(x => x.id === id);
+function fleetMissionHtml(id, fleets = other.fleets) {
+  const f = (fleets || []).find(x => x.id === id);
   if (!f) return '';
   if (!f.missionText) return '<span class="fleetmission none">No mission</span>';
   // The target as a link that goes there in the game, as in a ship's own mission.
@@ -5778,11 +5781,41 @@ function galResChips(o, max) {
  * passenger ships and tankers in a folded group of their own (they come and go all the time).
  */
 const GAL_CIVIL = /Freighter|Passenger|Tanker/;
+// The ships and bases in the explorer are rows of the Ships tab, compact (no cargo column): the game's mission with
+// its places as links, and the fuel / energy / damage warnings. The rows come from /api/ships, read while a system
+// is open; until then (or for a ship it does not list) a plainer row from the system's own data.
+let galShipRows = new Map(), galShipsAt = 0, galFleets = [];
+async function galLoadShips() {
+  if (Date.now() - galShipsAt < 1800) return;
+  galShipsAt = Date.now();
+  try {
+    const d = await getJson('/api/ships');
+    const map = new Map((d.items || []).map(s => [s.id, s]));
+    const changed = JSON.stringify([...map.values()]) !== JSON.stringify([...galShipRows.values()]) || JSON.stringify(d.fleets || []) !== JSON.stringify(galFleets);
+    galShipRows = map;
+    galFleets = d.fleets || [];
+    if (changed && tab === 'galaxy') renderGalExplorer();
+  } catch (e) { }
+}
+function galShipRow(base, where) {
+  const s = galShipRows.get(base.id) || { id: base.id, name: base.name, roleName: base.roleName, kind: (base.own !== undefined ? 'Base ' : '') + (base.roleName || ''), mission: base.mission, isBase: base.own !== undefined, progress: base.building };
+  const bucket = shipBucket(s);
+  const color = SHIP_BUCKETS.find(b => b.key === bucket)?.color || 'var(--mut)';
+  const phrase = missionPhrase(s.mission) || (s.isBase ? 'Base' : '');
+  const target = s.target ? ` <span class="arrow">→</span> ${s.targetId ? `<a class="go" href="#" data-tt="${esc(s.targetType)}" data-tid="${s.targetId}">${esc(s.target)}</a>` : esc(s.target)}` : '';
+  const built = s.progress != null ? Math.round(Math.max(0, Math.min(1, s.progress)) * 100) : null;
+  const next = built != null ? ` <span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : '';
+  const manual = s.automation === 'Manual' || s.manual;
+  return `<div class="srow" data-ship="${s.id}" title="Go to ${esc(s.name)}">
+    <span class="sicon">${icon(shipCategory(s), 15)}</span>
+    <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}${where ? ' · ' + esc(where) : ''}</small>${manual ? '<span class="chip man" title="Under manual orders">✋</span>' : ''}</span>
+    <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
+    <span class="swarncol">${shipState(s).warn}</span></div>`;
+}
 function galShipsHtml(ships, title = 'Your ships here', sys = null) {
+  galLoadShips();
   const orbName = id => sys?.orbs?.find(o => o.id === id)?.name;
-  const card = sh => `<button type="button" class="scard galship" data-ship="${sh.id}" title="Go to ${esc(sh.name)}"><span class="sicon">${icon(shipCategory({ kind: sh.roleName || '' }), 15)}</span>
-    <span class="gsbody"><span class="sctop"><b>${esc(sh.name)}</b><span class="go">Go to ›</span></span>
-    <small>${esc(sh.roleName || '')} · <span class="${sh.mission === 'Idle' ? 'flag' : ''}">${esc(human(sh.mission || ''))}</span></small>${sys && orbName(sh.near) ? `<small>at ${esc(orbName(sh.near))}</small>` : ''}</span></button>`;
+  const rowsOf = list => `<div class="galsrows">${list.map(sh => galShipRow(sh, sys && orbName(sh.near) ? 'at ' + orbName(sh.near) : '')).join('')}</div>`;
   const fleets = new Map(), loose = [], civil = [];
   for (const sh of ships) {
     if (sh.fleet) { if (!fleets.has(sh.fleet)) fleets.set(sh.fleet, []); fleets.get(sh.fleet).push(sh); }
@@ -5791,13 +5824,20 @@ function galShipsHtml(ships, title = 'Your ships here', sys = null) {
   }
   let html = `<h4>${esc(title)} · ${ships.length}</h4>`;
   for (const [name, list] of [...fleets].sort((a, b) => a[0].localeCompare(b[0])))
-    html += `<div class="galreslbl">${esc(name)} <span class="none">· ${list.length}</span></div><div class="galships">${list.map(card).join('')}</div>`;
-  if (loose.length) html += `<div class="galreslbl">${fleets.size ? 'In no fleet' : 'Ships'} <span class="none">· ${loose.length}</span></div><div class="galships">${loose.map(card).join('')}</div>`;
+    html += `<div class="galreslbl">${esc(name)} <span class="none">· ${list.length}</span>${galFleetMission(name)}</div>${rowsOf(list)}`;
+  if (loose.length) html += `<div class="galreslbl">${fleets.size ? 'In no fleet' : 'Ships'} <span class="none">· ${loose.length}</span></div>${rowsOf(loose)}`;
   if (civil.length) {
     const open = galOpen.has('civil');
-    html += `<div class="galgrp"><button type="button" data-galgrp="civil" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>Freighters and other civilian ships <em>${civil.length}</em></button>${open ? `<div class="galships">${civil.map(card).join('')}</div>` : ''}</div>`;
+    html += `<div class="galgrp"><button type="button" data-galgrp="civil" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>Freighters and other civilian ships <em>${civil.length}</em></button>${open ? rowsOf(civil) : ''}</div>`;
   }
   return html;
+}
+/** A fleet's own mission beside its name, from the Ships tab's data when it has been read. */
+function galFleetMission(name) {
+  const s = [...galShipRows.values()].find(x => x.fleet === name && x.fleetId != null);
+  if (!s) return '';
+  const html = fleetMissionHtml(s.fleetId, galFleets);
+  return html ? ' · ' + html : '';
 }
 const GAL_MINED = { colony: 'your colony', station: 'your mining station', ships: 'your mining ships' };
 /** What an own ship is doing about a place, from its mission type. */
@@ -5890,10 +5930,8 @@ function galSystemHtml(sys) {
   if (otherLoose.length) html += `<h4>Other bases in space · ${otherLoose.length}</h4><div class="scards">${otherLoose.map(galBaseCard).join('')}</div>`;
   // Everything of yours here at a glance: your bases (at their planet, or in space), then your ships.
   const myBases = [...sys.orbs.flatMap(o => (o.bases || []).filter(b => b.own).map(b => ({ ...b, at: o.name }))), ...(sys.bases || []).filter(b => b.own)];
-  if (myBases.length) html += `<h4>Your bases here · ${myBases.length}</h4><div class="galships">${myBases.sort((a, b) => (a.roleName || '').localeCompare(b.roleName || '') || a.name.localeCompare(b.name)).map(b =>
-    `<button type="button" class="scard galship" data-ship="${b.id}" title="Go to ${esc(b.name)}"><span class="sicon">${icon('Bases', 15)}</span>
-    <span class="gsbody"><span class="sctop"><b>${esc(b.name)}</b><span class="go">Go to ›</span></span>
-    <small>${esc(b.roleName || human(b.role))}${b.building != null ? ` · <span class="mk-warn">building ${Math.round(b.building * 100)}%</span>` : ''}</small><small>${b.at ? 'at ' + esc(b.at) : 'in space'}</small></span></button>`).join('')}</div>`;
+  if (myBases.length) html += `<h4>Your bases here · ${myBases.length}</h4><div class="galsrows">${myBases.sort((a, b) => (a.roleName || '').localeCompare(b.roleName || '') || a.name.localeCompare(b.name))
+    .map(b => galShipRow(b, b.at ? 'at ' + b.at : 'in space')).join('')}</div>`;
   if ((sys.ships || []).length) html += galShipsHtml(sys.ships, 'Your ships here', sys);
   // The system's resources at a glance: every one known here, with the best abundance and where.
   const best = new Map();
@@ -5934,7 +5972,7 @@ function galOrbHtml(sys, o) {
   if ((o.bases || []).length) html += `<h4>Bases · ${o.bases.length}</h4><div class="scards">${o.bases.map(galBaseCard).join('')}</div>`;
   const near = (sys.ships || []).filter(sh => sh.near === o.id);
   if (near.length) html += galShipsHtml(near, 'Your ships at ' + o.name);
-  if ((o.on || []).length) html += `<h4>Your ships working here · ${o.on.length}</h4><div class="scards">${o.on.map(sh => `<button type="button" class="scard" data-ship="${sh.id}" title="Go to ${esc(sh.name)}"><span class="sctop"><b>${esc(sh.name)}</b><span class="go">Go to ›</span></span><small>${esc(galVerb(sh.mission))}</small></button>`).join('')}</div>`;
+  if ((o.on || []).length) { galLoadShips(); html += `<h4>Your ships working here · ${o.on.length}</h4><div class="galsrows">${o.on.map(sh => galShipRow(sh, '')).join('')}</div>`; }
   const res = o.resources || [];
   html += `<h4>Resources · ${res.length}</h4>`;
   html += res.length ? `<div class="galres">${galResChips(o)}</div>` : `<div class="galnote">${o.category === 'Star' ? 'Stars hold no resources.' : 'None known here.'}</div>`;
@@ -5972,6 +6010,8 @@ $('galBody').addEventListener('click', e => {
   }
   const g = e.target.closest('[data-galgrp]');
   if (g) { const k = g.dataset.galgrp; galOpen.has(k) ? galOpen.delete(k) : galOpen.add(k); saveGalOpen(); galBodySig = ''; renderGalExplorer(); return; }
+  const tt = e.target.closest('[data-tt]');
+  if (tt) { e.preventDefault(); goTo(tt.dataset.tt, +tt.dataset.tid); return; }
   const ship = e.target.closest('[data-ship]');
   if (ship) { e.preventDefault(); goTo('ship', +ship.dataset.ship); return; }
   const orb = e.target.closest('[data-galorbrow]');
