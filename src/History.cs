@@ -33,7 +33,8 @@ internal static class History
     private static string key;
     private static string path;
     private static string resourcesJson = "[]";
-    private static readonly Dictionary<int, (string name, string color)> empireNames = new();
+    private static readonly Dictionary<int, (string name, string color, string kind)> empireNames = new();
+    private static string namesPath;
     private static int epoch;
     private static long lastDate = long.MinValue;
     private static int errors;
@@ -93,13 +94,22 @@ internal static class History
             resources.Add(new { id = res.ResourceId, name = Safe(() => res.Name), category = cats.FirstOrDefault() ?? "other", categories = cats });
         }
         var names = EmpireNames(galaxy, empire);
+        string namesFile = Path.Combine(dir, gameKey + ".names.json");
         lock (gate)
         {
+            // The factions met in this game, kept in a file so one that is gone (a pirate faction destroyed, an
+            // empire conquered) keeps its name and kind in the charts; the ones met now overwrite theirs.
             empireNames.Clear();
+            foreach (var kv in ReadNames(namesFile))
+            {
+                empireNames[kv.Key] = kv.Value;
+            }
             foreach (var kv in names)
             {
                 empireNames[kv.Key] = kv.Value;
             }
+            namesPath = namesFile;
+            WriteNames();
             key = gameKey;
             path = file;
             points.Clear();
@@ -195,9 +205,15 @@ internal static class History
         string json = w.ToString();
         lock (gate)
         {
+            bool changed = false;
             foreach (var kv in names)
             {
+                changed |= !empireNames.TryGetValue(kv.Key, out var had) || had != kv.Value;
                 empireNames[kv.Key] = kv.Value;
+            }
+            if (changed)
+            {
+                WriteNames();
             }
             points.Add((date, json));
             lastDate = date;
@@ -225,7 +241,7 @@ internal static class History
                 .Append(",\"startStarDate\":").Append(Constants.StartStarDate)
                 .Append(",\"step\":").Append(StepUnits)
                 .Append(",\"resources\":").Append(resourcesJson)
-                .Append(",\"empires\":").Append(JsonSerializer.Serialize(empireNames.ToDictionary(kv => kv.Key.ToString(), kv => new { name = kv.Value.name, color = kv.Value.color })))
+                .Append(",\"empires\":").Append(JsonSerializer.Serialize(empireNames.ToDictionary(kv => kv.Key.ToString(), kv => new { name = kv.Value.name, color = kv.Value.color, kind = kv.Value.kind })))
                 .Append(",\"points\":[");
             bool first = true;
             foreach (var (date, json) in points)
@@ -242,17 +258,56 @@ internal static class History
     }
 
     /// <summary>The names and colours of the empires met (destroyed ones too: their lines stay in the charts), and the player's.</summary>
-    private static Dictionary<int, (string, string)> EmpireNames(Galaxy galaxy, Empire empire)
+    private static Dictionary<int, (string, string, string)> EmpireNames(Galaxy galaxy, Empire empire)
     {
-        var names = new Dictionary<int, (string, string)> { [empire.EmpireId] = (Safe(() => empire.Name), Safe(() => Hex(empire.PrimaryColor))) };
+        var names = new Dictionary<int, (string, string, string)> { [empire.EmpireId] = (Safe(() => empire.Name), Safe(() => Hex(empire.PrimaryColor)), "you") };
         foreach (var rel in Copy(Safe(() => empire.Relations)))
         {
             if (rel.HaveMet && rel.IndependentColonyOrbId <= 0 && rel.OtherIndependentColonyOrbId <= 0 && Safe(() => rel.GetOtherEmpire(galaxy)) is Empire other)
             {
-                names[other.EmpireId] = (Safe(() => other.Name), Safe(() => Hex(other.PrimaryColor)));
+                string kind = Safe(() => other.IsPirate) ? "pirate" : Safe(() => rel.IsMenace(galaxy)) ? "menace" : "empire";
+                names[other.EmpireId] = (Safe(() => other.Name), Safe(() => Hex(other.PrimaryColor)), kind);
             }
         }
         return names;
+    }
+
+    private static Dictionary<int, (string, string, string)> ReadNames(string file)
+    {
+        var names = new Dictionary<int, (string, string, string)>();
+        try
+        {
+            if (File.Exists(file))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(file));
+                foreach (var p in doc.RootElement.EnumerateObject())
+                {
+                    if (int.TryParse(p.Name, out int id))
+                    {
+                        string Get(string k) => p.Value.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+                        names[id] = (Get("name"), Get("color"), Get("kind"));
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn("History names: " + e.Message);
+        }
+        return names;
+    }
+
+    /// <summary>Under the gate.</summary>
+    private static void WriteNames()
+    {
+        try
+        {
+            File.WriteAllText(namesPath, JsonSerializer.Serialize(empireNames.ToDictionary(kv => kv.Key.ToString(), kv => new { name = kv.Value.name, color = kv.Value.color, kind = kv.Value.kind })));
+        }
+        catch (Exception e)
+        {
+            Log.Warn("History names: " + e.Message);
+        }
     }
 
     private static string Hex(Stride.Core.Mathematics.Color c) => c.A == 0 ? null : $"#{c.R:x2}{c.G:x2}{c.B:x2}";

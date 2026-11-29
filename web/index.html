@@ -6960,9 +6960,16 @@ function renderDipChart() {
     return;
   }
   // Only this kind (empires, pirates or threats); one that is gone keeps its line under its last known name.
-  const kindOf = id => { const e = dipEmp(+id); return e ? dipKindOf(e) : null; };
-  const ids = [...new Set(pts.flatMap(p => Object.keys(p.e)))].filter(id => (kindOf(id) ?? 'empire') === dipKind);
-  const name = id => dipEmp(+id)?.name || hist.empires?.[id]?.name || 'Empire ' + id;
+  // A faction that is gone (a pirate faction destroyed) keeps its line: its kind from the history's names, or, before
+  // those were kept, from its points (only empires have victory progress).
+  const kindOf = id => {
+    const e = dipEmp(+id), h = hist.empires?.[id];
+    if (e) return dipKindOf(e);
+    if (h?.kind && h.kind !== 'you') return h.kind;
+    return pts.some(p => p.e[id]?.[6] != null) ? 'empire' : 'pirate';
+  };
+  const ids = [...new Set(pts.flatMap(p => Object.keys(p.e)))].filter(id => kindOf(id) === dipKind);
+  const name = id => dipEmp(+id)?.name || (hist.empires?.[id]?.name ? hist.empires[id].name + ' (gone)' : 'A faction no longer met');
   const color = (id, i) => galColor(dipEmp(+id) || hist.empires?.[id]) || `var(--s${(i % 8) + 1})`;
   const series = ids.map((id, i) => ({ name: name(id), color: color(id, i), values: pts.map(p => p.e[id] ? m.get(p.e[id]) ?? null : null) }));
   if (m.own) series.unshift({ name: dip.own?.name ? `${dip.own.name} (you)` : 'You', color: galColor(dip.own) || 'var(--acc)', values: pts.map(p => m.own(p) ?? null) });
