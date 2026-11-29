@@ -754,7 +754,9 @@
   .dstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
   .dstat { background: var(--panel); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
   .dstat b { font: 600 18px var(--cond); font-variant-numeric: tabular-nums; }
-  .dstat b span { font: 500 14px Barlow, system-ui, sans-serif; color: var(--tx); margin-left: 6px; }
+  .dstat b .w { font: 500 14px Barlow, system-ui, sans-serif; color: var(--tx); margin-left: 6px; }
+  .dstat b .u, .dipown b .u { font: 13px Barlow, system-ui, sans-serif; color: var(--mut); margin-left: 2px; }   /* a unit (/yr), as the header's cashflow */   /* the word beside the number */
+  .dstat b .dtrend { font: 600 13px Barlow, system-ui, sans-serif; margin-left: 10px; }
   .dstat.big b { font-size: 22px; }
   .dipdetail h5 { margin: 0 0 6px; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); display: flex; gap: 8px; align-items: baseline; }
   .dipdetail h5 em { font: 12px Barlow, system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: var(--mut); font-style: normal; }
@@ -6645,7 +6647,7 @@ function renderDiplomacy() {
     + `${rep.factors?.length ? `<span class="dpop">${dipFactors(rep.factors)}</span>` : ''}</span>`
     + `<span title="War weariness grows while at war, and fast with losses; high, colonies grow unhappy"><small>War weariness</small><b class="${o.warWeariness > 0 ? 'down' : ''}">${o.warWeariness == null ? '?' : Math.round(o.warWeariness)}</b><em>${o.wars ?? 0} war${o.wars === 1 ? '' : 's'}</em></span>`
     + `<span><small>Colonies</small><b>${o.info?.colonies ?? '?'}</b></span><span><small>Population</small><b>${fmt.big(o.info?.population) ?? '?'}</b></span>`
-    + (o.info?.research != null ? `<span><small>Research</small><b>${fmt.big(Math.round(o.info.research))}</b><em>a year</em></span>` : '');
+    + (o.info?.research != null ? `<span><small>Research</small><b>${fmt.big(Math.round(o.info.research))}<em class="u">/yr</em></b></span>` : '');
   const groups = dipGroups();
   if (!groups[dipKind]?.length) dipKind = DIP_KINDS.find(([k]) => groups[k].length)?.[0] || 'empire';
   $('dipTools').innerHTML = `<span class="seg" title="As the game keeps them apart">${DIP_KINDS.filter(([k]) => groups[k].length || k === 'empire')
@@ -6699,8 +6701,8 @@ function dipHead(e, sub) {
 }
 function dipFeelings(e) {
   const t = e.them || {}, u = e.us || {};
-  return dipStat('Their view of you', `<span class="${dipTone(t.level)}">${dipSigned(t.level)}</span><span>${esc(t.text || '')}</span>`, dipTrend(t.trend), 'big')
-    + dipStat('Your view of them', `<span class="${dipTone(u.level)}">${dipSigned(u.level)}</span><span>${esc(u.text || '')}</span>`, dipTrend(u.trend), 'big');
+  return dipStat('Their view of you', `<span class="${dipTone(t.level)}">${dipSigned(t.level)}</span><span class="w">${esc(t.text || '')}</span>${dipTrend(t.trend)}`, '', 'big')
+    + dipStat('Your view of them', `<span class="${dipTone(u.level)}">${dipSigned(u.level)}</span><span class="w">${esc(u.text || '')}</span>${dipTrend(u.trend)}`, '', 'big');
 }
 function dipTreaties(e) {
   const t = e.treaties || [];
@@ -6720,14 +6722,14 @@ function dipDetail(e) {
   }).join('');
   return `${dipHead(e, [e.government, e.race, e.leader].filter(Boolean).map(esc).join(' · ') + (e.firstContact ? ` · met ${histDate(e.firstContact)}` : ''))}
     <div class="dstats">${dipFeelings(e)}
-      ${dipStat('Their reputation', `<span class="${dipTone(rep.level)}">${dipSigned(rep.level)}</span><span>${esc(rep.text || '')}</span>`)}
-      ${dipStat('Their war weariness', `${Math.round(e.warWeariness || 0)}<span>${esc(e.warWearinessText || '')}</span>`)}</div>
+      ${dipStat('Their reputation', `<span class="${dipTone(rep.level)}">${dipSigned(rep.level)}</span><span class="w">${esc(rep.text || '')}</span>`)}
+      ${dipStat('Their war weariness', `${Math.round(e.warWeariness || 0)}<span class="w">${esc(e.warWearinessText || '')}</span>`)}</div>
     ${dipTreaties(e)}
     <div class="dcols"><div><h5>Why they feel this way</h5>${dipFactors(e.them?.factors)}</div><div><h5>Why you feel this way</h5>${dipFactors(e.us?.factors)}</div></div>
     <div><h5>What you know of them <em>the game's Empire Info</em></h5><div class="dstats">
       ${dipStat('Colonies', i.colonies ?? '?', '', '', 'The colonies of theirs your empire knows of')}
       ${dipStat('Population', fmt.big(i.population) ?? '?', '', '', 'People in the colonies of theirs your empire knows of')}
-      ${dipStat('Known revenue', fmt.big(Math.round(i.money ?? 0)), '<em>a year</em>', '', 'The yearly revenue of the colonies of theirs your empire knows of')}
+      ${dipStat('Known revenue', fmt.big(Math.round(i.money ?? 0)) + '<span class="w u">/yr</span>', '', '', 'The yearly revenue of the colonies of theirs your empire knows of')}
       ${dipStat('Military seen', fmt.big(Math.round(i.military ?? 0)), '', '', 'Only the military ships your empire has seen')}</div>
       ${races ? `<p class="dmeta" style="margin-top:6px">Races: ${races}</p>` : ''}</div>
     <div class="dcols">
