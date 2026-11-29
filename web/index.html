@@ -715,7 +715,7 @@
   /* Diplomacy: the game's own layout. The factions on the left (as its relation list), the chosen one on the right
      (as its relation panel); Over time and Who likes whom are views of their own. */
   #tab-diplomacy .up { color: var(--ok); } #tab-diplomacy .down { color: var(--bad); } #tab-diplomacy .mid { color: var(--tx); }
-  .dipme { display: flex; gap: 6px 24px; align-items: center; flex-wrap: wrap; color: var(--mut); font-size: 13px; margin-right: auto; padding-left: 12px; }
+  .dipme { display: inline-flex; gap: 6px 20px; align-items: center; flex-wrap: wrap; color: var(--mut); font-size: 13px; padding: 0 8px; }
   .dipme b { font: 600 16px var(--cond); font-variant-numeric: tabular-nums; margin-left: 4px; }
   .dipme em { font-style: normal; }
   .dstat small { font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
@@ -724,12 +724,6 @@
   .dhover { border-bottom: 1px dotted var(--mut); }
   .dhover .dpop { display: none; position: absolute; top: 100%; left: 0; z-index: 5; min-width: 360px; background: var(--panel-h); box-shadow: 0 4px 16px rgba(0,0,0,.35); padding: 10px 12px; }
   .dhover:hover .dpop { display: block; }
-  .diptools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-bottom: 8px; }
-  .diptools .seg { display: inline-flex; background: var(--track); }
-  .diptools .seg button { height: 28px; border: 0; background: transparent; color: var(--mut); padding: 0 12px; cursor: pointer; font-size: 13px; }
-  .diptools .seg button:hover { color: var(--tx); }
-  .diptools .seg button.on { background: var(--acc-d); color: var(--acc); }
-  .diptools .seg em { font-style: normal; opacity: .7; margin-left: 4px; }
   .dipmain { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 8px; align-items: start; }
   .dipmain[hidden] { display: none; }
   .diplist { display: flex; flex-direction: column; gap: 2px; }
@@ -1356,6 +1350,7 @@
   <span id="resfilters" class="group" hidden>
     <span id="resViews" class="seg" title="What to list"><button type="button" data-view="resources">Resources</button><button type="button" data-view="mined">Mined locations <em></em></button><button type="button" data-view="new">New locations <em></em></button></span>
   </span>
+  <span id="dipfilters" class="group" hidden></span>
   <span id="colfilters" class="group" hidden>
     <span id="colview" class="seg" title="Table or cards"><button type="button" data-view="cards">Cards</button><button type="button" data-view="rows">Table</button></span>
   </span>
@@ -1426,7 +1421,6 @@
   </div>
 </div>
 <div id="tab-diplomacy" hidden>
-  <div id="dipTools" class="diptools"></div>
   <div id="dipMain" class="dipmain"><div id="dipList" class="diplist"></div><article id="dipDetail" class="dipdetail"></article></div>
   <div id="dipTrends" class="dipview dipchart" hidden></div>
   <div id="dipMatrix" class="dipview" hidden></div>
@@ -1828,6 +1822,7 @@ function setTab(name, fromHistory) {
   if (tab !== 'overview') $('ovPanel').hidden = true;
   $('sfilters').hidden = tab !== 'ships';
   $('colfilters').hidden = tab !== 'colonies';
+  $('dipfilters').hidden = tab !== 'diplomacy';
   if (tab !== 'colonies') $('colCards').hidden = true;
   $('resfilters').hidden = tab !== 'resources';
   $('cfilters').hidden = tab !== 'construction';
@@ -6644,7 +6639,7 @@ function dipGroups() {
 
 function renderDiplomacy() {
   if (!dip) {
-    $('dipTools').innerHTML = ''; $('dipList').innerHTML = '<div class="empty">No game loaded.</div>'; $('dipDetail').innerHTML = dipDetailHtml = '';
+    $('dipfilters').innerHTML = ''; $('dipList').innerHTML = '<div class="empty">No game loaded.</div>'; $('dipDetail').innerHTML = dipDetailHtml = '';
     $('dipTrends').hidden = $('dipMatrix').hidden = true; dipShownSig = ''; return;
   }
   const o = dip.own || {}, rep = o.reputation || {};
@@ -6654,7 +6649,7 @@ function renderDiplomacy() {
     + `<span title="War weariness grows while at war, and fast with losses; high, colonies grow unhappy">War weariness <b class="${o.warWeariness > 0 ? 'down' : ''}">${o.warWeariness == null ? '?' : Math.round(o.warWeariness)}</b> <em>${o.wars ?? 0} war${o.wars === 1 ? '' : 's'}</em></span></span>`;
   const groups = dipGroups();
   if (!groups[dipKind]?.length) dipKind = DIP_KINDS.find(([k]) => groups[k].length)?.[0] || 'empire';
-  $('dipTools').innerHTML = `<span class="seg" title="As the game keeps them apart">${DIP_KINDS.filter(([k]) => groups[k].length || k === 'empire')
+  $('dipfilters').innerHTML = `<span class="seg" title="As the game keeps them apart">${DIP_KINDS.filter(([k]) => groups[k].length || k === 'empire')
       .map(([k, l]) => `<button type="button" data-dk="${k}" class="${k === dipKind ? 'on' : ''}">${l}<em>${groups[k].length}</em></button>`).join('')}</span>` + me
     + `<span class="seg">${DIP_VIEWS.filter(([k]) => dipKind !== 'independent' || k === 'relations')
       .map(([k, l]) => `<button type="button" data-dv="${k}" class="${k === dipView ? 'on' : ''}">${l}</button>`).join('')}</span>`;
@@ -6762,7 +6757,7 @@ $('dipList').addEventListener('click', e => {
   lsSet('overview.dipSel', dipSel);
   renderDiplomacy();
 });
-$('dipTools').addEventListener('click', e => {
+$('dipfilters').addEventListener('click', e => {
   const b = e.target.closest('[data-dk], [data-dv]');
   if (!b) return;
   if (b.dataset.dk) { dipKind = b.dataset.dk; lsSet('overview.dipKind', dipKind); }
