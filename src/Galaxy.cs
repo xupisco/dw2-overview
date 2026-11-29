@@ -1,0 +1,482 @@
+using System.Diagnostics;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using DistantWorlds.Types;
+using DistantWorlds2;
+using static DW2Overview.Snapshot;
+
+namespace DW2Overview;
+
+/// <summary>
+/// The Galaxy tab: the star systems the empire knows and, per system, the planets, moons and asteroids it has
+/// explored, with who holds them and what is known there. Everything goes through the empire's own knowledge
+/// (VisibilityMap, ExplorationMap, known colonies and bases), so the page shows no more than the game's map.
+/// Both reads run on the game thread (Commands.OnGameThread), only when the page asks.
+/// </summary>
+internal static class GalaxyView
+{
+    private static readonly JsonSerializerOptions json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+    };
+
+    private static readonly object gate = new();
+    private static string cachedJson;
+    private static DateTime cachedAt;
+    private static bool listLogged;
+    private static readonly HashSet<int> systemLogged = new();
+
+    // ---- The list: every known system, for the map ----
+
+    /// <summary>GET /api/galaxy: the known systems (position, owner as far as the empire knows, own presence) and the known orbs' names for the search.</summary>
+    public static string ListJson()
+    {
+        lock (gate)
+        {
+            if (cachedJson != null && (DateTime.UtcNow - cachedAt).TotalSeconds < 4)
+            {
+                return cachedJson;
+            }
+        }
+        var result = Commands.OnGameThread(game =>
+        {
+            var galaxy = game.Galaxy;
+            var empire = (game.Renderer as ScaledRenderer)?.PlayerEmpire;
+            return galaxy == null || empire == null ? null : BuildList(galaxy, empire);
+        }, 3000);
+        if (result == null)
+        {
+            return "{\"loaded\":false,\"systems\":[]}";
+        }
+        string text = JsonSerializer.Serialize(result, json);
+        lock (gate)
+        {
+            cachedJson = text;
+            cachedAt = DateTime.UtcNow;
+        }
+        return text;
+    }
+
+    private static object BuildList(Galaxy galaxy, Empire empire)
+    {
+        var sw = Stopwatch.StartNew();
+        var vis = Safe(() => empire.VisibilityMap);
+        var map = Safe(() => empire.ExplorationMap);
+        var empires = EmpireTable(galaxy, empire);
+        var all = Copy(Safe(() => galaxy.Systems?.Values));
+        var knownIds = new HashSet<int>(Copy(Safe(() => vis?.GetKnownSystems(galaxy))).Select(s => s.SystemId));
+
+        // Own presence per system: colonies and bases.
+        var ownColonies = new Dictionary<int, int>();
+        foreach (var orb in Copy(empire.Colonies))
+        {
+            int sid = Safe(() => orb.GetSystemId(galaxy));
+            ownColonies[sid] = ownColonies.GetValueOrDefault(sid) + 1;
+        }
+        var ownBases = new Dictionary<int, int>();
+        foreach (var ship in Copy(empire.Ships))
+        {
+            if (!ship.IsBase)
+            {
+                continue;
+            }
+            int sid = Safe(() => ship.GetSystemId(galaxy));
+            ownBases[sid] = ownBases.GetValueOrDefault(sid) + 1;
+        }
+        var dangerous = new HashSet<int>(Copy(Safe(() => empire.DangerousSystems)).Select(s => s.SystemId));
+
+        // Known orbs, grouped by system: the count per system and the search's names.
+        var knownOrbs = Copy(Safe(() => map?.GetAllKnownOrbs(galaxy, empire, 1)));
+        var orbsBySystem = new Dictionary<int, int>();
+        var orbRows = new List<object[]>();
+        foreach (var orb in knownOrbs)
+        {
+            int sid = Safe(() => orb.GetSystemId(galaxy));
+            orbsBySystem[sid] = orbsBySystem.GetValueOrDefault(sid) + 1;
+            if (orb.Category != OrbCategory.Star)
+            {
+                orbRows.Add(new object[] { orb.OrbId, Safe(() => orb.Name), sid, orb.Category.ToString() });
+            }
+        }
+
+        var statusCount = new Dictionary<string, int>();
+        var rows = new List<SystemRow>();
+        foreach (var system in all)
+        {
+            var status = Safe(() => vis.GetSystemVisibilityStatus(system));
+            bool known = knownIds.Contains(system.SystemId) || ownColonies.ContainsKey(system.SystemId) || ownBases.ContainsKey(system.SystemId);
+            string statusName = known ? StatusName(status) : "unknown";
+            statusCount[statusName] = statusCount.GetValueOrDefault(statusName) + 1;
+            if (!known)
+            {
+                continue;
+            }
+            int owner = Safe(() => system.GetSystemEmpireIdFromKnownColonies(empire, true, true, false));
+            var star = Safe(() => system.Star);
+            var starType = star == null ? null : Safe(() => galaxy.OrbTypes.GetById(star.TypeId));
+            rows.Add(new SystemRow
+            {
+                Id = system.SystemId,
+                Name = Safe(() => system.Name),
+                X = system.GalaxyX,
+                Y = system.GalaxyY,
+                Status = statusName,
+                Owner = empires.ContainsKey(owner) ? owner : null,
+                StarOrbId = star?.OrbId,
+                Star = Safe(() => starType?.Name),
+                StarColor = Safe(() => starType == null ? null : Hex(starType.StarColor)),
+                Known = orbsBySystem.GetValueOrDefault(system.SystemId),
+                Colonies = ownColonies.TryGetValue(system.SystemId, out int c) ? c : null,
+                Bases = ownBases.TryGetValue(system.SystemId, out int b) ? b : null,
+                Danger = dangerous.Contains(system.SystemId) ? true : null,
+            });
+        }
+        sw.Stop();
+        if (!listLogged)
+        {
+            listLogged = true;
+            Log.Info($"Galaxy list: {all.Count} systems in the galaxy, {knownIds.Count} in GetKnownSystems, {rows.Count} listed; status "
+                + string.Join(", ", statusCount.Select(kv => $"{kv.Key}={kv.Value}"))
+                + $"; {knownOrbs.Count} known orbs; owners " + string.Join(", ", rows.GroupBy(r => r.Owner).Select(g => $"{(g.Key == null ? "none" : empires[g.Key.Value].Name)}={g.Count()}"))
+                + $"; galaxy {Safe(() => galaxy.SizeX)}x{Safe(() => galaxy.SizeY)}; {sw.Elapsed.TotalMilliseconds:0.0} ms.");
+            var levels = knownOrbs.GroupBy(o => Safe(() => map.CheckExplorationLevel(o))).OrderBy(g => g.Key);
+            Log.Info("Galaxy: exploration levels of known orbs: " + string.Join(", ", levels.Select(g => $"{g.Key}={g.Count()}")));
+        }
+        return new
+        {
+            loaded = true,
+            ms = Math.Round(sw.Elapsed.TotalMilliseconds, 1),
+            empireId = (int)empire.EmpireId,
+            sizeX = Safe(() => galaxy.SizeX),
+            sizeY = Safe(() => galaxy.SizeY),
+            empires = empires.Values.Where(e => e.Own || rows.Any(r => r.Owner == e.Id) || e.Met).OrderByDescending(e => e.Own).ThenBy(e => e.Name).ToList(),
+            systems = rows,
+            orbs = orbRows,
+        };
+    }
+
+    private static string StatusName(VisibilityStatus status) => status switch
+    {
+        VisibilityStatus.Visible => "visible",
+        VisibilityStatus.Explored => "explored",
+        VisibilityStatus.Unexplored => "unexplored",
+        _ => "known",
+    };
+
+    /// <summary>Every empire in the galaxy by id: name, colour, met or not. The page names only the ones the list uses.</summary>
+    private static Dictionary<int, EmpireRow> EmpireTable(Galaxy galaxy, Empire empire)
+    {
+        var table = new Dictionary<int, EmpireRow>();
+        foreach (var e in Copy(Safe(() => galaxy.Empires)))
+        {
+            var relation = e.EmpireId == empire.EmpireId ? null : Safe(() => empire.Relations?.ObtainRelation(galaxy, e.EmpireId));
+            table[e.EmpireId] = new EmpireRow
+            {
+                Id = e.EmpireId,
+                Name = Safe(() => e.Name),
+                Color = Safe(() => Hex(e.PrimaryColor)),
+                Own = e.EmpireId == empire.EmpireId,
+                Met = relation != null && relation.HaveMet,
+                Pirate = e.IsPirate ? true : null,
+            };
+        }
+        return table;
+    }
+
+    // ---- One system: its orbs as the empire knows them ----
+
+    /// <summary>GET /api/system?id=N (or ?orb=N: the system of that orb).</summary>
+    public static string SystemJson(int systemId, int orbId)
+    {
+        var result = Commands.OnGameThread(game =>
+        {
+            var galaxy = game.Galaxy;
+            var empire = (game.Renderer as ScaledRenderer)?.PlayerEmpire;
+            if (galaxy == null || empire == null)
+            {
+                return (object)new { loaded = false };
+            }
+            if (systemId < 0 && orbId >= 0)
+            {
+                var orb = Safe(() => galaxy.Orbs.GetById(orbId));
+                systemId = orb == null ? -1 : Safe(() => orb.GetSystemId(galaxy));
+            }
+            if (systemId < 0 || !galaxy.Systems.TryGetValue(systemId, out var system))
+            {
+                return new { loaded = true, missing = true };
+            }
+            return BuildSystem(galaxy, empire, system);
+        }, 3000);
+        return result == null ? "{\"loaded\":false}" : JsonSerializer.Serialize(result, json);
+    }
+
+    private static object BuildSystem(Galaxy galaxy, Empire empire, StarSystem system)
+    {
+        var sw = Stopwatch.StartNew();
+        var vis = Safe(() => empire.VisibilityMap);
+        var map = Safe(() => empire.ExplorationMap);
+        var empires = EmpireTable(galaxy, empire);
+        bool known = Copy(Safe(() => vis?.GetKnownSystems(galaxy))).Any(s => s.SystemId == system.SystemId)
+            || Copy(empire.Colonies).Any(o => Safe(() => o.GetSystemId(galaxy)) == system.SystemId)
+            || Copy(empire.Ships).Any(s => s.IsBase && Safe(() => s.GetSystemId(galaxy)) == system.SystemId);
+        if (!known)
+        {
+            return new { loaded = true, missing = true };
+        }
+        var status = Safe(() => vis.GetSystemVisibilityStatus(system));
+        int owner = Safe(() => system.GetSystemEmpireIdFromKnownColonies(empire, true, true, false));
+
+        // Colonies the empire knows of here (its own always), and the bases (its own and the ones it has seen).
+        var knownColonies = new HashSet<int>(Copy(Safe(() => system.GetKnownColonies(galaxy, empire))).Select(o => o.OrbId));
+        var bases = new Dictionary<int, Ship>();
+        foreach (var ship in Copy(Safe(() => system.GetKnownBases(empire))))
+        {
+            bases[ship.ShipId] = ship;
+        }
+        foreach (var ship in Copy(empire.Ships))
+        {
+            if (ship.IsBase && Safe(() => ship.GetSystemId(galaxy)) == system.SystemId)
+            {
+                bases[ship.ShipId] = ship;
+            }
+        }
+        var basesByOrb = new Dictionary<int, List<BaseRow>>();
+        var looseBases = new List<BaseRow>();
+        foreach (var ship in bases.Values)
+        {
+            var parent = Safe(() => ship.Parent);
+            var row = new BaseRow
+            {
+                Id = ship.ShipId,
+                Name = Safe(() => ship.Name),
+                Role = Safe(() => ship.Role.ToString()),
+                RoleName = Safe(() => TextHelper.ResolveDescription(ship.Role)),
+                Empire = empires.ContainsKey(ship.EmpireId) ? ship.EmpireId : null,
+                Own = ship.EmpireId == empire.EmpireId,
+            };
+            if (row.Own)
+            {
+                float level = Safe(() => ship.ConstructionLevel);
+                row.Building = float.IsFinite(level) && level < 1f ? Math.Round(Math.Max(level, 0f), 3) : null;
+            }
+            if (parent.Type == ItemType.Orb)
+            {
+                if (!basesByOrb.TryGetValue(parent.Id, out var list))
+                {
+                    basesByOrb[parent.Id] = list = new();
+                }
+                list.Add(row);
+            }
+            else
+            {
+                looseBases.Add(row);
+            }
+        }
+
+        // Own mining ships at work here, by the orb they mine.
+        var miners = new Dictionary<int, List<object>>();
+        foreach (var ship in Copy(empire.Ships))
+        {
+            var mission = Safe(() => ship.Mission);
+            if (ship.IsBase || mission == null || (mission.Type != ShipMissionType.Mine && mission.Type != ShipMissionType.MineLoad))
+            {
+                continue;
+            }
+            if (Safe(() => mission.PrimaryTarget.Resolve(galaxy)) is Orb mined)
+            {
+                if (!miners.TryGetValue(mined.OrbId, out var list))
+                {
+                    miners[mined.OrbId] = list = new();
+                }
+                list.Add(new { id = ship.ShipId, name = Safe(() => ship.Name) });
+            }
+        }
+
+        // Ruins and wonders the empire knows of, by orb.
+        var ruins = new Dictionary<int, List<object>>();
+        foreach (var f in Copy(Safe(() => system.GetRuinsWonders(empire))))
+        {
+            if (!ruins.TryGetValue(f.ParentOrbId, out var list))
+            {
+                ruins[f.ParentOrbId] = list = new();
+            }
+            list.Add(new { name = Safe(() => f.Name), investigated = Safe(() => f.Investigated) });
+        }
+
+        var orbs = new List<OrbRow>();
+        var levelCount = new Dictionary<int, int>();
+        foreach (var orb in Copy(Safe(() => system.GetOrbs())))
+        {
+            byte level = Safe(() => map.CheckExplorationLevel(orb));
+            levelCount[level] = levelCount.GetValueOrDefault(level) + 1;
+            bool isOwnColony = Safe(() => orb.Colony != null && orb.Colony.EmpireId == empire.EmpireId);
+            bool hasKnownBase = basesByOrb.ContainsKey(orb.OrbId);
+            if (level < 1 && orb.Category != OrbCategory.Star && !isOwnColony && !hasKnownBase)
+            {
+                continue;   // not explored: the game does not show it either
+            }
+            var type = Safe(() => galaxy.OrbTypes.GetById(orb.TypeId));
+            var row = new OrbRow
+            {
+                Id = orb.OrbId,
+                Name = Safe(() => orb.Name),
+                Category = orb.Category.ToString(),
+                Type = Safe(() => type?.Name),
+                Parent = Safe(() => orb.ParentId),
+                Level = level,
+                Diameter = orb.Diameter,
+                Rings = orb.HasRings ? true : null,
+                Surface = Safe(() => type?.SurfaceDrawType.ToString()),
+                Atmosphere = Safe(() => type == null ? null : Hex(type.AtmosphereColor)),
+                Gas = Safe(() => type == null ? null : Hex(type.GasGradientPrimaryColor)),
+                StarColor = orb.Category == OrbCategory.Star ? Safe(() => type == null ? null : Hex(type.StarColor)) : null,
+                Bases = basesByOrb.GetValueOrDefault(orb.OrbId),
+                Ruins = ruins.GetValueOrDefault(orb.OrbId),
+                Miners = miners.GetValueOrDefault(orb.OrbId),
+            };
+            if (level >= 1 && orb.Category is OrbCategory.Planet or OrbCategory.Moon)
+            {
+                float q = Safe(() => orb.Quality);
+                row.Quality = float.IsFinite(q) && q > 0 ? Math.Round(q, 3) : null;
+            }
+            if (level >= 1 || isOwnColony)
+            {
+                row.Resources = ResourcesView.KnownResources(empire, orb, map).OrderByDescending(r => r.Abundance).ToList();
+            }
+            var colony = Safe(() => orb.Colony);
+            if (colony != null && (isOwnColony || knownColonies.Contains(orb.OrbId)))
+            {
+                short ce = Safe(() => colony.EmpireId);
+                row.Colony = new ColonyInfo
+                {
+                    Empire = empires.ContainsKey(ce) ? ce : null,
+                    Own = isOwnColony,
+                    Population = isOwnColony ? Safe(() => (long?)colony.Population?.TotalAmount) : null,
+                    Race = isOwnColony ? Safe(() => colony.Population?.DominantRace?.Name) : null,
+                    Facilities = isOwnColony ? Copy(Safe(() => orb.Facilities)).Where(f => Safe(() => f.ConstructionProgress) >= 1f).Select(f => Safe(() => f.Name)).Where(n => n != null).ToList() : null,
+                };
+            }
+            // Who mines it, as far as the empire knows: its own colony or station, its own ships, or another empire's station.
+            if (isOwnColony)
+            {
+                row.MinedBy = "colony";
+            }
+            else if (row.Bases?.Any(b => b.Own && (b.Role ?? "").Contains("Mining") && b.Building == null) == true)
+            {
+                row.MinedBy = "station";
+            }
+            else if (row.Miners != null)
+            {
+                row.MinedBy = "ships";
+            }
+            else if (row.Bases?.FirstOrDefault(b => !b.Own && (b.Role ?? "").Contains("Mining")) is BaseRow other)
+            {
+                row.MinedBy = "other";
+                row.MinedByEmpire = other.Empire;
+            }
+            orbs.Add(row);
+        }
+        sw.Stop();
+        if (systemLogged.Add(system.SystemId) && systemLogged.Count <= 12)
+        {
+            Log.Info($"Galaxy system {system.Name} ({system.SystemId}): status {status}, owner {owner}, {orbs.Count} orbs shown; levels "
+                + string.Join(", ", levelCount.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}={kv.Value}"))
+                + $"; known colonies {knownColonies.Count}, bases {bases.Count} ({looseBases.Count} not at an orb), ruins {ruins.Values.Sum(l => l.Count)}; {sw.Elapsed.TotalMilliseconds:0.0} ms. "
+                + string.Join(" | ", orbs.Take(8).Select(o => $"{o.Name} {o.Category} {o.Type} lvl={o.Level} q={o.Quality} res={o.Resources?.Count} col={o.Colony?.Empire} bases={o.Bases?.Count}")));
+        }
+        return new
+        {
+            loaded = true,
+            ms = Math.Round(sw.Elapsed.TotalMilliseconds, 1),
+            id = system.SystemId,
+            name = Safe(() => system.Name),
+            x = system.GalaxyX,
+            y = system.GalaxyY,
+            status = StatusName(status),
+            owner = empires.ContainsKey(owner) ? owner : (int?)null,
+            danger = Copy(Safe(() => empire.DangerousSystems)).Any(s => s.SystemId == system.SystemId) ? true : (bool?)null,
+            empires = empires.Values.Where(e => e.Own || e.Id == owner || orbs.Any(o => o.Colony?.Empire == e.Id || o.MinedByEmpire == e.Id || o.Bases?.Any(b => b.Empire == e.Id) == true) || looseBases.Any(b => b.Empire == e.Id)).ToList(),
+            orbs,
+            bases = looseBases,
+        };
+    }
+
+    private static string Hex(Stride.Core.Mathematics.Color c) => c.A == 0 ? null : $"#{c.R:x2}{c.G:x2}{c.B:x2}";
+
+    internal sealed class EmpireRow
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Color { get; set; }
+        public bool Own { get; set; }
+        public bool Met { get; set; }
+        public bool? Pirate { get; set; }
+    }
+
+    internal sealed class SystemRow
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public int X { get; set; }
+        public int Y { get; set; }
+        /// <summary>visible (in sight now), explored, unexplored (known, not explored yet).</summary>
+        public string Status { get; set; }
+        /// <summary>The owner as far as the empire knows (StarSystem.GetSystemEmpireIdFromKnownColonies).</summary>
+        public int? Owner { get; set; }
+        public int? StarOrbId { get; set; }
+        public string Star { get; set; }
+        public string StarColor { get; set; }
+        /// <summary>How many of its orbs the empire has explored (the star included).</summary>
+        public int Known { get; set; }
+        public int? Colonies { get; set; }
+        public int? Bases { get; set; }
+        public bool? Danger { get; set; }
+    }
+
+    internal sealed class OrbRow
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Category { get; set; }
+        public string Type { get; set; }
+        public int Parent { get; set; }
+        public int Level { get; set; }
+        public int Diameter { get; set; }
+        public bool? Rings { get; set; }
+        public string Surface { get; set; }
+        public string Atmosphere { get; set; }
+        public string Gas { get; set; }
+        public string StarColor { get; set; }
+        public double? Quality { get; set; }
+        public ColonyInfo Colony { get; set; }
+        public List<BaseRow> Bases { get; set; }
+        public List<DepositResource> Resources { get; set; }
+        public List<object> Ruins { get; set; }
+        public List<object> Miners { get; set; }
+        /// <summary>colony, station, ships (own), other (another empire's station), or null.</summary>
+        public string MinedBy { get; set; }
+        public int? MinedByEmpire { get; set; }
+    }
+
+    internal sealed class ColonyInfo
+    {
+        public int? Empire { get; set; }
+        public bool Own { get; set; }
+        public long? Population { get; set; }
+        public string Race { get; set; }
+        public List<string> Facilities { get; set; }
+    }
+
+    internal sealed class BaseRow
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Role { get; set; }
+        public string RoleName { get; set; }
+        public int? Empire { get; set; }
+        public bool Own { get; set; }
+        public double? Building { get; set; }
+    }
+}

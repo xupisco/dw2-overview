@@ -166,6 +166,19 @@ internal static class Server
                     Snapshot.Touch();
                     Send(response, 200, contentTypes[".json"], Reference.StateJson());
                     return;
+                case "/api/galaxy":
+                    Snapshot.Touch();
+                    Send(response, 200, contentTypes[".json"], GalaxyView.ListJson());
+                    return;
+                case "/api/system":
+                {
+                    // ?id=<system id>, or ?orb=<orb id> for the system that orb is in
+                    Snapshot.Touch();
+                    int sid = int.TryParse(request.QueryString["id"], out int i) ? i : -1;
+                    int oid = int.TryParse(request.QueryString["orb"], out int o) ? o : -1;
+                    Send(response, 200, contentTypes[".json"], GalaxyView.SystemJson(sid, oid));
+                    return;
+                }
                 case "/api/index":
                     Snapshot.TouchIndex();
                     Send(response, 200, contentTypes[".json"], Snapshot.IndexJson);

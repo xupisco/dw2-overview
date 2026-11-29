@@ -956,6 +956,80 @@
   .refsnip { color: var(--mut); font-size: 12px; }
   .refsnip mark { background: color-mix(in srgb, var(--warn) 30%, transparent); color: var(--tx); }
   .refmore { margin-top: 4px; }
+  /* Galaxy: the map on top, the explorer (systems as folders) under it */
+  .galmapwrap { position: relative; background: var(--panel); margin-bottom: 10px; }
+  #galSvg { display: block; width: 100%; height: var(--galmaph, 380px); cursor: grab; user-select: none; touch-action: none; }
+  #galSvg.drag { cursor: grabbing; }
+  #galSvg .gs circle { r: var(--r, 40); stroke-width: calc(var(--r, 40) * .35); }
+  #galSvg .gs { cursor: pointer; }
+  #galSvg .gs.st-unexplored circle { fill: none !important; stroke: var(--mut); opacity: .55; stroke-width: calc(var(--r, 40) * .25); }
+  #galSvg .gs.own circle { stroke: var(--tx); }
+  #galSvg .gs.danger circle { stroke: var(--bad); }
+  #galSvg .gs.sel circle { stroke: var(--acc); stroke-width: calc(var(--r, 40) * .7); }
+  #galSvg .gs.dim { opacity: .18; }
+  #galSvg .gs:hover circle { stroke: var(--acc); }
+  #galSvg text { font: 500 var(--fs, 200px) Barlow, sans-serif; fill: var(--mut); pointer-events: none; display: none; paint-order: stroke; stroke: var(--panel); stroke-width: calc(var(--fs, 200px) * .25); }
+  #galSvg.labels text, #galSvg .gs.own text, #galSvg .gs.sel text { display: block; }
+  #galSvg .gs.own text, #galSvg .gs.sel text { fill: var(--tx); }
+  .galtools { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+  .galtools button { width: 26px; height: 26px; border: 0; background: var(--bg); color: var(--mut); cursor: pointer; }
+  .galtools button:hover { color: var(--tx); background: var(--hover); }
+  .galempires { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 6px 8px 8px; }
+  .galemp { display: inline-flex; align-items: center; gap: 6px; border: 0; background: var(--track); color: var(--tx); padding: 1px 8px 1px 6px; font-size: 12.5px; cursor: pointer; }
+  .galemp i { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--mut)); }
+  .galemp em { font-style: normal; color: var(--mut); }
+  .galemp.on { outline: 1px solid var(--acc); }
+  .galemp:hover { background: var(--hover); }
+  .galcrumbs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; min-height: 28px; }
+  .galcrumbs .nav { width: 26px; height: 26px; border: 0; background: var(--panel); color: var(--mut); cursor: pointer; }
+  .galcrumbs .nav:hover { color: var(--tx); background: var(--hover); }
+  .galcrumbs .crumb { border: 0; background: none; padding: 0; color: var(--acc); cursor: pointer; font: 600 15px var(--cond); letter-spacing: .04em; }
+  .galcrumbs .crumb:hover { color: var(--tx); }
+  .galcrumbs .crumb.here { color: var(--tx); cursor: default; }
+  .galcrumbs .sep { color: var(--mut); }
+  .galcrumbs .gright { margin-left: auto; display: flex; gap: 6px; }
+  .galbody { background: var(--panel); padding: 10px 14px 14px; min-height: 120px; }
+  .galbody h3 { margin: 2px 0 4px; font: 600 24px var(--cond); letter-spacing: .02em; display: flex; align-items: center; gap: 10px; }
+  .galbody h4 { margin: 16px 0 6px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+  .galmeta { color: var(--mut); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  .galmeta > span + span:not(.empchip):not(.tag)::before { content: '·'; margin-right: 8px; color: var(--mut); }
+  #galSvg.active { outline: 1px solid var(--line-2); outline-offset: -1px; }
+  .galgrp > button[data-galgrp] { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; color: var(--mut); padding: 8px 0 4px; cursor: pointer;
+    font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; text-align: left; }
+  .galgrp > button[data-galgrp] em { font: 500 12px Barlow, sans-serif; font-style: normal; letter-spacing: 0; }
+  .galgrp > button[data-galgrp] i { font-style: normal; width: 10px; }
+  .galgrp > button[data-galgrp]:hover { color: var(--tx); }
+  .galrow { display: grid; grid-template-columns: 18px 22px minmax(120px, 1fr) auto; gap: 8px; align-items: center; width: 100%; border: 0; background: none; color: var(--tx);
+    padding: 4px 6px; text-align: left; cursor: pointer; border-top: 1px solid var(--line); min-width: 0; }
+  .galrow:hover { background: var(--hover); }
+  .galrow .fold { color: var(--mut); font-size: 12px; }
+  .galrow .nm { display: flex; flex-direction: column; min-width: 0; }
+  .galrow .nm b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .galrow .nm small { color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .galrow .side { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; align-items: center; }
+  .galrow.moon { padding-left: 30px; }
+  .galrow .thumb { width: 22px; height: 22px; display: grid; place-items: center; }
+  .galrow .thumb svg { width: 22px; height: 22px; }
+  .stardot { width: 12px; height: 12px; border-radius: 50%; background: var(--c, #ddd); box-shadow: 0 0 6px var(--c, #ddd); display: inline-block; }
+  .stardot.big { width: 34px; height: 34px; }
+  .empchip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; background: var(--track); padding: 0 6px; white-space: nowrap; }
+  .empchip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--mut)); }
+  .empchip.own { color: var(--acc); }
+  .galres { display: flex; flex-wrap: wrap; gap: 4px; }
+  .galsplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 24px; }
+  .galbig { display: flex; gap: 14px; align-items: center; }
+  .galbig .cthumb { width: 64px; height: 64px; }
+  .gallink { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
+  .galopen { border: 0; background: none; padding: 0 2px; color: var(--mut); cursor: pointer; vertical-align: -1px; }
+  .galopen:hover { color: var(--acc); }
+  .gallink:hover { color: var(--acc); text-decoration-color: var(--acc); }
+  .galnote { color: var(--mut); margin: 8px 0; }
+  @media (max-width: 760px) {
+    #galSvg { height: 260px; }
+    .galsplit { grid-template-columns: 1fr; }
+    .galrow { grid-template-columns: 18px 22px minmax(0, 1fr); }
+    .galrow .side { grid-column: 3; justify-content: flex-start; }
+  }
   @media (max-width: 760px) {
     .refgrid { grid-template-columns: 1fr; }
     .refside { position: static; max-height: 60vh; }
@@ -975,6 +1049,7 @@
       <button type="button" data-tab="colonies">Colonies <em></em></button>
       <button type="button" data-tab="research">Research <em></em></button>
       <button type="button" data-tab="messages">Messages <em></em></button>
+      <button type="button" data-tab="galaxy">Galaxy <em></em></button>
       <button type="button" data-tab="reference">Reference <em></em></button>
       <div id="menuTools" class="menutools"></div>
     </nav>
@@ -1130,6 +1205,15 @@
 <div id="tab-reference" class="refgrid" hidden>
   <div class="refside"><div id="refSearchBox" class="refsearch"><button type="button" id="refCollapse" class="refcollapse" title="Collapse all groups" aria-label="Collapse all groups"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button></div><div id="refList" class="reflist" role="listbox" aria-label="Reference entries"></div></div>
   <article id="refDetail" class="refdetail"></article>
+</div>
+<div id="tab-galaxy" hidden>
+  <div class="galmapwrap">
+    <svg id="galSvg" aria-label="Galaxy map"><g id="galDots"></g></svg>
+    <div class="galtools"><button type="button" data-galzoom="in" title="Zoom in (or the mouse wheel)">+</button><button type="button" data-galzoom="out" title="Zoom out">−</button><button type="button" data-galzoom="fit" title="The whole known galaxy">⤢</button></div>
+    <div id="galEmpires" class="galempires"></div>
+  </div>
+  <div id="galCrumbs" class="galcrumbs"></div>
+  <div id="galBody" class="galbody"></div>
 </div>
 <div id="tab-ships" hidden>
   <div id="shipStatus" class="sstatus"></div>
@@ -1344,6 +1428,7 @@ const TAB_HELP = {
   resources: 'Resources and Mining - Resources',
   colonies: 'Colonies',
   research: 'Research Screen',
+  galaxy: 'Exploration',
 };
 const hints = {
   overview: 'What matters at a glance. Click anything to go to it; the tabs have the details.',
@@ -1352,6 +1437,7 @@ const hints = {
   colonies: 'Click a colony to go to it in the game. Cards put colonies in trouble first; in Rows, hover a value for the raw number.',
   messages: 'The game\'s message log, newest first. Click a message to read it whole (and answer a suggestion, or go to what it is about). Notifications need the browser\'s permission once.',
   ships: 'Your ships and bases and what each is doing. Mission "Idle" = nothing to do. Click a ship to go to it, or its target to go there.',
+  galaxy: 'The systems your empire knows, as the game shows them to you. Click a system on the map or in the list to open it, double-click to go there in the game. Drag the map to move it; after a click on it (or with Ctrl) the wheel zooms.',
   research: "Click a project to open it in the game's research screen. Active = within the first N of the queue, N being how many projects your empire researches at once. \"Available, not queued\" is the game's NextProjects list.",
 };
 
@@ -1360,6 +1446,7 @@ function renderOther() {
   if (tab === 'ships') { renderShips(); return; }
   if (tab === 'resources') { renderResources(); return; }
   if (tab === 'reference') { renderReference(); return; }
+  if (tab === 'galaxy') { renderGalaxy(); return; }
   const cols = columns[tab], s = otherSort[tab];
   const q = $('search').value.trim().toLowerCase();
   const col = cols.find(c => c.key === s.key);
@@ -1464,7 +1551,7 @@ function colonyCard(c, n) {
   const races = (c.races || []).length > 1
     ? c.races.slice(0, 3).map(r => `${refNameLink('race', r.name)} ${Math.round(r.amount / (c.population || 1) * 100)}%`).join(' · ')
     : refNameLink('race', c.race || '');
-  const place = [refNameLink('planet', c.planetType), c.quality != null ? `Quality ${fmt.pct(c.quality)}` : '', esc(c.system || '')].filter(Boolean).join(' · ');
+  const place = [refNameLink('planet', c.planetType), c.quality != null ? `Quality ${fmt.pct(c.quality)}` : '', galSysLink(c.system)].filter(Boolean).join(' · ');
   const quiet = [
     c.troops != null ? `${c.troops || 'No'} troop${c.troops === 1 ? '' : 's'}` : '',
     c.facilities ? `${c.facilities} facilit${c.facilities === 1 ? 'y' : 'ies'}` : '',
@@ -1499,15 +1586,16 @@ $('colview').addEventListener('click', e => {
 function setTab(name, fromHistory) {
   setMenu(false);
   setTimeout(syncFilters, 0);
-  if (!fromHistory && name !== tab) history.pushState({ tab: name }, '', name === 'reference' ? refHash(refSel) : '#' + name);
+  if (!fromHistory && name !== tab) history.pushState({ tab: name }, '', name === 'reference' ? refHash(refSel) : name === 'galaxy' ? galHash(galLoc) : '#' + name);
   tab = name;
   document.body.dataset.tab = name;
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('tab-construction').hidden = tab !== 'construction';
   if (tab !== 'construction') $('buildCards').hidden = true;
   $('buildRow').hidden = tab !== 'construction';
-  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference'].includes(tab);
+  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference', 'galaxy'].includes(tab);
   $('tab-reference').hidden = tab !== 'reference';
+  $('tab-galaxy').hidden = tab !== 'galaxy';
   $('reffilters').hidden = tab !== 'reference';
   $('tab-ships').hidden = tab !== 'ships';
   $('tab-overview').hidden = tab !== 'overview';
@@ -1613,6 +1701,7 @@ async function refresh() {
     if (info.loaded && (tab === 'resources' || (tab === 'overview' && ovLayout.some(b => b.id === 'trends' && b.on))))
       loadHistory().then(changed => { if (!changed) return; if (tab === 'resources') renderResources(); else if (tab === 'overview' && ov) renderOverview(); });
     if (tab === 'reference') { refreshReference(info); return; }
+    if (tab === 'galaxy') { refreshGalaxy(info, data); return; }
     if (tab === 'overview') {
       const snap = 'overview' + JSON.stringify(data.ov) + JSON.stringify(info.economy) + info.loaded;
       if (snap === lastSnapshot) return;
@@ -1962,7 +2051,7 @@ function render() {
       <td data-label="Work">${cell(i.work)}</td>
       <td class="k-progress" data-label="Progress">${progressCell(i.progress)}</td>
       <td data-label="Built by">${whereCell(i, kind, key, more)}</td>
-      <td data-label="System">${kind === 'child' ? '' : cell(i.system)}</td>
+      <td data-label="System">${kind === 'child' ? '' : i.system ? galSysLink(i.system) : cell(i.system)}</td>
       <td data-label="Queue">${i.queue ?? '<span class="none">–</span>'}</td>
     </tr>`).join('');
   $('count').textContent = `${shown.length} of ${items.length}`;
@@ -3421,7 +3510,7 @@ function resExpand(r, withNums = true) {
   const { mined, ships, building, free } = resSites(r);
   const site = x => `<button type="button" class="scard" data-orb="${x.d.orbId}" title="Go to ${esc(x.d.name)}">
     <span class="sctop"><b>${esc(x.d.name)}</b><span class="go">Go to ›</span></span>
-    <small>${esc(human(x.d.kind))}${x.d.system ? ' · ' + esc(x.d.system) : ''}${x.d.minedBy ? ' · ' + x.d.minedBy : ''}${x.ships.length ? ' · by ' + esc(x.ships.map(s => s.name).join(', ')) : ''}${x.d.stationBuilding != null ? ` · <span class="mk-warn">building ${Math.round(x.d.stationBuilding * 100)}%</span>` : ''}</small>
+    <small>${esc(human(x.d.kind))}${x.d.system ? ' · ' + galSysLink(x.d.system) : ''}${x.d.minedBy ? ' · ' + x.d.minedBy : ''}${x.ships.length ? ' · by ' + esc(x.ships.map(s => s.name).join(', ')) : ''}${x.d.stationBuilding != null ? ` · <span class="mk-warn">building ${Math.round(x.d.stationBuilding * 100)}%</span>` : ''}</small>
     <span class="scab"><i class="pb"><i style="width:${x.ab}%"></i></i><em>${x.ab}%</em></span></button>`;
   const cards = list => `<div class="scards">${list.map(site).join('')}</div>`;
   return `<div class="rexp">
@@ -3518,7 +3607,7 @@ function renderLocations(all, deps, q, known = deps.length) {
   const list = resSorted(resView, deps.filter(d => (mined ? d.minedBy : !d.minedBy)
       && (!q || (d.name || '').toLowerCase().includes(q) || d.resources.some(x => (x.name || '').toLowerCase().includes(q)))), { need });
   $('resLocations').innerHTML = list.map(d => `<div class="locrow" data-orb="${d.orbId}" title="Go to ${esc(d.name)}">
-      <span class="lhead"><span class="lname"><b>${esc(d.name)}</b><small>${esc(human(d.kind))}${d.system ? ' · ' + esc(d.system) : ''}${d.minedBy ? ' · ' + esc(d.minedBy) : ''}</small></span>${depTags(d) ? `<span class="ltags">${depTags(d)}</span>` : ''}</span>
+      <span class="lhead"><span class="lname"><b>${esc(d.name)}${galOrbLink(d.orbId)}</b><small>${esc(human(d.kind))}${d.system ? ' · ' + galSysLink(d.system) : ''}${d.minedBy ? ' · ' + esc(d.minedBy) : ''}</small></span>${depTags(d) ? `<span class="ltags">${depTags(d)}</span>` : ''}</span>
       <span class="lres">${depChips(d, byId)}</span></div>`).join('')
     || `<div class="empty">${known ? 'Nothing matches.' : 'No known deposits yet (needs the mod version with deposits).'}</div>`;
   $('count').textContent = `${list.length} location${list.length === 1 ? '' : 's'}`;
@@ -4313,7 +4402,7 @@ function openPlaceModal(orbId, item) {
     ${d && depTags(d) ? `<div class="pltags">${depTags(d)}</div>` : ''}
     <h4>Resources · ${d ? d.resources.length : 0}</h4>
     ${d ? `<div class="lres">${depChips(d, byId)}</div>` : '<div class="none">No resources known here (not explored, or none).</div>'}
-    <div class="plgo"><button type="button" class="abtn" data-orb="${orbId}">Go to ${esc(name)} in the game ›</button></div>`;
+    <div class="plgo"><button type="button" class="abtn" data-galorb="${orbId}" title="Its folder in the Galaxy tab: who holds it, its bases, the rest of its system">Open in Galaxy</button> <button type="button" class="abtn" data-orb="${orbId}">Go to ${esc(name)} in the game ›</button></div>`;
   $('resModal').hidden = false;
 }
 
@@ -5082,15 +5171,457 @@ $('search').addEventListener('keydown', e => {
   if (next) selectRef(next.key, false, 'replace');
 });
 
+// ---- Galaxy: the map of the systems the empire knows, and an explorer with each system as a folder ----
+// /api/galaxy is the list (position, owner as far as the empire knows, own presence; the known orbs' names for
+// the search); /api/system the one open system, with its explored orbs, who holds them, bases and resources.
+// Both go through the empire's knowledge in the game, so nothing the game's own map hides shows up here.
+// The address keeps the place (#galaxy, #galaxy/s:<system id>, #galaxy/o:<orb id>): Back and Forward walk it.
+let gal = null, galSig = '', galSys = null, galSysSig = '', galLoc = { sys: null, orb: null }, galView = null, galOwner = null;
+let galOpen = new Set(['own']), galPending = null, galSysLoading = false, galBodySig = '';
+try { const o = localStorage.getItem('overview.galOpen'); if (o) galOpen = new Set(JSON.parse(o)); } catch (e) { }
+const saveGalOpen = () => { try { localStorage.setItem('overview.galOpen', JSON.stringify([...galOpen])); } catch (e) { } };
+const galHash = loc => '#galaxy' + (loc?.orb != null ? '/o:' + loc.orb : loc?.sys != null ? '/s:' + loc.sys : '');
+function galParse(text) {
+  const m = /^([so]):(\d+)$/.exec(text || '');
+  return m ? (m[1] === 's' ? { sys: +m[2], orb: null } : { sys: null, orb: +m[2] }) : { sys: null, orb: null };
+}
+const galEmp = id => id == null ? null : (gal?.empires || []).find(e => e.id === id) || (galSys?.empires || []).find(e => e.id === id);
+const galSysById = id => (gal?.systems || []).find(s => s.id === id);
+function empChip(id) {
+  const e = galEmp(id);
+  if (!e) return '';
+  return `<span class="empchip${e.own ? ' own' : ''}" style="--c:${esc(e.color || '')}" title="${esc(e.name)}${e.own ? ' (your empire)' : e.met ? '' : ' (not met yet)'}"><i></i>${esc(e.own ? 'You' : e.name)}</span>`;
+}
+const GAL_STATUS = { visible: 'in sight', explored: 'explored', unexplored: 'not explored', known: 'known' };
+
+/** Moves the explorer to a place: the galaxy (no system), a system, or an orb in it. */
+function galGo(loc, how = 'push') {
+  galLoc = { sys: loc.sys ?? null, orb: loc.orb ?? null };
+  if (tab === 'galaxy' && how !== 'none' && location.hash !== galHash(galLoc))
+    history[how === 'replace' ? 'replaceState' : 'pushState']({ tab: 'galaxy' }, '', galHash(galLoc));
+  if (galSys && (galLoc.orb != null ? !(galSys.orbs || []).some(o => o.id === galLoc.orb) : galLoc.sys !== galSys.id)) { galSys = null; galSysSig = ''; }
+  galBodySig = '';
+  renderGalaxy();
+  if (galLoc.sys != null || galLoc.orb != null) galFetchSystem();
+}
+/** From the address (Back, Forward, a link). */
+function galShow(loc) {
+  galLoc = loc;
+  if (galSys && (loc.orb != null ? !(galSys.orbs || []).some(o => o.id === loc.orb) : loc.sys !== galSys.id)) { galSys = null; galSysSig = ''; }
+  galBodySig = '';
+  if (tab === 'galaxy') { renderGalaxy(); galFetchSystem(); }
+}
+/** Opens the Galaxy tab on a system (by id or name) or an orb, from anywhere on the page. */
+function openGalaxy({ sys, sysName, orb }) {
+  $('resModal').hidden = true;
+  if (palette.open) closePalette();
+  $('search').value = '';
+  if (sysName != null && sys == null) {
+    const s = (gal?.systems || []).find(x => x.name === sysName);
+    if (s) sys = s.id; else galPending = sysName;
+  }
+  galLoc = { sys: sys ?? null, orb: orb ?? null };
+  galSys = null; galSysSig = ''; galBodySig = '';
+  if (tab === 'galaxy') galGo(galLoc); else setTab('galaxy');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-galsys], [data-galorb], [data-galsysid]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  if (b.dataset.galorb) openGalaxy({ orb: +b.dataset.galorb });
+  else if (b.dataset.galsysid) openGalaxy({ sys: +b.dataset.galsysid });
+  else openGalaxy({ sysName: b.dataset.galsys });
+}, true);
+/** A system's name that opens it in the Galaxy tab, inside rows and cards that do something else on click. */
+/** A small button beside a place's name that opens its folder in the Galaxy tab. */
+const galOrbLink = id => id == null ? '' : ` <button type="button" class="galopen" data-galorb="${id}" title="Open in the Galaxy tab" aria-label="Open in the Galaxy tab"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg></button>`;
+const galSysLink = name => name ? `<button type="button" class="gallink" data-galsys="${esc(name)}" title="Open ${esc(name)} in the Galaxy tab">${esc(name)}</button>` : '';
+
+async function galFetchSystem() {
+  if (galLoc.sys == null && galLoc.orb == null) return;
+  if (galSysLoading) return;
+  galSysLoading = true;
+  try {
+    const byOrb = galLoc.orb != null && !(galSys?.orbs || []).some(o => o.id === galLoc.orb);
+    const d = await getJson('/api/system?' + (byOrb ? 'orb=' + galLoc.orb : 'id=' + (galLoc.sys ?? galSys?.id)));
+    if (tab !== 'galaxy') return;
+    const sig = JSON.stringify(d);
+    if (d.loaded && !d.missing && galLoc.sys == null) galLoc.sys = d.id;   // came by an orb
+    if (sig !== galSysSig) { galSysSig = sig; galSys = d.loaded && !d.missing ? d : { missing: true, orbs: [] }; renderGalaxy(); }
+  } catch (e) { } finally { galSysLoading = false; }
+}
+
+function refreshGalaxy(info, data) {
+  refreshResKnow();
+  if (!info.loaded || !data.loaded) {
+    if (gal || !$('galBody').innerHTML) { gal = null; galSig = ''; renderGalaxy(); }
+    return;
+  }
+  tabCounts.galaxy = (data.systems || []).length;
+  showTabCounts();
+  const sig = JSON.stringify(data);
+  if (sig !== galSig) {
+    const first = !gal;
+    galSig = sig; gal = data;
+    if (first) galView = null;
+    if (galPending) {
+      const s = gal.systems.find(x => x.name === galPending);
+      galPending = null;
+      if (s) { galGo({ sys: s.id }, 'replace'); galCenter(s.id); return; }
+    }
+    renderGalaxy();
+    if (first && galLoc.sys != null) galCenter(galLoc.sys);
+  }
+  if (galLoc.sys != null || galLoc.orb != null) galFetchSystem();
+}
+
+function renderGalaxy() {
+  renderGalMap();
+  renderGalExplorer();
+}
+
+// ---- The map ----
+function galBounds() {
+  const ss = gal?.systems || [];
+  if (!ss.length) return { x: 0, y: 0, w: 1000, h: 1000 };
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const s of ss) { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); }
+  const pad = Math.max(x1 - x0, y1 - y0, 2000) * 0.06;
+  return { x: x0 - pad, y: y0 - pad, w: Math.max(x1 - x0, 2000) + 2 * pad, h: Math.max(y1 - y0, 2000) + 2 * pad };
+}
+function galFit() {
+  const b = galBounds(), svg = $('galSvg');
+  const aspect = (svg.clientHeight || 380) / (svg.clientWidth || 1000);
+  galView = { cx: b.x + b.w / 2, cy: b.y + b.h / 2, w: Math.max(b.w, b.h / aspect) };
+}
+function galApplyView() {
+  const svg = $('galSvg');
+  if (!galView) galFit();
+  const pw = svg.clientWidth || 1000, ph = svg.clientHeight || 380;
+  const w = galView.w, h = w * ph / pw;
+  svg.setAttribute('viewBox', `${galView.cx - w / 2} ${galView.cy - h / 2} ${w} ${h}`);
+  const unit = w / pw;   // galaxy units per screen pixel
+  svg.style.setProperty('--r', (4.5 * unit).toFixed(2));
+  svg.style.setProperty('--fs', (12 * unit).toFixed(2) + 'px');
+  // Every system's name once they no longer crowd each other (about 60 px apart on average).
+  const n = (gal?.systems || []).length || 1, b = galBounds();
+  svg.classList.toggle('labels', Math.sqrt((b.w * b.h) / n) / unit > 60);
+}
+/** The systems the search and the empire filter leave, or null when neither is on. */
+function galMatches() {
+  const q = $('search').value.trim().toLowerCase();
+  if (!q && galOwner == null) return null;
+  const sysWithOrb = new Set(q ? (gal?.orbs || []).filter(o => String(o[1] || '').toLowerCase().includes(q)).map(o => o[2]) : []);
+  return new Set((gal?.systems || []).filter(s => (galOwner == null || (galOwner === 'none' ? s.owner == null : s.owner === galOwner))
+    && (!q || s.name.toLowerCase().includes(q) || sysWithOrb.has(s.id))).map(s => s.id));
+}
+function renderGalMap() {
+  const dots = $('galDots');
+  if (!gal) { dots.innerHTML = ''; dots.dataset.sig = ''; $('galEmpires').innerHTML = ''; $('galEmpires').dataset.sig = ''; return; }
+  galApplyView();
+  const match = galMatches(), own = gal.empireId, sel = galLoc.sys ?? galSys?.id;
+  const html = gal.systems.map(s => {
+    const e = galEmp(s.owner);
+    const fill = e?.color || (s.status === 'unexplored' ? 'none' : s.starColor || '#bbbbbb');
+    const cls = ['gs', 'st-' + s.status, s.owner === own || s.colonies || s.bases ? 'own' : '', s.danger ? 'danger' : '', s.id === sel ? 'sel' : '', match && !match.has(s.id) ? 'dim' : ''].filter(Boolean).join(' ');
+    const tip = [s.name, e ? e.name : s.status === 'unexplored' ? 'not explored' : 'no known owner', s.star, s.colonies ? `${s.colonies} of your colonies` : '', s.bases ? `${s.bases} of your bases` : '', s.danger ? 'dangerous' : ''].filter(Boolean).join(' · ');
+    return `<g class="${cls}" data-sys="${s.id}" title="${esc(tip)}"><circle cx="${s.x}" cy="${s.y}" style="fill:${esc(fill)}${e ? '' : ';fill-opacity:.55'}"/><text x="${s.x}" y="${s.y}" dy="-1.1em" text-anchor="middle">${esc(s.name)}</text></g>`;
+  }).join('');
+  if (dots.dataset.sig !== html) { dots.dataset.sig = html; dots.innerHTML = html; }
+  // The empires on the map, with how many known systems each holds; a click shows only theirs.
+  const counts = new Map();
+  for (const s of gal.systems) counts.set(s.owner ?? 'none', (counts.get(s.owner ?? 'none') || 0) + 1);
+  const chips = gal.empires.filter(e => counts.get(e.id)).map(e => `<button type="button" class="galemp${galOwner === e.id ? ' on' : ''}" data-galowner="${e.id}" style="--c:${esc(e.color || '')}" title="${esc(e.name)}${e.met || e.own ? '' : ' (not met yet)'}: only its systems"><i></i>${esc(e.own ? e.name + ' (you)' : e.name)} <em>${counts.get(e.id)}</em></button>`);
+  if (counts.get('none')) chips.push(`<button type="button" class="galemp${galOwner === 'none' ? ' on' : ''}" data-galowner="none" title="Systems with no owner you know of"><i style="background:var(--track)"></i>No known owner <em>${counts.get('none')}</em></button>`);
+  const legend = chips.join('');
+  if ($('galEmpires').dataset.sig !== legend) { $('galEmpires').dataset.sig = legend; $('galEmpires').innerHTML = legend; }
+}
+function galZoom(factor, px, py) {
+  const svg = $('galSvg'), r = svg.getBoundingClientRect();
+  if (!galView) galFit();
+  const pw = r.width || 1, ph = r.height || 1, w = galView.w, h = w * ph / pw;
+  const fx = px == null ? 0.5 : (px - r.left) / pw, fy = py == null ? 0.5 : (py - r.top) / ph;
+  const gx = galView.cx - w / 2 + fx * w, gy = galView.cy - h / 2 + fy * h;
+  const b = galBounds(), nw = Math.min(Math.max(galView.w * factor, 1500), Math.max(b.w, b.h) * 3), nh = nw * ph / pw;
+  galView = { w: nw, cx: gx - fx * nw + nw / 2, cy: gy - fy * nh + nh / 2 };
+  galApplyView();
+}
+/** Moves the map to a system, zooming in a little if the whole galaxy is in view. */
+function galCenter(id) {
+  const s = galSysById(id);
+  if (!s) return;
+  if (!galView) galFit();
+  const b = galBounds();
+  galView = { cx: s.x, cy: s.y, w: Math.min(galView.w, Math.max(b.w, b.h) / 3) };
+  galApplyView();
+}
+{
+  const svg = $('galSvg');
+  let drag = null;
+  // The wheel zooms once the map has been clicked (or with Ctrl held), so scrolling the page past the map still scrolls.
+  let active = false;
+  svg.addEventListener('wheel', e => { if (!gal || !(active || e.ctrlKey)) return; e.preventDefault(); galZoom(e.deltaY > 0 ? 1.25 : 0.8, e.clientX, e.clientY); }, { passive: false });
+  svg.addEventListener('pointerleave', () => { active = false; svg.classList.remove('active'); });
+  svg.addEventListener('pointerdown', e => { if (!gal || e.button !== 0) return; active = true; svg.classList.add('active'); if (!galView) galFit(); drag = { x: e.clientX, y: e.clientY, cx: galView.cx, cy: galView.cy, moved: false }; svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', e => {
+    if (!drag || !galView) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true; svg.classList.add('drag');
+    const unit = galView.w / (svg.clientWidth || 1);
+    galView.cx = drag.cx - dx * unit; galView.cy = drag.cy - dy * unit;
+    galApplyView();
+  });
+  svg.addEventListener('pointerup', e => {
+    const d = drag; drag = null; svg.classList.remove('drag');
+    if (!d || d.moved) return;
+    // A click: the system under the pointer (with the pointer captured, the event comes to the svg itself).
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-sys]');
+    if (el) { if ($('search').value) { $('search').value = ''; syncFilters(); } galGo({ sys: +el.dataset.sys }); }
+  });
+  svg.addEventListener('dblclick', e => {
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-sys]');
+    const s = el && galSysById(+el.dataset.sys);
+    if (s?.starOrbId != null) goTo('orb', s.starOrbId);
+  });
+  new ResizeObserver(() => { if (tab === 'galaxy' && gal) galApplyView(); }).observe(svg);
+}
+document.querySelector('.galtools').addEventListener('click', e => {
+  const b = e.target.closest('[data-galzoom]');
+  if (!b || !gal) return;
+  if (b.dataset.galzoom === 'fit') { galFit(); galApplyView(); } else galZoom(b.dataset.galzoom === 'in' ? 0.6 : 1.6);
+});
+$('galEmpires').addEventListener('click', e => {
+  const b = e.target.closest('[data-galowner]');
+  if (!b) return;
+  const v = b.dataset.galowner === 'none' ? 'none' : +b.dataset.galowner;
+  galOwner = galOwner === v ? null : v;
+  galBodySig = '';
+  if (galOwner != null && (galLoc.sys != null || galLoc.orb != null)) galGo({});   // the filter is about the list
+  else renderGalaxy();
+});
+
+// ---- The explorer ----
+function galCrumbs() {
+  const sys = galSys && !galSys.missing ? galSys : null;
+  const listed = galSysById(galLoc.sys ?? sys?.id);
+  const orb = galLoc.orb != null && sys ? sys.orbs.find(o => o.id === galLoc.orb) : null;
+  const parent = orb && orb.category === 'Moon' ? sys.orbs.find(o => o.id === orb.parent && o.category !== 'Star') : null;
+  const parts = [`<button type="button" class="crumb${galLoc.sys == null && galLoc.orb == null ? ' here' : ''}" data-galto="galaxy">Galaxy</button>`];
+  const sysName = sys?.name || listed?.name;
+  if (sysName) parts.push(`<span class="sep">›</span><button type="button" class="crumb${orb ? '' : ' here'}" data-galto="sys">${esc(sysName)}</button>`);
+  if (parent) parts.push(`<span class="sep">›</span><button type="button" class="crumb" data-galto="orb:${parent.id}">${esc(parent.name)}</button>`);
+  if (orb) parts.push(`<span class="sep">›</span><button type="button" class="crumb here">${esc(orb.name)}</button>`);
+  const goId = orb ? orb.id : sys ? (sys.orbs.find(o => o.category === 'Star')?.id ?? listed?.starOrbId) : listed?.starOrbId;
+  const sysId = sys?.id ?? listed?.id;
+  const right = goId != null ? `<span class="gright">${sysId != null ? `<button type="button" class="abtn" data-galcenter="${sysId}" title="Center the map on this system">Show on map</button>` : ''}<button type="button" class="abtn" data-goto="${goId}" title="Select it in the game and move the view there">Go to in the game ›</button></span>` : '';
+  return `<button type="button" class="nav" data-galnav="back" title="Back">‹</button><button type="button" class="nav" data-galnav="fwd" title="Forward">›</button>${parts.join('')}${right}`;
+}
+
+function renderGalExplorer() {
+  const body = $('galBody');
+  let html;
+  const q = $('search').value.trim().toLowerCase();
+  if (!gal) html = '<div class="empty">No game loaded, or the game is busy. The galaxy shows once a save is loaded.</div>';
+  else if (q) html = galSearchHtml(q);
+  else if (galLoc.sys == null && galLoc.orb == null) html = galListHtml();
+  else if (!galSys) html = '<div class="galnote">Reading the system…</div>';
+  else if (galSys.missing) html = '<div class="empty">Your empire does not know this place (or it no longer exists).</div>';
+  else if (galLoc.orb != null) html = galOrbHtml(galSys, galSys.orbs.find(o => o.id === galLoc.orb));
+  else html = galSystemHtml(galSys);
+  const crumbs = galCrumbs();
+  if ($('galCrumbs').innerHTML !== crumbs) $('galCrumbs').innerHTML = crumbs;
+  if (html !== galBodySig) { galBodySig = html; body.innerHTML = html; }
+  $('count').textContent = gal ? `${gal.systems.length} systems known · ${(gal.orbs || []).length} places explored` : '';
+}
+
+function galSystemRow(s) {
+  const meta = [s.star, GAL_STATUS[s.status], s.known ? `${s.known} explored` : ''].filter(Boolean).join(' · ');
+  const side = [s.owner != null ? empChip(s.owner) : '', s.colonies ? `<span class="tag" title="Your colonies here">${s.colonies} ${s.colonies === 1 ? 'colony' : 'colonies'}</span>` : '',
+    s.bases ? `<span class="tag" title="Your bases here">${s.bases} ${s.bases === 1 ? 'base' : 'bases'}</span>` : '', s.danger ? '<span class="tag flag" title="Dangerous: threats were seen here last time">danger</span>' : ''].join('');
+  return `<button type="button" class="galrow" data-sys="${s.id}"><span class="fold">▸</span><span class="thumb"><span class="stardot" style="--c:${esc(s.starColor || '#ccc')}"></span></span>
+    <span class="nm"><b>${esc(s.name)}</b><small>${esc(meta)}</small></span><span class="side">${side}</span></button>`;
+}
+
+/** The galaxy as folders: your systems, each known empire's, the unclaimed explored ones, the unexplored. */
+function galListHtml() {
+  const match = galMatches();
+  const list = gal.systems.filter(s => !match || match.has(s.id));
+  const own = gal.empireId, groups = [];
+  const add = (key, title, rows) => { if (rows.length) groups.push({ key, title, rows: rows.sort((a, b) => a.name.localeCompare(b.name)) }); };
+  const mine = s => s.owner === own || s.colonies || s.bases;
+  add('own', 'Your systems', list.filter(mine));
+  const rest = list.filter(s => !mine(s));
+  for (const e of gal.empires.filter(e => !e.own)) add('emp:' + e.id, e.name, rest.filter(s => s.owner === e.id));
+  add('free', 'Explored, no known owner', rest.filter(s => s.owner == null && s.status !== 'unexplored'));
+  add('unexplored', 'Not explored yet', rest.filter(s => s.owner == null && s.status === 'unexplored'));
+  if (!groups.length) return '<div class="empty">No system matches.</div>';
+  return groups.map(g => {
+    const open = galOpen.has(g.key) || galOwner != null || groups.length === 1;
+    return `<div class="galgrp"><button type="button" data-galgrp="${esc(g.key)}" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>${esc(g.title)} <em>${g.rows.length}</em></button>${open ? g.rows.map(galSystemRow).join('') : ''}</div>`;
+  }).join('');
+}
+
+/** The search: systems by name, then the explored places (planets, moons, asteroids) by name. */
+function galSearchHtml(q) {
+  const ownerOk = s => galOwner == null || (galOwner === 'none' ? s?.owner == null : s?.owner === galOwner);
+  const systems = gal.systems.filter(s => s.name.toLowerCase().includes(q) && ownerOk(s));
+  const rank = n => n.toLowerCase() === q ? 0 : n.toLowerCase().startsWith(q) ? 1 : 2;
+  systems.sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+  const places = (gal.orbs || []).filter(o => String(o[1] || '').toLowerCase().includes(q) && ownerOk(galSysById(o[2])))
+    .sort((a, b) => rank(a[1]) - rank(b[1]) || String(a[1]).localeCompare(String(b[1]))).slice(0, 150);
+  const placeRow = o => {
+    const s = galSysById(o[2]);
+    return `<button type="button" class="galrow" data-galorbrow="${o[0]}"><span class="fold">▸</span><span class="thumb"></span>
+      <span class="nm"><b>${refHighlight(esc(o[1]), [q])}</b><small>${esc(o[3])}${s ? ' · ' + esc(s.name) : ''}</small></span><span class="side">${s?.owner != null ? empChip(s.owner) : ''}</span></button>`;
+  };
+  return (systems.length ? `<h4>Systems · ${systems.length}</h4>${systems.slice(0, 100).map(galSystemRow).join('')}` : '')
+    + (places.length ? `<h4>Places · ${places.length}${places.length === 150 ? '+' : ''}</h4>${places.map(placeRow).join('')}` : '')
+    || '<div class="empty">Nothing your empire knows matches.</div>';
+}
+
+function galThumb(o) {
+  if (o.category === 'Star') return `<span class="stardot" style="--c:${esc(o.starColor || '#ffd')}"></span>`;
+  return planetSvg({ planetType: o.type, surface: o.surface, gas: o.gas, atmosphere: o.atmosphere, rings: o.rings, orbId: 'g' + o.id });
+}
+function galResChips(o, max) {
+  const rs = o.resources || [];
+  const shown = max ? rs.slice(0, max) : rs;
+  return shown.map(r => resPill(r.name, `<b>${r.abundance}%</b>`, { id: r.id })).join('') + (max && rs.length > max ? `<span class="chip">+${rs.length - max}</span>` : '');
+}
+const GAL_MINED = { colony: 'your colony', station: 'your mining station', ships: 'your mining ships' };
+function galMinedTag(o) {
+  if (!o.minedBy) return '';
+  if (o.minedBy === 'other') return `<span class="tag" title="Another empire's mining station is here">mined by ${esc(galEmp(o.minedByEmpire)?.name || 'another empire')}</span>`;
+  return `<span class="tag shipmine" title="Mined by ${esc(GAL_MINED[o.minedBy])}">mined</span>`;
+}
+function galOrbRow(o, sys, moon) {
+  const meta = [o.type || human(o.category), o.quality != null ? 'quality ' + fmt.pct(o.quality) : '', o.colony?.own && o.colony.population ? fmt.big(o.colony.population) + ' people' : ''].filter(Boolean).join(' · ');
+  const bases = o.bases || [];
+  const baseTip = bases.map(b => `${b.name} (${b.roleName || human(b.role)}${b.own ? '' : ', ' + (galEmp(b.empire)?.name || 'another empire')})`).join(', ');
+  const side = [o.colony ? (o.colony.own ? '<span class="tag" title="Your colony">your colony</span>' : empChip(o.colony.empire)) : '',
+    bases.length ? `<span class="tag" title="${esc(baseTip)}">${bases.length === 1 ? esc(bases[0].roleName || human(bases[0].role)) : bases.length + ' bases'}</span>` : '',
+    galMinedTag(o), (o.ruins || []).length ? '<span class="tag" title="Ruins or a wonder known here">ruins</span>' : '', galResChips(o, 4)].join('');
+  return `<button type="button" class="galrow${moon ? ' moon' : ''}" data-galorbrow="${o.id}"><span class="fold">▸</span><span class="thumb">${galThumb(o)}</span>
+    <span class="nm"><b>${esc(o.name)}</b><small>${esc(meta)}</small></span><span class="side">${side}</span></button>`;
+}
+
+/** A system's folder: the star(s), then each planet with its moons under it, then the asteroids. */
+function galSystemHtml(sys) {
+  const listed = galSysById(sys.id);
+  const stars = sys.orbs.filter(o => o.category === 'Star');
+  const planets = sys.orbs.filter(o => o.category === 'Planet');
+  const planetIds = new Set(planets.map(p => p.id));
+  const moonsOf = new Map(), loose = [];
+  for (const m of sys.orbs.filter(o => o.category === 'Moon')) {
+    if (planetIds.has(m.parent)) { if (!moonsOf.has(m.parent)) moonsOf.set(m.parent, []); moonsOf.get(m.parent).push(m); }
+    else loose.push(m);
+  }
+  const asteroids = sys.orbs.filter(o => o.category === 'Asteroid');
+  const meta = [esc(listed?.star || stars[0]?.type || ''), esc(GAL_STATUS[sys.status] || ''), sys.owner != null ? empChip(sys.owner) : 'no known owner', sys.danger ? '<span class="tag flag">dangerous</span>' : ''].filter(Boolean);
+  let html = `<h3>${stars[0] ? `<span class="stardot big" style="--c:${esc(stars[0].starColor || '#ffd')}"></span>` : ''}${esc(sys.name)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div>`;
+  if (!sys.orbs.some(o => o.category !== 'Star')) html += `<p class="galnote">${sys.status === 'unexplored' ? 'Not explored yet: an exploration ship will tell what is here.' : 'Nothing explored here besides the star.'}</p>`;
+  const rows = [];
+  for (const s of stars) rows.push(galOrbRow(s, sys));
+  for (const p of planets) { rows.push(galOrbRow(p, sys)); for (const m of moonsOf.get(p.id) || []) rows.push(galOrbRow(m, sys, true)); }
+  for (const m of loose) rows.push(galOrbRow(m, sys));
+  if (rows.length) html += `<h4>Stars, planets and moons · ${rows.length}</h4>${rows.join('')}`;
+  if (asteroids.length) {
+    const withRes = asteroids.filter(a => (a.resources || []).length).length;
+    const open = galOpen.has('ast') || asteroids.length <= 8;
+    const sorted = [...asteroids].sort((a, b) => (b.bases || []).length - (a.bases || []).length || (b.resources || []).length - (a.resources || []).length || a.name.localeCompare(b.name));
+    html += `<div class="galgrp"><button type="button" data-galgrp="ast" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>Asteroids <em>${asteroids.length}${withRes ? ` · ${withRes} with resources` : ''}</em></button>${open ? sorted.map(a => galOrbRow(a, sys)).join('') : ''}</div>`;
+  }
+  if ((sys.bases || []).length) html += `<h4>In space, not at a planet · ${sys.bases.length}</h4><div class="scards">${sys.bases.map(galBaseCard).join('')}</div>`;
+  // The system's resources at a glance: every one known here, with the best abundance and where.
+  const best = new Map();
+  for (const o of sys.orbs) for (const r of o.resources || []) { const b = best.get(r.id); if (!b || r.abundance > b.r.abundance) best.set(r.id, { r, o }); }
+  if (best.size) html += `<h4>Resources known here · ${best.size}</h4><div class="galres">${[...best.values()].sort((a, b) => a.r.name.localeCompare(b.r.name)).map(({ r, o }) => resPill(r.name, `<b>${r.abundance}%</b>`, { id: r.id, note: 'best at ' + o.name })).join('')}</div>`;
+  return html;
+}
+
+function galBaseCard(b) {
+  const e = galEmp(b.empire);
+  return `<button type="button" class="scard" data-ship="${b.id}" title="Go to ${esc(b.name)}"><span class="sctop"><b>${esc(b.name)}</b><span class="go">Go to ›</span></span>
+    <small>${esc(b.roleName || human(b.role))} · ${b.own ? 'yours' : esc(e?.name || 'another empire')}${b.building != null ? ` · <span class="mk-warn">building ${Math.round(b.building * 100)}%</span>` : ''}</small></button>`;
+}
+
+/** One planet, moon, asteroid or star: who holds it, its bases, its resources, its moons. */
+function galOrbHtml(sys, o) {
+  if (!o) return '<div class="empty">Your empire has not explored this place.</div>';
+  const kind = o.category === 'Star' ? esc(o.type || 'Star') : o.type ? refNameLink('planet', o.type) : esc(human(o.category));
+  const meta = [kind, o.category !== 'Star' && o.type ? esc(o.category) : '', o.quality != null ? 'quality ' + fmt.pct(o.quality) : '',
+    `in ${galSysLink(sys.name)}`].filter(Boolean);
+  let html = `<div class="galbig">${o.category === 'Star' ? `<span class="stardot big" style="--c:${esc(o.starColor || '#ffd')}"></span>` : galThumb(o)}<div><h3>${esc(o.name)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div></div></div>`;
+  const c = o.colony;
+  if (c) {
+    const e = galEmp(c.empire);
+    html += `<h4>${c.own ? 'Your colony' : 'Colony'}</h4><div class="galmeta">${empChip(c.empire)}${c.own ? [c.population ? `<span>${fmt.big(c.population)} people</span>` : '', c.race ? `<span>${refNameLink('race', c.race)}</span>` : ''].join('') : `<span>${esc(e?.name || 'Another empire')}</span>`}</div>`;
+    if (c.facilities?.length) html += `<h4>Facilities · ${c.facilities.length}</h4><div class="refchips">${c.facilities.map(f => `<span class="chip">${esc(f)}</span>`).join('')}</div>`;
+  }
+  if ((o.bases || []).length) html += `<h4>Bases · ${o.bases.length}</h4><div class="scards">${o.bases.map(galBaseCard).join('')}</div>`;
+  const res = o.resources || [];
+  html += `<h4>Resources · ${res.length}</h4>`;
+  html += res.length ? `<div class="galres">${galResChips(o)}</div>` : `<div class="galnote">${o.category === 'Star' ? 'Stars hold no resources.' : 'None known here.'}</div>`;
+  const ships = (o.miners || []).map(m => `<a class="go" href="#" data-ship="${m.id}">${esc(m.name)}</a>`).join(', ');
+  if (o.minedBy === 'other') html += `<div class="galnote">${galMinedTag(o)}</div>`;
+  else if (o.minedBy) html += `<div class="galnote">${galMinedTag(o)} Mined by ${esc(GAL_MINED[o.minedBy])}${ships ? ': ' + ships : ''}.</div>`;
+  else if (res.length && o.category !== 'Star') html += '<div class="galnote">Not mined by your empire.</div>';
+  if ((o.ruins || []).length) html += `<h4>Ruins and wonders</h4><div class="refchips">${o.ruins.map(r => `<span class="chip">${esc(r.name)}${r.investigated ? '' : ' · not investigated'}</span>`).join('')}</div>`;
+  const moons = sys.orbs.filter(m => m.category === 'Moon' && m.parent === o.id);
+  if (moons.length && o.category !== 'Moon') html += `<h4>Moons · ${moons.length}</h4>${moons.map(m => galOrbRow(m, sys)).join('')}`;
+  return html;
+}
+
+$('galCrumbs').addEventListener('click', e => {
+  const nav = e.target.closest('[data-galnav]');
+  if (nav) { nav.dataset.galnav === 'back' ? history.back() : history.forward(); return; }
+  const c = e.target.closest('[data-galcenter]');
+  if (c) { galCenter(+c.dataset.galcenter); return; }
+  const go = e.target.closest('[data-goto]');
+  if (go) { goTo('orb', +go.dataset.goto); return; }
+  const to = e.target.closest('[data-galto]');
+  if (!to || to.classList.contains('here')) return;
+  const v = to.dataset.galto;
+  if (v === 'galaxy') galGo({});
+  else if (v === 'sys') galGo({ sys: galLoc.sys ?? galSys?.id });
+  else galGo({ sys: galLoc.sys, orb: +v.slice(4) });
+});
+$('galBody').addEventListener('click', e => {
+  const g = e.target.closest('[data-galgrp]');
+  if (g) { const k = g.dataset.galgrp; galOpen.has(k) ? galOpen.delete(k) : galOpen.add(k); saveGalOpen(); galBodySig = ''; renderGalExplorer(); return; }
+  const ship = e.target.closest('[data-ship]');
+  if (ship) { e.preventDefault(); goTo('ship', +ship.dataset.ship); return; }
+  const orb = e.target.closest('[data-galorbrow]');
+  const clearSearch = () => { if ($('search').value) { $('search').value = ''; syncFilters(); } };
+  if (orb) {
+    const id = +orb.dataset.galorbrow, inSys = galSys && !galSys.missing && galSys.orbs.some(o => o.id === id);
+    clearSearch();
+    galGo({ sys: inSys ? galSys.id : null, orb: id });
+    return;
+  }
+  const sys = e.target.closest('[data-sys]');
+  if (sys) { clearSearch(); galGo({ sys: +sys.dataset.sys }); galCenter(+sys.dataset.sys); }
+});
+// A double click on a row goes there in the game.
+$('galBody').addEventListener('dblclick', e => {
+  const orb = e.target.closest('[data-galorbrow]');
+  if (orb) { goTo('orb', +orb.dataset.galorbrow); return; }
+  const sys = e.target.closest('[data-sys]');
+  const s = sys && galSysById(+sys.dataset.sys);
+  if (s?.starOrbId != null) goTo('orb', s.starOrbId);
+});
+
 // ---- Start (last, so every declaration above exists before the first render) ----
 setFavicon(false, 0);
 // The tab is in the address (#ships…): Back and Forward move between tabs; a link to a tab opens it.
-const TABS = ['overview', 'construction', 'ships', 'resources', 'colonies', 'research', 'messages', 'reference'];
+const TABS = ['overview', 'construction', 'ships', 'resources', 'colonies', 'research', 'messages', 'galaxy', 'reference'];
 let [startTab, ...startRef] = location.hash.slice(1).split('/');
 if (startTab === 'reference' && startRef.length) { try { refSel = decodeURIComponent(startRef.join('/')); } catch (e) { } }
+if (startTab === 'galaxy') galLoc = galParse(startRef.join('/'));
 if (!TABS.includes(startTab)) { try { startTab = localStorage.getItem('overview.tab') || 'overview'; } catch (e) { startTab = 'overview'; } }
 if (!TABS.includes(startTab)) startTab = 'overview';
-history.replaceState({ tab: startTab }, '', startTab === 'reference' ? refHash(refSel) : '#' + startTab);
+history.replaceState({ tab: startTab }, '', startTab === 'reference' ? refHash(refSel) : startTab === 'galaxy' ? galHash(galLoc) : '#' + startTab);
 setTab(startTab, true);
 window.addEventListener('popstate', () => {
   const [t, ...rest] = location.hash.slice(1).split('/');
@@ -5098,6 +5629,7 @@ window.addEventListener('popstate', () => {
   let ref = null;
   try { ref = rest.length ? decodeURIComponent(rest.join('/')) : null; } catch (e) { }
   if (t === 'reference' && ref) refShow(ref);
+  if (t === 'galaxy') galShow(galParse(rest.join('/')));
   if (t !== tab) setTab(t, true);
 });
 if (logOpen) setLog(true);
