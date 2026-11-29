@@ -835,8 +835,10 @@
   .refgrid[hidden] { display: none; }
   /* The sidebar: the search on top (the page's own search box, moved here while this tab is open), the list scrolls under it */
   .refside { background: var(--panel); position: sticky; top: calc(var(--hdrh, 90px) + 8px); max-height: var(--refsideh, calc(100vh - var(--hdrh, 90px) - 16px)); display: flex; flex-direction: column; min-width: 0; }
-  .refsearch { padding: 8px 8px 4px; }
-  .refsearch input { width: 100%; height: 30px; background: var(--panel-h); border: 0; padding: 0 8px; }
+  .refsearch { padding: 8px 8px 4px; display: flex; gap: 6px; }
+  .refsearch input { flex: 1; min-width: 0; height: 30px; background: var(--panel-h); border: 0; padding: 0 8px; }
+  .refsearch .refcollapse { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: var(--panel-h); color: var(--mut); cursor: pointer; }
+  .refsearch .refcollapse:hover { color: var(--tx); background: var(--hover); }
   .refsearch input.active { outline: 1px solid var(--acc); outline-offset: -1px; color: var(--acc); }
   .reflist { flex: 1; min-height: 0; overflow-y: auto; padding: 0 0 4px; }
   .reflist h4 { margin: 8px 10px 2px; font: 600 12px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); display: flex; justify-content: space-between; }
@@ -1124,7 +1126,7 @@
   <div id="resLocations" class="locs" hidden></div>
 </div>
 <div id="tab-reference" class="refgrid" hidden>
-  <div class="refside"><div id="refSearchBox" class="refsearch"></div><div id="refList" class="reflist" role="listbox" aria-label="Reference entries"></div></div>
+  <div class="refside"><div id="refSearchBox" class="refsearch"><button type="button" id="refCollapse" class="refcollapse" title="Collapse all groups" aria-label="Collapse all groups"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button></div><div id="refList" class="reflist" role="listbox" aria-label="Reference entries"></div></div>
   <article id="refDetail" class="refdetail"></article>
 </div>
 <div id="tab-ships" hidden>
@@ -4409,7 +4411,7 @@ let searchHome = null;
 function placeSearch() {
   const box = $('search');
   if (!searchHome) searchHome = [box.parentNode, box.nextSibling];
-  if (tab === 'reference') { if (box.parentNode !== $('refSearchBox')) $('refSearchBox').appendChild(box); }
+  if (tab === 'reference') { if (box.parentNode !== $('refSearchBox')) $('refSearchBox').prepend(box); }
   else if (box.parentNode !== searchHome[0]) searchHome[0].insertBefore(box, searchHome[1]);
   box.placeholder = tab === 'reference' ? `Search ${refKind === 'all' ? 'everything' : REF_GROUP[refKind].toLowerCase()}…  ( / )` : 'Filter…  ( / )';
 }
@@ -4968,6 +4970,8 @@ async function refreshReference(info) {
   else renderRefDetail();   // only the empire box, if it changed
 }
 
+// Collapse all: every group and subgroup of the index closed (the list goes back to the top).
+$('refCollapse').addEventListener('click', () => { refOpen.clear(); saveRefOpen(); renderReference(); $('refList').scrollTop = 0; });
 $('refList').addEventListener('click', e => {
   const g = e.target.closest('[data-grp]');
   if (g) { const k = g.dataset.grp; refOpen.has(k) ? refOpen.delete(k) : refOpen.add(k); saveRefOpen(); renderReference(); return; }
