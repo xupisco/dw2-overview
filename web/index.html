@@ -806,9 +806,9 @@
   .dcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px 28px; }
   .dfactors { display: flex; flex-direction: column; font-size: 13px; margin: 0 -8px; }
   .dfactors > div { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 12px; align-items: baseline; padding: 3px 8px; }
-  .dsupply { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; margin-top: 4px; font-size: 12.5px; }
-  .dsupply > em { font-style: normal; color: var(--mut); text-transform: capitalize; min-width: 90px; }
-  .dsupply > span { background: var(--panel); padding: 1px 7px; }
+  .dsupply { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+  .dsupply > em { font-style: normal; color: var(--mut); font-size: 12px; }
+  .dsupply > div { display: flex; flex-wrap: wrap; gap: 4px; }
   .dgoals em.mut { font-style: normal; font-size: 12px; margin-left: 6px; }
   .dfactors > div:hover { background: var(--panel); }   /* the section is --panel-h, as its cards are --panel */
   .dfactors b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
@@ -1100,6 +1100,16 @@
   .refbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acc); }
   .refsnip { color: var(--mut); font-size: 12px; }
   .refsnip mark { background: color-mix(in srgb, var(--warn) 30%, transparent); color: var(--tx); }
+  .rtrade { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
+  .rtrade > div { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+  .rtrade .rtl { color: var(--mut); font-size: 12.5px; min-width: 140px; }
+  .dipbadge { display: inline-grid; grid-template-columns: auto auto; gap: 0 14px; align-items: baseline; border: 0; background: var(--panel-h); color: var(--tx); padding: 5px 10px 5px 12px; font: inherit; text-align: left; cursor: pointer; box-shadow: inset 3px 0 0 var(--c); }
+  .dipbadge:hover { background: var(--hover); }
+  .dipbadge .bn { font: 600 14px var(--cond); letter-spacing: .02em; white-space: nowrap; }
+  .dipbadge .bl { font: 600 16px var(--cond); text-align: right; font-variant-numeric: tabular-nums; }
+  .dipbadge small { color: var(--mut); font-size: 11.5px; white-space: nowrap; }
+  .dipbadge .bw { text-align: right; }
+  .dipbadge .up { color: var(--ok); } .dipbadge .down { color: var(--bad); }
   .refmore { margin-top: 4px; }
   /* Galaxy: the explorer (systems as folders) on the left, without a panel; the map on the right, in view while the list scrolls */
   /* The page holds still on this tab: the window's height, only the explorer scrolls (40 / 60 with the map) */
@@ -3840,6 +3850,51 @@ document.addEventListener('click', async e => {
 const refNameLink = (kind, name, text = name) => name ? `<button type="button" class="refname" data-refname="${esc(kind + '|' + name)}" title="About ${esc(name)} in Reference">${esc(text)}</button>` : '';
 const refOpenLink = r => `<button type="button" class="refopen" data-refopen="resource:${r.id}" title="What ${esc(r.name)} is: where it occurs, what uses it, its bonuses">About ${esc(r.name)} in Reference ›</button>`;
 
+/**
+ * Who you could trade this resource with, from the Diplomacy tab's lists (the game's rule): the empires that have it
+ * to spare while you are short, and the ones short of it while you have it to spare. Each opens on the Diplomacy tab.
+ */
+let dipTrade = { at: 0, data: null };
+async function loadDipTrade() {
+  if (dipTrade.data && Date.now() - dipTrade.at < 15000) return;
+  try { const d = await getJson('/api/diplomacy'); if (d.loaded) dipTrade = { at: Date.now(), data: d }; } catch (e) { }
+}
+function resTrade(r) {
+  const d = (tab === 'diplomacy' && dip) || dipTrade.data;
+  if (!d?.empires) return '';
+  const has = (e, key) => (e[key] || []).some(x => x.id === r.id);
+  const chip = dipBadge;
+  const from = d.empires.filter(e => has(e, 'supply')), to = d.empires.filter(e => has(e, 'needs'));
+  if (!from.length && !to.length) return '';
+  return `<h4>Trade with other empires</h4><div class="rtrade">
+    ${from.length ? `<div><span class="rtl">They can supply you</span>${from.map(chip).join('')}</div>` : ''}
+    ${to.length ? `<div><span class="rtl">They are short of it</span>${to.map(chip).join('')}</div>` : ''}</div>`;
+}
+/** An empire as a badge: the Diplomacy list's row made small (its colour, name, government and race, how it feels about you). */
+function dipBadge(e) {
+  const t = e.them || {}, trade = (e.treaties || []).some(x => /trade/i.test(x));
+  const tip = `Open ${e.name} on the Diplomacy tab · ${trade ? (e.treaties || []).join(', ') : 'no trade treaty yet'}`;
+  return `<button type="button" class="dipbadge" data-dipemp="${e.id}" style="--c:${galColor(e) || 'var(--mut)'}" title="${esc(tip)}">
+    <b class="bn">${dipDot(e)}${esc(e.name)}</b><b class="bl ${dipTone(t.level)}">${dipSigned(t.level)}</b>
+    <small>${[e.government, e.race].filter(Boolean).map(esc).join(' · ')}</small><small class="bw">${esc(t.text || '')}</small></button>`;
+}
+/** Opens an empire on the Diplomacy tab (its kind, the Relations view, it chosen). */
+function dipGoTo(id) {
+  const e = (dip || dipTrade.data)?.empires?.find(x => x.id === id);
+  if (e) { dipKind = e.kind || 'empire'; lsSet('overview.dipKind', dipKind); }
+  dipView = 'relations'; lsSet('overview.dipView', dipView);
+  dipSel = String(id); lsSet('overview.dipSel', dipSel);
+  dipShownSig = ''; dipDetailHtml = '';
+  closeResourceModal();
+  if (tab === 'diplomacy') renderDiplomacy(); else setTab('diplomacy');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-dipemp]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  dipGoTo(+b.dataset.dipemp);
+}, true);
+
 function resExpand(r, withNums = true) {
   const { mined, ships, building, free } = resSites(r);
   const site = x => `<button type="button" class="scard" data-orb="${x.d.orbId}" title="Go to ${esc(x.d.name)}">
@@ -3849,6 +3904,7 @@ function resExpand(r, withNums = true) {
   const cards = list => `<div class="scards">${list.map(site).join('')}</div>`;
   return `<div class="rexp">
     ${withNums ? resNums(r) : ''}
+    ${resTrade(r)}
     <h4>Mined at · ${mined.length}</h4>${mined.length ? cards(mined) : `<div class="none">${ships.length ? 'No station mines it.' : 'Not mined anywhere.'}</div>`}
     ${ships.length ? `<h4>Mined by ships, no station · ${ships.length}</h4>${cards(ships)}` : ''}
     ${building.length ? `<h4>Station being built · ${building.length}</h4>${cards(building)}` : ''}
@@ -3996,6 +4052,7 @@ async function openResourceModal(id) {
   }
   const r = resData.items.find(x => x.id === id);
   if (!r) return;
+  await loadDipTrade();
   const st = resStatus(r);
   $('resModalMeta').innerHTML = `<span class="rico" data-cat="${r.category}">${esc(resAbbr(r.name))}</span> ${esc(human(r.category))}${st !== 'adequate' ? ` · <span style="color:${STATUS_COLOR[st]}">${st}</span>` : ''} ${refOpenLink(r)}`;
   $('resModalBody').innerHTML = `<h3>${esc(r.name)}</h3><div class="rmnext">${resNext(r)}</div>${resNums(r, 'rdnums rmnums')}<div class="rmcrow"><h4 class="rmchead" hidden>Over the game</h4><span class="seg rmseg" hidden></span>${trendButton(id)}</div><div class="tchart rmchart" id="rmChart"></div>${resExpand(r, false)}`;
@@ -6924,11 +6981,15 @@ $('dipVersus').addEventListener('click', e => {
  * have to spare (once you have a trade agreement), by category as the game groups them. Each opens in the Reference.
  */
 function dipSupply(e) {
-  const list = e.supply || [];
-  if (!list.length) return '';
-  const groups = ['construction', 'fuel', 'luxury'].map(c => [c, list.filter(x => x.category === c)]).filter(([, l]) => l.length);
-  return `<h5 style="margin-top:12px">They can supply your shortages <em>with a trade agreement</em></h5>`
-    + groups.map(([c, l]) => `<div class="dsupply"><em>${c}</em>${l.map(x => `<span>${refNameLink('resource', x.name)}</span>`).join('')}</div>`).join('');
+  // The resource pills of the other tabs (they open the resource's details), each kind on a line, the resources under it.
+  const block = (title, note, list) => {
+    if (!list?.length) return '';
+    const groups = ['construction', 'fuel', 'luxury'].map(c => [c, list.filter(x => x.category === c)]).filter(([, l]) => l.length);
+    return `<h5 style="margin-top:12px">${title} <em>${note}</em></h5>`
+      + groups.map(([c, l]) => `<div class="dsupply"><em>${human(c)}</em><div>${l.map(x => resPill(x.name, '', { id: x.id, cat: x.category })).join('')}</div></div>`).join('');
+  };
+  return block('They can supply your shortages', 'with a trade agreement', e.supply)
+    + block('You can supply theirs', 'they use more than they make, you have to spare', e.needs);
 }
 
 function dipColonyDetail(c) {

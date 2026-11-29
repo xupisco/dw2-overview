@@ -103,6 +103,7 @@ internal static class DiplomacyView
         var rows = new List<object>();
         var probes = probe ? new List<object>() : null;
         var ourSurplus = OurSurplus(galaxy, empire);
+        var ourSpare = Spare(galaxy, empire);
         foreach (var (ours, other) in met)
         {
             var theirs = Safe(() => ours.GetOtherRelation(galaxy));
@@ -143,6 +144,7 @@ internal static class DiplomacyView
                 tradeTheirs = Clean(Safe(() => trade.GetTradeExpenseAllPeriods(other.EmpireId))),
                 others = OtherRelations(galaxy, other, metIds, metColonies),
                 supply = Supply(galaxy, other, ourSurplus),
+                needs = Needs(galaxy, other, ourSpare),
             });
             if (probe)
             {
@@ -413,6 +415,34 @@ internal static class DiplomacyView
         foreach (var r in Copy(Safe(() => galaxy.Resources)))
         {
             if (ourSurplus.TryGetValue(r.ResourceId, out float mine) && mine <= 0f && theirs.TryGetValue(r.ResourceId, out float spare) && spare < 0f)
+            {
+                rows.Add(new { id = r.ResourceId, name = Safe(() => r.Name), category = Safe(() => r.IsConstruction) ? "construction" : Safe(() => r.IsFuel) ? "fuel" : "luxury" });
+            }
+        }
+        return rows;
+    }
+
+    /// <summary>What an empire has to spare: ResourceList.GetShortage below 0 (demand minus supply).</summary>
+    private static Dictionary<short, float> Spare(Galaxy galaxy, Empire e)
+    {
+        var map = new Dictionary<short, float>();
+        foreach (var q in Copy(Safe(() => galaxy.Resources.GetShortage(e))))
+        {
+            map[q.ResourceId] = map.GetValueOrDefault(q.ResourceId) + q.Amount;
+        }
+        return map;
+    }
+
+    /// <summary>
+    /// The same rule the other way, as their panel would show it about us: what they do not make more of than they use
+    /// (their CalculateResourceRateSurplus at most 0) that we have to spare.
+    /// </summary>
+    private static List<object> Needs(Galaxy galaxy, Empire other, Dictionary<short, float> ourSpare)
+    {
+        var rows = new List<object>();
+        foreach (var r in Copy(Safe(() => galaxy.Resources)))
+        {
+            if (ourSpare.TryGetValue(r.ResourceId, out float spare) && spare < 0f && Safe(() => other.CalculateResourceRateSurplus(r.ResourceId, false)) <= 0f)
             {
                 rows.Add(new { id = r.ResourceId, name = Safe(() => r.Name), category = Safe(() => r.IsConstruction) ? "construction" : Safe(() => r.IsFuel) ? "fuel" : "luxury" });
             }
