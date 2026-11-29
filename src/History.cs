@@ -15,10 +15,11 @@ namespace DW2Overview;
 /// did not happen in the game now being played.
 ///
 /// A point: {"d": star date, "cash", "flow" (cashflow a year), "priv" (private sector cash), "pop", "cols",
-///           "str" (own strength, as CalculateKnownStrength sees it),
+///           "res" (research a year),
 ///           "r": {"resource id": [stock, rate in /s, rate used /s, level to maintain, sell price]},
-///           "e": {"empire id": [their evaluation of us, ours of them, known colonies, known population, known strength]}}
-/// "e" holds the empires met by then, read as the Diplomacy tab reads them (only what the player's empire knows).
+///           "e": {"empire id": [their evaluation of us, ours of them, colonies, population, known military strength, research a year]}}
+/// "e" holds the empires and pirates met by then, with the numbers the game's diplomacy panel shows (Empire Info).
+/// Points recorded during development on 2026-11-29 may have "str" and other numbers in "e" (ignore them).
 /// The page works out each resource's supply state from those, with the same rule as the Resources tab.
 /// </summary>
 internal static class History
@@ -150,7 +151,7 @@ internal static class History
             pop += Safe(() => (long?)orb.Colony?.Population?.TotalAmount) ?? 0;
         }
         w.Append(",\"pop\":").Append(pop).Append(",\"cols\":").Append(cols);
-        Field(w, "str", Safe(() => empire.CalculateKnownStrength(galaxy, empire)), 0);
+        Field(w, "res", Safe(() => empire.CalculateResearchPoints(true, true)), 1);
         w.Append(",\"r\":{");
         bool first = true;
         foreach (var res in Copy(Safe(() => galaxy.Resources)))
@@ -169,12 +170,12 @@ internal static class History
         first = true;
         foreach (var (ours, other) in DiplomacyView.Met(galaxy, empire))
         {
-            var known = DiplomacyView.KnownNumbers(galaxy, empire, ours, other);
+            var info = DiplomacyView.Info(galaxy, ours, other);
             float them = Safe(() => ours.GetOtherRelation(galaxy)?.FactorsCurrent?.OverallEvaluation ?? float.NaN);
             float us = Safe(() => ours.FactorsCurrent?.OverallEvaluation ?? float.NaN);
             w.Append(first ? "" : ",").Append('"').Append(other.EmpireId).Append("\":[");
-            w.Append(Opt(them, 1)).Append(',').Append(Opt(us, 1)).Append(',').Append(known.Colonies).Append(',').Append(known.Population)
-                .Append(',').Append(known.Strength is double str ? Math.Round(str).ToString(CultureInfo.InvariantCulture) : "null").Append(']');
+            w.Append(Opt(them, 1)).Append(',').Append(Opt(us, 1)).Append(',').Append(info.Colonies).Append(',').Append(info.Population)
+                .Append(',').Append(Opt(info.Military, 0)).Append(',').Append(Opt(info.Research, 1)).Append(']');
             first = false;
         }
         w.Append("}}");
@@ -245,6 +246,8 @@ internal static class History
     private static string Hex(Stride.Core.Mathematics.Color c) => c.A == 0 ? null : $"#{c.R:x2}{c.G:x2}{c.B:x2}";
 
     private static string Opt(float value, int digits) => float.IsFinite(value) ? Num(value, digits) : "null";
+
+    private static string Opt(double? value, int digits) => value is double v && double.IsFinite(v) ? Math.Round(v, digits).ToString(CultureInfo.InvariantCulture) : "null";
 
     private static bool TryDate(string line, out long date)
     {
