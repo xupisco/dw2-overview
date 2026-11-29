@@ -108,9 +108,12 @@ internal static class GalaxyView
             var status = Safe(() => vis.GetSystemVisibilityStatus(system));
             bool known = knownIds.Contains(system.SystemId) || ownColonies.ContainsKey(system.SystemId) || ownBases.ContainsKey(system.SystemId);
             string statusName = known ? StatusName(status) : "unknown";
-            statusCount[statusName] = statusCount.GetValueOrDefault(statusName) + 1;
+            string logName = known ? statusName : "unknown/" + StatusName(status);
+            statusCount[logName] = statusCount.GetValueOrDefault(logName) + 1;
             if (!known)
             {
+                // The game's map shows every star with its name; nothing else about it until it is explored.
+                rows.Add(new SystemRow { Id = system.SystemId, Name = Safe(() => system.Name), X = system.GalaxyX, Y = system.GalaxyY, Status = statusName });
                 continue;
             }
             int owner = Safe(() => system.GetSystemEmpireIdFromKnownColonies(empire, true, true, false));
@@ -137,7 +140,7 @@ internal static class GalaxyView
         if (!listLogged)
         {
             listLogged = true;
-            Log.Info($"Galaxy list: {all.Count} systems in the galaxy, {knownIds.Count} in GetKnownSystems, {rows.Count} listed; status "
+            Log.Info($"Galaxy list: {all.Count} systems in the galaxy, {knownIds.Count} in GetKnownSystems, {rows.Count(r => r.Status != "unknown")} known; status "
                 + string.Join(", ", statusCount.Select(kv => $"{kv.Key}={kv.Value}"))
                 + $"; {knownOrbs.Count} known orbs; owners " + string.Join(", ", rows.GroupBy(r => r.Owner).Select(g => $"{(g.Key == null ? "none" : empires[g.Key.Value].Name)}={g.Count()}"))
                 + $"; galaxy {Safe(() => galaxy.SizeX)}x{Safe(() => galaxy.SizeY)}; {sw.Elapsed.TotalMilliseconds:0.0} ms.");
@@ -177,6 +180,7 @@ internal static class GalaxyView
                 Id = e.EmpireId,
                 Name = Safe(() => e.Name),
                 Color = Safe(() => Hex(e.PrimaryColor)),
+                Color2 = Safe(() => Hex(e.SecondaryColor)),
                 Own = e.EmpireId == empire.EmpireId,
                 Met = relation != null && relation.HaveMet,
                 Pirate = e.IsPirate ? true : null,
@@ -198,7 +202,8 @@ internal static class GalaxyView
             {
                 return (object)new { loaded = false };
             }
-            if (systemId < 0 && orbId >= 0)
+            bool byOrb = systemId < 0 && orbId >= 0;
+            if (byOrb)
             {
                 var orb = Safe(() => galaxy.Orbs.GetById(orbId));
                 systemId = orb == null ? -1 : Safe(() => orb.GetSystemId(galaxy));
@@ -207,12 +212,12 @@ internal static class GalaxyView
             {
                 return new { loaded = true, missing = true };
             }
-            return BuildSystem(galaxy, empire, system);
+            return BuildSystem(galaxy, empire, system, byOrb);
         }, 3000);
         return result == null ? "{\"loaded\":false}" : JsonSerializer.Serialize(result, json);
     }
 
-    private static object BuildSystem(Galaxy galaxy, Empire empire, StarSystem system)
+    private static object BuildSystem(Galaxy galaxy, Empire empire, StarSystem system, bool byOrb)
     {
         var sw = Stopwatch.StartNew();
         var vis = Safe(() => empire.VisibilityMap);
@@ -223,7 +228,9 @@ internal static class GalaxyView
             || Copy(empire.Ships).Any(s => s.IsBase && Safe(() => s.GetSystemId(galaxy)) == system.SystemId);
         if (!known)
         {
-            return new { loaded = true, missing = true };
+            // A star on the map, no more: its name and place (asked by an orb in it, not even that).
+            return byOrb ? new { loaded = true, missing = true }
+                : new { loaded = true, id = system.SystemId, name = Safe(() => system.Name), x = system.GalaxyX, y = system.GalaxyY, status = "unknown", orbs = new List<OrbRow>(), bases = new List<BaseRow>() };
         }
         var status = Safe(() => vis.GetSystemVisibilityStatus(system));
         int owner = Safe(() => system.GetSystemEmpireIdFromKnownColonies(empire, true, true, false));
@@ -410,6 +417,8 @@ internal static class GalaxyView
         public int Id { get; set; }
         public string Name { get; set; }
         public string Color { get; set; }
+        /// <summary>Empire.SecondaryColor: the primary one is near black for some empires (2026-11-29: Kurbus #1a2529, Lyras #171f26).</summary>
+        public string Color2 { get; set; }
         public bool Own { get; set; }
         public bool Met { get; set; }
         public bool? Pirate { get; set; }

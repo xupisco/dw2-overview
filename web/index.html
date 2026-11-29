@@ -960,16 +960,18 @@
   .galmapwrap { position: relative; background: var(--panel); margin-bottom: 10px; }
   #galSvg { display: block; width: 100%; height: var(--galmaph, 380px); cursor: grab; user-select: none; touch-action: none; }
   #galSvg.drag { cursor: grabbing; }
-  #galSvg .gs circle { r: var(--r, 40); stroke-width: calc(var(--r, 40) * .35); }
+  #galSvg .gs circle { r: var(--r, 40px); stroke-width: calc(var(--r, 40px) * .35); }
+  #galSvg .gs.st-unknown circle { r: calc(var(--r, 40px) * .55); fill: var(--mut) !important; fill-opacity: .35 !important; stroke: none; }
+  #galSvg .gs.st-unknown text { fill: var(--mut); opacity: .7; }
   #galSvg .gs { cursor: pointer; }
-  #galSvg .gs.st-unexplored circle { fill: none !important; stroke: var(--mut); opacity: .55; stroke-width: calc(var(--r, 40) * .25); }
+  #galSvg .gs.st-unexplored circle { fill: none !important; stroke: var(--mut); opacity: .55; stroke-width: calc(var(--r, 40px) * .25); }
   #galSvg .gs.own circle { stroke: var(--tx); }
   #galSvg .gs.danger circle { stroke: var(--bad); }
-  #galSvg .gs.sel circle { stroke: var(--acc); stroke-width: calc(var(--r, 40) * .7); }
+  #galSvg .gs.sel circle { stroke: var(--acc); stroke-width: calc(var(--r, 40px) * .7); }
   #galSvg .gs.dim { opacity: .18; }
   #galSvg .gs:hover circle { stroke: var(--acc); }
   #galSvg text { font: 500 var(--fs, 200px) Barlow, sans-serif; fill: var(--mut); pointer-events: none; display: none; paint-order: stroke; stroke: var(--panel); stroke-width: calc(var(--fs, 200px) * .25); }
-  #galSvg.labels text, #galSvg .gs.own text, #galSvg .gs.sel text { display: block; }
+  #galSvg.labels .gs:not(.st-unknown) text, #galSvg.labels-all text, #galSvg .gs.own text, #galSvg .gs.sel text { display: block; }
   #galSvg .gs.own text, #galSvg .gs.sel text { fill: var(--tx); }
   .galtools { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
   .galtools button { width: 26px; height: 26px; border: 0; background: var(--bg); color: var(--mut); cursor: pointer; }
@@ -5185,14 +5187,20 @@ function galParse(text) {
   const m = /^([so]):(\d+)$/.exec(text || '');
   return m ? (m[1] === 's' ? { sys: +m[2], orb: null } : { sys: null, orb: +m[2] }) : { sys: null, orb: null };
 }
+/** The empire's colour for the map: its primary one, or the secondary when the primary is too dark to see. */
+function galColor(e) {
+  const lum = h => { const m = /^#(..)(..)(..)$/.exec(h || ''); return m ? (0.2126 * parseInt(m[1], 16) + 0.7152 * parseInt(m[2], 16) + 0.0722 * parseInt(m[3], 16)) / 255 : -1; };
+  if (!e) return null;
+  return lum(e.color) < 0.22 && lum(e.color2) > lum(e.color) ? e.color2 : e.color;
+}
 const galEmp = id => id == null ? null : (gal?.empires || []).find(e => e.id === id) || (galSys?.empires || []).find(e => e.id === id);
 const galSysById = id => (gal?.systems || []).find(s => s.id === id);
 function empChip(id) {
   const e = galEmp(id);
   if (!e) return '';
-  return `<span class="empchip${e.own ? ' own' : ''}" style="--c:${esc(e.color || '')}" title="${esc(e.name)}${e.own ? ' (your empire)' : e.met ? '' : ' (not met yet)'}"><i></i>${esc(e.own ? 'You' : e.name)}</span>`;
+  return `<span class="empchip${e.own ? ' own' : ''}" style="--c:${esc(galColor(e) || '')}" title="${esc(e.name)}${e.own ? ' (your empire)' : e.met ? '' : ' (not met yet)'}"><i></i>${esc(e.own ? 'You' : e.name)}</span>`;
 }
-const GAL_STATUS = { visible: 'in sight', explored: 'explored', unexplored: 'not explored', known: 'known' };
+const GAL_STATUS = { visible: 'in sight', explored: 'explored', unexplored: 'not explored', known: 'known', unknown: 'not explored' };
 
 /** Moves the explorer to a place: the galaxy (no system), a system, or an orb in it. */
 function galGo(loc, how = 'push') {
@@ -5257,7 +5265,7 @@ function refreshGalaxy(info, data) {
     if (gal || !$('galBody').innerHTML) { gal = null; galSig = ''; renderGalaxy(); }
     return;
   }
-  tabCounts.galaxy = (data.systems || []).length;
+  tabCounts.galaxy = (data.systems || []).filter(s => s.status !== 'unknown').length;
   showTabCounts();
   const sig = JSON.stringify(data);
   if (sig !== galSig) {
@@ -5281,13 +5289,26 @@ function renderGalaxy() {
 }
 
 // ---- The map ----
+// The game's coordinates are huge (a galaxy 1.2 billion units wide), too big for SVG's precision: the map works in
+// its own units, the known systems spread over about 10,000 of them (galPos).
+let galNormFor = null, galNorm = { x0: 0, y0: 0, k: 1 };
+function galPos(s) {
+  if (galNormFor !== gal) {
+    galNormFor = gal;
+    const ss = gal?.systems || [];
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const t of ss) { x0 = Math.min(x0, t.x); y0 = Math.min(y0, t.y); x1 = Math.max(x1, t.x); y1 = Math.max(y1, t.y); }
+    galNorm = ss.length ? { x0, y0, k: 10000 / Math.max(x1 - x0, y1 - y0, 1) } : { x0: 0, y0: 0, k: 1 };
+  }
+  return { x: Math.round((s.x - galNorm.x0) * galNorm.k * 10) / 10, y: Math.round((s.y - galNorm.y0) * galNorm.k * 10) / 10 };
+}
 function galBounds() {
   const ss = gal?.systems || [];
   if (!ss.length) return { x: 0, y: 0, w: 1000, h: 1000 };
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const s of ss) { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); }
-  const pad = Math.max(x1 - x0, y1 - y0, 2000) * 0.06;
-  return { x: x0 - pad, y: y0 - pad, w: Math.max(x1 - x0, 2000) + 2 * pad, h: Math.max(y1 - y0, 2000) + 2 * pad };
+  for (const t of ss) { const s = galPos(t); x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); }
+  const pad = Math.max(x1 - x0, y1 - y0, 1000) * 0.06;
+  return { x: x0 - pad, y: y0 - pad, w: Math.max(x1 - x0, 1000) + 2 * pad, h: Math.max(y1 - y0, 1000) + 2 * pad };
 }
 function galFit() {
   const b = galBounds(), svg = $('galSvg');
@@ -5301,18 +5322,20 @@ function galApplyView() {
   const w = galView.w, h = w * ph / pw;
   svg.setAttribute('viewBox', `${galView.cx - w / 2} ${galView.cy - h / 2} ${w} ${h}`);
   const unit = w / pw;   // galaxy units per screen pixel
-  svg.style.setProperty('--r', (4.5 * unit).toFixed(2));
+  svg.style.setProperty('--r', (4.5 * unit).toFixed(3) + 'px');
   svg.style.setProperty('--fs', (12 * unit).toFixed(2) + 'px');
-  // Every system's name once they no longer crowd each other (about 60 px apart on average).
-  const n = (gal?.systems || []).length || 1, b = galBounds();
-  svg.classList.toggle('labels', Math.sqrt((b.w * b.h) / n) / unit > 60);
+  // Names once they no longer crowd each other (about 60 px apart on average): the known systems' first, then
+  // every star's, as the game's map does with zoom.
+  const all = (gal?.systems || []).length || 1, known = (gal?.systems || []).filter(s => s.status !== 'unknown').length || 1, b = galBounds();
+  svg.classList.toggle('labels', Math.sqrt((b.w * b.h) / known) / unit > 60);
+  svg.classList.toggle('labels-all', Math.sqrt((b.w * b.h) / all) / unit > 60);
 }
 /** The systems the search and the empire filter leave, or null when neither is on. */
 function galMatches() {
   const q = $('search').value.trim().toLowerCase();
   if (!q && galOwner == null) return null;
   const sysWithOrb = new Set(q ? (gal?.orbs || []).filter(o => String(o[1] || '').toLowerCase().includes(q)).map(o => o[2]) : []);
-  return new Set((gal?.systems || []).filter(s => (galOwner == null || (galOwner === 'none' ? s.owner == null : s.owner === galOwner))
+  return new Set((gal?.systems || []).filter(s => (galOwner == null || (galOwner === 'none' ? s.owner == null && s.status !== 'unknown' : s.owner === galOwner))
     && (!q || s.name.toLowerCase().includes(q) || sysWithOrb.has(s.id))).map(s => s.id));
 }
 function renderGalMap() {
@@ -5322,16 +5345,17 @@ function renderGalMap() {
   const match = galMatches(), own = gal.empireId, sel = galLoc.sys ?? galSys?.id;
   const html = gal.systems.map(s => {
     const e = galEmp(s.owner);
-    const fill = e?.color || (s.status === 'unexplored' ? 'none' : s.starColor || '#bbbbbb');
+    const fill = galColor(e) || (s.status === 'unexplored' || s.status === 'unknown' ? 'none' : s.starColor || '#bbbbbb');
     const cls = ['gs', 'st-' + s.status, s.owner === own || s.colonies || s.bases ? 'own' : '', s.danger ? 'danger' : '', s.id === sel ? 'sel' : '', match && !match.has(s.id) ? 'dim' : ''].filter(Boolean).join(' ');
-    const tip = [s.name, e ? e.name : s.status === 'unexplored' ? 'not explored' : 'no known owner', s.star, s.colonies ? `${s.colonies} of your colonies` : '', s.bases ? `${s.bases} of your bases` : '', s.danger ? 'dangerous' : ''].filter(Boolean).join(' · ');
-    return `<g class="${cls}" data-sys="${s.id}" title="${esc(tip)}"><circle cx="${s.x}" cy="${s.y}" style="fill:${esc(fill)}${e ? '' : ';fill-opacity:.55'}"/><text x="${s.x}" y="${s.y}" dy="-1.1em" text-anchor="middle">${esc(s.name)}</text></g>`;
+    const tip = s.status === 'unknown' ? s.name : [s.name, e ? e.name : s.status === 'unexplored' ? 'not explored' : 'no known owner', s.star, s.colonies ? `${s.colonies} of your colonies` : '', s.bases ? `${s.bases} of your bases` : '', s.danger ? 'dangerous' : ''].filter(Boolean).join(' · ');
+    const pos = galPos(s);
+    return `<g class="${cls}" data-sys="${s.id}" title="${esc(tip)}"><circle cx="${pos.x}" cy="${pos.y}" style="fill:${esc(fill)}${e ? '' : ';fill-opacity:.55'}"/><text x="${pos.x}" y="${pos.y}" dy="-1.1em" text-anchor="middle">${esc(s.name)}</text></g>`;
   }).join('');
   if (dots.dataset.sig !== html) { dots.dataset.sig = html; dots.innerHTML = html; }
   // The empires on the map, with how many known systems each holds; a click shows only theirs.
   const counts = new Map();
-  for (const s of gal.systems) counts.set(s.owner ?? 'none', (counts.get(s.owner ?? 'none') || 0) + 1);
-  const chips = gal.empires.filter(e => counts.get(e.id)).map(e => `<button type="button" class="galemp${galOwner === e.id ? ' on' : ''}" data-galowner="${e.id}" style="--c:${esc(e.color || '')}" title="${esc(e.name)}${e.met || e.own ? '' : ' (not met yet)'}: only its systems"><i></i>${esc(e.own ? e.name + ' (you)' : e.name)} <em>${counts.get(e.id)}</em></button>`);
+  for (const s of gal.systems) if (s.status !== 'unknown') counts.set(s.owner ?? 'none', (counts.get(s.owner ?? 'none') || 0) + 1);
+  const chips = gal.empires.filter(e => counts.get(e.id)).map(e => `<button type="button" class="galemp${galOwner === e.id ? ' on' : ''}" data-galowner="${e.id}" style="--c:${esc(galColor(e) || '')}" title="${esc(e.name)}${e.met || e.own ? '' : ' (not met yet)'}: only its systems"><i></i>${esc(e.own ? e.name + ' (you)' : e.name)} <em>${counts.get(e.id)}</em></button>`);
   if (counts.get('none')) chips.push(`<button type="button" class="galemp${galOwner === 'none' ? ' on' : ''}" data-galowner="none" title="Systems with no owner you know of"><i style="background:var(--track)"></i>No known owner <em>${counts.get('none')}</em></button>`);
   const legend = chips.join('');
   if ($('galEmpires').dataset.sig !== legend) { $('galEmpires').dataset.sig = legend; $('galEmpires').innerHTML = legend; }
@@ -5342,7 +5366,7 @@ function galZoom(factor, px, py) {
   const pw = r.width || 1, ph = r.height || 1, w = galView.w, h = w * ph / pw;
   const fx = px == null ? 0.5 : (px - r.left) / pw, fy = py == null ? 0.5 : (py - r.top) / ph;
   const gx = galView.cx - w / 2 + fx * w, gy = galView.cy - h / 2 + fy * h;
-  const b = galBounds(), nw = Math.min(Math.max(galView.w * factor, 1500), Math.max(b.w, b.h) * 3), nh = nw * ph / pw;
+  const b = galBounds(), nw = Math.min(Math.max(galView.w * factor, 60), Math.max(b.w, b.h) * 3), nh = nw * ph / pw;
   galView = { w: nw, cx: gx - fx * nw + nw / 2, cy: gy - fy * nh + nh / 2 };
   galApplyView();
 }
@@ -5352,7 +5376,8 @@ function galCenter(id) {
   if (!s) return;
   if (!galView) galFit();
   const b = galBounds();
-  galView = { cx: s.x, cy: s.y, w: Math.min(galView.w, Math.max(b.w, b.h) / 3) };
+  const pos = galPos(s);
+  galView = { cx: pos.x, cy: pos.y, w: Math.min(galView.w, Math.max(b.w, b.h) / 3) };
   galApplyView();
 }
 {
@@ -5432,14 +5457,14 @@ function renderGalExplorer() {
   const crumbs = galCrumbs();
   if ($('galCrumbs').innerHTML !== crumbs) $('galCrumbs').innerHTML = crumbs;
   if (html !== galBodySig) { galBodySig = html; body.innerHTML = html; }
-  $('count').textContent = gal ? `${gal.systems.length} systems known · ${(gal.orbs || []).length} places explored` : '';
+  $('count').textContent = gal ? `${tabCounts.galaxy ?? '?'} of ${gal.systems.length} systems known · ${(gal.orbs || []).length} places explored` : '';
 }
 
 function galSystemRow(s) {
   const meta = [s.star, GAL_STATUS[s.status], s.known ? `${s.known} explored` : ''].filter(Boolean).join(' · ');
   const side = [s.owner != null ? empChip(s.owner) : '', s.colonies ? `<span class="tag" title="Your colonies here">${s.colonies} ${s.colonies === 1 ? 'colony' : 'colonies'}</span>` : '',
     s.bases ? `<span class="tag" title="Your bases here">${s.bases} ${s.bases === 1 ? 'base' : 'bases'}</span>` : '', s.danger ? '<span class="tag flag" title="Dangerous: threats were seen here last time">danger</span>' : ''].join('');
-  return `<button type="button" class="galrow" data-sys="${s.id}"><span class="fold">▸</span><span class="thumb"><span class="stardot" style="--c:${esc(s.starColor || '#ccc')}"></span></span>
+  return `<button type="button" class="galrow" data-sys="${s.id}"><span class="fold">▸</span><span class="thumb"><span class="stardot" style="--c:${esc(s.starColor || (s.status === 'unknown' ? '#666' : '#ccc'))}"></span></span>
     <span class="nm"><b>${esc(s.name)}</b><small>${esc(meta)}</small></span><span class="side">${side}</span></button>`;
 }
 
@@ -5454,7 +5479,7 @@ function galListHtml() {
   const rest = list.filter(s => !mine(s));
   for (const e of gal.empires.filter(e => !e.own)) add('emp:' + e.id, e.name, rest.filter(s => s.owner === e.id));
   add('free', 'Explored, no known owner', rest.filter(s => s.owner == null && s.status !== 'unexplored'));
-  add('unexplored', 'Not explored yet', rest.filter(s => s.owner == null && s.status === 'unexplored'));
+  add('unexplored', 'Not explored yet', rest.filter(s => s.owner == null && (s.status === 'unexplored' || s.status === 'unknown')));
   if (!groups.length) return '<div class="empty">No system matches.</div>';
   return groups.map(g => {
     const open = galOpen.has(g.key) || galOwner != null || groups.length === 1;
@@ -5518,8 +5543,9 @@ function galSystemHtml(sys) {
     else loose.push(m);
   }
   const asteroids = sys.orbs.filter(o => o.category === 'Asteroid');
-  const meta = [esc(listed?.star || stars[0]?.type || ''), esc(GAL_STATUS[sys.status] || ''), sys.owner != null ? empChip(sys.owner) : 'no known owner', sys.danger ? '<span class="tag flag">dangerous</span>' : ''].filter(Boolean);
+  const meta = [esc(listed?.star || stars[0]?.type || ''), esc(GAL_STATUS[sys.status] || ''), sys.owner != null ? empChip(sys.owner) : sys.status === 'unknown' ? '' : 'no known owner', sys.danger ? '<span class="tag flag">dangerous</span>' : ''].filter(Boolean);
   let html = `<h3>${stars[0] ? `<span class="stardot big" style="--c:${esc(stars[0].starColor || '#ffd')}"></span>` : ''}${esc(sys.name)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div>`;
+  if (sys.status === 'unknown') return html + '<p class="galnote">Not explored yet: your empire knows its name and where it is, nothing more.</p>';
   if (!sys.orbs.some(o => o.category !== 'Star')) html += `<p class="galnote">${sys.status === 'unexplored' ? 'Not explored yet: an exploration ship will tell what is here.' : 'Nothing explored here besides the star.'}</p>`;
   const rows = [];
   for (const s of stars) rows.push(galOrbRow(s, sys));
