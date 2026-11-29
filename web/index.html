@@ -5666,7 +5666,7 @@ $('galEmpires').addEventListener('change', e => {
 });
 
 // ---- The explorer ----
-function galCrumbs() {
+function galCrumbs(anyOpen = true) {
   const sys = galSys && !galSys.missing ? galSys : null;
   const listed = galSysById(galLoc.sys ?? sys?.id);
   const orb = galLoc.orb != null && sys ? sys.orbs.find(o => o.id === galLoc.orb) : null;
@@ -5678,7 +5678,10 @@ function galCrumbs() {
   if (orb) parts.push(`<span class="sep">›</span><button type="button" class="crumb here">${esc(orb.name)}</button>`);
   const goId = orb ? orb.id : sys ? (sys.orbs.find(o => o.category === 'Star')?.id ?? listed?.starOrbId) : listed?.starOrbId;
   const sysId = sys?.id ?? listed?.id;
-  const collapse = `<button type="button" class="abtn galcollapse" data-galcollapse title="Collapse all groups" aria-label="Collapse all groups"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button>`;
+  // One button: collapse all while anything is open, expand all when everything is folded.
+  const collapse = anyOpen
+    ? `<button type="button" class="abtn galcollapse" data-galcollapse="collapse" title="Collapse all groups" aria-label="Collapse all groups"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button>`
+    : `<button type="button" class="abtn galcollapse" data-galcollapse="expand" title="Expand all groups" aria-label="Expand all groups"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg></button>`;
   const right = `<span class="gright">${collapse}${goId != null ? `${sysId != null ? `<button type="button" class="abtn" data-galcenter="${sysId}" title="Center the map on this system">Show on map</button>` : ''}<button type="button" class="abtn" data-goto="${goId}" title="Select it in the game and move the view there">Go to in the game ›</button>` : ''}</span>`;
   return `<button type="button" class="nav" data-galnav="back" title="Back">‹</button><button type="button" class="nav" data-galnav="fwd" title="Forward">›</button>${parts.join('')}${right}`;
 }
@@ -5694,7 +5697,7 @@ function renderGalExplorer() {
   else if (galSys.missing) html = '<div class="empty">Your empire does not know this place (or it no longer exists).</div>';
   else if (galLoc.orb != null) html = galFold(galOrbHtml(galSys, galSys.orbs.find(o => o.id === galLoc.orb)), 'orb');
   else html = galFold(galSystemHtml(galSys), 'sys');
-  const crumbs = galCrumbs();
+  const crumbs = galCrumbs(!/data-gal(sec|grp)="[^"]*" aria-expanded="false"/.test(html) || /data-gal(sec|grp)="[^"]*" aria-expanded="true"/.test(html));
   if ($('galCrumbs').innerHTML !== crumbs) $('galCrumbs').innerHTML = crumbs;
   if (html !== galBodySig) { galBodySig = html; body.innerHTML = html; }
   $('count').textContent = gal ? `${tabCounts.galaxy ?? '?'} of ${gal.systems.length} systems known · ${(gal.orbs || []).length} places explored` : '';
@@ -6012,12 +6015,14 @@ $('galCrumbs').addEventListener('click', e => {
   const nav = e.target.closest('[data-galnav]');
   if (nav) { nav.dataset.galnav === 'back' ? history.back() : history.forward(); return; }
   // Collapse all: every section and group open on this page folds (and stays folded, as when folded one by one).
-  if (e.target.closest('[data-galcollapse]')) {
-    for (const b of document.querySelectorAll('#galBody [data-galsec][aria-expanded="true"]')) {
+  const all = e.target.closest('[data-galcollapse]');
+  if (all) {
+    const expand = all.dataset.galcollapse === 'expand';
+    for (const b of document.querySelectorAll(`#galBody [data-galsec][aria-expanded="${expand ? 'false' : 'true'}"]`)) {
       const k = b.dataset.galsec;
-      if (k.startsWith('open:')) galClosed.delete(k); else galClosed.add(k);
+      if (k.startsWith('open:') === expand) galClosed.add(k); else galClosed.delete(k);
     }
-    for (const b of document.querySelectorAll('#galBody [data-galgrp][aria-expanded="true"]')) galOpen.delete(b.dataset.galgrp);
+    for (const b of document.querySelectorAll(`#galBody [data-galgrp][aria-expanded="${expand ? 'false' : 'true'}"]`)) expand ? galOpen.add(b.dataset.galgrp) : galOpen.delete(b.dataset.galgrp);
     try { localStorage.setItem('overview.galClosed', JSON.stringify([...galClosed])); } catch (er) { }
     saveGalOpen();
     galBodySig = ''; renderGalExplorer();
