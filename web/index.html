@@ -1028,16 +1028,6 @@
   #galMoving .gdests text { fill: var(--acc); font-family: Barlow, sans-serif; pointer-events: none; paint-order: stroke; stroke: var(--panel); }
   #galSvg.fx #galMoving .gtri { transition: transform 2s linear; }
   #galSvg.fx #galMoving.still .gtri { transition: none; }
->>>
-<<<A
-  $('galSvg').classList.toggle('fx', on);
-  $('galFx').classList.toggle('on', on);
-}
-===
-  $('galSvg').classList.toggle('fx', on);
-  $('galFx').classList.toggle('on', on);
-  if (typeof gal !== 'undefined' && gal && galView) renderGalDetail(false);
-}
   #galSvg.fx .pulse { display: block; stroke-width: calc(var(--r, 40px) * .3); transform-box: fill-box; transform-origin: center; animation: galpulse 2.2s ease-out infinite; }
   @keyframes galpulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(4.5); opacity: 0; } }
   .galtools #galFx.on { color: var(--acc); background: var(--acc-d); }
@@ -5752,7 +5742,7 @@ function galZoom(factor, px, py) {
   const pw = r.width || 1, ph = r.height || 1, w = galView.w, h = w * ph / pw;
   const fx = px == null ? 0.5 : (px - r.left) / pw, fy = py == null ? 0.5 : (py - r.top) / ph;
   const gx = galView.cx - w / 2 + fx * w, gy = galView.cy - h / 2 + fy * h;
-  const b = galBounds(), nw = Math.min(Math.max(galView.w * factor, 8), Math.max(b.w, b.h) * 3), nh = nw * ph / pw;
+  const b = galBounds(), nw = Math.min(Math.max(galView.w * factor, 0.5), Math.max(b.w, b.h) * 3), nh = nw * ph / pw;
   galView = { w: nw, cx: gx - fx * nw + nw / 2, cy: gy - fy * nh + nh / 2 };
   galApplyView();
 }
@@ -5900,6 +5890,7 @@ function setGalFx(on) {
   try { localStorage.setItem('overview.galFx', on ? '1' : '0'); } catch (e) { }
   $('galSvg').classList.toggle('fx', on);
   $('galFx').classList.toggle('on', on);
+  if (typeof gal !== 'undefined' && gal && galView) renderGalDetail(false);
 }
 setGalFx(galFx);
 $('galFx').addEventListener('click', () => setGalFx(!galFx));
