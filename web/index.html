@@ -1001,8 +1001,10 @@
   #galSvg.detail .gs { opacity: calc(1 - .88 * var(--dop, 0)); }
   #galSvg.detail .gs.sel { opacity: calc(1 - var(--dop, 0)); }
   #galDetail, #galMoving { opacity: var(--dop, 0); }
-  #galDetail .gorbit { fill: none; stroke: var(--line-2); pointer-events: none; }
-  #galDetail .gorbit.moon { stroke: var(--line); }
+  #galDetail .gorbit { fill: none; stroke: var(--line); pointer-events: none; }
+  #galDetail .gorbit.moon { stroke: var(--line); stroke-opacity: .6; }
+  #galDetail .gorb.sel circle { stroke: var(--acc); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+  #galDetail .gorb.sel text { fill: var(--acc); }
   #galDetail .gstar { pointer-events: none; }
   #galDetail .gorb { cursor: pointer; }
   #galDetail .gorb text { fill: var(--mut); font-family: Barlow, sans-serif; pointer-events: none; paint-order: stroke; stroke: var(--panel); }
@@ -5342,7 +5344,8 @@ function galGo(loc, how = 'push') {
   if (galSys && (galLoc.orb != null ? !(galSys.orbs || []).some(o => o.id === galLoc.orb) : galLoc.sys !== galSys.id)) { galSys = null; galSysSig = ''; }
   galBodySig = '';
   renderGalaxy();
-  if (galLoc.sys != null) galEnsureVisible(galLoc.sys);
+  // The map follows the explorer, except inside the open system's own map (a planet clicked there stays where it is).
+  if (galLoc.sys != null && !$('galSvg').classList.contains('detail')) galEnsureVisible(galLoc.sys);
   if (galLoc.sys != null || galLoc.orb != null) galFetchSystem();
 }
 /** The map follows the explorer: an opened system out of the map's view (or near its edge) is brought to the middle. */
@@ -5562,7 +5565,9 @@ function renderGalDetail(dataTick) {
     const p = P(o.x, o.y), r = (size[o.category] || 3) * unit;
     const col = o.colony ? (o.colony.own ? 'var(--acc)' : galColor(galEmp(o.colony.empire)) || 'var(--mut)') : o.category === 'Asteroid' ? 'var(--mut)' : (o.gas || o.atmosphere || '#8a8f96');
     const tip = [o.name, o.type || o.category, o.colony ? (o.colony.own ? 'your colony' : (galEmp(o.colony.empire)?.name || 'another empire') + ' colony') : '', (o.resources || []).length ? o.resources.slice(0, 3).map(x => `${x.name} ${x.abundance}%`).join(', ') : ''].filter(Boolean).join(' · ');
-    out.push(`<g class="gorb ${o.category.toLowerCase()}${o.colony?.own ? ' mine' : ''}" data-galorbmap="${o.id}" title="${esc(tip)}"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r)}" fill="${esc(col)}"/>${o.category !== 'Asteroid' ? `<text x="${f(p.x)}" y="${f(p.y + r + 13 * unit)}" text-anchor="middle" font-size="${f((o.category === 'Planet' ? 12 : 10.5) * unit)}">${esc(o.name)}</text>` : ''}</g>`);
+    // What the explorer shows pulses here too (with the effects on).
+    if (o.id === galLoc.orb) out.push(`<circle class="pulse" cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r * 1.4)}" style="stroke:var(--acc)"/>`);
+    out.push(`<g class="gorb ${o.category.toLowerCase()}${o.colony?.own ? ' mine' : ''}${o.id === galLoc.orb ? ' sel' : ''}" data-galorbmap="${o.id}" title="${esc(tip)}"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r)}" fill="${esc(col)}"/>${o.category !== 'Asteroid' ? `<text x="${f(p.x)}" y="${f(p.y + r + 13 * unit)}" text-anchor="middle" font-size="${f((o.category === 'Planet' ? 12 : 10.5) * unit)}">${esc(o.name)}</text>` : ''}</g>`);
     // Bases at it: small squares beside it, yours in the accent colour.
     (o.bases || []).forEach((b, i) => {
       const s = 4.6 * unit, bx = p.x + r + 3 * unit + i * (s + 1.5 * unit), by = p.y - r - s;
