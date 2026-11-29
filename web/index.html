@@ -6843,6 +6843,8 @@ function refreshDiplomacy(info, data) {
   showTabCounts();
   const sig = JSON.stringify(data);
   if (sig !== dipSig) { dipSig = sig; dip = data; renderDiplomacy(); }
+  // The resource pills take their colours (short, spare, critical) from the Resources tab's data, as in the Galaxy tab.
+  refreshResKnow().then(() => { if (tab === 'diplomacy') renderDiplomacy(); });
   // The history feeds Over time and the list's Destroyed group.
   loadHistory().then(changed => { if (changed && tab === 'diplomacy') renderDiplomacy(); });
 }
