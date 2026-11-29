@@ -836,15 +836,14 @@
   #tip.on { opacity: 1; transform: none; }
 
   /* Reference: the list on the left (it scrolls on its own), the entry on the right */
-  /* The entry on the left, the sidebar on the right (trying it out); on a phone the list stays on top */
-  .refgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 320px); gap: 10px; align-items: start; }
-  .refgrid > .refside { order: 2; }
+  /* The sidebar on the left with no panel behind it (trying it out), the entry on a panel */
+  .refgrid { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); gap: 10px; align-items: start; }
   .refgrid[hidden] { display: none; }
   /* The sidebar: the search on top (the page's own search box, moved here while this tab is open), the list scrolls under it */
-  .refside { background: var(--panel); position: sticky; top: calc(var(--hdrh, 90px) + var(--filtersh, 0px)); max-height: var(--refsideh, calc(100vh - var(--hdrh, 90px) - var(--filtersh, 0px) - 20px)); display: flex; flex-direction: column; min-width: 0; }
+  .refside { position: sticky; top: calc(var(--hdrh, 90px) + var(--filtersh, 0px)); max-height: var(--refsideh, calc(100vh - var(--hdrh, 90px) - var(--filtersh, 0px) - 20px)); display: flex; flex-direction: column; min-width: 0; }
   .refsearch { padding: 8px 8px 4px; display: flex; gap: 6px; }
-  .refsearch input { flex: 1; min-width: 0; height: 30px; background: var(--panel-h); border: 0; padding: 0 8px; }
-  .refsearch .refcollapse { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: var(--panel-h); color: var(--mut); cursor: pointer; }
+  .refsearch input { flex: 1; min-width: 0; height: 30px; background: var(--panel); border: 0; padding: 0 8px; }
+  .refsearch .refcollapse { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: var(--panel); color: var(--mut); cursor: pointer; }
   .refsearch .refcollapse:hover { color: var(--tx); background: var(--hover); }
   .refsearch input.active { outline: 1px solid var(--acc); outline-offset: -1px; color: var(--acc); }
   .reflist { flex: 1; min-height: 0; overflow-y: auto; padding: 0 0 4px; }
@@ -860,7 +859,7 @@
   .refitem .mine { color: var(--acc); }
   .refgrp { display: flex; align-items: center; gap: 6px; padding-right: 8px; }
   /* Sticky headers while scrolling the list: a group's at the top, its subgroup's just under it (the group header is 30px) */
-  .reflist.index .refgrp { position: sticky; top: 0; z-index: 2; background: var(--panel); }
+  .reflist.index .refgrp { position: sticky; top: 0; z-index: 2; background: var(--bg); }
   .reflist.index .refgrp:not(.sub) { height: 30px; }
   .reflist.index .refgrp:not(.sub) > button[data-grp] { padding-top: 0; padding-bottom: 0; align-self: stretch; }
   .reflist.index .refgrp.sub { top: 30px; z-index: 1; }
@@ -878,7 +877,7 @@
   .refhide { border: 0; background: var(--track); color: var(--mut); font-size: 12px; padding: 1px 7px; cursor: pointer; white-space: nowrap; }
   .refhide.on { background: var(--acc-d); color: var(--acc); }
   .refitem .rt small.note-critical { color: var(--bad); } .refitem .rt small.note-low { color: var(--warn); } .refitem .rt small.note-researching, .refitem .rt small.note-your { color: var(--acc); }
-  .refdetail { padding: 6px 4px 18px; min-height: 200px; min-width: 0; }   /* no panel behind the entry (trying it out) */
+  .refdetail { background: var(--panel); padding: 14px 18px 18px; min-height: 200px; min-width: 0; }
   .refdetail h3 { margin: 4px 0 6px; font: 600 24px var(--cond); letter-spacing: .02em; }
   .refdetail h4 { margin: 18px 0 6px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
   .refdetail h5 { margin: 14px 0 4px; font: 600 15px var(--cond); letter-spacing: .03em; color: var(--tx); }
@@ -951,7 +950,6 @@
   .refmore { margin-top: 4px; }
   @media (max-width: 760px) {
     .refgrid { grid-template-columns: 1fr; }
-    .refgrid > .refside { order: 0; }
     .refside { position: static; max-height: 60vh; }
     .refdetail { padding: 12px; }
   }
