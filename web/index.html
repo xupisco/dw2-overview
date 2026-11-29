@@ -812,7 +812,9 @@
   .dsupply > div { display: flex; flex-wrap: wrap; gap: 4px; }
   .dgoals em.mut { font-style: normal; font-size: 12px; margin-left: 6px; }
   .dfactors .dwho { display: block; color: var(--mut); font-size: 12px; margin-top: 2px; }
+  .dfactors .dwho span { display: block; padding-left: 10px; }   /* one per line */
   .dfactors .dwho em { font-style: normal; }
+  .dipdetail h5 em.dtrendh { margin-left: auto; }   /* over the trend column */
   .dfactors > div:hover { background: var(--panel); }   /* the section is --panel-h, as its cards are --panel */
   .dfactors b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
   .dfactors .dtrend { font-size: 12px; text-align: right; }
@@ -6851,7 +6853,7 @@ function dipFactorWho(f, e) {
     .filter(({ r, x }) => x && x !== dip.own && (r.atWar || (r.toward ?? 0) < -10) && (x.treaties || []).length)
     .sort((a, b) => (a.r.toward ?? 0) - (b.r.toward ?? 0));
   if (!list.length) return '';
-  return `<small class="dwho">Your treaties with: ${list.map(({ r, x }) => `${dipDot(x)}${esc(x.name)} <em class="${dipTone(r.toward)}">(${r.atWar ? 'at war' : esc(r.towardText || '')} ${dipSigned(r.toward)})</em>`).join(', ')}</small>`;
+  return `<small class="dwho">Your treaties with:${list.map(({ r, x }) => `<span>${dipDot(x)}${esc(x.name)} <em class="${dipTone(r.toward)}">${r.atWar ? 'at war' : esc(r.towardText || '')} ${dipSigned(r.toward)}</em></span>`).join('')}</small>`;
 }
 const dipStat = (label, value, extra = '', cls = '', title = '') =>
   `<span class="dstat ${cls}"${title ? ` title="${esc(title)}"` : ''}><small>${label}</small><b>${value}</b>${extra}</span>`;
@@ -6992,7 +6994,7 @@ function dipDetail(e) {
       ${dipStat('Their reputation', `<span class="${dipTone(rep.level)}">${dipSigned(rep.level)}</span><span class="w">${esc(rep.text || '')}</span>`)}
       ${dipStat('Their war weariness', `${Math.round(e.warWeariness || 0)}<span class="w">${esc(e.warWearinessText || '')}</span>`)}</div>
     ${dipTreaties(e)}
-    <div class="dcols"><div><h5>Why they feel this way</h5>${dipFactors(e.them?.factors, e)}</div><div><h5>Why you feel this way</h5>${dipFactors(e.us?.factors)}</div></div>
+    <div class="dcols"><div><h5>Why they feel this way <em class="dtrendh">change in a year</em></h5>${dipFactors(e.them?.factors, e)}</div><div><h5>Why you feel this way <em class="dtrendh">change in a year</em></h5>${dipFactors(e.us?.factors)}</div></div>
     <div><h5>What you know of them <em>the game's Empire Info</em></h5><div class="dstats">
       ${dipStat('Colonies', i.colonies ?? '?', '', '', 'The colonies of theirs your empire knows of')}
       ${dipStat('Population', fmt.big(i.population) ?? '?', '', '', 'People in the colonies of theirs your empire knows of')}
@@ -7083,7 +7085,7 @@ function dipColonyDetail(c) {
   return `${dipHead(c, [c.system ? esc(c.system) + ' system' : '', races, c.firstContact ? `met ${histDate(c.firstContact)}` : ''].filter(Boolean).join(' · '))}
     <div class="dstats">${dipFeelings(c)}${c.population != null ? dipStat('Population', fmt.big(c.population)) : ''}</div>
     ${dipTreaties(c)}
-    <div class="dcols"><div><h5>Why they feel this way</h5>${dipFactors(c.them?.factors)}</div><div><h5>Why you feel this way</h5>${dipFactors(c.us?.factors)}</div></div>`;
+    <div class="dcols"><div><h5>Why they feel this way <em class="dtrendh">change in a year</em></h5>${dipFactors(c.them?.factors)}</div><div><h5>Why you feel this way <em class="dtrendh">change in a year</em></h5>${dipFactors(c.us?.factors)}</div></div>`;
 }
 
 $('dipList').addEventListener('click', e => {
