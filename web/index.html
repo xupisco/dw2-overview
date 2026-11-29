@@ -6940,6 +6940,8 @@ const DIP_MEASURES = {
   money: { label: 'Known revenue', title: 'Their economy as your empire knows it: the yearly revenue of the colonies of theirs you know of', get: v => v[4], fmt: v => fmt.big(Math.round(v)) },
   victory: { label: 'Victory', title: "Progress toward victory, as the game's Victory Conditions screen (yours too)", get: v => v[6] != null ? v[6] * 100 : null, own: p => p.vic ? p.vic[0] * 100 : null, fmt: v => Math.round(v) + '%' },
   economyShare: { label: 'Economy share', title: "Share of the galaxy's private economy (GDP), as the victory screen (yours too)", get: v => v[7] != null ? v[7] * 100 : null, own: p => p.vic ? p.vic[1] * 100 : null, fmt: v => Math.round(v) + '%' },
+  populationShare: { label: 'Population share', title: "Share of the galaxy's population, as the victory screen (yours too)", get: v => v[8] != null ? v[8] * 100 : null, own: p => p.vic ? p.vic[2] * 100 : null, fmt: v => Math.round(v) + '%' },
+  territoryShare: { label: 'Territory share', title: "Share of the galaxy's colonies, as the victory screen (yours too)", get: v => v[9] != null ? v[9] * 100 : null, own: p => p.vic ? p.vic[3] * 100 : null, fmt: v => Math.round(v) + '%' },
   military: { label: 'Military seen', title: 'Known military strength: only the military ships your empire has seen', get: v => v[5], fmt: v => fmt.big(Math.round(v)) },
 };
 function renderDipChart() {
