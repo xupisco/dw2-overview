@@ -22,7 +22,8 @@ Next
 - Each place says who is on it in one line (your colony, bases by kind,
   your ships mining, building or exploring it, ruins), its resources on the
   right; a system also lists your bases in it (where each one is) and your
-  ships, by fleet, three to a row,
+  ships, by fleet, three to a row (every section of a system or a place
+  folds, and stays as you left it),
   with freighters and other civilian ships folded away.
 - Resources your empire does not mine show at half opacity, at each place
   and in a system's list of known resources.

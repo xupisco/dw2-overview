@@ -980,7 +980,8 @@
   .galkey { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--tx); }
   .galkey i { width: 9px; height: 9px; border-radius: 50%; }
   .galkeynote { font-size: 12px; color: var(--mut); }
-  #galResPick { font-size: 12px; max-width: 220px; }
+  #galResPick { height: 28px; background: var(--bg); border: 0; padding: 0 8px; max-width: 240px; cursor: pointer; }
+  #galResPick:hover { background: var(--hover); }
   .galgrid[hidden] { display: none; }
   .galside { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .galside .galbody { flex: 1; min-height: 0; overflow-y: auto; padding-right: 8px; }
@@ -1023,6 +1024,12 @@
   .galmeta { color: var(--mut); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
   .galmeta > span + span:not(.empchip):not(.tag)::before { content: '·'; margin-right: 8px; color: var(--mut); }
   #galSvg.active { outline: 1px solid var(--line-2); outline-offset: -1px; }
+  .galsec { margin-top: 8px; }
+  .galsec > button[data-galsec] { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; color: var(--mut); padding: 6px 0 4px; cursor: pointer;
+    font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; text-align: left; }
+  .galsec > button[data-galsec] em { font: 500 12px Barlow, sans-serif; font-style: normal; letter-spacing: 0; text-transform: none; }
+  .galsec > button[data-galsec] i { font-style: normal; width: 10px; }
+  .galsec > button[data-galsec]:hover { color: var(--tx); }
   .galgrp > button[data-galgrp] { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; color: var(--mut); padding: 8px 0 4px; cursor: pointer;
     font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; text-align: left; }
   .galgrp > button[data-galgrp] em { font: 500 12px Barlow, sans-serif; font-style: normal; letter-spacing: 0; }
@@ -5671,18 +5678,40 @@ function renderGalExplorer() {
   let html;
   const q = $('search').value.trim().toLowerCase();
   if (!gal) html = '<div class="empty">No game loaded, or the game is busy. The galaxy shows once a save is loaded.</div>';
-  else if (q) html = galSearchHtml(q);
+  else if (q) html = galFold(galSearchHtml(q), 'find');
   else if (galLoc.sys == null && galLoc.orb == null) html = galListHtml();
   else if (!galSys) html = '<div class="galnote">Reading the system…</div>';
   else if (galSys.missing) html = '<div class="empty">Your empire does not know this place (or it no longer exists).</div>';
-  else if (galLoc.orb != null) html = galOrbHtml(galSys, galSys.orbs.find(o => o.id === galLoc.orb));
-  else html = galSystemHtml(galSys);
+  else if (galLoc.orb != null) html = galFold(galOrbHtml(galSys, galSys.orbs.find(o => o.id === galLoc.orb)), 'orb');
+  else html = galFold(galSystemHtml(galSys), 'sys');
   const crumbs = galCrumbs();
   if ($('galCrumbs').innerHTML !== crumbs) $('galCrumbs').innerHTML = crumbs;
   if (html !== galBodySig) { galBodySig = html; body.innerHTML = html; }
   $('count').textContent = gal ? `${tabCounts.galaxy ?? '?'} of ${gal.systems.length} systems known · ${(gal.orbs || []).length} places explored` : '';
 }
 
+/**
+ * Every titled section of the explorer (an h4 and what follows it, up to the next one) as a group that folds,
+ * like the galaxy's own groups. What is folded is kept, per kind of page (system, place, search) and title.
+ */
+let galClosed = new Set();
+try { galClosed = new Set(JSON.parse(localStorage.getItem('overview.galClosed') || '[]')); } catch (e) { }
+function galFold(html, scope) {
+  const parts = html.split('<h4>');
+  return parts[0] + parts.slice(1).map(part => {
+    const end = part.indexOf('</h4>');
+    let title = part.slice(0, end);
+    const body = part.slice(end + 5);
+    const foldedFirst = title.startsWith('~');
+    if (foldedFirst) title = title.slice(1);
+    const name = title.replace(/<[^>]+>/g, '').split(' · ')[0].trim();
+    const count = title.includes(' · ') ? title.slice(title.indexOf(' · ') + 3) : '';
+    // A section folded at first is remembered when opened, the others when folded.
+    const key = (foldedFirst ? 'open:' : '') + scope + ':' + name.toLowerCase();
+    const open = foldedFirst ? galClosed.has(key) : !galClosed.has(key);
+    return `<div class="galgrp galsec"><button type="button" data-galsec="${esc(key)}" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>${esc(name)}${count ? ` <em>${count}</em>` : ''}</button>${open ? `<div class="galsecbody">${body}</div>` : ''}</div>`;
+  }).join('');
+}
 function galSystemRow(s) {
   const meta = [s.star, GAL_STATUS[s.status], s.known ? `${s.known} explored` : ''].filter(Boolean).join(' · ');
   const side = [s.owner != null ? empChip(s.owner) : '', s.colonies ? `<span class="tag" title="Your colonies here">${s.colonies} ${s.colonies === 1 ? 'colony' : 'colonies'}</span>` : '',
@@ -5853,9 +5882,9 @@ function galSystemHtml(sys) {
   if (rows.length) html += `<h4>Stars, planets and moons · ${rows.length}</h4>${rows.join('')}`;
   if (asteroids.length) {
     const withRes = asteroids.filter(a => (a.resources || []).length).length;
-    const open = galOpen.has('ast') || asteroids.length <= 8;
     const sorted = [...asteroids].sort((a, b) => (b.bases || []).length - (a.bases || []).length || (b.resources || []).length - (a.resources || []).length || a.name.localeCompare(b.name));
-    html += `<div class="galgrp"><button type="button" data-galgrp="ast" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>Asteroids <em>${asteroids.length}${withRes ? ` · ${withRes} with resources` : ''}</em></button>${open ? sorted.map(a => galOrbRow(a, sys)).join('') : ''}</div>`;
+    // A section of its own, folded at first when there are many ("~": folded until opened).
+    html += `<h4>${asteroids.length > 8 ? '~' : ''}Asteroids · ${asteroids.length}${withRes ? `, ${withRes} with resources` : ''}</h4>${sorted.map(a => galOrbRow(a, sys)).join('')}`;
   }
   const otherLoose = (sys.bases || []).filter(b => !b.own);
   if (otherLoose.length) html += `<h4>Other bases in space · ${otherLoose.length}</h4><div class="scards">${otherLoose.map(galBaseCard).join('')}</div>`;
@@ -5933,6 +5962,14 @@ $('galCrumbs').addEventListener('click', e => {
   else galGo({ sys: galLoc.sys, orb: +v.slice(4) });
 });
 $('galBody').addEventListener('click', e => {
+  const sec = e.target.closest('[data-galsec]');
+  if (sec) {
+    const k = sec.dataset.galsec;
+    galClosed.has(k) ? galClosed.delete(k) : galClosed.add(k);
+    try { localStorage.setItem('overview.galClosed', JSON.stringify([...galClosed])); } catch (er) { }
+    galBodySig = ''; renderGalExplorer();
+    return;
+  }
   const g = e.target.closest('[data-galgrp]');
   if (g) { const k = g.dataset.galgrp; galOpen.has(k) ? galOpen.delete(k) : galOpen.add(k); saveGalOpen(); galBodySig = ''; renderGalExplorer(); return; }
   const ship = e.target.closest('[data-ship]');
