@@ -715,13 +715,13 @@
   /* Diplomacy: the game's own layout. The factions on the left (as its relation list), the chosen one on the right
      (as its relation panel); Over time and Who likes whom are views of their own. */
   #tab-diplomacy .up { color: var(--ok); } #tab-diplomacy .down { color: var(--bad); } #tab-diplomacy .mid { color: var(--tx); }
-  .dipown { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 12px; }
-  .dipown > span { display: flex; flex-direction: column; gap: 1px; }
-  .dipown small, .dstat small { font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
-  .dipown b { font: 600 17px var(--cond); font-variant-numeric: tabular-nums; }
-  .dipown em, .dstat em { font-style: normal; color: var(--mut); font-size: 12px; }
+  .dipme { display: flex; gap: 6px 24px; align-items: center; flex-wrap: wrap; color: var(--mut); font-size: 13px; margin-right: auto; padding-left: 12px; }
+  .dipme b { font: 600 16px var(--cond); font-variant-numeric: tabular-nums; margin-left: 4px; }
+  .dipme em { font-style: normal; }
+  .dstat small { font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
+  .dstat em { font-style: normal; color: var(--mut); font-size: 12px; }
   .dhover { position: relative; cursor: default; }
-  .dhover > small { border-bottom: 1px dotted var(--mut); align-self: flex-start; }
+  .dhover { border-bottom: 1px dotted var(--mut); }
   .dhover .dpop { display: none; position: absolute; top: 100%; left: 0; z-index: 5; min-width: 360px; background: var(--panel-h); box-shadow: 0 4px 16px rgba(0,0,0,.35); padding: 10px 12px; }
   .dhover:hover .dpop { display: block; }
   .diptools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-bottom: 8px; }
@@ -755,7 +755,7 @@
   .dstat { background: var(--panel); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
   .dstat b { font: 600 18px var(--cond); font-variant-numeric: tabular-nums; }
   .dstat b .w { font: 500 14px Barlow, system-ui, sans-serif; color: var(--tx); margin-left: 6px; }
-  .dstat b .u, .dipown b .u { font: 13px Barlow, system-ui, sans-serif; color: var(--mut); margin-left: 2px; }   /* a unit (/yr), as the header's cashflow */   /* the word beside the number */
+  .dstat b .u { font: 13px Barlow, system-ui, sans-serif; color: var(--mut); margin-left: 2px; }   /* a unit (/yr), as the header's cashflow */   /* the word beside the number */
   .dstat b .dtrend { font: 600 13px Barlow, system-ui, sans-serif; margin-left: 10px; }
   .dstat.big b { font-size: 22px; }
   .dipdetail h5 { margin: 0 0 6px; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); display: flex; gap: 8px; align-items: baseline; }
@@ -1426,7 +1426,6 @@
   </div>
 </div>
 <div id="tab-diplomacy" hidden>
-  <div id="dipOwn" class="dipown"></div>
   <div id="dipTools" class="diptools"></div>
   <div id="dipMain" class="dipmain"><div id="dipList" class="diplist"></div><article id="dipDetail" class="dipdetail"></article></div>
   <div id="dipTrends" class="dipview dipchart" hidden></div>
@@ -6645,19 +6644,18 @@ function dipGroups() {
 
 function renderDiplomacy() {
   if (!dip) {
-    $('dipOwn').innerHTML = ''; $('dipTools').innerHTML = ''; $('dipList').innerHTML = '<div class="empty">No game loaded.</div>'; $('dipDetail').innerHTML = dipDetailHtml = '';
+    $('dipTools').innerHTML = ''; $('dipList').innerHTML = '<div class="empty">No game loaded.</div>'; $('dipDetail').innerHTML = dipDetailHtml = '';
     $('dipTrends').hidden = $('dipMatrix').hidden = true; dipShownSig = ''; return;
   }
   const o = dip.own || {}, rep = o.reputation || {};
-  $('dipOwn').innerHTML = `<span class="dhover"><small>Your reputation</small><b class="${dipTone(rep.level)}">${dipSigned(rep.level, 1)} ${dipTrend(rep.trend)}</b><em>${esc(rep.text || '')}</em>`
+  // Yours, as the game's diplomacy screen has them on top: reputation (its factors on hover) and war weariness.
+  const me = `<span class="dipme"><span class="dhover">Your reputation <b class="${dipTone(rep.level)}">${dipSigned(rep.level, 1)}</b> ${dipTrend(rep.trend)} <em>${esc(rep.text || '')}</em>`
     + `${rep.factors?.length ? `<span class="dpop">${dipFactors(rep.factors)}</span>` : ''}</span>`
-    + `<span title="War weariness grows while at war, and fast with losses; high, colonies grow unhappy"><small>War weariness</small><b class="${o.warWeariness > 0 ? 'down' : ''}">${o.warWeariness == null ? '?' : Math.round(o.warWeariness)}</b><em>${o.wars ?? 0} war${o.wars === 1 ? '' : 's'}</em></span>`
-    + `<span><small>Colonies</small><b>${o.info?.colonies ?? '?'}</b></span><span><small>Population</small><b>${fmt.big(o.info?.population) ?? '?'}</b></span>`
-    + (o.info?.research != null ? `<span><small>Research</small><b>${fmt.big(Math.round(o.info.research))}<em class="u">/yr</em></b></span>` : '');
+    + `<span title="War weariness grows while at war, and fast with losses; high, colonies grow unhappy">War weariness <b class="${o.warWeariness > 0 ? 'down' : ''}">${o.warWeariness == null ? '?' : Math.round(o.warWeariness)}</b> <em>${o.wars ?? 0} war${o.wars === 1 ? '' : 's'}</em></span></span>`;
   const groups = dipGroups();
   if (!groups[dipKind]?.length) dipKind = DIP_KINDS.find(([k]) => groups[k].length)?.[0] || 'empire';
   $('dipTools').innerHTML = `<span class="seg" title="As the game keeps them apart">${DIP_KINDS.filter(([k]) => groups[k].length || k === 'empire')
-      .map(([k, l]) => `<button type="button" data-dk="${k}" class="${k === dipKind ? 'on' : ''}">${l}<em>${groups[k].length}</em></button>`).join('')}</span>`
+      .map(([k, l]) => `<button type="button" data-dk="${k}" class="${k === dipKind ? 'on' : ''}">${l}<em>${groups[k].length}</em></button>`).join('')}</span>` + me
     + `<span class="seg">${DIP_VIEWS.filter(([k]) => dipKind !== 'independent' || k === 'relations')
       .map(([k, l]) => `<button type="button" data-dv="${k}" class="${k === dipView ? 'on' : ''}">${l}</button>`).join('')}</span>`;
   const view = dipKind === 'independent' ? 'relations' : dipView;
