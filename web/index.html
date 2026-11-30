@@ -1513,7 +1513,7 @@
     <option value="2">High and up</option>
   </select>
   <span class="seg" title="The game's own message filter (the panel over its message list)"><span class="seglbl">Game filter</span>
-    <select id="mpreset" title="The game's preset: changes it in the game too"></select>
+    <select id="mpreset" class="gpreset" title="The game's preset: changes it in the game too"></select>
     <button type="button" id="mgameBtn" title="Show only the messages the game's filter shows (suggestions waiting for you always show)"></button></span>
   </span>
   <button type="button" id="clearFilters" class="clearf" hidden title="Back to everything · Esc">✕ Clear filters</button>
@@ -1612,7 +1612,7 @@
     <span class="seg" id="logPrio"><button type="button" data-p="0">All</button><button type="button" data-p="1">Normal+</button><button type="button" data-p="2">High+</button></span>
     <button type="button" class="ovlink" id="logPage" title="The messages as a page of their own (the message icon at the top)">Open as page</button>
     <button type="button" class="ovlink" id="logClose">Close ✕</button></div>
-  <div class="ldfilters"><input id="logSearch" type="search" placeholder="Search the messages…" title="Title and text"><select id="logType" title="Only this kind of message"><option value="">All types</option></select><button type="button" id="logGame" class="tool" title="Show only the messages the game's filter shows (its preset)">Game filter</button></div>
+  <div class="ldfilters"><input id="logSearch" type="search" placeholder="Search the messages…" title="Title and text"><select id="logPreset" class="gpreset" title="The game's message filter preset: changes it in the game too"></select><button type="button" id="logGame" class="tool" title="Show only the messages the game's filter shows (its preset)">Game filter</button></div>
   <div id="logList" class="loglist"></div>
 </aside>
 <div id="msgModal" class="modal" hidden>
@@ -2369,13 +2369,15 @@ function renderGameFilter() {
   $('mgameBtn').classList.toggle('on', msgGameFilter);
   $('logGame').classList.toggle('on', msgGameFilter);
   $('logGame').title = `${msgGameFilter ? 'Showing' : 'Click to show'} only the messages the game's filter shows${gf?.preset ? ` (preset ${gf.preset}${count})` : ''}`;
-  const sel = $('mpreset');
-  sel.hidden = !gf?.presets?.length;
-  if (gf?.presets && document.activeElement !== sel) {
-    const at = gf.presets.indexOf(gf.preset);
-    sel.innerHTML = (at < 0 ? `<option value="">${esc(gf.preset || 'Custom')}</option>` : '') + gf.presets.map((p, i) => `<option value="${i}">${esc(p)}</option>`).join('');
-    sel.value = at < 0 ? '' : String(at);
-  }
+  // The preset pickers: on the Messages tab and in the log drawer.
+  document.querySelectorAll('select.gpreset').forEach(sel => {
+    sel.hidden = !gf?.presets?.length;
+    if (gf?.presets && document.activeElement !== sel) {
+      const at = gf.presets.indexOf(gf.preset);
+      sel.innerHTML = (at < 0 ? `<option value="">${esc(gf.preset || 'Custom')}</option>` : '') + gf.presets.map((p, i) => `<option value="${i}">${esc(p)}</option>`).join('');
+      sel.value = at < 0 ? '' : String(at);
+    }
+  });
   $('alertGame').checked = alertGameFilter;
   $('alertGameText').textContent = `Only what the game's filter shows${gf?.preset ? ` (${gf.preset})` : ''}`;
 }
@@ -2394,7 +2396,7 @@ $('alertGame').addEventListener('change', e => {
   alertGameFilter = e.target.checked;
   try { localStorage.setItem('overview.alertGameFilter', alertGameFilter ? '1' : '0'); } catch (er) { }
 });
-$('mpreset').addEventListener('change', async e => {
+document.querySelectorAll('select.gpreset').forEach(sel => sel.addEventListener('change', async e => {
   if (e.target.value === '' || !token) return;
   try {
     const r = await fetch('/api/msgpreset', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Overview-Token': token }, body: JSON.stringify({ id: +e.target.value }) });
@@ -2402,7 +2404,7 @@ $('mpreset').addEventListener('change', async e => {
   } catch (er) { notice('Game not reachable'); }
   e.target.blur();
   setTimeout(refresh, 1200);   // the snapshot is taken once a second
-});
+}));
 renderGameFilter();
 let seenTypes = new Set();
 function setMuted(type, muted) {
@@ -2808,8 +2810,8 @@ function richText(s) {
 // The log on the right side, refreshed with the page; on a wide screen it pushes the page aside so both stay
 // in view. Pending suggestions first (marked "awaiting"), then the newest messages; click opens one whole, with the
 // game's buttons in the modal.
-let logOpen = false, logPrio = 0, logShown = [], logSig = '', logQuery = '', logType = '', logTypesSig = '';
-try { logOpen = localStorage.getItem('overview.log') === '1'; logPrio = +(localStorage.getItem('overview.logPrio') || 0); logType = localStorage.getItem('overview.logType') || ''; } catch (e) { }
+let logOpen = false, logPrio = 0, logShown = [], logSig = '', logQuery = '';
+try { logOpen = localStorage.getItem('overview.log') === '1'; logPrio = +(localStorage.getItem('overview.logPrio') || 0); } catch (e) { }
 function setLog(open) {
   logOpen = open;
   $('logDrawer').hidden = !open;
@@ -2841,27 +2843,16 @@ document.addEventListener('keydown', e => {
 let logMessages = null;
 function renderLog(messages) {
   logMessages = messages;
-  // The type list: the kinds in the log now, most frequent first (a chosen kind stays even with none left).
-  const counts = new Map();
-  for (const m of messages) if (m.type) counts.set(m.type, (counts.get(m.type) || 0) + 1);
-  if (logType && !counts.has(logType)) counts.set(logType, 0);
-  const types = [...counts].sort((a, b) => b[1] - a[1] || human(a[0]).localeCompare(human(b[0])));
-  const typesSig = JSON.stringify(types);
-  if (typesSig !== logTypesSig && document.activeElement !== $('logType')) {
-    logTypesSig = typesSig;
-    $('logType').innerHTML = '<option value="">All types</option>' + types.map(([t, n]) => `<option value="${esc(t)}">${esc(human(t))} (${n})</option>`).join('');
-    $('logType').value = logType;
-  }
-  $('logType').classList.toggle('active', !!logType);
   $('logSearch').classList.toggle('active', !!logQuery);
   const q = logQuery.toLowerCase();
-  const sig = logPrio + '|' + logType + '|' + q + msgGameFilter + JSON.stringify(messages.slice(0, 80).map(m => m.key + (m.gameHidden ? '-' : '')));
+  const sig = logPrio + '|' + q + msgGameFilter + JSON.stringify(messages.slice(0, 80).map(m => m.key + (m.gameHidden ? '-' : '')));
   if (sig === logSig) return;
   logSig = sig;
   document.querySelectorAll('#logPrio button').forEach(b => b.classList.toggle('on', +b.dataset.p === logPrio));
   const color = p => p === 'Critical' ? 'var(--bad)' : p === 'High' ? 'var(--warn)' : p === 'Low' ? 'var(--mut)' : 'var(--acc)';
-  // Search and type narrow everything (pending suggestions too); the priority keeps a pending suggestion in view.
-  logShown = messages.filter(m => gameShows(m) && (!logType || m.type === logType)
+  // The search narrows everything (pending suggestions too); the priority keeps a pending suggestion in view; the
+  // game's filter (its preset, picked above) leaves out what the game leaves out.
+  logShown = messages.filter(m => gameShows(m)
     && (!q || ((m.title || '') + ' ' + plain(m.text || '') + ' ' + plain(m.task || '')).toLowerCase().includes(q))
     && ((m.pending && m.advisor) || (priorityRank[m.priority] ?? 0) >= logPrio)).slice(0, 80);
   $('logList').innerHTML = logShown.map((m, n) => {
@@ -2871,7 +2862,7 @@ function renderLog(messages) {
       <div class="lmeta"><i style="background:${color(m.priority)}"></i>${esc(m.date || '')} · ${esc(human(m.type))}${!waiting ? ' · <span class="mut">answered</span>' : (m.pending && m.advisor) || m.answerable ? ' · <span class="mk-warn" title="Waits for your answer: click it to answer">awaiting</span>' : m.onScreen ? ' · <span class="mk-warn">open in the game</span>' : ''}</div>
       <b>${esc(m.title || '')}</b><span>${esc(plain(suggestion && m.task ? m.task : m.text))}</span>
     </div>`;
-  }).join('') || `<div class="ovempty">${messages.length && (q || logType) ? 'No message matches the search.' : 'No messages (or no game loaded).'}</div>`;
+  }).join('') || `<div class="ovempty">${messages.length && q ? 'No message matches the search.' : 'No messages (or no game loaded).'}</div>`;
 }
 $('logBtn').addEventListener('click', () => setTab('messages'));
 $('logClose').addEventListener('click', () => setLog(false));
@@ -2885,11 +2876,6 @@ $('logPrio').addEventListener('click', e => {
   refresh();
 });
 $('logSearch').addEventListener('input', e => { logQuery = e.target.value.trim(); if (logMessages) renderLog(logMessages); });
-$('logType').addEventListener('change', e => {
-  logType = e.target.value;
-  try { localStorage.setItem('overview.logType', logType); } catch (er) { }
-  if (logMessages) renderLog(logMessages);
-});
 $('logList').addEventListener('click', e => {
   const row = e.target.closest('.lrow');
   if (!row) return;
