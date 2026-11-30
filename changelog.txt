@@ -1,5 +1,14 @@
 Empire Overview - changelog
 
+0.4.1-alpha (2026-11-29)
+- Who likes whom: empires and pirates in one table, so you can see how an
+  empire feels about each pirate; chips above it pick who shows (all,
+  empires only, or one by one).
+- Diplomacy: under "concerned at your friendship with our enemies", which
+  of their enemies you have treaties with, one per line.
+- The factors' trend column says what it is (change in a year).
+- Threats show only the Relations view, as independent colonies do.
+
 0.4.0-alpha (2026-11-29)
 - New Diplomacy tab: the factions your empire has met, as the game's
   diplomacy screen shows them, with Empires, Pirates, Independent colonies
