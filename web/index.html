@@ -3296,6 +3296,7 @@ try { shipGroupBy = localStorage.getItem('overview.shipGroupBy') || 'role'; } ca
 const shipBucketFilter = new Set();     // empty = all buckets
 const shipRoleFilter = new Set();       // empty = all roles; click one: only it; click another: both
 const shipCollapsed = new Set(['role:Bases']);   // bases do no missions: folded at the end until opened
+let shipFoldKeys = [];   // the group headers the last render showed, for the collapse-all button
 let shipView = 'rows';
 try { shipView = localStorage.getItem('overview.shipView') || (innerWidth <= 760 ? 'cards' : 'rows'); } catch (e) { }
 /** What needs the player first: idle, then short of fuel or energy or damaged, then the rest. */
@@ -3413,7 +3414,7 @@ function renderShips() {
   }).join('')}<span class="lsep"></span>${roles.map(c => {
     const n = all.filter(s => shipCategory(s) === c).length;
     return `<button type="button" data-role="${esc(c)}" class="${lit(shipRoleFilter, c) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${icon(c, 12)}${esc(c)} <em>${n}</em></button>`;
-  }).join('')}</div>`;
+  }).join('')}${shipGroupBy !== 'flat' ? '<span class="lsep"></span><button type="button" class="foldall" data-foldall></button>' : ''}</div>`;
 
   // Groups
   const keyOf = s => shipGroupBy === 'role' ? shipCategory(s) : shipGroupBy === 'mission' ? shipBucket(s) : shipGroupBy === 'system' ? (s.system || '—') : shipGroupBy === 'fleet' ? (s.fleet || NO_FLEET) : 'all';
@@ -3428,6 +3429,21 @@ function renderShips() {
   const keys = [...groups.keys()].sort((a, b) => order(a) - order(b) || String(a).localeCompare(String(b)));
 
   shipRowsShown = [];
+  // Every group header this render shows (top groups, fleets inside Military, Abandoned), for "collapse all".
+  shipFoldKeys = shipGroupBy === 'flat' ? [] : keys.map(k => shipGroupBy + ':' + k);
+  if (shipGroupBy === 'role') for (const s of groups.get('Military') || []) if (s.fleet) shipFoldKeys.push('fleetin:' + s.fleet);
+  if (shipGroupBy === 'role' && (groups.get('Military') || []).some(s => s.fleet)) shipFoldKeys.push('fleetin:' + NO_FLEET);
+  if ((other.abandoned || []).length) shipFoldKeys.push('abandoned');
+  shipFoldKeys = [...new Set(shipFoldKeys)];
+  const foldBtn = document.querySelector('#shipStatus [data-foldall]');
+  if (foldBtn) {
+    const allFolded = keys.every(k => shipCollapsed.has(shipGroupBy + ':' + k));
+    foldBtn.innerHTML = allFolded
+      ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>'
+      : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>';
+    foldBtn.title = allFolded ? 'Expand all groups' : 'Collapse all groups';
+    foldBtn.dataset.foldall = allFolded ? 'open' : 'close';
+  }
   let html = '';
   for (const k of keys) {
     const list = groups.get(k);
@@ -3552,6 +3568,12 @@ function abandonedGroup(q) {
 }
 
 $('shipStatus').addEventListener('click', e => {
+  const f = e.target.closest('[data-foldall]');
+  if (f) {
+    for (const k of shipFoldKeys) { if (f.dataset.foldall === 'open') shipCollapsed.delete(k); else shipCollapsed.add(k); }
+    renderShips();
+    return;
+  }
   const r = e.target.closest('[data-role]');
   if (r) {
     const k = r.dataset.role;

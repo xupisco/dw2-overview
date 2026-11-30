@@ -6,7 +6,9 @@
   "Warning (the game's): colonies with suitability below 20 incur high support costs, which may make them a net drain on your economy.": "Aviso (do jogo): colônias com adequação abaixo de 20 têm custos de suporte altos, que podem torná-las um prejuízo para a sua economia.",
   "1 ship": "1 nave",
   "1 fleet": "1 frota",
-  "1 colony": "1 colônia"
+  "1 colony": "1 colônia",
+  "Collapse all groups": "Recolher todos os grupos",
+  "Expand all groups": "Expandir todos os grupos"
  },
  "patterns": [
   [
