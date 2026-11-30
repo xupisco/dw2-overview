@@ -108,6 +108,10 @@
   [
    "(\\d+) interceptors, (\\d+) bombers, (\\d+) being built",
    "$1 interceptadores, $2 bombardeiros, $3 em construção"
+  ],
+  [
+   "Belongs to (.+)",
+   "Pertence a $1"
   ]
  ]
 }

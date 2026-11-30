@@ -251,6 +251,9 @@ internal sealed class ShipRow
     /// <summary>Bases: the planet, moon or asteroid the base orbits (Ship.Parent), for /api/goto {"type": "orb"}.</summary>
     public string Place { get; set; }
     public int? PlaceId { get; set; }
+    /// <summary>Fighters and bombers: the base or carrier they belong to (Ship.FighterCarrier).</summary>
+    public string Carrier { get; set; }
+    public int? CarrierId { get; set; }
     /// <summary>Bases: the game's strength (StrengthCached), weapon damage per second and the longest weapon range,
     /// as in the ship panel's ARMAS line; null for a base without weapons.</summary>
     public double? Strength { get; set; }
@@ -656,6 +659,12 @@ internal static class Views
             if (ship.IsBase)
             {
                 BaseDetails(galaxy, ship, row);
+            }
+            // A fighter or bomber: the base or carrier it belongs to.
+            if (Safe(() => ship.FighterCarrier.Resolve(galaxy)) is Ship carrier)
+            {
+                row.Carrier = Safe(() => carrier.Name);
+                row.CarrierId = carrier.ShipId;
             }
             {
                 var cargo = Copy(Safe(() => ship.Cargo)).Where(c => (float)c.Amount >= 1f)

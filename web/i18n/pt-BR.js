@@ -3605,6 +3605,10 @@ window.OV_PT = {
    "$1 interceptadores, $2 bombardeiros, $3 em construção"
   ],
   [
+   "Belongs to (.+)",
+   "Pertence a $1"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],
