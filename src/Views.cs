@@ -345,7 +345,10 @@ internal static class Views
     private static readonly HashSet<string> taskLogged = new();
     private static readonly HashSet<string> answerLogged = new();
 
-    /// <summary>A task to answer, not expired (ExpiryDate in game date; 0 taken as no expiry). Logged once per message to check.</summary>
+    /// <summary>
+    /// A task to answer that has not expired. ExpiryDate is long.MinValue on these offers; the clock is
+    /// ExpiryTimeRemaining (an "Accept Trade" had 37 and was gone some 38 s later, 2026-11-30). Logged once per message.
+    /// </summary>
     private static bool Answerable(Galaxy galaxy, EmpireMessage m)
     {
         var task = Safe(() => m.GameTask);
@@ -354,7 +357,7 @@ internal static class Views
             return false;
         }
         long expiry = Safe(() => m.ExpiryDate), now = Safe(() => galaxy.StarDate);
-        bool open = expiry <= 0 || expiry > now;
+        bool open = Safe(() => m.ExpiryTimeRemaining) > 0f;
         if (answerLogged.Add(MessageKey(m, false)))
         {
             Log.Info($"Message with a task '{m.Title}': task {Safe(() => task.Type.ToString())}, expiry {expiry} (now {now}, remaining {Safe(() => m.ExpiryTimeRemaining)}), execution {Safe(() => m.GameTaskExecution.ToString())}, advisor {m.IsAdvisorSuggestion} -> answerable {open}");

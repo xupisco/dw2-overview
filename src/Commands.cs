@@ -112,14 +112,10 @@ internal static class Commands
                     LastAnswer = "no game loaded";
                     continue;
                 }
-                // The message is a suggestion in the queue, the one on screen in the game's dialog, or (for "open") one in
-                // the log that waits for an answer.
+                // The message is a suggestion in the queue, the one on screen in the game's dialog, or one in the log
+                // that waits for an answer (an "Accept Trade" offer): it is opened in the dialog, then the button pressed.
                 var onScreen = DistantWorlds.UI.UserInterfaceController.EmpireMessageDialogGetActiveMessage();
-                var candidates = Snapshot.Copy(empire.EvaluationQueue).Append(onScreen);
-                if (a.button == "open")
-                {
-                    candidates = candidates.Concat(Snapshot.Copy(empire.Messages));
-                }
+                var candidates = Snapshot.Copy(empire.EvaluationQueue).Append(onScreen).Concat(Snapshot.Copy(empire.Messages));
                 var message = candidates.FirstOrDefault(m => m != null && (Views.MessageKey(m, true) == a.key || Views.MessageKey(m, false) == a.key));
                 if (message == null)
                 {
@@ -130,13 +126,6 @@ internal static class Commands
                 if (!ReferenceEquals(onScreen, message))
                 {
                     renderer.OpenMessage(message, true, false);
-                }
-                if (a.button == "open")
-                {
-                    // Only opens it in the game's dialog: its buttons then reach the page with the next snapshot.
-                    LastAnswer = $"Opened in the game: {message.Title}";
-                    Log.Info($"Dialog '{message.Title}' opened from the page; shows it: {ReferenceEquals(DistantWorlds.UI.UserInterfaceController.EmpireMessageDialogGetActiveMessage(), message)}");
-                    continue;
                 }
                 var dialog = DistantWorlds.UI.UserInterfaceController.EmpireMessageDialog;
                 var button = dialog == null ? null : Views.DialogButtonsById(dialog).FirstOrDefault(b => b.id == a.button).button;

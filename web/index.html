@@ -2448,7 +2448,6 @@ function toast(m, onClick) {
     if (gb) {
       e.stopPropagation();
       pressDialog(m.key, gb.dataset.gb);
-      if (gb.dataset.gb === 'open') return;   // the toast stays for the game's buttons
     } else if (b) {
       e.stopPropagation();
       setMuted(m.type, true);
@@ -2918,7 +2917,7 @@ $('msgModal').addEventListener('mousedown', e => { if (e.target.id === 'msgModal
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('msgModal').hidden) closeMessage(); });
 $('msgActions').addEventListener('click', e => {
   const gb = e.target.closest('[data-gb]');
-  if (gb && msgOpen) { pressDialog(msgOpen.key, gb.dataset.gb); if (gb.dataset.gb !== 'open') closeMessage(); return; }
+  if (gb && msgOpen) { pressDialog(msgOpen.key, gb.dataset.gb); closeMessage(); return; }
   const b = e.target.closest('[data-m]');
   if (!b || !msgOpen) return;
   if (b.dataset.m === 'goto') goTo(msgOpen.relatedType, msgOpen.relatedId);
@@ -2932,12 +2931,12 @@ $('msgActions').addEventListener('click', e => {
  */
 function gameButtons(m) {
   if (isAnswered(m)) return '';
-  // A message that waits for an answer but is not open in the game's dialog has no buttons yet (the game makes them
-  // when it opens the dialog): "Options…" has the mod open it there, and its own buttons follow in a moment.
+  // A message that waits for an answer (an "Accept Trade" offer, until it expires) but is not open in the game's
+  // dialog has no buttons yet: the game makes them when it opens the dialog. Its yes / no are accept and decline
+  // (a gift suggestion: "Offer Gift" / "Decline"), so the mod opens it there and presses that one at once.
   const list = m.buttons && m.buttons.length ? m.buttons
-    : m.pending && m.advisor ? [{ id: 'yes', text: 'Accept' }, { id: 'no', text: 'Decline' }]
-    : m.answerable ? [{ id: 'open', text: 'Options…', title: "Opens it in the game's message dialog; its buttons then show here" }] : [];
-  return list.map((b, i) => `<button type="button" class="abtn${i === 0 && b.id !== 'open' ? ' ok' : ''}" data-gb="${esc(b.id)}" title="${esc(b.title || b.text)}">${esc(b.text)}</button>`).join('');
+    : (m.pending && m.advisor) || m.answerable ? [{ id: 'yes', text: 'Accept' }, { id: 'no', text: 'Decline' }] : [];
+  return list.map((b, i) => `<button type="button" class="abtn${i === 0 ? ' ok' : ''}" data-gb="${esc(b.id)}" title="${esc(b.text)}">${esc(b.text)}</button>`).join('');
 }
 /**
  * A message reaches the log a moment before the game opens its dialog, so a toast or the modal made on arrival
@@ -2972,7 +2971,6 @@ const isAnswered = m => { const t = answered.get(bareKey(m && m.key)); return t 
 
 async function pressDialog(key, button) {
   if (!token || !key) return;
-  if (button === 'open') { openInGameDialog(key); return; }
   const bare = bareKey;
   answered.set(bare(key), Date.now());
   lastSnapshot = ''; logSig = '';
@@ -2992,24 +2990,6 @@ async function pressDialog(key, button) {
     answered.delete(bare(key));
     notice('Game not reachable');
   }
-}
-
-/**
- * "Options…": the mod opens the message in the game's dialog, which is where the game makes its buttons; the
- * toast (or the drawer, or the modal) stays, gets more time, and the buttons arrive with the next reads.
- */
-async function openInGameDialog(key) {
-  document.querySelectorAll('#toasts .toast').forEach(el => {
-    if (el.msg && bareKey(el.msg.key) === bareKey(key)) {
-      const t = el.querySelector('.ttimer');
-      if (t) { t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; t.style.animationDuration = '30s'; }
-    }
-  });
-  try {
-    const r = await fetch('/api/suggestion', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Overview-Token': token }, body: JSON.stringify({ key, button: 'open' }) });
-    if (!r.ok) { notice(`The mod refused it (${r.status})`); return; }
-    for (const ms of [1200, 2500, 4000]) setTimeout(() => { lastSnapshot = ''; logSig = ''; refresh(); }, ms);
-  } catch (e) { notice('Game not reachable'); }
 }
 
 /** A short notice in the toast corner (not a game message: no mute, no go to). */
