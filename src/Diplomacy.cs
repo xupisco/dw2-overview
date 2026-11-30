@@ -162,7 +162,7 @@ internal static class DiplomacyView
             foreach (var (_, other) in met)
             {
                 Log.Info($"Enemies of {Safe(() => other.Name)}: " + string.Join(" | ", EnemyLevels.Select(l =>
-                    $"{l}: {string.Join(", ", Enemies(galaxy, other, metIds, l).Select(id => Safe(() => galaxy.Empires.GetById(id)?.Name) ?? id.ToString()))}")));
+                    $"{l}: {string.Join(", ", Enemies(galaxy, other, metIds, l).Select(e => (e.Name ?? e.Id.ToString()) + (e.Met ? "" : " (not met)")))}")));
             }
         }
         return new
@@ -288,11 +288,19 @@ internal static class DiplomacyView
     private const float EnemyLevel = -10f;
     private static readonly float[] EnemyLevels = { -50f, -25f, -10f, -5f, 0f, 5f, 10f };
 
-    /// <summary>A faction's enemies as the game counts them (Relations.GetEnemies), the ones we have met, ourselves included.</summary>
-    private static List<int> Enemies(Galaxy galaxy, Empire other, HashSet<int> metIds, float level) =>
+    /// <summary>
+    /// A faction's enemies as the game counts them (Relations.GetEnemies), ourselves included. The game's tooltip names
+    /// the ones we have not met too (Kurbus, 2026-11-30: Mortalen Territory, Alurthas Territory...), so they come with
+    /// their names and met = false.
+    /// </summary>
+    private static List<EnemyRow> Enemies(Galaxy galaxy, Empire other, HashSet<int> metIds, float level) =>
         Copy(Safe(() => other.Relations.GetEnemies(galaxy, level)))
-            .Where(r => r.OtherIndependentColonyOrbId <= 0 && r.OtherEmpireId != other.EmpireId && metIds.Contains(r.OtherEmpireId))
-            .Select(r => (int)r.OtherEmpireId).Distinct().ToList();
+            .Where(r => r.OtherIndependentColonyOrbId <= 0 && r.OtherEmpireId != other.EmpireId)
+            .DistinctBy(r => r.OtherEmpireId)
+            .Select(r => new EnemyRow(r.OtherEmpireId, Safe(() => galaxy.Empires.GetById(r.OtherEmpireId)?.Name), metIds.Contains(r.OtherEmpireId)))
+            .ToList();
+
+    private sealed record EnemyRow(int Id, string Name, bool Met);
 
     /// <summary>
     /// The game's "Relationship With Others": every faction they relate to that we have met, independent colonies

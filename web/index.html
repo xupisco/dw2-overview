@@ -72,8 +72,8 @@
   .tool:hover, .tool.on { background: var(--hover); color: var(--tx); }
   #menuBtn { display: none; }
   .menutools:empty { display: none; }
-  /* Phones: brand, search and the menu on top (play / pause is on the status line); the menu opens the tabs (a list, with their
-     counts) and the sound, alerts, log and theme controls. Tables become one card per row. */
+  /* Phones: brand, search and the menu on top (play / pause and sound are on the status line); the menu opens the tabs (a list, with their
+     counts) and the alerts, log and theme controls. Tables become one card per row. */
   @media (max-width: 760px) {
     .hrow { flex-wrap: wrap; row-gap: 6px; }
     .brand b { font-size: 14px; }
@@ -113,11 +113,12 @@
   .statusline b { color: var(--tx); font-weight: 500; }
   .statusline .up { color: var(--ok); } .statusline .down { color: var(--bad); } .statusline .paused { color: var(--warn); }
   .clockbtn { background: var(--panel); border: 0; color: var(--mut); padding: 1px 8px; cursor: pointer; font-size: 12px; }
-  /* Play / pause sits first on the status line, before Live (whose text changes length), so it does not move */
+  /* The game's controls (play / pause, mute, music) sit at the right end of the status line, so the top row keeps
+     only brand, tabs and the page's own tools */
   #clock:empty { display: none; }
-  .statusline .clockbtn { height: 22px; }
+  .statusline .tool, .statusline .musicvol { height: 24px; }
   .clockbtn:hover { background: var(--hover); color: var(--tx); }
-  .gamectl { display: flex; align-items: center; gap: 6px; margin-right: 12px; }
+  .gamectl { display: flex; align-items: center; gap: 6px; margin-left: auto; }
   /* The tabs join the top row when brand, tabs and tools fit in it (measured: fitHeader), else they take the row below */
   body.one-row .tabs { order: 1; flex: 0 1 auto; }
   .livebtn { display: inline-flex; align-items: center; border: 0; background: transparent; color: inherit; font: inherit; padding: 0; cursor: pointer; }
@@ -1385,12 +1386,6 @@
       <div id="menuTools" class="menutools"></div>
     </nav>
     <div class="tools">
-      <div id="gamectl" class="gamectl" hidden>
-        <span id="audio" class="audioctl" hidden>
-          <button type="button" class="tool" id="muteBtn"></button>
-          <label class="musicvol" title="Music volume (the game's own setting)"><span class="mlabel">Music</span> <input type="range" id="musicVol" min="0" max="100" step="5"><em id="musicPct"></em></label>
-        </span>
-      </div>
       <button type="button" class="tool" id="searchBtn" title="Go to anything, or run a game command (Ctrl K)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <kbd>Ctrl K</kbd>
@@ -1432,9 +1427,15 @@
     </div>
   </div>
   <div class="statusline">
-    <span id="clock"></span>
     <button type="button" class="livebtn" id="liveBtn" title="Freeze this page (the game keeps running)"><span id="dot" class="dot"></span><span id="status">connecting…</span></button>
     <span id="empire"></span>
+    <div id="gamectl" class="gamectl" hidden>
+      <span id="clock"></span>
+      <span id="audio" class="audioctl" hidden>
+        <button type="button" class="tool" id="muteBtn"></button>
+        <label class="musicvol" title="Music volume (the game's own setting)"><span class="mlabel">Music</span> <input type="range" id="musicVol" min="0" max="100" step="5"><em id="musicPct"></em></label>
+      </span>
+    </div>
   </div>
 </header>
 
@@ -2002,11 +2003,12 @@ function colViewsSync() {
     ? "The game's New Colonies, in its priority. Click one to go to it in the game; hover the suitability for each race of your empire (the game advises 20 or more)."
     : hints.colonies;
 }
-const suitColor = v => v == null ? '' : v < 0 ? 'var(--bad)' : v < 20 ? 'var(--warn)' : 'var(--ok)';
-const signed = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v));
+// Suitability comes as a fraction (0.13 is the game's "+13", log of 2026-11-30); the rating is the game's band ("Low").
+const suitColor = v => v == null ? '' : v < 0 ? 'var(--bad)' : v < 0.2 ? 'var(--warn)' : 'var(--ok)';
+const signed = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 100));
 function newColonyRow(t, n) {
   const races = (t.races || []).map(s => `${s.race}: ${signed(s.value)}`).join('\n');
-  const suitTip = ['Colonization suitability' + (t.race ? `, best with ${t.race}` : ''), 'The game advises 20 or more.', races ? '\nFor each race of your empire:\n' + races : ''].filter(Boolean).join('\n');
+  const suitTip = ['Colonization suitability' + (t.rating ? ` (${t.rating})` : '') + (t.race ? `, best with ${t.race}` : ''), 'The game advises 20 or more.', races ? '\nFor each race of your empire:\n' + races : ''].filter(Boolean).join('\n');
   const place = [refNameLink('planet', t.planetType), t.diameter ? `Diameter ${t.diameter.toLocaleString('en-US')}` : '', galSysLink(t.system)].filter(Boolean).join(' · ');
   const who = [];
   if (t.population != null) who.push(`<span>${refNameLink('race', t.natives || '')} <b>${fmt.big(t.population)}</b>${t.success != null ? ` · <span style="color:${t.success > 0 ? 'var(--ok)' : 'var(--bad)'}" title="Chance they welcome joining your empire">${Math.round(t.success * 100)}% success</span>` : ''}</span>`);
@@ -2017,7 +2019,7 @@ function newColonyRow(t, n) {
   return `<div class="ncrow${t.canColonize === false ? ' ncno' : ''}" data-n="${n}" title="Go to ${esc(t.name)}">
     ${planetSvg(t)}
     <span class="lname"><b>${esc(t.name)}${t.dangerous ? '<span class="danger" title="Dangerous location: civilian ships, colony ships included, will not go until the threats are cleared">⚡</span>' : ''}${galOrbLink(t.orbId)}</b><small>${place}</small></span>
-    <span class="ncnum" title="${esc(suitTip)}"><b style="color:${suitColor(t.suitability)}">${signed(t.suitability)}</b><small>${t.race ? esc(t.race) : 'suitability'}</small></span>
+    <span class="ncnum" title="${esc(suitTip)}"><b style="color:${suitColor(t.suitability)}">${signed(t.suitability)}${t.rating ? ` <small>(${esc(t.rating)})</small>` : ''}</b><small>${t.race ? esc(t.race) : 'suitability'}</small></span>
     <span class="ncnum"><b>${t.quality != null ? fmt.pct(t.quality) : '–'}</b><small>quality</small></span>
     <span class="ncwho">${who.join('')}</span>
     <span class="lres">${res}</span>
@@ -2025,6 +2027,7 @@ function newColonyRow(t, n) {
 }
 let ncShown = [];
 function renderNewColonies() {
+  refreshResKnow();   // the pills' colours (shortage, oversupply, type) without a visit to Resources first
   $('gfilters').innerHTML = '';
   $('gfilters').dataset.sig = '';
   const all = other.targets || [];
@@ -2716,9 +2719,12 @@ async function refreshResKnow() {
   if (Date.now() - resKnowAt < 5000) return;
   resKnowAt = Date.now();
   try {
-    const before = JSON.stringify([...resKnow]);
+    const sig = () => JSON.stringify([...resKnow, ...resSurplus, ...resCat]);
+    const before = sig();
     learnResources((await getJson('/api/resources')).items);
-    if (JSON.stringify([...resKnow]) !== before && tab === 'construction') render();
+    if (sig() === before) return;
+    if (tab === 'construction') render();
+    else if (tab === 'colonies' && colTab === 'new') renderNewColonies();
   } catch (e) { }
 }
 /** A site's resource, coloured by how short the empire is of it: the reason a mining base is being built. */
@@ -3107,7 +3113,7 @@ $('clearFilters').addEventListener('click', clearFilters);
 let menuHomes = null;
 function setMenu(open) {
   // The tools the top bar has no room for move into the menu while it is open, and back when it closes.
-  if (!menuHomes) menuHomes = [$('audio'), document.querySelector('.bellwrap'), $('logBtn'), $('themeBtn')].map(el => [el, el.parentNode, el.nextSibling]);
+  if (!menuHomes) menuHomes = [document.querySelector('.bellwrap'), $('logBtn'), $('themeBtn')].map(el => [el, el.parentNode, el.nextSibling]);
   if (open) menuHomes.forEach(([el]) => $('menuTools').appendChild(el));
   else [...menuHomes].reverse().forEach(([el, parent, next]) => { if (el.parentNode !== parent) parent.insertBefore(el, next); });
   document.body.classList.toggle('menu-open', open);
@@ -7075,16 +7081,19 @@ const dipFactors = (list, who) => list?.length
 function dipFactorWho(f, e) {
   if (!/friendship with our enemies/i.test(f.label || '')) return '';
   if (e.enemies) {
+    // Ids from the first build; {id, name, met} later (the game names the ones you have not met too).
     const feel = new Map((e.others || []).filter(r => r.id != null).map(r => [r.id, r]));
-    const list = e.enemies.map(id => ({ x: dipEmp(id), r: feel.get(id) })).filter(({ x }) => x)
+    const all = e.enemies.map(v => typeof v === 'number' ? { id: v, met: true } : v);
+    const list = all.map(v => ({ x: dipEmp(v.id), r: feel.get(v.id) })).filter(({ x }) => x)
       .sort((a, b) => (b.x !== dip.own && (b.x.treaties || []).length) - (a.x !== dip.own && (a.x.treaties || []).length) || (a.r?.back ?? 0) - (b.r?.back ?? 0));
-    if (!list.length) return '';
+    const unmet = all.filter(v => !dipEmp(v.id) && v.name).map(v => `<span class="mut" title="Your empire has not met them">${esc(v.name)} · not met</span>`);
+    if (!list.length && !unmet.length) return '';
     return `<small class="dwho">Their enemies:${list.map(({ x, r }) => {
       const mine = x === dip.own;
       const treaties = !mine && (x.treaties || []).length ? ` · <b title="Your treaties with them">${esc(x.treaties.join(', '))}</b>` : '';
       const how = r?.back != null ? ` <em class="${dipTone(r.back)}" title="How ${esc(e.name)} feels about them">${r.atWar ? 'at war' : esc(r.backText || '')} ${dipSigned(r.back)}</em>` : '';
       return `<span>${dipDot(x)}${esc(x.name)}${mine ? ' (you)' : ''}${how}${treaties}</span>`;
-    }).join('')}</small>`;
+    }).join('')}${unmet.join('')}</small>`;
   }
   const list = (e.others || []).map(r => ({ r, x: r.id != null ? dipEmp(r.id) : null }))
     .filter(({ r, x }) => x && x !== dip.own && (r.atWar || (r.toward ?? 0) < -10) && (x.treaties || []).length)

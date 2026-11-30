@@ -124,7 +124,10 @@ internal sealed class NewColonyRow
     public bool Dangerous { get; set; }
     /// <summary>The race the game would colonize with (DetermineMostSuitableRaceForColony) and its suitability.</summary>
     public string Race { get; set; }
+    /// <summary>A fraction: 0.13 is the game's "+13".</summary>
     public double? Suitability { get; set; }
+    /// <summary>The game's band for it, the "(Low)" of its list: CanEmpireColonize explains "LOW SUITABILITY: 13".</summary>
+    public string Rating { get; set; }
     public List<SuitabilityRow> Races { get; set; }
     /// <summary>Empire.CanEmpireColonize: false with the game's reason when it cannot (range, no race, territory...).</summary>
     public bool? CanColonize { get; set; }
@@ -824,6 +827,12 @@ internal static class Views
             string reason = null;
             row.CanColonize = Safe(() => (bool?)empire.CanEmpireColonize(orb, out canRace, out canValue, out reason));
             row.Reason = string.IsNullOrWhiteSpace(reason) || row.CanColonize == true ? null : reason;
+            var band = reason == null ? null : System.Text.RegularExpressions.Regex.Match(reason, @"^\s*([A-Za-z][A-Za-z ]*?)\s+SUITABILITY\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (band is { Success: true })
+            {
+                string word = band.Groups[1].Value.ToLowerInvariant();
+                row.Rating = string.Join(" ", word.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+            }
             var colony = Safe(() => orb.Colony);
             if (colony != null)
             {
