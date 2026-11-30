@@ -1,0 +1,998 @@
+{
+ "text": {
+  "building": "construindo",
+  "queued": "na fila",
+  "idle": "ocioso",
+  "waiting": "aguardando",
+  "en route": "a caminho",
+  "outside yard": "fora do estaleiro",
+  "facility": "instalação",
+  "(idle yard)": "(estaleiro ocioso)",
+  "(not started)": "(não iniciada)",
+  "Go to this ship": "Ir para esta nave",
+  "Go to": "Ir para",
+  "at": "em",
+  "no known resources": "nenhum recurso conhecido",
+  "Exploration": "Exploração",
+  "Construction": "Construção",
+  "Colonization": "Colonização",
+  "Mining": "Mineração",
+  "Logistics": "Logística",
+  "Military": "Militar",
+  "Other": "Outros",
+  "Bases": "Bases",
+  "Facilities": "Instalações",
+  "Repair": "Reparo",
+  "Retrofit": "Modernização",
+  "Retire": "Desativação",
+  "Facility": "Instalação",
+  "Construction Or Repair": "Construção ou Reparo",
+  "waiting for a construction ship": "aguardando nave de construção",
+  "Suggestion: game not reachable": "Sugestão: jogo inacessível",
+  "Game not reachable": "Jogo inacessível",
+  "The game has no pause shortcut to press": "O jogo não tem atalho de pausa para acionar",
+  "This needs the newer mod (open research)": "Isto requer a versão mais nova do mod (abrir pesquisa)",
+  "go to failed (game not reachable)": "falha ao ir até lá (jogo inacessível)",
+  "command failed (game not reachable)": "falha no comando (jogo inacessível)",
+  "system notifications blocked by the browser": "notificações do sistema bloqueadas pelo navegador",
+  "Frozen · click to resume": "Congelada · clique para retomar",
+  "Frozen: click to update again": "Congelada: clique para voltar a atualizar",
+  "Freeze this page (the game keeps running)": "Congelar esta página (o jogo continua rodando)",
+  "answered": "respondida",
+  "awaiting": "aguardando",
+  "open in the game": "aberta no jogo",
+  "Waits for your answer: click it to answer": "Aguarda sua resposta: clique para responder",
+  "awaiting your decision": "aguardando sua decisão",
+  "No message matches the search.": "Nenhuma mensagem corresponde à busca.",
+  "No messages (or no game loaded).": "Nenhuma mensagem (ou nenhum jogo carregado).",
+  "Accept": "Aceitar",
+  "Decline": "Recusar",
+  "Critical": "Crítica",
+  "High": "Alta",
+  "Normal": "Normal",
+  "Low": "Baixa",
+  "Diplomacy": "Diplomacia",
+  "Research": "Pesquisa",
+  "Colonies": "Colônias",
+  "Economy": "Economia",
+  "Resources": "Recursos",
+  "Construction State": "Construção Estatal",
+  "Construction Civilian": "Construção Civil",
+  "Story": "História",
+  "Galaxy News": "Notícias da Galáxia",
+  "Characters": "Personagens",
+  "Under Attack": "Sob Ataque",
+  "Retrofit State": "Modernizações Estatais",
+  "Retrofit Civilian": "Modernizações Civis",
+  "Shadow Net": "ShadowNet",
+  "Muted": "Mudo",
+  "The game is muted: click to unmute": "O jogo está mudo: clique para reativar o som",
+  "Mute the game (music and effects, in the Windows mixer)": "Silenciar o jogo (música e efeitos, no mixer do Windows)",
+  "Unmute game sound": "Reativar som do jogo",
+  "Mute game sound": "Silenciar som do jogo",
+  "Mute music": "Silenciar música",
+  "Unmute music": "Reativar música",
+  "Moving": "Movendo",
+  "Attacking": "Atacando",
+  "Building base": "Construindo base",
+  "Hauling cargo": "Transportando carga",
+  "Guarding": "Protegendo",
+  "Refueling": "Reabastecendo",
+  "Going for repair": "Indo para reparo",
+  "Escaping": "Fugindo",
+  "Picking up": "Coletando",
+  "Retrofitting": "Modernizando",
+  "Retiring": "Desativando",
+  "Scrapping": "Desmontando",
+  "Colonizing": "Colonizando",
+  "Loading troops": "Embarcando tropas",
+  "Unloading troops": "Desembarcando tropas",
+  "Capturing": "Capturando",
+  "Raiding": "Fazendo incursão",
+  "Exploring": "Explorando",
+  "Exploring system": "Explorando sistema",
+  "Scouting": "Reconhecendo",
+  "Blockading": "Bloqueando",
+  "Bombarding": "Bombardeando",
+  "Escorting": "Escoltando",
+  "Patrolling": "Patrulhando",
+  "Leaving yard": "Saindo do estaleiro",
+  "Loading passengers": "Embarcando passageiros",
+  "Unloading passengers": "Desembarcando passageiros",
+  "Transferring fuel": "Transferindo combustível",
+  "Loading cargo": "Carregando carga",
+  "Unloading cargo": "Descarregando carga",
+  "Establishing outpost": "Estabelecendo posto avançado",
+  "Invading": "Invadindo",
+  "Docking": "Atracando",
+  "Undocking": "Desatracando",
+  "Under construction": "Em construção",
+  "In repair": "Em reparo",
+  "Idle": "Ociosa",
+  "Base": "Base",
+  "Fighter Board Carrier": "Embarcando no porta-naves",
+  "Ram Destroy Planet": "Colidindo para destruir planeta",
+  "Attack (preparing)": "Atacar (preparando)",
+  "Raid (preparing)": "Fazer incursão (preparando)",
+  "Capture (preparing)": "Capturar (preparando)",
+  "Bombard (preparing)": "Bombardear (preparando)",
+  "Invade (preparing)": "Invadir (preparando)",
+  "repairing": "reparando",
+  "move": "mover",
+  "attack": "atacar",
+  "mine": "minerar",
+  "build": "construir",
+  "transport": "transportar",
+  "guard": "proteger",
+  "refuel": "reabastecer",
+  "escape": "fugir",
+  "pickup": "coletar",
+  "retrofit": "modernizar",
+  "retire": "desativar",
+  "scrap": "desmontar",
+  "colonize": "colonizar",
+  "load troops": "embarcar tropas",
+  "unload troops": "desembarcar tropas",
+  "capture": "capturar",
+  "raid": "fazer incursão",
+  "explore": "explorar",
+  "explore survey": "analisar",
+  "explore system": "explorar sistema",
+  "scout": "reconhecer",
+  "blockade": "bloquear",
+  "bombard": "bombardear",
+  "escort": "escoltar",
+  "fighter board carrier": "embarcar no porta-naves",
+  "patrol": "patrulhar",
+  "exit construction yard": "sair do estaleiro",
+  "load population": "embarcar colonos",
+  "transfer fuel": "transferir combustível",
+  "load cargo": "carregar carga",
+  "mine load": "minerar e carregar",
+  "attack prepare": "preparar ataque",
+  "attack prepare refuel": "preparar ataque (reabastecer)",
+  "raid prepare": "preparar incursão",
+  "raid prepare refuel": "preparar incursão (reabastecer)",
+  "capture prepare": "preparar captura",
+  "capture prepare refuel": "preparar captura (reabastecer)",
+  "bombard prepare": "preparar bombardeio",
+  "bombard prepare refuel": "preparar bombardeio (reabastecer)",
+  "unload passengers": "desembarcar passageiros",
+  "explore location": "explorar localização",
+  "establish outpost": "estabelecer posto avançado",
+  "invade": "invadir",
+  "invade prepare": "preparar invasão",
+  "invade prepare refuel": "preparar invasão (reabastecer)",
+  "unload cargo": "descarregar carga",
+  "ram destroy planet": "colidir e destruir planeta",
+  "dock": "atracar",
+  "undock": "desatracar",
+  "pickup location": "coletar no local",
+  "Escort": "Escolta",
+  "Base Escort": "Escolta",
+  "Frigate": "Fragata",
+  "Base Frigate": "Fragata",
+  "Destroyer": "Destroyer",
+  "Base Destroyer": "Destroyer",
+  "Cruiser": "Cruzador",
+  "Base Cruiser": "Cruzador",
+  "Capital Ship": "Encouraçado",
+  "Base Capital Ship": "Encouraçado",
+  "Carrier": "Porta-Naves",
+  "Base Carrier": "Porta-Naves",
+  "Troop Transport": "Transporte de Tropas",
+  "Base Troop Transport": "Transporte de Tropas",
+  "Freighter Small": "Cargueiro Pequeno",
+  "Base Freighter Small": "Cargueiro Pequeno",
+  "Freighter Medium": "Cargueiro Médio",
+  "Base Freighter Medium": "Cargueiro Médio",
+  "Freighter Large": "Cargueiro Grande",
+  "Base Freighter Large": "Cargueiro Grande",
+  "Mining Ship": "Nave Mineradora",
+  "Base Mining Ship": "Nave Mineradora",
+  "Construction Ship": "Nave de Construção",
+  "Base Construction Ship": "Nave de Construção",
+  "Exploration Ship": "Nave de Exploração",
+  "Base Exploration Ship": "Nave de Exploração",
+  "Passenger Ship": "Nave de Passageiros",
+  "Base Passenger Ship": "Nave de Passageiros",
+  "Colony Ship": "Nave Colonial",
+  "Base Colony Ship": "Nave Colonial",
+  "Spaceport Small": "Porto Esp. Pequeno",
+  "Base Spaceport Small": "Porto Esp. Pequeno",
+  "Spaceport Medium": "Porto Esp. Médio",
+  "Base Spaceport Medium": "Porto Esp. Médio",
+  "Spaceport Large": "Porto Esp. Grande",
+  "Base Spaceport Large": "Porto Esp. Grande",
+  "Mining Station": "Estação de Mineração",
+  "Base Mining Station": "Estação de Mineração",
+  "Defensive Base": "Base Defensiva",
+  "Base Defensive Base": "Base Defensiva",
+  "Research Station": "Estação de Pesquisa",
+  "Base Research Station": "Estação de Pesquisa",
+  "Monitoring Station": "Estação de Monitoramento",
+  "Base Monitoring Station": "Estação de Monitoramento",
+  "Resort Base": "Base de Lazer",
+  "Base Resort Base": "Base de Lazer",
+  "Fighter Interceptor": "Caça Interceptador",
+  "Base Fighter Interceptor": "Caça Interceptador",
+  "Fighter Bomber": "Caça Bombardeiro",
+  "Base Fighter Bomber": "Caça Bombardeiro",
+  "Fuel Tanker": "Nave-Tanque",
+  "Base Fuel Tanker": "Nave-Tanque",
+  "Planet Destroyer": "Destruidor de Planetas",
+  "Base Planet Destroyer": "Destruidor de Planetas",
+  "Working": "Trabalhando",
+  "In transit": "Em trânsito",
+  "In yard": "No estaleiro",
+  "Show these; click more to add; none chosen shows all": "Mostrar estes; clique em outros para somar; sem escolha, mostra todos",
+  "Select this fleet in the game": "Selecionar esta frota no jogo",
+  "Select fleet": "Selecionar frota",
+  "No fleet": "Sem frota",
+  "No mission": "Nenhuma missão",
+  "Built so far": "Construído até agora",
+  "Fuel": "Combust.",
+  "Fuel: how much of the ship's full range is left": "Combustível: quanto resta do alcance total da nave",
+  "Docked": "Atracada",
+  "In a yard": "Em estaleiro",
+  "Under manual orders": "Sob ordens manuais",
+  "Energy": "Energia",
+  "Energy: the reactor's storage": "Energia: o armazenamento do reator",
+  "Hull damage": "Dano ao casco",
+  "· now →": "· agora →",
+  "Nothing matches the filters.": "Nada corresponde aos filtros.",
+  "No ships (or no game loaded).": "Nenhuma nave (ou nenhum jogo carregado).",
+  "Order": "Ordem",
+  "Urgency": "Urgência",
+  "Idle first, then low on fuel or energy or damaged, then the rest; within that, by mission": "Ociosas primeiro, depois com pouco combustível ou energia ou danificadas, depois o resto; dentro disso, por missão",
+  "Idle first, then low on fuel or energy or damaged, then the rest; within that, by mission · click again to reverse": "Ociosas primeiro, depois com pouco combustível ou energia ou danificadas, depois o resto; dentro disso, por missão · clique de novo para inverter",
+  "Mission": "Missão",
+  "By what it is doing, in the game's words": "Pelo que está fazendo, nas palavras do jogo",
+  "By what it is doing, in the game's words · click again to reverse": "Pelo que está fazendo, nas palavras do jogo · clique de novo para inverter",
+  "The least fuel first (bases and ships without fuel go last)": "Menos combustível primeiro (bases e naves sem combustível por último)",
+  "The least fuel first (bases and ships without fuel go last) · click again to reverse": "Menos combustível primeiro (bases e naves sem combustível por último) · clique de novo para inverter",
+  "Damage": "Dano",
+  "The most hull damage first": "Mais dano ao casco primeiro",
+  "The most hull damage first · click again to reverse": "Mais dano ao casco primeiro · clique de novo para inverter",
+  "Name": "Nome",
+  "By name": "Por nome",
+  "By name · click again to reverse": "Por nome · clique de novo para inverter",
+  "Abandoned": "Abandonadas",
+  "the game's Abandoned Ships and Bases: wrecks to claim; a damaged one is claimed by a construction ship repairing it": "as Naves e Bases Abandonadas do jogo: destroços a reivindicar; um danificado é reivindicado por uma nave de construção que o repare",
+  "ordered, waiting for a ship": "ordenado, aguardando uma nave",
+  "nobody on it": "ninguém nele",
+  "dangerous": "perigoso",
+  "Our last sighting of this location showed threats: civilian ships will not go there until it is cleared": "Nosso último avistamento deste local mostrou ameaças: naves civis não irão até lá até que seja liberado",
+  "Hull health: a wreck below 100% needs a construction ship to repair it": "Integridade do casco: um destroço abaixo de 100% precisa de uma nave de construção para repará-lo"
+ },
+ "patterns": [
+  [
+   "Go to (.+?)( ›)?",
+   "Ir para $1$2"
+  ],
+  [
+   "([^:·]+): critical in the empire",
+   "$1: crítico no império"
+  ],
+  [
+   "([^:·]+): low in the empire",
+   "$1: baixo no império"
+  ],
+  [
+   "queue #(\\d+)",
+   "fila nº $1"
+  ],
+  [
+   "Facilities · (.*· )?Facility · by ([^·]+?) · queue #(\\d+)",
+   "Instalações · $1Instalação · por $2 · fila nº $3"
+  ],
+  [
+   "Facilities · (.*· )?Facility · waiting for a construction ship · queue #(\\d+)",
+   "Instalações · $1Instalação · aguardando nave de construção · fila nº $2"
+  ],
+  [
+   "Facilities · (.*· )?Facility · queue #(\\d+)",
+   "Instalações · $1Instalação · fila nº $2"
+  ],
+  [
+   "Facilities · (.*· )?Facility · by ([^·]+?)",
+   "Instalações · $1Instalação · por $2"
+  ],
+  [
+   "Facilities · (.*· )?Facility · waiting for a construction ship",
+   "Instalações · $1Instalação · aguardando nave de construção"
+  ],
+  [
+   "Facilities · (.*· )?Facility",
+   "Instalações · $1Instalação"
+  ],
+  [
+   "(.*· )?Repair · by ([^·]+?) · queue #(\\d+)",
+   "$1Reparo · por $2 · fila nº $3"
+  ],
+  [
+   "(.*· )?Repair · waiting for a construction ship · queue #(\\d+)",
+   "$1Reparo · aguardando nave de construção · fila nº $2"
+  ],
+  [
+   "(.*· )?Retrofit · by ([^·]+?) · queue #(\\d+)",
+   "$1Modernização · por $2 · fila nº $3"
+  ],
+  [
+   "(.*· )?Retrofit · waiting for a construction ship · queue #(\\d+)",
+   "$1Modernização · aguardando nave de construção · fila nº $2"
+  ],
+  [
+   "(.*· )?Retire · by ([^·]+?) · queue #(\\d+)",
+   "$1Desativação · por $2 · fila nº $3"
+  ],
+  [
+   "(.*· )?Retire · waiting for a construction ship · queue #(\\d+)",
+   "$1Desativação · aguardando nave de construção · fila nº $2"
+  ],
+  [
+   "(.*· )?Facility · by ([^·]+?) · queue #(\\d+)",
+   "$1Instalação · por $2 · fila nº $3"
+  ],
+  [
+   "(.*· )?Facility · waiting for a construction ship · queue #(\\d+)",
+   "$1Instalação · aguardando nave de construção · fila nº $2"
+  ],
+  [
+   "(.*· )?Construction Or Repair · by ([^·]+?) · queue #(\\d+)",
+   "$1Construção ou Reparo · por $2 · fila nº $3"
+  ],
+  [
+   "(.*· )?Construction Or Repair · waiting for a construction ship · queue #(\\d+)",
+   "$1Construção ou Reparo · aguardando nave de construção · fila nº $2"
+  ],
+  [
+   "(.*· )?by ([^·]+?) · queue #(\\d+)",
+   "$1por $2 · fila nº $3"
+  ],
+  [
+   "(.*· )?waiting for a construction ship · queue #(\\d+)",
+   "$1aguardando nave de construção · fila nº $2"
+  ],
+  [
+   "(.*· )?Repair · queue #(\\d+)",
+   "$1Reparo · fila nº $2"
+  ],
+  [
+   "(.*· )?Repair · by ([^·]+?)",
+   "$1Reparo · por $2"
+  ],
+  [
+   "(.*· )?Repair · waiting for a construction ship",
+   "$1Reparo · aguardando nave de construção"
+  ],
+  [
+   "(.*· )?Retrofit · queue #(\\d+)",
+   "$1Modernização · fila nº $2"
+  ],
+  [
+   "(.*· )?Retrofit · by ([^·]+?)",
+   "$1Modernização · por $2"
+  ],
+  [
+   "(.*· )?Retrofit · waiting for a construction ship",
+   "$1Modernização · aguardando nave de construção"
+  ],
+  [
+   "(.*· )?Retire · queue #(\\d+)",
+   "$1Desativação · fila nº $2"
+  ],
+  [
+   "(.*· )?Retire · by ([^·]+?)",
+   "$1Desativação · por $2"
+  ],
+  [
+   "(.*· )?Retire · waiting for a construction ship",
+   "$1Desativação · aguardando nave de construção"
+  ],
+  [
+   "(.*· )?Facility · queue #(\\d+)",
+   "$1Instalação · fila nº $2"
+  ],
+  [
+   "(.*· )?Facility · by ([^·]+?)",
+   "$1Instalação · por $2"
+  ],
+  [
+   "(.*· )?Facility · waiting for a construction ship",
+   "$1Instalação · aguardando nave de construção"
+  ],
+  [
+   "(.*· )?Construction Or Repair · queue #(\\d+)",
+   "$1Construção ou Reparo · fila nº $2"
+  ],
+  [
+   "(.*· )?Construction Or Repair · by ([^·]+?)",
+   "$1Construção ou Reparo · por $2"
+  ],
+  [
+   "(.*· )?Construction Or Repair · waiting for a construction ship",
+   "$1Construção ou Reparo · aguardando nave de construção"
+  ],
+  [
+   "(.*· )?queue #(\\d+)",
+   "$1fila nº $2"
+  ],
+  [
+   "(.*· )?by ([^·]+?)",
+   "$1por $2"
+  ],
+  [
+   "(.*· )?waiting for a construction ship",
+   "$1aguardando nave de construção"
+  ],
+  [
+   "(.*· )Repair",
+   "$1Reparo"
+  ],
+  [
+   "(.*· )Retrofit",
+   "$1Modernização"
+  ],
+  [
+   "(.*· )Retire",
+   "$1Desativação"
+  ],
+  [
+   "(.*· )Facility",
+   "$1Instalação"
+  ],
+  [
+   "(.*· )Construction Or Repair",
+   "$1Construção ou Reparo"
+  ],
+  [
+   "([^·]+) · cargo",
+   "$1 · carga"
+  ],
+  [
+   "([^·]+) · supply critical",
+   "$1 · suprimento crítico"
+  ],
+  [
+   "([^·]+) · supply critical · cargo",
+   "$1 · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · supply low",
+   "$1 · suprimento baixo"
+  ],
+  [
+   "([^·]+) · supply low · cargo",
+   "$1 · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · Production shortage ([\\d.]+)/sec",
+   "$1 · Escassez de produção $2/seg"
+  ],
+  [
+   "([^·]+) · Production shortage ([\\d.]+)/sec · cargo",
+   "$1 · Escassez de produção $2/seg · carga"
+  ],
+  [
+   "([^·]+) · Production shortage ([\\d.]+)/sec · supply critical",
+   "$1 · Escassez de produção $2/seg · suprimento crítico"
+  ],
+  [
+   "([^·]+) · Production shortage ([\\d.]+)/sec · supply critical · cargo",
+   "$1 · Escassez de produção $2/seg · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · Production shortage ([\\d.]+)/sec · supply low",
+   "$1 · Escassez de produção $2/seg · suprimento baixo"
+  ],
+  [
+   "([^·]+) · Production shortage ([\\d.]+)/sec · supply low · cargo",
+   "$1 · Escassez de produção $2/seg · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · Production oversupply ([\\d.]+)/sec",
+   "$1 · Excedente de produção $2/seg"
+  ],
+  [
+   "([^·]+) · Production oversupply ([\\d.]+)/sec · cargo",
+   "$1 · Excedente de produção $2/seg · carga"
+  ],
+  [
+   "([^·]+) · Production oversupply ([\\d.]+)/sec · supply critical",
+   "$1 · Excedente de produção $2/seg · suprimento crítico"
+  ],
+  [
+   "([^·]+) · Production oversupply ([\\d.]+)/sec · supply critical · cargo",
+   "$1 · Excedente de produção $2/seg · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · Production oversupply ([\\d.]+)/sec · supply low",
+   "$1 · Excedente de produção $2/seg · suprimento baixo"
+  ],
+  [
+   "([^·]+) · Production oversupply ([\\d.]+)/sec · supply low · cargo",
+   "$1 · Excedente de produção $2/seg · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · fuel",
+   "$1 · combustível"
+  ],
+  [
+   "([^·]+) · fuel · cargo",
+   "$1 · combustível · carga"
+  ],
+  [
+   "([^·]+) · fuel · supply critical",
+   "$1 · combustível · suprimento crítico"
+  ],
+  [
+   "([^·]+) · fuel · supply critical · cargo",
+   "$1 · combustível · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · fuel · supply low",
+   "$1 · combustível · suprimento baixo"
+  ],
+  [
+   "([^·]+) · fuel · supply low · cargo",
+   "$1 · combustível · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · fuel · Production shortage ([\\d.]+)/sec",
+   "$1 · combustível · Escassez de produção $2/seg"
+  ],
+  [
+   "([^·]+) · fuel · Production shortage ([\\d.]+)/sec · cargo",
+   "$1 · combustível · Escassez de produção $2/seg · carga"
+  ],
+  [
+   "([^·]+) · fuel · Production shortage ([\\d.]+)/sec · supply critical",
+   "$1 · combustível · Escassez de produção $2/seg · suprimento crítico"
+  ],
+  [
+   "([^·]+) · fuel · Production shortage ([\\d.]+)/sec · supply critical · cargo",
+   "$1 · combustível · Escassez de produção $2/seg · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · fuel · Production shortage ([\\d.]+)/sec · supply low",
+   "$1 · combustível · Escassez de produção $2/seg · suprimento baixo"
+  ],
+  [
+   "([^·]+) · fuel · Production shortage ([\\d.]+)/sec · supply low · cargo",
+   "$1 · combustível · Escassez de produção $2/seg · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · fuel · Production oversupply ([\\d.]+)/sec",
+   "$1 · combustível · Excedente de produção $2/seg"
+  ],
+  [
+   "([^·]+) · fuel · Production oversupply ([\\d.]+)/sec · cargo",
+   "$1 · combustível · Excedente de produção $2/seg · carga"
+  ],
+  [
+   "([^·]+) · fuel · Production oversupply ([\\d.]+)/sec · supply critical",
+   "$1 · combustível · Excedente de produção $2/seg · suprimento crítico"
+  ],
+  [
+   "([^·]+) · fuel · Production oversupply ([\\d.]+)/sec · supply critical · cargo",
+   "$1 · combustível · Excedente de produção $2/seg · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · fuel · Production oversupply ([\\d.]+)/sec · supply low",
+   "$1 · combustível · Excedente de produção $2/seg · suprimento baixo"
+  ],
+  [
+   "([^·]+) · fuel · Production oversupply ([\\d.]+)/sec · supply low · cargo",
+   "$1 · combustível · Excedente de produção $2/seg · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · construction",
+   "$1 · construção"
+  ],
+  [
+   "([^·]+) · construction · cargo",
+   "$1 · construção · carga"
+  ],
+  [
+   "([^·]+) · construction · supply critical",
+   "$1 · construção · suprimento crítico"
+  ],
+  [
+   "([^·]+) · construction · supply critical · cargo",
+   "$1 · construção · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · construction · supply low",
+   "$1 · construção · suprimento baixo"
+  ],
+  [
+   "([^·]+) · construction · supply low · cargo",
+   "$1 · construção · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · construction · Production shortage ([\\d.]+)/sec",
+   "$1 · construção · Escassez de produção $2/seg"
+  ],
+  [
+   "([^·]+) · construction · Production shortage ([\\d.]+)/sec · cargo",
+   "$1 · construção · Escassez de produção $2/seg · carga"
+  ],
+  [
+   "([^·]+) · construction · Production shortage ([\\d.]+)/sec · supply critical",
+   "$1 · construção · Escassez de produção $2/seg · suprimento crítico"
+  ],
+  [
+   "([^·]+) · construction · Production shortage ([\\d.]+)/sec · supply critical · cargo",
+   "$1 · construção · Escassez de produção $2/seg · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · construction · Production shortage ([\\d.]+)/sec · supply low",
+   "$1 · construção · Escassez de produção $2/seg · suprimento baixo"
+  ],
+  [
+   "([^·]+) · construction · Production shortage ([\\d.]+)/sec · supply low · cargo",
+   "$1 · construção · Escassez de produção $2/seg · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · construction · Production oversupply ([\\d.]+)/sec",
+   "$1 · construção · Excedente de produção $2/seg"
+  ],
+  [
+   "([^·]+) · construction · Production oversupply ([\\d.]+)/sec · cargo",
+   "$1 · construção · Excedente de produção $2/seg · carga"
+  ],
+  [
+   "([^·]+) · construction · Production oversupply ([\\d.]+)/sec · supply critical",
+   "$1 · construção · Excedente de produção $2/seg · suprimento crítico"
+  ],
+  [
+   "([^·]+) · construction · Production oversupply ([\\d.]+)/sec · supply critical · cargo",
+   "$1 · construção · Excedente de produção $2/seg · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · construction · Production oversupply ([\\d.]+)/sec · supply low",
+   "$1 · construção · Excedente de produção $2/seg · suprimento baixo"
+  ],
+  [
+   "([^·]+) · construction · Production oversupply ([\\d.]+)/sec · supply low · cargo",
+   "$1 · construção · Excedente de produção $2/seg · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · luxury",
+   "$1 · luxo"
+  ],
+  [
+   "([^·]+) · luxury · cargo",
+   "$1 · luxo · carga"
+  ],
+  [
+   "([^·]+) · luxury · supply critical",
+   "$1 · luxo · suprimento crítico"
+  ],
+  [
+   "([^·]+) · luxury · supply critical · cargo",
+   "$1 · luxo · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · luxury · supply low",
+   "$1 · luxo · suprimento baixo"
+  ],
+  [
+   "([^·]+) · luxury · supply low · cargo",
+   "$1 · luxo · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · luxury · Production shortage ([\\d.]+)/sec",
+   "$1 · luxo · Escassez de produção $2/seg"
+  ],
+  [
+   "([^·]+) · luxury · Production shortage ([\\d.]+)/sec · cargo",
+   "$1 · luxo · Escassez de produção $2/seg · carga"
+  ],
+  [
+   "([^·]+) · luxury · Production shortage ([\\d.]+)/sec · supply critical",
+   "$1 · luxo · Escassez de produção $2/seg · suprimento crítico"
+  ],
+  [
+   "([^·]+) · luxury · Production shortage ([\\d.]+)/sec · supply critical · cargo",
+   "$1 · luxo · Escassez de produção $2/seg · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · luxury · Production shortage ([\\d.]+)/sec · supply low",
+   "$1 · luxo · Escassez de produção $2/seg · suprimento baixo"
+  ],
+  [
+   "([^·]+) · luxury · Production shortage ([\\d.]+)/sec · supply low · cargo",
+   "$1 · luxo · Escassez de produção $2/seg · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · luxury · Production oversupply ([\\d.]+)/sec",
+   "$1 · luxo · Excedente de produção $2/seg"
+  ],
+  [
+   "([^·]+) · luxury · Production oversupply ([\\d.]+)/sec · cargo",
+   "$1 · luxo · Excedente de produção $2/seg · carga"
+  ],
+  [
+   "([^·]+) · luxury · Production oversupply ([\\d.]+)/sec · supply critical",
+   "$1 · luxo · Excedente de produção $2/seg · suprimento crítico"
+  ],
+  [
+   "([^·]+) · luxury · Production oversupply ([\\d.]+)/sec · supply critical · cargo",
+   "$1 · luxo · Excedente de produção $2/seg · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · luxury · Production oversupply ([\\d.]+)/sec · supply low",
+   "$1 · luxo · Excedente de produção $2/seg · suprimento baixo"
+  ],
+  [
+   "([^·]+) · luxury · Production oversupply ([\\d.]+)/sec · supply low · cargo",
+   "$1 · luxo · Excedente de produção $2/seg · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · other",
+   "$1 · outros"
+  ],
+  [
+   "([^·]+) · other · cargo",
+   "$1 · outros · carga"
+  ],
+  [
+   "([^·]+) · other · supply critical",
+   "$1 · outros · suprimento crítico"
+  ],
+  [
+   "([^·]+) · other · supply critical · cargo",
+   "$1 · outros · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · other · supply low",
+   "$1 · outros · suprimento baixo"
+  ],
+  [
+   "([^·]+) · other · supply low · cargo",
+   "$1 · outros · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · other · Production shortage ([\\d.]+)/sec",
+   "$1 · outros · Escassez de produção $2/seg"
+  ],
+  [
+   "([^·]+) · other · Production shortage ([\\d.]+)/sec · cargo",
+   "$1 · outros · Escassez de produção $2/seg · carga"
+  ],
+  [
+   "([^·]+) · other · Production shortage ([\\d.]+)/sec · supply critical",
+   "$1 · outros · Escassez de produção $2/seg · suprimento crítico"
+  ],
+  [
+   "([^·]+) · other · Production shortage ([\\d.]+)/sec · supply critical · cargo",
+   "$1 · outros · Escassez de produção $2/seg · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · other · Production shortage ([\\d.]+)/sec · supply low",
+   "$1 · outros · Escassez de produção $2/seg · suprimento baixo"
+  ],
+  [
+   "([^·]+) · other · Production shortage ([\\d.]+)/sec · supply low · cargo",
+   "$1 · outros · Escassez de produção $2/seg · suprimento baixo · carga"
+  ],
+  [
+   "([^·]+) · other · Production oversupply ([\\d.]+)/sec",
+   "$1 · outros · Excedente de produção $2/seg"
+  ],
+  [
+   "([^·]+) · other · Production oversupply ([\\d.]+)/sec · cargo",
+   "$1 · outros · Excedente de produção $2/seg · carga"
+  ],
+  [
+   "([^·]+) · other · Production oversupply ([\\d.]+)/sec · supply critical",
+   "$1 · outros · Excedente de produção $2/seg · suprimento crítico"
+  ],
+  [
+   "([^·]+) · other · Production oversupply ([\\d.]+)/sec · supply critical · cargo",
+   "$1 · outros · Excedente de produção $2/seg · suprimento crítico · carga"
+  ],
+  [
+   "([^·]+) · other · Production oversupply ([\\d.]+)/sec · supply low",
+   "$1 · outros · Excedente de produção $2/seg · suprimento baixo"
+  ],
+  [
+   "([^·]+) · other · Production oversupply ([\\d.]+)/sec · supply low · cargo",
+   "$1 · outros · Excedente de produção $2/seg · suprimento baixo · carga"
+  ],
+  [
+   "Suggestion: the mod refused it \\((\\d+)\\)",
+   "Sugestão: o mod recusou ($1)"
+  ],
+  [
+   "The mod refused it \\((\\d+)\\)",
+   "O mod recusou ($1)"
+  ],
+  [
+   "Sound: the mod refused it \\((\\d+)\\)",
+   "Som: o mod recusou ($1)"
+  ],
+  [
+   "go to failed \\((\\d+)\\)",
+   "falha ao ir até lá ($1)"
+  ],
+  [
+   "command failed \\((\\d+)\\)",
+   "falha no comando ($1)"
+  ],
+  [
+   "Suggests: (.+)",
+   "Sugere: $1"
+  ],
+  [
+   "([^·]*?) ?· Diplomacy · advisor( ·)?",
+   "$1 · Diplomacia · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Diplomacy( ·)?",
+   "$1 · Diplomacia$2"
+  ],
+  [
+   "([^·]*?) ?· Research · advisor( ·)?",
+   "$1 · Pesquisa · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Research( ·)?",
+   "$1 · Pesquisa$2"
+  ],
+  [
+   "([^·]*?) ?· Colonies · advisor( ·)?",
+   "$1 · Colônias · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Colonies( ·)?",
+   "$1 · Colônias$2"
+  ],
+  [
+   "([^·]*?) ?· Exploration · advisor( ·)?",
+   "$1 · Exploração · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Exploration( ·)?",
+   "$1 · Exploração$2"
+  ],
+  [
+   "([^·]*?) ?· Economy · advisor( ·)?",
+   "$1 · Economia · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Economy( ·)?",
+   "$1 · Economia$2"
+  ],
+  [
+   "([^·]*?) ?· Resources · advisor( ·)?",
+   "$1 · Recursos · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Resources( ·)?",
+   "$1 · Recursos$2"
+  ],
+  [
+   "([^·]*?) ?· Construction State · advisor( ·)?",
+   "$1 · Construção Estatal · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Construction State( ·)?",
+   "$1 · Construção Estatal$2"
+  ],
+  [
+   "([^·]*?) ?· Construction Civilian · advisor( ·)?",
+   "$1 · Construção Civil · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Construction Civilian( ·)?",
+   "$1 · Construção Civil$2"
+  ],
+  [
+   "([^·]*?) ?· Military · advisor( ·)?",
+   "$1 · Militar · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Military( ·)?",
+   "$1 · Militar$2"
+  ],
+  [
+   "([^·]*?) ?· Story · advisor( ·)?",
+   "$1 · História · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Story( ·)?",
+   "$1 · História$2"
+  ],
+  [
+   "([^·]*?) ?· Galaxy News · advisor( ·)?",
+   "$1 · Notícias da Galáxia · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Galaxy News( ·)?",
+   "$1 · Notícias da Galáxia$2"
+  ],
+  [
+   "([^·]*?) ?· Characters · advisor( ·)?",
+   "$1 · Personagens · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Characters( ·)?",
+   "$1 · Personagens$2"
+  ],
+  [
+   "([^·]*?) ?· Under Attack · advisor( ·)?",
+   "$1 · Sob Ataque · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Under Attack( ·)?",
+   "$1 · Sob Ataque$2"
+  ],
+  [
+   "([^·]*?) ?· Retrofit State · advisor( ·)?",
+   "$1 · Modernizações Estatais · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Retrofit State( ·)?",
+   "$1 · Modernizações Estatais$2"
+  ],
+  [
+   "([^·]*?) ?· Retrofit Civilian · advisor( ·)?",
+   "$1 · Modernizações Civis · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Retrofit Civilian( ·)?",
+   "$1 · Modernizações Civis$2"
+  ],
+  [
+   "([^·]*?) ?· Shadow Net · advisor( ·)?",
+   "$1 · ShadowNet · conselheiro$2"
+  ],
+  [
+   "([^·]*?) ?· Shadow Net( ·)?",
+   "$1 · ShadowNet$2"
+  ],
+  [
+   "Music volume (\\d+)%",
+   "Volume da música $1%"
+  ],
+  [
+   "\\+(\\d+) next",
+   "+$1 a seguir"
+  ],
+  [
+   "Fleet: ([^·]+?) · click to select the fleet in the game",
+   "Frota: $1 · clique para selecionar a frota no jogo"
+  ],
+  [
+   "Fleet: ([^·]+)",
+   "Frota: $1"
+  ],
+  [
+   "Fuel (\\d+)%",
+   "Combust. $1%"
+  ],
+  [
+   "Energy (\\d+)%",
+   "Energia $1%"
+  ],
+  [
+   "Energy: (\\d+)% of the reactor's storage · shields (\\d+)%",
+   "Energia: $1% do armazenamento do reator · escudos $2%"
+  ],
+  [
+   "Energy: (\\d+)% of the reactor's storage",
+   "Energia: $1% do armazenamento do reator"
+  ],
+  [
+   "(\\d[\\d,.]*) of (\\d[\\d,.]*)",
+   "$1 de $2"
+  ],
+  [
+   "Health (\\d+)%",
+   "Integridade $1%"
+  ]
+ ]
+}

@@ -1,0 +1,765 @@
+{
+ "text": {
+  "in sight": "à vista",
+  "explored": "explorado",
+  "not explored": "não explorado",
+  "known": "conhecido",
+  "no known owner": "sem dono conhecido",
+  "dangerous": "perigoso",
+  "danger": "perigo",
+  "→ another system": "→ outro sistema",
+  "Your colony": "Sua colônia",
+  "Your base": "Sua base",
+  "Other base": "Outra base",
+  "Going to": "Indo para",
+  "Idle": "Ociosas",
+  "Fleets": "Frotas",
+  "Building": "Construindo",
+  "Exploring": "Explorando",
+  "Mining": "Minerando",
+  "Freighters": "Cargueiros",
+  "Other": "Outras",
+  "Systems with no owner you know of": "Sistemas sem dono conhecido",
+  "No known owner": "Sem dono conhecido",
+  "Which resource to look for": "Qual recurso procurar",
+  "Short of (critical or low)": "Em falta (crítico ou baixo)",
+  "Not mined by you": "Não minerado por você",
+  "Like the open place (open one)": "Como no lugar aberto (abra um)",
+  "known, not mined by you": "conhecido, não minerado por você",
+  "mined by you": "minerado por você",
+  "bigger: more abundant": "maior: mais abundante",
+  "supply routes": "rotas de suprimento",
+  "your ships; bigger: more of them; any idle shows amber": "suas naves; maior: mais naves; alguma ociosa fica âmbar",
+  "quality 60%+": "qualidade 60%+",
+  "lower": "menor",
+  "best planet or moon with no colony you know of; other empires' systems left out": "melhor planeta ou lua sem colônia que você conheça; sistemas de outros impérios ficam de fora",
+  "your ships damaged": "suas naves danificadas",
+  "Open in the Galaxy tab": "Abrir na aba Galáxia",
+  "Galaxy": "Galáxia",
+  "Collapse all groups": "Recolher todos os grupos",
+  "Expand all groups": "Expandir todos os grupos",
+  "Center the map on this system": "Centralizar o mapa neste sistema",
+  "Show on map": "Mostrar no mapa",
+  "Select it in the game and move the view there": "Selecionar no jogo e levar a visão até lá",
+  "Go to in the game ›": "Ir até no jogo ›",
+  "Back": "Voltar",
+  "Forward": "Avançar",
+  "No game loaded, or the game is busy. The galaxy shows once a save is loaded.": "Nenhum jogo carregado, ou o jogo está ocupado. A galáxia aparece quando um jogo salvo é carregado.",
+  "Reading the system…": "Lendo o sistema…",
+  "Your empire does not know this place (or it no longer exists).": "Seu império não conhece este lugar (ou ele não existe mais).",
+  "Your colonies here": "Suas colônias aqui",
+  "Your bases here": "Suas bases aqui",
+  "Dangerous: threats were seen here last time": "Perigoso: ameaças foram vistas aqui da última vez",
+  "1 colony": "1 colônia",
+  "Your systems": "Seus sistemas",
+  "Explored, no known owner": "Explorados, sem dono conhecido",
+  "Not explored yet": "Ainda não explorados",
+  "No system matches.": "Nenhum sistema corresponde.",
+  "Systems": "Sistemas",
+  "Places": "Lugares",
+  "Nothing your empire knows matches.": "Nada que seu império conhece corresponde.",
+  "Built so far": "Construído até agora",
+  "Under manual orders": "Sob ordens manuais",
+  "Cards or rows": "Cartões ou linhas",
+  "Cards": "Cartões",
+  "Rows": "Linhas",
+  "Go to ›": "Ir para ›",
+  "· another empire": "· outro império",
+  "at": "em",
+  "in space": "no espaço",
+  "Your ships": "Suas naves",
+  "In no fleet": "Sem frota",
+  "Freighters and civilian ships": "Cargueiros e naves civis",
+  "Another empire colony": "Colônia de outro império",
+  "Ruins": "Ruínas",
+  "Ruins (not investigated)": "Ruínas (não investigadas)",
+  "Show everything": "Mostrar tudo",
+  "The map shows part of the system ·": "O mapa mostra parte do sistema ·",
+  "List only what it shows": "Listar só o que ele mostra",
+  "Not explored yet: your empire knows its name and where it is, nothing more.": "Ainda não explorado: seu império conhece o nome e a posição dele, nada mais.",
+  "Not explored yet: an exploration ship will tell what is here.": "Ainda não explorado: uma nave de exploração dirá o que há aqui.",
+  "Nothing explored here besides the star.": "Nada explorado aqui além da estrela.",
+  "Stars, planets and moons": "Estrelas, planetas e luas",
+  "Asteroids": "Asteroides",
+  "Other bases in space": "Outras bases no espaço",
+  "Your bases": "Suas bases",
+  "Resources": "Recursos",
+  "Your empire has not explored this place.": "Seu império não explorou este lugar.",
+  "Star": "Estrela",
+  "Planet": "Planeta",
+  "Moon": "Lua",
+  "Asteroid": "Asteroide",
+  "in": "em",
+  "Colony": "Colônia",
+  "Another empire": "Outro império",
+  "Facilities": "Instalações",
+  "Ruins and wonders": "Ruínas e maravilhas",
+  "Moons": "Luas",
+  "Around it": "Ao redor",
+  "Stars hold no resources.": "Estrelas não têm recursos.",
+  "None known here.": "Nenhum conhecido aqui.",
+  "Mined by your colony.": "Minerado pela sua colônia.",
+  "Mined by your mining station.": "Minerado pela sua estação de mineração.",
+  "Mined by your mining ships.": "Minerado pelas suas naves de mineração.",
+  "Mined by another empire.": "Minerado por outro império.",
+  "Not mined by your empire.": "Não minerado pelo seu império."
+ },
+ "patterns": [
+  [
+   "([^→]+ → [^:]+): 1 ship",
+   "$1: 1 nave"
+  ],
+  [
+   "([^→]+ → [^:]+): (\\d+) ships",
+   "$1: $2 naves"
+  ],
+  [
+   "([^·]+) · best free planet (.+) \\(quality (\\d+)%\\)",
+   "$1 · melhor planeta livre: $2 (qualidade $3%)"
+  ],
+  [
+   "([^·]+) · dangerous: threats were seen here · (\\d+) of your ships damaged",
+   "$1 · perigoso: ameaças foram vistas aqui · $2 das suas naves danificadas"
+  ],
+  [
+   "([^·]+) · dangerous: threats were seen here",
+   "$1 · perigoso: ameaças foram vistas aqui"
+  ],
+  [
+   "([^·]+) · (\\d+) of your ships damaged here",
+   "$1 · $2 das suas naves danificadas aqui"
+  ],
+  [
+   "([^·]+ · .*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*)",
+   "$1 (minerado por você)$2 (minerado por você)$3 (minerado por você)$4 (minerado por você)$5 (minerado por você)$6 (minerado por você)$7"
+  ],
+  [
+   "([^·]+ · .*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*)",
+   "$1 (minerado por você)$2 (minerado por você)$3 (minerado por você)$4 (minerado por você)$5 (minerado por você)$6"
+  ],
+  [
+   "([^·]+ · .*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*)",
+   "$1 (minerado por você)$2 (minerado por você)$3 (minerado por você)$4 (minerado por você)$5"
+  ],
+  [
+   "([^·]+ · .*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*)",
+   "$1 (minerado por você)$2 (minerado por você)$3 (minerado por você)$4"
+  ],
+  [
+   "([^·]+ · .*?) \\(mined by you\\)(.*?) \\(mined by you\\)(.*)",
+   "$1 (minerado por você)$2 (minerado por você)$3"
+  ],
+  [
+   "([^·]+ · .*?) \\(mined by you\\)(.*)",
+   "$1 (minerado por você)$2"
+  ],
+  [
+   "([^·]+) · idle (\\d+), fleets (\\d+) · (\\d+) damaged",
+   "$1 · ociosas $2, frotas $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · idle (\\d+), building (\\d+) · (\\d+) damaged",
+   "$1 · ociosas $2, construindo $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · idle (\\d+), exploring (\\d+) · (\\d+) damaged",
+   "$1 · ociosas $2, explorando $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · idle (\\d+), mining (\\d+) · (\\d+) damaged",
+   "$1 · ociosas $2, minerando $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · idle (\\d+), freighters (\\d+) · (\\d+) damaged",
+   "$1 · ociosas $2, cargueiros $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · idle (\\d+), other (\\d+) · (\\d+) damaged",
+   "$1 · ociosas $2, outras $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · fleets (\\d+), building (\\d+) · (\\d+) damaged",
+   "$1 · frotas $2, construindo $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · fleets (\\d+), exploring (\\d+) · (\\d+) damaged",
+   "$1 · frotas $2, explorando $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · fleets (\\d+), mining (\\d+) · (\\d+) damaged",
+   "$1 · frotas $2, minerando $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · fleets (\\d+), freighters (\\d+) · (\\d+) damaged",
+   "$1 · frotas $2, cargueiros $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · fleets (\\d+), other (\\d+) · (\\d+) damaged",
+   "$1 · frotas $2, outras $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · building (\\d+), exploring (\\d+) · (\\d+) damaged",
+   "$1 · construindo $2, explorando $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · building (\\d+), mining (\\d+) · (\\d+) damaged",
+   "$1 · construindo $2, minerando $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · building (\\d+), freighters (\\d+) · (\\d+) damaged",
+   "$1 · construindo $2, cargueiros $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · building (\\d+), other (\\d+) · (\\d+) damaged",
+   "$1 · construindo $2, outras $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · exploring (\\d+), mining (\\d+) · (\\d+) damaged",
+   "$1 · explorando $2, minerando $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · exploring (\\d+), freighters (\\d+) · (\\d+) damaged",
+   "$1 · explorando $2, cargueiros $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · exploring (\\d+), other (\\d+) · (\\d+) damaged",
+   "$1 · explorando $2, outras $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · mining (\\d+), freighters (\\d+) · (\\d+) damaged",
+   "$1 · minerando $2, cargueiros $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · mining (\\d+), other (\\d+) · (\\d+) damaged",
+   "$1 · minerando $2, outras $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · freighters (\\d+), other (\\d+) · (\\d+) damaged",
+   "$1 · cargueiros $2, outras $3 · $4 danificadas"
+  ],
+  [
+   "([^·]+) · idle (\\d+) · (\\d+) damaged",
+   "$1 · ociosas $2 · $3 danificadas"
+  ],
+  [
+   "([^·]+) · fleets (\\d+) · (\\d+) damaged",
+   "$1 · frotas $2 · $3 danificadas"
+  ],
+  [
+   "([^·]+) · building (\\d+) · (\\d+) damaged",
+   "$1 · construindo $2 · $3 danificadas"
+  ],
+  [
+   "([^·]+) · exploring (\\d+) · (\\d+) damaged",
+   "$1 · explorando $2 · $3 danificadas"
+  ],
+  [
+   "([^·]+) · mining (\\d+) · (\\d+) damaged",
+   "$1 · minerando $2 · $3 danificadas"
+  ],
+  [
+   "([^·]+) · freighters (\\d+) · (\\d+) damaged",
+   "$1 · cargueiros $2 · $3 danificadas"
+  ],
+  [
+   "([^·]+) · other (\\d+) · (\\d+) damaged",
+   "$1 · outras $2 · $3 danificadas"
+  ],
+  [
+   "([^·]+) · idle (\\d+), fleets (\\d+)",
+   "$1 · ociosas $2, frotas $3"
+  ],
+  [
+   "([^·]+) · idle (\\d+), building (\\d+)",
+   "$1 · ociosas $2, construindo $3"
+  ],
+  [
+   "([^·]+) · idle (\\d+), exploring (\\d+)",
+   "$1 · ociosas $2, explorando $3"
+  ],
+  [
+   "([^·]+) · idle (\\d+), mining (\\d+)",
+   "$1 · ociosas $2, minerando $3"
+  ],
+  [
+   "([^·]+) · idle (\\d+), freighters (\\d+)",
+   "$1 · ociosas $2, cargueiros $3"
+  ],
+  [
+   "([^·]+) · idle (\\d+), other (\\d+)",
+   "$1 · ociosas $2, outras $3"
+  ],
+  [
+   "([^·]+) · fleets (\\d+), building (\\d+)",
+   "$1 · frotas $2, construindo $3"
+  ],
+  [
+   "([^·]+) · fleets (\\d+), exploring (\\d+)",
+   "$1 · frotas $2, explorando $3"
+  ],
+  [
+   "([^·]+) · fleets (\\d+), mining (\\d+)",
+   "$1 · frotas $2, minerando $3"
+  ],
+  [
+   "([^·]+) · fleets (\\d+), freighters (\\d+)",
+   "$1 · frotas $2, cargueiros $3"
+  ],
+  [
+   "([^·]+) · fleets (\\d+), other (\\d+)",
+   "$1 · frotas $2, outras $3"
+  ],
+  [
+   "([^·]+) · building (\\d+), exploring (\\d+)",
+   "$1 · construindo $2, explorando $3"
+  ],
+  [
+   "([^·]+) · building (\\d+), mining (\\d+)",
+   "$1 · construindo $2, minerando $3"
+  ],
+  [
+   "([^·]+) · building (\\d+), freighters (\\d+)",
+   "$1 · construindo $2, cargueiros $3"
+  ],
+  [
+   "([^·]+) · building (\\d+), other (\\d+)",
+   "$1 · construindo $2, outras $3"
+  ],
+  [
+   "([^·]+) · exploring (\\d+), mining (\\d+)",
+   "$1 · explorando $2, minerando $3"
+  ],
+  [
+   "([^·]+) · exploring (\\d+), freighters (\\d+)",
+   "$1 · explorando $2, cargueiros $3"
+  ],
+  [
+   "([^·]+) · exploring (\\d+), other (\\d+)",
+   "$1 · explorando $2, outras $3"
+  ],
+  [
+   "([^·]+) · mining (\\d+), freighters (\\d+)",
+   "$1 · minerando $2, cargueiros $3"
+  ],
+  [
+   "([^·]+) · mining (\\d+), other (\\d+)",
+   "$1 · minerando $2, outras $3"
+  ],
+  [
+   "([^·]+) · freighters (\\d+), other (\\d+)",
+   "$1 · cargueiros $2, outras $3"
+  ],
+  [
+   "([^·]+) · idle (\\d+)",
+   "$1 · ociosas $2"
+  ],
+  [
+   "([^·]+) · fleets (\\d+)",
+   "$1 · frotas $2"
+  ],
+  [
+   "([^·]+) · building (\\d+)",
+   "$1 · construindo $2"
+  ],
+  [
+   "([^·]+) · exploring (\\d+)",
+   "$1 · explorando $2"
+  ],
+  [
+   "([^·]+) · mining (\\d+)",
+   "$1 · minerando $2"
+  ],
+  [
+   "([^·]+) · freighters (\\d+)",
+   "$1 · cargueiros $2"
+  ],
+  [
+   "([^·]+) · other (\\d+)",
+   "$1 · outras $2"
+  ],
+  [
+   "([^·]+) · not explored((?: · [^·]+)?) · (\\d+) of your colonies · (\\d+) of your bases · dangerous",
+   "$1 · não explorado$2 · suas colônias: $3 · suas bases: $4 · perigoso"
+  ],
+  [
+   "([^·]+) · no known owner((?: · [^·]+)?) · (\\d+) of your colonies · (\\d+) of your bases · dangerous",
+   "$1 · sem dono conhecido$2 · suas colônias: $3 · suas bases: $4 · perigoso"
+  ],
+  [
+   "([^·]+) · not explored((?: · [^·]+)?) · (\\d+) of your colonies · (\\d+) of your bases",
+   "$1 · não explorado$2 · suas colônias: $3 · suas bases: $4"
+  ],
+  [
+   "([^·]+) · not explored((?: · [^·]+)?) · (\\d+) of your colonies · dangerous",
+   "$1 · não explorado$2 · suas colônias: $3 · perigoso"
+  ],
+  [
+   "([^·]+) · not explored((?: · [^·]+)?) · (\\d+) of your bases · dangerous",
+   "$1 · não explorado$2 · suas bases: $3 · perigoso"
+  ],
+  [
+   "([^·]+) · no known owner((?: · [^·]+)?) · (\\d+) of your colonies · (\\d+) of your bases",
+   "$1 · sem dono conhecido$2 · suas colônias: $3 · suas bases: $4"
+  ],
+  [
+   "([^·]+) · no known owner((?: · [^·]+)?) · (\\d+) of your colonies · dangerous",
+   "$1 · sem dono conhecido$2 · suas colônias: $3 · perigoso"
+  ],
+  [
+   "([^·]+) · no known owner((?: · [^·]+)?) · (\\d+) of your bases · dangerous",
+   "$1 · sem dono conhecido$2 · suas bases: $3 · perigoso"
+  ],
+  [
+   "([^·]+)( · [^·]+)((?: · [^·]+)?) · (\\d+) of your colonies · (\\d+) of your bases · dangerous",
+   "$1$2$3 · suas colônias: $4 · suas bases: $5 · perigoso"
+  ],
+  [
+   "([^·]+) · not explored((?: · [^·]+)?) · (\\d+) of your colonies",
+   "$1 · não explorado$2 · suas colônias: $3"
+  ],
+  [
+   "([^·]+) · not explored((?: · [^·]+)?) · (\\d+) of your bases",
+   "$1 · não explorado$2 · suas bases: $3"
+  ],
+  [
+   "([^·]+) · not explored((?: · [^·]+)?) · dangerous",
+   "$1 · não explorado$2 · perigoso"
+  ],
+  [
+   "([^·]+) · no known owner((?: · [^·]+)?) · (\\d+) of your colonies",
+   "$1 · sem dono conhecido$2 · suas colônias: $3"
+  ],
+  [
+   "([^·]+) · no known owner((?: · [^·]+)?) · (\\d+) of your bases",
+   "$1 · sem dono conhecido$2 · suas bases: $3"
+  ],
+  [
+   "([^·]+) · no known owner((?: · [^·]+)?) · dangerous",
+   "$1 · sem dono conhecido$2 · perigoso"
+  ],
+  [
+   "([^·]+)( · [^·]+)((?: · [^·]+)?) · (\\d+) of your colonies · (\\d+) of your bases",
+   "$1$2$3 · suas colônias: $4 · suas bases: $5"
+  ],
+  [
+   "([^·]+)( · [^·]+)((?: · [^·]+)?) · (\\d+) of your colonies · dangerous",
+   "$1$2$3 · suas colônias: $4 · perigoso"
+  ],
+  [
+   "([^·]+)( · [^·]+)((?: · [^·]+)?) · (\\d+) of your bases · dangerous",
+   "$1$2$3 · suas bases: $4 · perigoso"
+  ],
+  [
+   "([^·]+) · not explored((?: · [^·]+)?)",
+   "$1 · não explorado$2"
+  ],
+  [
+   "([^·]+) · no known owner((?: · [^·]+)?)",
+   "$1 · sem dono conhecido$2"
+  ],
+  [
+   "([^·]+)( · [^·]+)((?: · [^·]+)?) · (\\d+) of your colonies",
+   "$1$2$3 · suas colônias: $4"
+  ],
+  [
+   "([^·]+)( · [^·]+)((?: · [^·]+)?) · (\\d+) of your bases",
+   "$1$2$3 · suas bases: $4"
+  ],
+  [
+   "([^·]+)( · [^·]+)((?: · [^·]+)?) · dangerous",
+   "$1$2$3 · perigoso"
+  ],
+  [
+   "([^·]+ · [^·]+) · your colony((?: · [^·]+)?)",
+   "$1 · sua colônia$2"
+  ],
+  [
+   "([^·]+ · [^·]+) · another empire colony((?: · [^·]+)?)",
+   "$1 · colônia de outro império$2"
+  ],
+  [
+   "([^·]+ · [^·]+) · ([^·]+) colony((?: · [^·]+)?)",
+   "$1 · colônia de $2$3"
+  ],
+  [
+   "([^·]+) · Planet((?: · [^·]+)?)",
+   "$1 · Planeta$2"
+  ],
+  [
+   "([^·]+) · Moon((?: · [^·]+)?)",
+   "$1 · Lua$2"
+  ],
+  [
+   "([^·]+) · Asteroid((?: · [^·]+)?)",
+   "$1 · Asteroide$2"
+  ],
+  [
+   "(.+) · another empire( ·)?",
+   "$1 · outro império$2"
+  ],
+  [
+   "(.+) · yours( ·)?",
+   "$1 · sua$2"
+  ],
+  [
+   "(.+) \\(not met yet\\): only its systems",
+   "$1 (ainda não contatado): só os sistemas dele"
+  ],
+  [
+   "(.+): only its systems",
+   "$1: só os sistemas dele"
+  ],
+  [
+   "(.+) \\(you\\)",
+   "$1 (você)"
+  ],
+  [
+   "(.+) \\(critical\\)",
+   "$1 (crítico)"
+  ],
+  [
+   "(.+) \\(low\\)",
+   "$1 (baixo)"
+  ],
+  [
+   "Like (.+) \\((.+)\\)",
+   "Como em $1 ($2)"
+  ],
+  [
+   "Open (.+) in the Galaxy tab",
+   "Abrir $1 na aba Galáxia"
+  ],
+  [
+   "Open (.+) here",
+   "Abrir $1 aqui"
+  ],
+  [
+   "Go to (.+)",
+   "Ir para $1"
+  ],
+  [
+   "(\\d+|\\?) of (\\d+) systems known · (\\d+) places explored",
+   "$1 de $2 sistemas conhecidos · $3 lugares explorados"
+  ],
+  [
+   "(.+ · )?not explored · (\\d+) explored",
+   "$1não explorado · $2 explorados"
+  ],
+  [
+   "(.+ · )not explored",
+   "$1não explorado"
+  ],
+  [
+   "(.+ · )?in sight · (\\d+) explored",
+   "$1à vista · $2 explorados"
+  ],
+  [
+   "(.+ · )in sight",
+   "$1à vista"
+  ],
+  [
+   "(.+ · )?explored · (\\d+) explored",
+   "$1explorado · $2 explorados"
+  ],
+  [
+   "(.+ · )explored",
+   "$1explorado"
+  ],
+  [
+   "(.+ · )?known · (\\d+) explored",
+   "$1conhecido · $2 explorados"
+  ],
+  [
+   "(.+ · )known",
+   "$1conhecido"
+  ],
+  [
+   "(\\d+) colonies",
+   "$1 colônias"
+  ],
+  [
+   "(\\d+), (\\d+) with resources",
+   "$1, $2 com recursos"
+  ],
+  [
+   "Only what the map shows: (\\d+) of (\\d+) places, (\\d+) of your ships ·",
+   "Só o que o mapa mostra: $1 de $2 lugares, $3 das suas naves ·"
+  ],
+  [
+   "([^·]+) · at ([^·]+)",
+   "$1 · em $2"
+  ],
+  [
+   "building (\\d+)%",
+   "construindo $1%"
+  ],
+  [
+   "(.+) · quality (\\S+) · (\\S+) people",
+   "$1 · qualidade $2 · $3 habitantes"
+  ],
+  [
+   "(.+) · quality (\\S+)",
+   "$1 · qualidade $2"
+  ],
+  [
+   "(.+) · (\\S+) people",
+   "$1 · $2 habitantes"
+  ],
+  [
+   "quality (\\S+)",
+   "qualidade $1"
+  ],
+  [
+   "(\\S+) people",
+   "$1 habitantes"
+  ],
+  [
+   "(\\d+) ships founding an outpost",
+   "$1 naves fundando um posto avançado"
+  ],
+  [
+   "(\\d+) ships mining",
+   "$1 naves minerando"
+  ],
+  [
+   "(\\d+) ships building",
+   "$1 naves construindo"
+  ],
+  [
+   "(\\d+) ships colonizing",
+   "$1 naves colonizando"
+  ],
+  [
+   "(\\d+) ships exploring",
+   "$1 naves explorando"
+  ],
+  [
+   "(\\d+) ships attacking",
+   "$1 naves atacando"
+  ],
+  [
+   "(\\d+) ships bombarding",
+   "$1 naves bombardeando"
+  ],
+  [
+   "(\\d+) ships invading",
+   "$1 naves invadindo"
+  ],
+  [
+   "(\\d+) ships capturing",
+   "$1 naves capturando"
+  ],
+  [
+   "(\\d+) ships raiding",
+   "$1 naves em incursão"
+  ],
+  [
+   "(\\d+) ships blockading",
+   "$1 naves bloqueando"
+  ],
+  [
+   "(\\d+) ships repairing",
+   "$1 naves reparando"
+  ],
+  [
+   "Another empire (.+)",
+   "$1 de outro império"
+  ],
+  [
+   "(\\d+) ships",
+   "$1 naves"
+  ],
+  [
+   "(\\d+) freighters",
+   "$1 cargueiros"
+  ],
+  [
+   "([^·:]+) founding an outpost",
+   "$1 fundando um posto avançado"
+  ],
+  [
+   "([^·:]+) mining",
+   "$1 minerando"
+  ],
+  [
+   "([^·:]+) building",
+   "$1 construindo"
+  ],
+  [
+   "([^·:]+) colonizing",
+   "$1 colonizando"
+  ],
+  [
+   "([^·:]+) exploring",
+   "$1 explorando"
+  ],
+  [
+   "([^·:]+) attacking",
+   "$1 atacando"
+  ],
+  [
+   "([^·:]+) bombarding",
+   "$1 bombardeando"
+  ],
+  [
+   "([^·:]+) invading",
+   "$1 invadindo"
+  ],
+  [
+   "([^·:]+) capturing",
+   "$1 capturando"
+  ],
+  [
+   "([^·:]+) raiding",
+   "$1 em incursão"
+  ],
+  [
+   "([^·:]+) blockading",
+   "$1 bloqueando"
+  ],
+  [
+   "([^·:]+) repairing",
+   "$1 reparando"
+  ],
+  [
+   "([^·:]+) colony",
+   "Colônia de $1"
+  ],
+  [
+   "(.+) · mined here by your colony",
+   "$1 · minerado aqui pela sua colônia"
+  ],
+  [
+   "(.+) · mined here by your mining station",
+   "$1 · minerado aqui pela sua estação de mineração"
+  ],
+  [
+   "(.+) · mined here by your mining ships",
+   "$1 · minerado aqui pelas suas naves de mineração"
+  ],
+  [
+   "(.+) · not mined here by you",
+   "$1 · não minerado aqui por você"
+  ],
+  [
+   "(.+) · mined by you in this system · best at (.+)",
+   "$1 · minerado por você neste sistema · melhor em $2"
+  ],
+  [
+   "(.+) · not mined anywhere in your empire · best at (.+)",
+   "$1 · não minerado em nenhum lugar do seu império · melhor em $2"
+  ],
+  [
+   "(.+) · not mined by you in this system · best at (.+)",
+   "$1 · não minerado por você neste sistema · melhor em $2"
+  ],
+  [
+   "(.+) · not investigated",
+   "$1 · não investigada"
+  ],
+  [
+   "Mined by (.+)\\.",
+   "Minerado por $1."
+  ]
+ ]
+}

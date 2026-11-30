@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Empire Overview</title>
+<script src="i18n/pt-BR.js"></script>
+<script src="i18n/i18n.js"></script>
 <link rel="icon" id="favicon" href="data:,">
 <style>
   /* Look from the Claude Design v3 proposal (design/claude-design): no borders, separation by background
@@ -105,6 +107,7 @@
     .supply button { width: 100%; min-width: 44px; }
     .supply { width: 100%; }
   }
+  .tool.langbtn { font: 600 11px Barlow, sans-serif; letter-spacing: .5px; }
   .tool kbd { font: 12px Barlow, sans-serif; background: var(--track); padding: 0 4px; }
   .tool .badge { position: absolute; top: -5px; right: -5px; min-width: 15px; height: 15px; padding: 0 3px; background: var(--warn); color: #1a1205;
     font-size: 12px; font-weight: 600; line-height: 15px; text-align: center; }
@@ -1429,6 +1432,7 @@
       <button type="button" class="tool" id="themeBtn" title="Theme">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>
       </button>
+      <button type="button" class="tool langbtn" id="langBtn" title="Language: English (click for Português)" data-no-i18n>EN</button>
       <button type="button" class="tool" id="menuBtn" title="Menu: tabs, sound, alerts, log, theme" aria-expanded="false">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
@@ -1917,7 +1921,7 @@ function colEventEffect(e, [label, text, raw]) {
   const v = -parseFloat(raw);
   return [label, (v < 0 ? '−' : '+') + String(text).replace(/^[-+−]/, '')];
 }
-function colEventTip(e) {
+function colEventTip(e, colony) {
   const pct = v => v == null ? null : (v <= 1 ? Math.round(v * 100) : Math.round(v)) + '%';
   return [
     e.name + (e.kind ? ` (${e.kind})` : ''),
@@ -1925,11 +1929,12 @@ function colEventTip(e) {
     e.yearsLeft != null ? `About ${e.yearsLeft.toFixed(1)} years left` : '',
     e.cureChance ? `Early cure chance: ${pct(e.cureChance)} per year` : '',   // read as 0 where the game says 3%: shown only when found
     ...(e.effects || []).map(x => colEventEffect(e, x)).map(([label, value]) => `${label}: ${value}`),
-    e.description ? '\n' + e.description.split('\\n').join('\n').replace(/\[\/?[A-Z]+\]/g, '').trim() : '',   // the XML's literal \n are line breaks
+    // The XML's literal \n are line breaks; {0} is the colony, which the game fills in when it shows the text.
+    e.description ? '\n' + e.description.split('\\n').join('\n').replace(/\[\/?[A-Z]+\]/g, '').replaceAll('{0}', colony || '').trim() : '',
   ].filter(Boolean).join('\n');
 }
-function colEventChip(e) {
-  return `<span class="cev${e.bad ? ' bad' : ' good'}" title="${esc(colEventTip(e))}">${esc(e.name)}${e.yearsLeft != null ? ` <em>${e.yearsLeft < 1 ? Math.max(1, Math.round(e.yearsLeft * 12)) + ' mo' : e.yearsLeft.toFixed(1) + ' yr'}</em>` : ''}</span>`;
+function colEventChip(e, colony) {
+  return `<span class="cev${e.bad ? ' bad' : ' good'}" title="${esc(colEventTip(e, colony))}">${esc(e.name)}${e.yearsLeft != null ? ` <em>${e.yearsLeft < 1 ? Math.max(1, Math.round(e.yearsLeft * 12)) + ' mo' : e.yearsLeft.toFixed(1) + ' yr'}</em>` : ''}</span>`;
 }
 
 function colonyCard(c, n) {
@@ -1956,7 +1961,7 @@ function colonyCard(c, n) {
       <span class="cflags">${c.rebelling ? '<span class="flag">REBELLING</span>' : ''}${attacked ? `<span class="flag">UNDER ATTACK${c.invaders ? ' · invaded' : ''}</span>` : ''}</span></div>
     <div class="ccpop"><span><b>${fmt.big(c.population) ?? '–'}</b>${c.maxPopulation ? `<em>of ${fmt.big(c.maxPopulation)}</em>` : ''}${growth != null ? `<em class="grow${growth < 0 ? ' neg' : ''}">${growth >= 0 ? '+' : ''}${(growth * 100).toFixed(1)}%/yr</em>` : ''}<em class="races">${races}</em></span><i class="pb"><i style="width:${popPct}%"></i></i></div>
     <div class="cckpis">${kpi('Development', fmt.pct(c.development))}${kpi('Corruption', fmt.pct(c.corruption), c.corruption > 0.3 ? 'var(--warn)' : '')}${kpi('Tax', c.revenue != null ? `${fmt.big(Math.round(c.revenue))} @ ${fmt.pct(c.taxRate)}` : fmt.pct(c.taxRate))}${kpi('Approval', fmt.int(c.approval), apColor)}</div>
-    ${(c.events || []).length ? `<div class="ccevents">${c.events.map(colEventChip).join('')}</div>` : ''}
+    ${(c.events || []).length ? `<div class="ccevents">${c.events.map(e => colEventChip(e, c.name)).join('')}</div>` : ''}
     ${(c.resources || []).length ? `<div class="ccres">${c.resources.slice(0, 6).map(r => `<span>${esc(r.name)} <b>${r.abundance}%</b></span>`).join('')}</div>` : ''}
     ${quiet ? `<div class="ccmeta">${quiet}</div>` : ''}
   </div>`;
@@ -3177,6 +3182,10 @@ document.addEventListener('mousedown', e => {
 });
 renderMuted();
 $('searchBtn').addEventListener('click', () => openPalette());
+// Page language (web/i18n/i18n.js): the button shows the current one and switches to the other (the page reloads).
+$('langBtn').textContent = window.OV_LANG === 'pt' ? 'PT' : 'EN';
+$('langBtn').title = window.OV_LANG === 'pt' ? 'Idioma: Português (clique para English)' : 'Language: English (click for Português)';
+$('langBtn').addEventListener('click', () => window.setOverviewLang(window.OV_LANG === 'pt' ? 'en' : 'pt'));
 try { applyTheme(localStorage.getItem('overview.theme')); } catch (e) { applyTheme('Dark'); }
 $('themeBtn').addEventListener('click', () => {
   const next = THEMES[(THEMES.indexOf(document.documentElement.dataset.theme) + 1) % THEMES.length];
@@ -7088,7 +7097,7 @@ const dipFactors = (list, who) => list?.length
  * enemies: then the old guess, their enemies you have a treaty with.
  */
 function dipFactorWho(f, e) {
-  if (!/friendship with our enemies/i.test(f.label || '')) return '';
+  if (!f.enemies && !/friendship with our enemies/i.test(f.label || '')) return '';   // f.enemies: marked by the server in any game language
   if (e.enemies) {
     // Ids from the first build; {id, name, met} later (the game names the ones you have not met too).
     const feel = new Map((e.others || []).filter(r => r.id != null).map(r => [r.id, r]));

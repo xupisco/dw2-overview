@@ -1,0 +1,609 @@
+{
+ "text": {
+  "Summary": "Resumo",
+  "Cash, population, yards, research, idle ships": "Créditos, população, estaleiros, pesquisa, naves ociosas",
+  "Needs attention": "Requer atenção",
+  "What is waiting for you": "O que está esperando por você",
+  "Supply": "Suprimento",
+  "Fuel, construction and luxury resources: adequate, low, critical, as the game shows it": "Recursos de combustível, construção e luxo: adequado, baixo, crítico, como o jogo mostra",
+  "Construction": "Construção",
+  "What the yards are building, by role, sorted, a few lines": "O que os estaleiros estão construindo, por função, ordenado, em poucas linhas",
+  "Trends": "Tendências",
+  "The resources in the Resources tab's Trends chart, over time (picked there)": "Os recursos do gráfico de Tendências da aba Recursos, ao longo do tempo (escolhidos lá)",
+  "Research": "Pesquisa",
+  "Active project and queue": "Projeto ativo e fila",
+  "Colonies": "Colônias",
+  "Population, approval, revenue": "População, aprovação, receita",
+  "Latest messages": "Últimas mensagens",
+  "Newest five from the log (Q opens the whole log)": "As cinco mais recentes do registro (Q abre o registro inteiro)",
+  "Idle ships": "Naves ociosas",
+  "Ships without a mission": "Naves sem missão",
+  "Overview blocks": "Blocos da visão geral",
+  "Close ✕": "Fechar ✕",
+  "Turn blocks on or off, pick a width and drag a block to change the order. S = the narrow left column, M = the wide right one, L = the whole row. Saved in this browser.": "Ligue ou desligue blocos, escolha uma largura e arraste um bloco para mudar a ordem. S = a coluna estreita da esquerda, M = a larga da direita, L = a linha inteira. Salvo neste navegador.",
+  "Reset to default": "Restaurar padrão",
+  "Drag to move": "Arrastar para mover",
+  "Narrow left column": "Coluna estreita da esquerda",
+  "Wide right column": "Coluna larga da direita",
+  "Whole width": "Largura inteira",
+  "Too narrow for this block": "Estreito demais para este bloco",
+  "Waiting for the game…": "Aguardando o jogo…",
+  "Exploration": "Exploração",
+  "Colonization": "Colonização",
+  "Mining": "Mineração",
+  "Logistics": "Logística",
+  "Military": "Militar",
+  "Other": "Outros",
+  "Bases": "Bases",
+  "Facilities": "Instalações",
+  "Show these; click more to add; none chosen shows all": "Mostrar estes; clique em mais para somar; nenhum escolhido mostra todos",
+  "Advisor suggestion": "Sugestão do conselheiro",
+  "1 idle yard": "1 estaleiro ocioso",
+  "Nothing being researched": "Nada sendo pesquisado",
+  "The research queue is empty.": "A fila de pesquisa está vazia.",
+  "Research queue ends soon": "A fila de pesquisa acaba em breve",
+  "1 idle ship": "1 nave ociosa",
+  "1 abandoned ship to claim": "1 nave abandonada para adquirir",
+  "1 ship low on fuel": "1 nave com pouco combustível",
+  "Negative cashflow": "Fluxo de caixa negativo",
+  "Read ›": "Ler ›",
+  "Go to ›": "Ir para ›",
+  "Yards ›": "Estaleiros ›",
+  "Research ›": "Pesquisa ›",
+  "Queue ›": "Fila ›",
+  "Ships ›": "Naves ›",
+  "Resources ›": "Recursos ›",
+  "All colonies ›": "Todas as colônias ›",
+  "Message log ›": "Registro de Mensagens ›",
+  "All yards ›": "Todos os estaleiros ›",
+  "Accept": "Aceitar",
+  "Decline": "Recusar",
+  "Nothing needs you right now.": "Nada precisa de você agora.",
+  "Cash": "Créditos",
+  "flow not computed yet": "fluxo ainda não calculado",
+  "Population": "População",
+  "1 colony": "1 colônia",
+  "0 colonies": "0 colônias",
+  "Yards": "Estaleiros",
+  "all busy": "tudo ocupado",
+  "nothing active": "nada ativo",
+  "freighters hidden": "cargueiros ocultos",
+  "hide freighters": "ocultar cargueiros",
+  "Freighters wait for cargo on their own; hide them here and in Needs attention": "Cargueiros esperam carga por conta própria; ocultá-los aqui e em Requer atenção",
+  "1 exploration": "1 de exploração",
+  "1 construction": "1 de construção",
+  "1 colonization": "1 de colonização",
+  "1 mining": "1 de mineração",
+  "1 logistics": "1 de logística",
+  "1 military": "1 militar",
+  "1 other": "1 outra",
+  "1 bases": "1 base",
+  "Progress": "Progresso",
+  "Yard": "Estaleiro",
+  "Name": "Nome",
+  "State": "Estado",
+  "Role": "Função",
+  "Built by": "Construído por",
+  "building": "construindo",
+  "queued": "na fila",
+  "en route": "a caminho",
+  "waiting": "aguardando",
+  "outside yard": "fora do estaleiro",
+  "Not started": "Não iniciado",
+  "for": "para",
+  "waiting for a ship": "aguardando uma nave",
+  "No yard is building anything.": "Nenhum estaleiro está construindo nada.",
+  "Nothing is being researched.": "Nada está sendo pesquisado.",
+  "Queue empty after this project": "Fila vazia depois deste projeto",
+  "No colonies.": "Nenhuma colônia.",
+  "No messages yet.": "Nenhuma mensagem ainda.",
+  "Every ship has something to do.": "Toda nave tem algo para fazer.",
+  "No resource data yet.": "Ainda sem dados de recursos.",
+  "Fuel": "Combustível",
+  "Luxury": "Luxo",
+  "Adequate": "Adequado",
+  "Low": "Baixo",
+  "Critical": "Crítico",
+  "Resources": "Recursos",
+  "Ships": "Naves",
+  "Queue": "Fila",
+  "% of level": "% do nível",
+  "Stock as a share of the level the empire wants to keep (100% = at the level): compares resources of any size. Resources without a level are left out.": "Estoque como parte do nível que o império quer manter (100% = no nível): compara recursos de qualquer tamanho. Recursos sem nível ficam de fora.",
+  "Stock": "Estoque",
+  "Units in stock": "Unidades em estoque",
+  "Net rate": "Taxa líquida",
+  "What comes in minus what is used, per second": "O que entra menos o que é usado, por segundo",
+  "Price": "Preço",
+  "Sell price": "Preço de venda",
+  "level to keep": "nível a manter",
+  "2 yr": "2 anos",
+  "10 yr": "10 anos",
+  "All": "Tudo",
+  "Recording: a point every game month (about 50 seconds at normal speed). The chart starts after two.": "Gravando: um ponto a cada mês do jogo (cerca de 50 segundos na velocidade normal). O gráfico começa depois de dois.",
+  "No history yet.": "Ainda sem histórico.",
+  "No resource in the chart: add some from a resource's details (Show in Trends).": "Nenhum recurso no gráfico: adicione alguns pelos detalhes de um recurso (Mostrar em Tendências).",
+  "Every line is hidden in the Resources tab.": "Todas as linhas estão ocultas na aba Recursos.",
+  "< 1 month": "< 1 mês",
+  "≈ 1 month": "≈ 1 mês",
+  "Station ordered at": "Estação encomendada em",
+  ", waiting for a construction ship": ", aguardando uma nave de construção",
+  "A ship on the way to build at": "Uma nave a caminho para construir em",
+  "Station being built at": "Estação em construção em",
+  "· could also mine": "· também poderia minerar",
+  "Mined at": "Minerado em",
+  "Mined by ship at": "Minerado por nave em",
+  "· by ship at": "· por nave em",
+  "Not mined.": "Não minerado.",
+  "Best known:": "Melhor conhecido:",
+  "No known deposit": "Nenhum depósito conhecido",
+  "Stock / maintain": "Estoque / manter",
+  "Cargo on freighters and mining ships, not counted in the stock until it is delivered": "Carga em cargueiros e naves mineradoras, fora do estoque até ser entregue",
+  "Rate": "Taxa",
+  "The Reference needs the newer mod in the game": "A Referência precisa da versão mais nova do mod no jogo",
+  "Import: they supply you": "Importação: eles fornecem a você",
+  "Export: you supply them": "Exportação: você fornece a eles",
+  "trade ›": "comércio ›",
+  "Who you could trade it with": "Com quem você poderia negociá-lo",
+  "Buy / sell price": "Preço de compra / venda",
+  "No station mines it.": "Nenhuma estação o minera.",
+  "Not mined anywhere.": "Não minerado em lugar algum.",
+  "None known.": "Nenhum conhecido.",
+  "Order": "Ordem",
+  "Priority": "Prioridade",
+  "Runs out": "Acaba em",
+  "Most needed": "Mais necessário",
+  "Type": "Tipo",
+  "System": "Sistema",
+  "Game priority": "Prioridade do jogo",
+  "Richest": "Mais rico",
+  "Critical, low, then adequate; within each, the soonest to run out": "Crítico, baixo, depois adequado; em cada um, o que acaba primeiro",
+  "Critical, low, then adequate; within each, the soonest to run out · click again to reverse": "Crítico, baixo, depois adequado; em cada um, o que acaba primeiro · clique de novo para inverter",
+  "How long the stock lasts at the current pace, whatever its status (resources not running out go last)": "Quanto tempo o estoque dura no ritmo atual, qualquer que seja o estado (recursos que não acabam vão por último)",
+  "How long the stock lasts at the current pace, whatever its status (resources not running out go last) · click again to reverse": "Quanto tempo o estoque dura no ritmo atual, qualquer que seja o estado (recursos que não acabam vão por último) · clique de novo para inverter",
+  "Change per second, what comes in minus what is used: the biggest loss first": "Variação por segundo, o que entra menos o que é usado: a maior perda primeiro",
+  "Change per second, what comes in minus what is used: the biggest loss first · click again to reverse": "Variação por segundo, o que entra menos o que é usado: a maior perda primeiro · clique de novo para inverter",
+  "By name": "Por nome",
+  "By name · click again to reverse": "Por nome · clique de novo para inverter",
+  "Places with a critical resource first, then a low one; within that, the most of what is short": "Locais com recurso crítico primeiro, depois com recurso baixo; dentro disso, os com mais do que está em falta",
+  "Places with a critical resource first, then a low one; within that, the most of what is short · click again to reverse": "Locais com recurso crítico primeiro, depois com recurso baixo; dentro disso, os com mais do que está em falta · clique de novo para inverter",
+  "Colonies, then mining stations": "Colônias, depois estações de mineração",
+  "Colonies, then mining stations · click again to reverse": "Colônias, depois estações de mineração · clique de novo para inverter",
+  "By system name": "Por nome do sistema",
+  "By system name · click again to reverse": "Por nome do sistema · clique de novo para inverter",
+  "The game's own order of mining targets, then the most needed": "A ordem do próprio jogo para os alvos de mineração, depois os mais necessários",
+  "The game's own order of mining targets, then the most needed · click again to reverse": "A ordem do próprio jogo para os alvos de mineração, depois os mais necessários · clique de novo para inverter",
+  "The most of everything there (sum of the abundances)": "O máximo de tudo ali (soma das abundâncias)",
+  "The most of everything there (sum of the abundances) · click again to reverse": "O máximo de tudo ali (soma das abundâncias) · clique de novo para inverter",
+  "Ordered; waiting for a construction ship": "Encomendada; aguardando uma nave de construção",
+  "ordered": "encomendada",
+  "Nothing matches.": "Nada corresponde.",
+  "No known deposits yet (needs the mod version with deposits).": "Ainda sem depósitos conhecidos (precisa da versão do mod com depósitos).",
+  "1 location": "1 local",
+  "Open: prices, where it is mined, known deposits": "Abrir: preços, onde é minerado, depósitos conhecidos",
+  "Open: stock over the game, prices, where it is mined, known deposits": "Abrir: estoque ao longo do jogo, preços, onde é minerado, depósitos conhecidos",
+  "fuel": "combustível",
+  "fuel ·": "combustível ·",
+  "construction": "construção",
+  "construction ·": "construção ·",
+  "luxury": "luxo",
+  "luxury ·": "luxo ·",
+  "other": "outro",
+  "other ·": "outro ·",
+  "critical": "crítico",
+  "low": "baixo",
+  "Over the game": "Ao longo do jogo",
+  "No level to keep for this resource": "Nenhum nível a manter para este recurso",
+  "Remove from Trends": "Remover de Tendências",
+  "Take it out of the Trends chart on the Resources tab": "Tirá-lo do gráfico de Tendências na aba Recursos",
+  "+ Show in Trends": "+ Mostrar em Tendências",
+  "Add it to the Trends chart on the Resources tab, to compare it with others": "Adicioná-lo ao gráfico de Tendências na aba Recursos, para compará-lo com outros",
+  "The mod records a point every game month (about 50 s at normal speed)": "O mod grava um ponto a cada mês do jogo (cerca de 50 s na velocidade normal)",
+  "recording…": "gravando…",
+  "In the Trends chart": "No gráfico de Tendências",
+  "In the Trends chart (hidden there for now)": "No gráfico de Tendências (oculto lá por enquanto)",
+  "The Trends chart holds 8 resources: remove one first": "O gráfico de Tendências comporta 8 recursos: remova um primeiro",
+  "Low or critical, each month": "Baixos ou críticos, a cada mês",
+  "How many resources were low or critical each month": "Quantos recursos ficaram baixos ou críticos a cada mês",
+  "No resource low or critical": "Nenhum recurso baixo ou crítico",
+  "Add more from a resource's details: open a row or card, then Show in Trends": "Adicione mais pelos detalhes de um recurso: abra uma linha ou cartão, depois Mostrar em Tendências",
+  "Add resources from a resource's details: open a row or card, then Show in Trends": "Adicione recursos pelos detalhes de um recurso: abra uma linha ou cartão, depois Mostrar em Tendências",
+  "Recording: the mod saves a point every game month (about 50 seconds at normal speed), page open or not. The chart starts after two.": "Gravando: o mod salva um ponto a cada mês do jogo (cerca de 50 segundos na velocidade normal), com a página aberta ou não. O gráfico começa depois de dois.",
+  "No history yet (it needs the mod version that records it, and a game running).": "Ainda sem histórico (precisa da versão do mod que o grava e de um jogo em andamento).",
+  "No resource in the chart yet.": "Nenhum recurso no gráfico ainda.",
+  "Every line is hidden: click a name above to show it.": "Todas as linhas estão ocultas: clique em um nome acima para mostrá-la.",
+  "1 critical": "1 crítico",
+  "Places with a resource of this type; click more to add; none chosen shows all": "Locais com um recurso deste tipo; clique em mais para somar; nenhum escolhido mostra todos",
+  "Mined": "Minerados",
+  "Not mined": "Não minerados",
+  "Not found": "Não encontrados",
+  "Mined somewhere by the empire": "Minerado em algum lugar pelo império",
+  "A deposit is known, none is mined": "Há depósito conhecido, nenhum minerado",
+  "No resource data yet (needs the mod version with /api/resources).": "Ainda sem dados de recursos (precisa da versão do mod com /api/resources)."
+ },
+ "patterns": [
+  [
+   "Open in the game: (.+)",
+   "Na tela do jogo: $1"
+  ],
+  [
+   "(.+) is rebelling",
+   "Rebelião em $1"
+  ],
+  [
+   "(.+) is unhappy",
+   "Insatisfação em $1"
+  ],
+  [
+   "Unrest at (.+)",
+   "Agitação em $1"
+  ],
+  [
+   "Approval ([-+−]?\\d[\\d,.]*) · unrest ([-+−]?\\d[\\d,.]*)",
+   "Aprovação $1 · agitação $2"
+  ],
+  [
+   "Approval ([-+−]?\\d[\\d,.]*)",
+   "Aprovação $1"
+  ],
+  [
+   "Unrest ([-+−]?\\d[\\d,.]*): the colony is restless \\(approval ([-+−]?\\d[\\d,.]*|null)\\)",
+   "Agitação $1: a colônia está inquieta (aprovação $2)"
+  ],
+  [
+   "(.*?)about (\\d+(?:\\.\\d+)?) yr left",
+   "$1cerca de $2 anos restantes"
+  ],
+  [
+   "(\\d+) idle yards",
+   "$1 estaleiros ociosos"
+  ],
+  [
+   "(.+) (?:has|have) nothing to build\\.",
+   "Sem nada para construir: $1."
+  ],
+  [
+   "Only (.+) (?:is|are) queued\\.",
+   "Só resta na fila: $1."
+  ],
+  [
+   "(\\d+) idle ships",
+   "$1 naves ociosas"
+  ],
+  [
+   "(.+) \\(freighters hidden\\)",
+   "$1 (cargueiros ocultos)"
+  ],
+  [
+   "([^:·]+): (.+) on the way to ([^·]+)",
+   "$1: $2 a caminho de $3"
+  ],
+  [
+   "([^:·]+): station ordered at ([^·]+), waiting for a ship",
+   "$1: estação encomendada em $2, aguardando uma nave"
+  ],
+  [
+   "([^:·]+): station being built at ([^·]+)",
+   "$1: estação em construção em $2"
+  ],
+  [
+   "([^:·]+): ([^·]+) mining at ([^·]+)",
+   "$1: $2 minerando em $3"
+  ],
+  [
+   "([^:·]+): nobody on it",
+   "$1: ninguém cuidando"
+  ],
+  [
+   "([^:·]+): nobody on it · ([^:·]+): nobody on it",
+   "$1: ninguém cuidando · $2: ninguém cuidando"
+  ],
+  [
+   "([^:·]+): nobody on it · ([^:·]+): nobody on it · ([^:·]+): nobody on it",
+   "$1: ninguém cuidando · $2: ninguém cuidando · $3: ninguém cuidando"
+  ],
+  [
+   "([^:·]+): nobody on it · ([^:·]+): nobody on it · ([^:·]+): nobody on it · ([^:·]+): nobody on it",
+   "$1: ninguém cuidando · $2: ninguém cuidando · $3: ninguém cuidando · $4: ninguém cuidando"
+  ],
+  [
+   "Critical: (.+)",
+   "Crítico: $1"
+  ],
+  [
+   "Low: (.+)",
+   "Baixo: $1"
+  ],
+  [
+   "(\\d+) abandoned ships to claim",
+   "$1 naves abandonadas para adquirir"
+  ],
+  [
+   "([^·:]+): nobody on it, dangerous",
+   "$1: ninguém cuidando, perigosa"
+  ],
+  [
+   "([^·:]+): ordered",
+   "$1: ordem dada"
+  ],
+  [
+   "([^·:]+): ([^·:]+) repairing",
+   "$1: $2 reparando"
+  ],
+  [
+   "([^·:]+): (?!nobody )([^·:]+) on it",
+   "$1: $2 cuidando"
+  ],
+  [
+   "(\\d+) ships low on fuel",
+   "$1 naves com pouco combustível"
+  ],
+  [
+   "([-+−]?\\d[\\d,.]*) a year",
+   "$1 por ano"
+  ],
+  [
+   "\\+(\\d+) more ›",
+   "+$1 mais ›"
+  ],
+  [
+   "(\\d+) open",
+   "$1 em aberto"
+  ],
+  [
+   "([-+−]?\\d[\\d,.]*) / yr",
+   "$1 / ano"
+  ],
+  [
+   "(\\d+) colonies",
+   "$1 colônias"
+  ],
+  [
+   "(\\d+) idle",
+   "$1 ociosos"
+  ],
+  [
+   "(\\d+)% · (\\d+) in queue",
+   "$1% · $2 na fila"
+  ],
+  [
+   "(\\d+)% · queue empty after this",
+   "$1% · fila vazia depois deste"
+  ],
+  [
+   "(\\d+) exploration",
+   "$1 de exploração"
+  ],
+  [
+   "(\\d+) construction",
+   "$1 de construção"
+  ],
+  [
+   "(\\d+) colonization",
+   "$1 de colonização"
+  ],
+  [
+   "(\\d+) mining",
+   "$1 de mineração"
+  ],
+  [
+   "(\\d+) logistics",
+   "$1 de logística"
+  ],
+  [
+   "(\\d+) military",
+   "$1 militares"
+  ],
+  [
+   "(\\d+) other",
+   "$1 outras"
+  ],
+  [
+   "(\\d+) bases",
+   "$1 bases"
+  ],
+  [
+   "Go to (.+)",
+   "Ir para $1"
+  ],
+  [
+   "at ([^·]+)",
+   "em $1"
+  ],
+  [
+   "Size ([-+−]?\\d[\\d,.]*)",
+   "Tamanho $1"
+  ],
+  [
+   "Size ([-+−]?\\d[\\d,.]*) · crash program",
+   "Tamanho $1 · pesquisa acelerada"
+  ],
+  [
+   "Size ([-+−]?\\d[\\d,.]*) · at a research station",
+   "Tamanho $1 · em uma estação de pesquisa"
+  ],
+  [
+   "Size ([-+−]?\\d[\\d,.]*) · crash program · at a research station",
+   "Tamanho $1 · pesquisa acelerada · em uma estação de pesquisa"
+  ],
+  [
+   "Next: (.+)",
+   "Próximos: $1"
+  ],
+  [
+   "Fuel \\((.+)\\)",
+   "Combustível ($1)"
+  ],
+  [
+   "≈ (\\d+) months",
+   "≈ $1 meses"
+  ],
+  [
+   "≈ (\\d+(?:\\.\\d+)?) years",
+   "≈ $1 anos"
+  ],
+  [
+   "(.+) on the way to build at (.+) · could also mine",
+   "$1 a caminho para construir em $2 · também poderia minerar"
+  ],
+  [
+   "(.+) on the way to build at (.+)",
+   "$1 a caminho para construir em $2"
+  ],
+  [
+   "(.+) on the way to build at",
+   "$1 a caminho para construir em"
+  ],
+  [
+   "\\((\\d+)%\\) · could also mine",
+   "($1%) · também poderia minerar"
+  ],
+  [
+   "\\+(\\d+) · could also mine",
+   "+$1 · também poderia minerar"
+  ],
+  [
+   "\\+(\\d+) · by ship at",
+   "+$1 · por nave em"
+  ],
+  [
+   "\\((\\d+)%\\) · (\\d+) more",
+   "($1%) · mais $2"
+  ],
+  [
+   "\\+ ([-+]?\\d[\\d,.]*[KMBT]?) on ships",
+   "+ $1 em naves"
+  ],
+  [
+   "in (\\S+) / used (\\S+)",
+   "entra $1 / usa $2"
+  ],
+  [
+   "What (.+) is: where it occurs, what uses it, its bonuses",
+   "O que é $1: onde ocorre, o que o usa, seus bônus"
+  ],
+  [
+   "About (.+) in Reference ›",
+   "Sobre $1 na Referência ›"
+  ],
+  [
+   "About (.+) in Reference",
+   "Sobre $1 na Referência"
+  ],
+  [
+   "\"(.+)\" is not in the Reference",
+   "\"$1\" não está na Referência"
+  ],
+  [
+   "Trade (.+)",
+   "Negociar $1"
+  ],
+  [
+   "They can supply you · (\\d+)",
+   "Podem fornecer a você · $1"
+  ],
+  [
+   "They are short of it · (\\d+)",
+   "Estão em falta · $1"
+  ],
+  [
+   "Pirates · (\\d+)",
+   "Piratas · $1"
+  ],
+  [
+   "Open (.+) on the Diplomacy tab · no trade treaty yet",
+   "Abrir $1 na aba Diplomacia · ainda sem tratado comercial"
+  ],
+  [
+   "Open (.+) on the Diplomacy tab · (.+)",
+   "Abrir $1 na aba Diplomacia · $2"
+  ],
+  [
+   "building (\\d+)%",
+   "construindo $1%"
+  ],
+  [
+   "Mined at · (\\d+)",
+   "Minerado em · $1"
+  ],
+  [
+   "Mined by ships, no station · (\\d+)",
+   "Minerado por naves, sem estação · $1"
+  ],
+  [
+   "Station being built · (\\d+)",
+   "Estação em construção · $1"
+  ],
+  [
+   "Known deposits, not mined · (\\d+)",
+   "Depósitos conhecidos, não minerados · $1"
+  ],
+  [
+   "station being built (\\d+)%",
+   "estação em construção $1%"
+  ],
+  [
+   "(.+) en route",
+   "$1 a caminho"
+  ],
+  [
+   "Mining ships mine here without a station: (.+)",
+   "Naves mineradoras mineram aqui sem estação: $1"
+  ],
+  [
+   "(\\d+) ships mining",
+   "$1 naves minerando"
+  ],
+  [
+   "([^·:]+) mining",
+   "$1 minerando"
+  ],
+  [
+   "(\\d+) locations",
+   "$1 locais"
+  ],
+  [
+   "(.+) over time",
+   "$1 ao longo do tempo"
+  ],
+  [
+   "Stock (\\d+\\.\\d+) to (\\d+\\.\\d+): ([-+]?\\d[\\d,.]*[KMBT]?) → ([-+]?\\d[\\d,.]*[KMBT]?) · level to keep ([-+]?\\d[\\d,.]*[KMBT]?)",
+   "Estoque de $1 a $2: $3 → $4 · nível a manter $5"
+  ],
+  [
+   "Stock (\\d+\\.\\d+) to (\\d+\\.\\d+): ([-+]?\\d[\\d,.]*[KMBT]?) → ([-+]?\\d[\\d,.]*[KMBT]?)",
+   "Estoque de $1 a $2: $3 → $4"
+  ],
+  [
+   "Above the top of the scale: (.+)",
+   "Acima do topo da escala: $1"
+  ],
+  [
+   "Hide (.+) \\(no level to keep, so not on the % scale\\); to remove it, open it and use Remove from Trends",
+   "Ocultar $1 (sem nível a manter, então fora da escala de %); para removê-lo, abra-o e use Remover de Tendências"
+  ],
+  [
+   "Show (.+) \\(no level to keep, so not on the % scale\\); to remove it, open it and use Remove from Trends",
+   "Mostrar $1 (sem nível a manter, então fora da escala de %); para removê-lo, abra-o e use Remover de Tendências"
+  ],
+  [
+   "Hide (.+); to remove it, open it and use Remove from Trends",
+   "Ocultar $1; para removê-lo, abra-o e use Remover de Tendências"
+  ],
+  [
+   "Show (.+); to remove it, open it and use Remove from Trends",
+   "Mostrar $1; para removê-lo, abra-o e use Remover de Tendências"
+  ],
+  [
+   "(\\d+) critical",
+   "$1 críticos"
+  ],
+  [
+   "(\\d[\\d,]*) of (\\d[\\d,]*)",
+   "$1 de $2"
+  ],
+  [
+   "raw (\\S+)",
+   "bruto $1"
+  ]
+ ]
+}

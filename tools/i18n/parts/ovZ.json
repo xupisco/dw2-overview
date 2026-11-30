@@ -1,0 +1,41 @@
+{
+ "text": {
+  "Colonization suitability": "Adequação à colonização",
+  "For each race of your empire:": "Para cada raça do seu império:",
+  "Existing population at independent colony is already suitable for this location.": "A população da colônia independente já é adequada a este local.",
+  "Warning (the game's): colonies with suitability below 20 incur high support costs, which may make them a net drain on your economy.": "Aviso (do jogo): colônias com adequação abaixo de 20 têm custos de suporte altos, que podem torná-las um prejuízo para a sua economia.",
+  "1 ship": "1 nave",
+  "1 fleet": "1 frota",
+  "1 colony": "1 colônia"
+ },
+ "patterns": [
+  [
+   "Typically lasts (\\d+(?:-\\d+)?) years",
+   "Dura normalmente $1 anos"
+  ],
+  [
+   "About ([\\d.]+) years left",
+   "Faltam cerca de $1 anos"
+  ],
+  [
+   "Early cure chance: (\\d+%) per year",
+   "Chance de cura precoce: $1 por ano"
+  ],
+  [
+   "Colonization suitability \\((.+?)\\), best with (.+)",
+   "Adequação à colonização ($1), melhor para $2"
+  ],
+  [
+   "Colonization suitability \\((.+?)\\)",
+   "Adequação à colonização ($1)"
+  ],
+  [
+   "Colonization suitability, best with (.+)",
+   "Adequação à colonização, melhor para $1"
+  ],
+  [
+   "Diameter ([\\d,]+)",
+   "Diâmetro $1"
+  ]
+ ]
+}

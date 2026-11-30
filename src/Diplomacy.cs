@@ -233,6 +233,9 @@ internal static class DiplomacyView
         {
             var copy = list.GetRolledupByType() ?? list;
             TextHelper.ResolveDescription(copy, out string[] labels, out string[] formatted, out float[] values);
+            // "We are concerned at your friendship with our enemies", in the game's language (the page lists their
+            // enemies under it; it used to look for the English words).
+            string enemiesLabel = Safe(() => TextResolver.GetText("EmpireRelation Factor RelationshipWithEnemiesPositive"));
             for (int i = 0; i < (labels?.Length ?? 0); i++)
             {
                 float v = values != null && i < values.Length ? values[i] : 0f;
@@ -242,6 +245,7 @@ internal static class DiplomacyView
                     value = Clean(v),
                     text = formatted != null && i < formatted.Length ? formatted[i] : null,
                     trend = trends.TryGetValue(labels[i], out float t) && Math.Abs(t) >= 0.05f ? Clean(t) : null,
+                    enemies = enemiesLabel != null && labels[i] == enemiesLabel ? true : (bool?)null,
                 });
             }
         }

@@ -1,0 +1,505 @@
+{
+ "text": {
+  "command": "comando",
+  "Commands": "Comandos",
+  "Groups": "Grupos",
+  "All": "Todos",
+  "Own": "Seus",
+  "Results": "Resultados",
+  "Reference": "Referência",
+  "own": "seu",
+  "Commands ›": "Comandos ›",
+  "Nothing found": "Nada encontrado",
+  "Type to search": "Digite para buscar",
+  "↑↓ choose · Enter go · Backspace (empty search) leave group · Esc close": "↑↓ escolher · Enter ir · Backspace (busca vazia) sair do grupo · Esc fechar",
+  "↑↓ choose · Enter go · Shift+Enter open in Galaxy · Backspace (empty search) leave group · Esc close": "↑↓ escolher · Enter ir · Shift+Enter abrir na Galáxia · Backspace (busca vazia) sair do grupo · Esc fechar",
+  "↑↓ choose · Enter go · Tab or Enter on a group lists it · > for commands · Esc close": "↑↓ escolher · Enter ir · Tab ou Enter num grupo lista o grupo · > para comandos · Esc fechar",
+  "↑↓ choose · Enter go · Shift+Enter open in Galaxy · Tab or Enter on a group lists it · > for commands · Esc close": "↑↓ escolher · Enter ir · Shift+Enter abrir na Galáxia · Tab ou Enter num grupo lista o grupo · > para comandos · Esc fechar",
+  "critical": "crítico",
+  "low": "baixo",
+  "adequate": "adequado",
+  "Place": "Local",
+  "No resources known here (not explored, or none).": "Nenhum recurso conhecido aqui (não explorado, ou nenhum).",
+  "Its folder in the Galaxy tab: who holds it, its bases, the rest of its system": "A pasta dele na aba Galáxia: quem o controla, suas bases, o resto do sistema",
+  "Open in Galaxy": "Abrir na Galáxia",
+  "Resource": "Recurso",
+  "Planet type": "Tipo de Planeta",
+  "Race": "Raça",
+  "Government": "Governo",
+  "Component": "Componente",
+  "Research": "Pesquisa",
+  "Galactopedia": "Galactopédia",
+  "Resources": "Recursos",
+  "Planet types": "Tipos de Planeta",
+  "Races": "Raças",
+  "Governments": "Governos",
+  "Components": "Componentes",
+  "Research projects": "Projetos de Pesquisa",
+  "Search everything…  ( / )": "Buscar em tudo…  ( / )",
+  "Search resources…  ( / )": "Buscar recursos…  ( / )",
+  "Search planet types…  ( / )": "Buscar tipos de planeta…  ( / )",
+  "Search races…  ( / )": "Buscar raças…  ( / )",
+  "Search governments…  ( / )": "Buscar governos…  ( / )",
+  "Search components…  ( / )": "Buscar componentes…  ( / )",
+  "Search research projects…  ( / )": "Buscar projetos de pesquisa…  ( / )",
+  "Search galactopedia…  ( / )": "Buscar na galactopédia…  ( / )",
+  "Filter…  ( / )": "Filtrar…  ( / )",
+  "The mod running in the game is older than this page and has no reference data. Restart the game with the updated mod.": "O mod rodando no jogo é mais antigo que esta página e não tem dados de referência. Reinicie o jogo com o mod atualizado.",
+  "No game loaded: the reference reads what the game has loaded, so load a save first.": "Nenhum jogo carregado: a referência lê o que o jogo carregou, então carregue um jogo salvo primeiro.",
+  "Could not read the reference from the game. It retries in a moment.": "Não foi possível ler a referência do jogo. Nova tentativa em instantes.",
+  "Reading the game's definitions…": "Lendo as definições do jogo…",
+  "Your empire has this": "Seu império tem isto",
+  "your race": "sua raça",
+  "your government": "seu governo",
+  "researching": "pesquisando",
+  "queued": "na fila",
+  "researched": "pesquisado",
+  "started": "iniciado",
+  "available": "disponível",
+  "not for your empire": "indisponível para você",
+  "Nothing matches.": "Nenhum resultado.",
+  "Recent": "Recentes",
+  "Your empire": "Seu império",
+  "Hide researched": "Ocultar pesquisados",
+  "Hide the projects your empire has researched": "Ocultar os projetos que seu império já pesquisou",
+  "Nothing here.": "Nada aqui.",
+  "Pick something on the left.": "Escolha algo à esquerda.",
+  "Planets": "Planetas",
+  "Moons": "Luas",
+  "Asteroids": "Asteroides",
+  "Stars": "Estrelas",
+  "Planet": "Planeta",
+  "Moon": "Lua",
+  "Asteroid": "Asteroide",
+  "Star": "Estrela",
+  "Fuel": "Combustível",
+  "Construction": "Construção",
+  "Luxury": "Luxo",
+  "Game concepts": "Conceitos do Jogo",
+  "Game screens": "Telas do Jogo",
+  "Hints": "Dicas",
+  "Other": "Outros",
+  "Concepts": "Conceitos",
+  "Screens": "Telas",
+  "Game concept": "Conceito do Jogo",
+  "Game screen": "Tela do Jogo",
+  "Gameplay hints": "Dicas de jogo",
+  "Ship hulls": "Cascos de Nave",
+  "Planetary facilities": "Instalações Planetárias",
+  "Colonization": "Colonização",
+  "Troops": "Tropas",
+  "Diplomacy": "Diplomacia",
+  "Empire bonuses": "Bônus do Império",
+  "Bonuses": "Bônus",
+  "Features": "Particularidades",
+  "High value": "Alto valor",
+  "Base cost": "Custo base",
+  "Used by": "Usado por",
+  "components": "componentes",
+  "Found on": "Encontrado em",
+  "planet types": "tipos de planeta",
+  "Where it occurs": "Onde ocorre",
+  "Kind": "Tipo",
+  "Chance": "Chance",
+  "Abundance": "Abundância",
+  "How often a planet of this type has it": "Com que frequência um planeta deste tipo o tem",
+  "Abundance when it is there": "Abundância quando presente",
+  "Helps these races grow": "Ajuda estas raças a crescer",
+  "Special": "Especial",
+  "Quality": "Qualidade",
+  "typically": "tipicamente",
+  "Resources found here": "Recursos encontrados aqui",
+  "Your supply": "Seu suprimento",
+  "Habitability by race": "Habitabilidade por raça",
+  "Modifier": "Modificador",
+  "Minimum": "Mínimo",
+  "Typical": "Típica",
+  "Range": "Faixa",
+  "The race's suitability modifier for this type": "O modificador de adequação da raça para este tipo",
+  "The race's minimum suitability for this type (50 unless the race says otherwise)": "A adequação mínima da raça para este tipo (50, salvo indicação da raça)",
+  "(typical quality − minimum) + modifier": "(qualidade típica − mínimo) + modificador",
+  "From the worst to the best quality this type has": "Da pior à melhor qualidade deste tipo",
+  "50 unless the race says otherwise": "50, salvo indicação da raça",
+  "(your race)": "(sua raça)",
+  "Your race": "Sua raça",
+  "In your empire": "No seu império",
+  "Not playable": "Não jogável",
+  "not playable": "não jogável",
+  "In your colonies": "Nas suas colônias",
+  "Characteristics": "Características",
+  "Grows faster with": "Cresce mais rápido com",
+  "Planet suitability": "Adequação de planetas",
+  "Preferred governments": "Governos preferidos",
+  "Allowed governments": "Governos permitidos",
+  "Your government": "Seu governo",
+  "Leader": "Líder",
+  "Stability": "Estabilidade",
+  "Can colonize": "Pode colonizar",
+  "yes": "sim",
+  "no": "não",
+  "Preferred by": "Preferido por",
+  "Stats": "Estatísticas",
+  "First level": "Primeiro nível",
+  "Value": "Valor",
+  "Fully researched": "Pesquisa completa",
+  "Fighters only": "Só caças",
+  "Size": "Tamanho",
+  "Price": "Preço",
+  "Tech levels": "Níveis tecnológicos",
+  "Family": "Família",
+  "Needs": "Requer",
+  "Unlocks it": "Desbloqueia",
+  "Engines": "Motores",
+  "Armor reactive": "Blindagem reativa",
+  "Ion defense": "Defesa de íons",
+  "Damage reduction": "Redução de dano",
+  "Stealth": "Furtividade",
+  "Countermeasures": "Contramedidas",
+  "Targeting": "Mira",
+  "Cargo": "Carga",
+  "Build speed": "Veloc. de constr.",
+  "Build cost": "Custo de constr.",
+  "Notes": "Notas",
+  "Research project": "Projeto de Pesquisa",
+  "Open in the game ›": "Abrir no jogo ›",
+  "Open the game's research screen on this project": "Abrir a tela de pesquisa do jogo neste projeto",
+  "What it gives": "O que oferece",
+  "new": "novo",
+  "Comes after (any one)": "Vem depois de (qualquer um)",
+  "Also needs": "Também requer",
+  "Leads to": "Leva a",
+  "Related": "Relacionados",
+  "None in stock and no known deposits.": "Nada em estoque e nenhum depósito conhecido.",
+  "Fold your empire's part": "Recolher a parte do seu império",
+  "Unfold your empire's part": "Expandir a parte do seu império",
+  "Over the game": "Ao longo do jogo",
+  "Go to ›": "Ir ›",
+  "You": "Você",
+  "· fuel": "· combustível",
+  "· fuel ·": "· combustível ·",
+  "· construction": "· construção",
+  "· construction ·": "· construção ·",
+  "· luxury": "· luxo",
+  "· luxury ·": "· luxo ·",
+  "· other": "· outro",
+  "· other ·": "· outro ·"
+ },
+ "patterns": [
+  [
+   "command · key (.+)",
+   "comando · tecla $1"
+  ],
+  [
+   "reference · Resource · Fuel · Construction · Luxury",
+   "referência · Recurso · Combustível · Construção · Luxo"
+  ],
+  [
+   "reference · Resource · Construction · Luxury",
+   "referência · Recurso · Construção · Luxo"
+  ],
+  [
+   "reference · Resource · Fuel · Luxury",
+   "referência · Recurso · Combustível · Luxo"
+  ],
+  [
+   "reference · Resource · Luxury",
+   "referência · Recurso · Luxo"
+  ],
+  [
+   "reference · Resource · Fuel · Construction",
+   "referência · Recurso · Combustível · Construção"
+  ],
+  [
+   "reference · Resource · Construction",
+   "referência · Recurso · Construção"
+  ],
+  [
+   "reference · Resource · Fuel",
+   "referência · Recurso · Combustível"
+  ],
+  [
+   "reference · Planet type · Planet",
+   "referência · Tipo de Planeta · Planeta"
+  ],
+  [
+   "reference · Planet type · Moon",
+   "referência · Tipo de Planeta · Lua"
+  ],
+  [
+   "reference · Planet type · Asteroid",
+   "referência · Tipo de Planeta · Asteroide"
+  ],
+  [
+   "reference · Planet type · Star",
+   "referência · Tipo de Planeta · Estrela"
+  ],
+  [
+   "reference · Race · not playable",
+   "referência · Raça · não jogável"
+  ],
+  [
+   "reference · Resource( · .+)?",
+   "referência · Recurso$1"
+  ],
+  [
+   "reference · Planet type( · .+)?",
+   "referência · Tipo de Planeta$1"
+  ],
+  [
+   "reference · Race( · .+)?",
+   "referência · Raça$1"
+  ],
+  [
+   "reference · Government( · .+)?",
+   "referência · Governo$1"
+  ],
+  [
+   "reference · Component( · .+)?",
+   "referência · Componente$1"
+  ],
+  [
+   "reference · Research( · .+)?",
+   "referência · Pesquisa$1"
+  ],
+  [
+   "reference · Galactopedia( · .+)?",
+   "referência · Galactopédia$1"
+  ],
+  [
+   "kind · (\\d+)",
+   "tipo · $1"
+  ],
+  [
+   "system · (\\d+)",
+   "sistema · $1"
+  ],
+  [
+   "mission · (\\d+)",
+   "missão · $1"
+  ],
+  [
+   "commands · (\\d+)",
+   "comandos · $1"
+  ],
+  [
+   "· fuel · stock (\\S+)",
+   "· combustível · estoque $1"
+  ],
+  [
+   "· construction · stock (\\S+)",
+   "· construção · estoque $1"
+  ],
+  [
+   "· luxury · stock (\\S+)",
+   "· luxo · estoque $1"
+  ],
+  [
+   "· other · stock (\\S+)",
+   "· outro · estoque $1"
+  ],
+  [
+   "· stock (\\S+)",
+   "· estoque $1"
+  ],
+  [
+   "(.+) · mined: (.+)",
+   "$1 · minerado: $2"
+  ],
+  [
+   "mined: (.+)",
+   "minerado: $1"
+  ],
+  [
+   "Resources · (\\d+)",
+   "Recursos · $1"
+  ],
+  [
+   "Go to (.+) in the game ›",
+   "Ir para $1 no jogo ›"
+  ],
+  [
+   "(\\d+) of (\\d+)",
+   "$1 de $2"
+  ],
+  [
+   "Used by (\\d+) components",
+   "Usado por $1 componentes"
+  ],
+  [
+   "(.+) needs (\\d+(?:\\.\\d+)?|\\?) of it",
+   "$1 precisa de $2"
+  ],
+  [
+   "The Galactopedia's rule: suitability = \\(planet quality − the race's minimum\\) \\+ the race's modifier; worth colonizing from about \\+20\\. \"Typical\" uses this type's usual quality \\((\\d+%|–)\\)\\. Base values, before colonization research\\. Your races first\\.",
+   "A regra da Galactopédia: adequação = (qualidade do planeta − mínimo da raça) + modificador da raça; vale colonizar a partir de cerca de +20. \"Típica\" usa a qualidade usual deste tipo ($1). Valores base, antes da pesquisa de colonização. Suas raças primeiro."
+  ],
+  [
+   "([+−]?\\d+) to ([+−]?\\d+)",
+   "$1 a $2"
+  ],
+  [
+   "After all (\\d+) levels of research",
+   "Após todos os $1 níveis de pesquisa"
+  ],
+  [
+   "About (.+)",
+   "Sobre $1"
+  ],
+  [
+   "Level (\\d+)",
+   "Nível $1"
+  ],
+  [
+   "researching (\\d+%)",
+   "pesquisando $1"
+  ],
+  [
+   "queued (\\d+%)",
+   "na fila $1"
+  ],
+  [
+   "started (\\d+%)",
+   "iniciado $1"
+  ],
+  [
+   "(.+) bays",
+   "Compart. de $1"
+  ],
+  [
+   "(\\d+) S · (\\d+) L",
+   "$1 P · $2 G"
+  ],
+  [
+   "up to (\\d+)",
+   "até $1"
+  ],
+  [
+   "(.+) · level (\\d+)",
+   "$1 · nível $2"
+  ],
+  [
+   "level (\\d+)",
+   "nível $1"
+  ],
+  [
+   "Every race's version · (\\d+)",
+   "Versão de cada raça · $1"
+  ],
+  [
+   "(.+) · upkeep (\\S+)",
+   "$1 · manut. $2"
+  ],
+  [
+   "(.+) \\(empire-wide\\)",
+   "$1 (todo o império)"
+  ],
+  [
+   "At most (\\d+) per empire, (\\d+) in the galaxy\\.",
+   "No máximo $1 por império, $2 na galáxia."
+  ],
+  [
+   "At most (\\d+) per empire\\.",
+   "No máximo $1 por império."
+  ],
+  [
+   "minimum ([+−]?\\d+|–)",
+   "mínimo $1"
+  ],
+  [
+   "suitability ([+−]?\\d+|–)",
+   "adequação $1"
+  ],
+  [
+   "(.+): attack ([+-]?\\d+%), defense ([+-]?\\d+%), recovery ([+-]?\\d+%), maintenance ([+-]?\\d+%)",
+   "$1: ataque $2, defesa $3, recuperação $4, manutenção $5"
+  ],
+  [
+   "(.+): defense ([+-]?\\d+%), recovery ([+-]?\\d+%), maintenance ([+-]?\\d+%)",
+   "$1: defesa $2, recuperação $3, manutenção $4"
+  ],
+  [
+   "(.+): attack ([+-]?\\d+%), recovery ([+-]?\\d+%), maintenance ([+-]?\\d+%)",
+   "$1: ataque $2, recuperação $3, manutenção $4"
+  ],
+  [
+   "(.+): recovery ([+-]?\\d+%), maintenance ([+-]?\\d+%)",
+   "$1: recuperação $2, manutenção $3"
+  ],
+  [
+   "(.+): attack ([+-]?\\d+%), defense ([+-]?\\d+%), maintenance ([+-]?\\d+%)",
+   "$1: ataque $2, defesa $3, manutenção $4"
+  ],
+  [
+   "(.+): defense ([+-]?\\d+%), maintenance ([+-]?\\d+%)",
+   "$1: defesa $2, manutenção $3"
+  ],
+  [
+   "(.+): attack ([+-]?\\d+%), maintenance ([+-]?\\d+%)",
+   "$1: ataque $2, manutenção $3"
+  ],
+  [
+   "(.+): maintenance ([+-]?\\d+%)",
+   "$1: manutenção $2"
+  ],
+  [
+   "(.+): attack ([+-]?\\d+%), defense ([+-]?\\d+%), recovery ([+-]?\\d+%)",
+   "$1: ataque $2, defesa $3, recuperação $4"
+  ],
+  [
+   "(.+): defense ([+-]?\\d+%), recovery ([+-]?\\d+%)",
+   "$1: defesa $2, recuperação $3"
+  ],
+  [
+   "(.+): attack ([+-]?\\d+%), recovery ([+-]?\\d+%)",
+   "$1: ataque $2, recuperação $3"
+  ],
+  [
+   "(.+): recovery ([+-]?\\d+%)",
+   "$1: recuperação $2"
+  ],
+  [
+   "(.+): attack ([+-]?\\d+%), defense ([+-]?\\d+%)",
+   "$1: ataque $2, defesa $3"
+  ],
+  [
+   "(.+): defense ([+-]?\\d+%)",
+   "$1: defesa $2"
+  ],
+  [
+   "(.+): attack ([+-]?\\d+%)",
+   "$1: ataque $2"
+  ],
+  [
+   "Hint (\\d+)",
+   "Dica $1"
+  ],
+  [
+   "([▾▸]) Your empire( ·)?",
+   "$1 Seu império$2"
+  ],
+  [
+   "([▾▸]) Your colonies of this type · (\\d+)",
+   "$1 Suas colônias deste tipo · $2"
+  ],
+  [
+   "([▾▸]) Your colonies with (.+) · (\\d+)",
+   "$1 Suas colônias com $2 · $3"
+  ],
+  [
+   "(.+) · quality (\\d+%)( · .+)?",
+   "$1 · qualidade $2$3"
+  ],
+  [
+   "Go to (.+)",
+   "Ir para $1"
+  ],
+  [
+   "(.+) \\(your empire\\)",
+   "$1 (seu império)"
+  ],
+  [
+   "(.+) \\(not met yet\\)",
+   "$1 (ainda não contatado)"
+  ]
+ ]
+}
