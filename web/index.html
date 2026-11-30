@@ -610,8 +610,11 @@
   .mhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--mut); font-size: 12px; }
   .mbox h3 { margin: 0; font: 600 20px var(--cond); letter-spacing: .03em; }
   .mtext p { margin: 0 0 8px; line-height: 1.5; }
+  .mtext > :last-child { margin-bottom: 0; }
   .mtask { color: var(--mut); }
-  .mactions { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* The buttons keep their distance from the text; with none (an offer that expired), no empty row below */
+  .mactions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .mactions:not(:has(button)) { display: none; }
   .mbox.wide { width: min(600px, calc(100% - 32px)); }
   #resModalBody .scard { background: var(--panel-h); }
   /* In the resource modal: always three columns (two on a phone), so every group lines up */
