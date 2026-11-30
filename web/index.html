@@ -2806,7 +2806,8 @@ function richText(s) {
 
 // ---- Message log drawer ----
 // The log on the right side, refreshed with the page; on a wide screen it pushes the page aside so both stay
-// in view. Pending suggestions first (with Accept / Decline), then the newest messages; click opens one whole.
+// in view. Pending suggestions first (marked "awaiting"), then the newest messages; click opens one whole, with the
+// game's buttons in the modal.
 let logOpen = false, logPrio = 0, logShown = [], logSig = '', logQuery = '', logType = '', logTypesSig = '';
 try { logOpen = localStorage.getItem('overview.log') === '1'; logPrio = +(localStorage.getItem('overview.logPrio') || 0); logType = localStorage.getItem('overview.logType') || ''; } catch (e) { }
 function setLog(open) {
@@ -2867,9 +2868,8 @@ function renderLog(messages) {
     const waiting = !isAnswered(m);
     const suggestion = ((m.pending && m.advisor) || m.onScreen) && waiting;
     return `<div class="lrow${suggestion ? ' pend' : ''}" data-n="${n}">
-      <div class="lmeta"><i style="background:${color(m.priority)}"></i>${esc(m.date || '')} · ${esc(human(m.type))}${!waiting ? ' · <span class="mut">answered</span>' : m.pending && m.advisor ? ' · <span class="mk-warn">awaiting</span>' : m.onScreen ? ' · <span class="mk-warn">open in the game</span>' : ''}</div>
+      <div class="lmeta"><i style="background:${color(m.priority)}"></i>${esc(m.date || '')} · ${esc(human(m.type))}${!waiting ? ' · <span class="mut">answered</span>' : (m.pending && m.advisor) || m.answerable ? ' · <span class="mk-warn" title="Waits for your answer: click it to answer">awaiting</span>' : m.onScreen ? ' · <span class="mk-warn">open in the game</span>' : ''}</div>
       <b>${esc(m.title || '')}</b><span>${esc(plain(suggestion && m.task ? m.task : m.text))}</span>
-      ${hasGameButtons(m) ? `<div class="tactions">${gameButtons(m)}</div>` : ''}
     </div>`;
   }).join('') || `<div class="ovempty">${messages.length && (q || logType) ? 'No message matches the search.' : 'No messages (or no game loaded).'}</div>`;
 }
@@ -2893,10 +2893,8 @@ $('logType').addEventListener('change', e => {
 $('logList').addEventListener('click', e => {
   const row = e.target.closest('.lrow');
   if (!row) return;
-  const m = logShown[+row.dataset.n];
-  const gb = e.target.closest('[data-gb]');
-  if (gb) pressDialog(m.key, gb.dataset.gb);
-  else openMessage(m);
+  // No buttons here (a list to skim): a message opens whole in the modal, which has the game's buttons.
+  openMessage(logShown[+row.dataset.n]);
 });
 
 /** Opens a message with its whole text; Accept / Decline for a pending advisor suggestion; Go to. */
