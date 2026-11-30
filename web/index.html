@@ -600,7 +600,7 @@
   .lmeta { display: flex; align-items: center; gap: 6px; color: var(--mut); font-size: 12px; }
   .lmeta i { width: 6px; height: 6px; transform: rotate(45deg); flex: none; }
   .lrow b { font-weight: 500; }
-  .lrow > span { color: var(--mut); font-size: 12px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .lrow > span { color: var(--mut); font-size: 13.5px; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
   /* Message modal */
   .modal { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.55); display: flex; justify-content: center; align-items: flex-start; padding-top: 10vh; }
@@ -996,7 +996,7 @@
   /* A long game button (Take me to the location of ...) keeps one line: cut with an ellipsis, never squeezing the others */
   .tactions .abtn, .tactions .mute { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 24px; flex: none; }
   .gbtns { display: contents; }
-  .toast > span:not(.mres) { color: var(--mut); font-size: 12px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .toast > span:not(.mres) { color: var(--mut); font-size: 13.5px; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
   /* In a toast the message's own buttons go left; muting its type is a small icon in the top-right corner */
   .toast .tactions { justify-content: flex-start; margin-top: 12px; }
   .toast .tactions:not(:has(button)) { display: none; }
