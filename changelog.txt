@@ -1,5 +1,22 @@
 Empire Overview - changelog
 
+0.5.0-alpha (2026-11-30)
+- Colonies: New colonies, the game's own list of colonization targets in
+  its priority, with suitability for your best race (its band and stars as
+  the game shows them, each race on hover), quality, an independent
+  colony's people and the chance they join you, colony ships on the way,
+  resources and danger.
+- Messages can follow the game's own message filter: the Messages tab,
+  the log drawer and Latest messages show what the game shows, and the
+  game's preset (All Types, Default, Focussed, Priority) can be picked from
+  the page, changing it in the game too. Alerts have their own switch.
+- Diplomacy: under "concerned at your friendship with our enemies", their
+  enemies as the game counts them (the same list as its tooltip, the ones
+  you have not met too), how they feel about each and your treaties with
+  each. A relation's tooltip puts each side on its own line.
+- Header: play / pause, mute and music volume at the right of the status
+  line, so the tabs fit in one row on the top.
+
 0.4.1-alpha (2026-11-29)
 - Who likes whom: empires and pirates in one table, so you can see how an
   empire feels about each pirate; chips above it pick who shows (all,
