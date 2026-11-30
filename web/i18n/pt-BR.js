@@ -3589,6 +3589,22 @@ window.OV_PT = {
    "$1 em construção"
   ],
   [
+   "Strength ([\\d.,]+)",
+   "Força $1"
+  ],
+  [
+   "average damage per second ([\\d.]+)",
+   "dano médio por segundo $1"
+  ],
+  [
+   "weapon range ([\\d,]+)",
+   "alcance das armas $1"
+  ],
+  [
+   "(\\d+) interceptors, (\\d+) bombers, (\\d+) being built",
+   "$1 interceptadores, $2 bombardeiros, $3 em construção"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],

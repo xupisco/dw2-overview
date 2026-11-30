@@ -949,6 +949,7 @@
   .fleetrow .fpost { margin-left: auto; color: var(--mut); font-size: 12px; min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fsum { color: var(--mut); font-size: 12px; align-self: center; }
   .srow.base .smission a.go { white-space: nowrap; }
+  .srow.base .bbonus { color: var(--ok); overflow: hidden; text-overflow: ellipsis; cursor: help; }
   .srow { display: grid; grid-template-columns: 30px minmax(170px, 1fr) minmax(260px, 1.6fr) minmax(200px, 1.2fr) 170px 40px; gap: 10px; align-items: center;
     padding: 5px 10px; background: var(--panel); cursor: pointer; }
   .srow:hover { background: var(--hover); }
@@ -967,7 +968,9 @@
   .sorders { color: var(--mut); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sfuel { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-variant-numeric: tabular-nums; }
   .sname.one { flex-direction: row; align-items: baseline; gap: 8px; }
-  .sname.one small { flex: none; }
+  /* The role gives way (cut) instead of running under the next column. */
+  .sname.one { overflow: hidden; }
+  .sname.one small { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   /* The name wins: chips stay on one line and the fleet's gives way first (cut, whole on hover). */
   .sname.one b { flex: 0 0.001 auto; min-width: 4em; }
   .sname.one .chip { flex: 0 1 auto; min-width: 2.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3703,12 +3706,19 @@ function renderBaseView() {
       const doing = s.missionText && shipBucket(s) !== 'yard' ? ` <span class="mut">·</span> <span class="smtext">${esc(plain(s.missionText))}</span>` : '';
       const warn = [s.damage ? `<span class="flag" title="Hull damage">✚ ${Math.round(s.damage * 100)}%</span>` : '',
         s.shields != null && s.shields < 0.5 && built == null ? `<span class="mk-warn" title="Shield strength">Shields ${Math.round(s.shields * 100)}%</span>` : ''].filter(Boolean).join('');
+      // What the game's ship panel shows besides: the bonuses it gives, its weapons and fighters, its cargo.
+      const bonuses = plainLines(s.bonuses).split('\n').filter(Boolean);
+      const bonus = bonuses.length ? ` <span class="mut">·</span> <span class="bbonus" title="${esc(bonuses.join('\n'))}">${esc(bonuses[0])}${bonuses.length > 1 ? ` <span class="mut">+${bonuses.length - 1}</span>` : ''}</span>` : '';
+      const arms = s.strength ? `<span class="mut" title="${esc(['Strength ' + s.strength, s.dps ? 'average damage per second ' + s.dps : '', s.weaponRange ? 'weapon range ' + s.weaponRange.toLocaleString('en-US') : ''].filter(Boolean).join(' · '))}">⚔ ${fmt.big(s.strength)}</span>` : '';
+      const craft = (s.interceptors || 0) + (s.bombers || 0);
+      const hangar = craft || s.fightersBuilding ? `<span class="mut" title="${esc(`${s.interceptors || 0} interceptors, ${s.bombers || 0} bombers, ${s.fightersBuilding || 0} being built`)}">✈ ${craft}</span>` : '';
+      const state = [arms, hangar, warn].filter(Boolean).join('');
       html += `<div class="srow base" data-n="${n}">
         <span class="sicon">${icon('Bases', 15)}</span>
         <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small></span>
-        <span class="smission">${where}${doing}</span>
-        <span class="sfuel">${built != null ? `<span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : ''}</span>
-        <span class="swarncol">${warn ? `<span class="swarn">${warn}</span>` : ''}</span>
+        <span class="smission">${where}${doing}${bonus}</span>
+        <span class="sfuel">${built != null ? `<span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : shipState(s).cargo}</span>
+        <span class="swarncol">${state ? `<span class="swarn">${state}</span>` : ''}</span>
         <span class="sflags">${s.building && built == null ? '<span title="Under repair">⚒</span>' : ''}</span>
       </div>`;
     }

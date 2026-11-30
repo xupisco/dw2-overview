@@ -251,6 +251,18 @@ internal sealed class ShipRow
     /// <summary>Bases: the planet, moon or asteroid the base orbits (Ship.Parent), for /api/goto {"type": "orb"}.</summary>
     public string Place { get; set; }
     public int? PlaceId { get; set; }
+    /// <summary>Bases: the game's strength (StrengthCached), weapon damage per second and the longest weapon range,
+    /// as in the ship panel's ARMAS line; null for a base without weapons.</summary>
+    public double? Strength { get; set; }
+    public double? Dps { get; set; }
+    public double? WeaponRange { get; set; }
+    /// <summary>Bases: the fighters it carries (interceptors, bombers, being built), as in the ship panel.</summary>
+    public int? Interceptors { get; set; }
+    public int? Bombers { get; set; }
+    public int? FightersBuilding { get; set; }
+    /// <summary>Bases: the bonuses it gives, one per line in the game's words (Ship.Bonuses; for a research station,
+    /// those of the planet or moon it orbits).</summary>
+    public string Bonuses { get; set; }
     public string Design { get; set; }
     public string System { get; set; }
     public string Fleet { get; set; }
@@ -488,6 +500,38 @@ internal static class Views
     }
 
     private static string lastAbandoned;
+    private static readonly HashSet<string> probedBases = new();
+
+    /// <summary>A base's weapons, fighters and bonuses (the ship panel's ARMAS and BÔNUS lines).</summary>
+    private static void BaseDetails(Galaxy galaxy, Ship ship, ShipRow row)
+    {
+        // The panel's FORÇA counts the fighters (Rioss Station: 126 = StrengthCachedWithFighters); its DPS is the
+        // average of the damage rates at zero and at the longest range (8.9 = (13.08 + 4.62) / 2).
+        float strength = Safe(() => ship.StrengthCachedWithFighters);
+        float zero = Safe(() => ship.Summary.WeaponDamageRateZeroRange), longest = Safe(() => ship.Summary.WeaponDamageRateLongestRange);
+        float range = Safe(() => ship.Summary.WeaponLongestRange);
+        if (float.IsFinite(strength) && strength > 0) row.Strength = Math.Round(strength);
+        if (float.IsFinite(zero) && zero > 0) row.Dps = Math.Round((zero + (float.IsFinite(longest) ? longest : zero)) / 2, 1);
+        if (float.IsFinite(range) && range > 0) row.WeaponRange = Math.Round(range);
+        var fighters = Copy(Safe(() => ship.Fighters));
+        if (fighters.Count > 0)
+        {
+            row.Interceptors = fighters.Count(f => f != null && f.Role == ShipRole.FighterInterceptor);
+            row.Bombers = fighters.Count(f => f != null && f.Role == ShipRole.FighterBomber);
+            row.FightersBuilding = fighters.Count(f => f != null && Safe(() => f.IsUnderConstructionOrRepair));
+        }
+        string bonuses = Safe(() => TextHelper.ResolveDescription(ship.Bonuses, "\n", false));
+        // A research station gives the research bonus of the planet or moon it orbits (the panel's BÔNUS line).
+        if (string.IsNullOrWhiteSpace(bonuses) && ship.Role == ShipRole.ResearchStation)
+            bonuses = Safe(() => TextHelper.ResolveDescription((ship.Parent.Resolve(galaxy) as Orb)?.Bonuses, "\n", false));
+        row.Bonuses = string.IsNullOrWhiteSpace(bonuses) ? null : bonuses;
+        // Once per base kind: the raw values next to what the panel shows, to check the choices above.
+        string kind = ship.Role.ToString();
+        if (probedBases.Add(kind))
+        {
+            Log.Info($"Base probe {ship.Name} ({kind}): strength {strength} withFighters {Safe(() => ship.StrengthCachedWithFighters)} dps0 {zero} dpsLong {longest} mainDps0 {Safe(() => ship.Summary.WeaponMainDamageRateZeroRange)} mainDpsLong {Safe(() => ship.Summary.WeaponMainDamageRateLongestRange)} firepower {Safe(() => ship.Summary.WeaponFirepower)} range {range} fighters {fighters.Count} research {Safe(() => ship.Summary.Research)} bonuses [{bonuses?.Replace("\n", " | ")}] parentBonuses [{Safe(() => TextHelper.ResolveDescription((ship.Parent.Resolve(galaxy) as Orb)?.Bonuses, " | ", false))}]");
+        }
+    }
 
     /// <summary>
     /// The game's Abandoned Ships and Bases list (Empire.AbandonedShips, in its own priority): a wreck the empire
@@ -609,7 +653,10 @@ internal static class Views
                 row.Place = Safe(() => parent.Name);
                 row.PlaceId = parent.OrbId;
             }
-            if (!ship.IsBase)
+            if (ship.IsBase)
+            {
+                BaseDetails(galaxy, ship, row);
+            }
             {
                 var cargo = Copy(Safe(() => ship.Cargo)).Where(c => (float)c.Amount >= 1f)
                     .GroupBy(c => c.ResourceId)
