@@ -6837,6 +6837,8 @@ const dipTrend = t => t == null || Math.abs(t) < 0.05
 const dipEmp = id => id === dip?.own?.id ? dip.own : dip?.empires.find(e => e.id === id);
 const dipDot = e => `<i class="edot" style="--c:${galColor(e) || 'var(--mut)'}"></i>`;
 const dipKindOf = e => e.kind || 'empire';
+/** Independent colonies and threats have only the Relations view: they are not in the table, and their months say nothing. */
+const dipOnlyRelations = () => dipKind === 'independent' || dipKind === 'menace';
 /** Which kind of faction, beside a name where several kinds are listed together. */
 /** The game's victory progress (its Victory Conditions screen, empires met only), by empire id; null for pirates and colonies. */
 const dipVic = id => dip?.victory?.empires?.find(v => v.id === id) || null;
@@ -6904,9 +6906,9 @@ function renderDiplomacy() {
   if (!groups[dipKind]?.length) dipKind = DIP_KINDS.find(([k]) => groups[k].length)?.[0] || 'empire';
   $('dipfilters').innerHTML = `<span class="seg" title="As the game keeps them apart">${DIP_KINDS.filter(([k]) => groups[k].length || k === 'empire')
       .map(([k, l]) => `<button type="button" data-dk="${k}" class="${k === dipKind ? 'on' : ''}">${l}<em>${groups[k].length}</em></button>`).join('')}</span>`
-    + `<span class="seg">${DIP_VIEWS.filter(([k]) => dipKind !== 'independent' || k === 'relations')
+    + `<span class="seg">${DIP_VIEWS.filter(([k]) => dipOnlyRelations() ? k === 'relations' : true)
       .map(([k, l]) => `<button type="button" data-dv="${k}" class="${k === dipView ? 'on' : ''}">${l}</button>`).join('')}</span>` + vic;   // victory at the right end of the controls' line
-  const view = dipKind === 'independent' ? 'relations' : dipView;
+  const view = dipOnlyRelations() ? 'relations' : dipView;   // independent colonies and threats: nothing to compare over time or in the table
   // The second line: your numbers on the left, the counts on the right.
   $('count').innerHTML = me + `<span>${groups.empire.length} empires · ${groups.pirate.length} pirates · ${groups.independent.length} independent colonies met</span>`;
   $('dipMain').hidden = view !== 'relations';
