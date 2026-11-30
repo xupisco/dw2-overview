@@ -101,7 +101,7 @@ The page is one client of a small JSON API, so other front ends could use it too
 |---|---|
 | `/api/goto` | `{"type": "ship" \| "orb" \| "fleet", "id": 123}`: select and center it in the game |
 | `/api/key` | `{"id": 7}`: run one of the game's key mappings |
-| `/api/suggestion` | `{"key": "...", "accept": true}` or `{"key": "...", "button": "yes" \| "no" \| "other" \| "show"}`: answer an advisor suggestion or press a button of the game's message dialog |
+| `/api/suggestion` | `{"key": "...", "accept": true}` or `{"key": "...", "button": "yes" \| "no" \| "other" \| "show"}`: answer an advisor suggestion or press a button of the game's message dialog; `"button": "open"` only opens a message that waits for an answer in that dialog, so its buttons show up |
 | `/api/research` | `{"id": 266}`: open a project in the research screen |
 | `/api/audio` | `{"mute": true}` or `{"music": 0.5}` |
 | `/api/msgpreset` | `{"id": 1}`: pick the game's message filter preset (the order of `gameFilter.presets` in `/api/messages`) |
