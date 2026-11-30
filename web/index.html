@@ -999,7 +999,11 @@
   .tactions .abtn, .tactions .mute { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 24px; flex: none; }
   .gbtns { display: contents; }
   .toast > span:not(.mres) { color: var(--mut); font-size: 12px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
-  .toast .mute { height: 24px; padding: 0 10px; border: 0; background: var(--track); color: var(--mut); font-size: 12px; cursor: pointer; }
+  /* In a toast the message's own buttons go left; muting its type is a small icon in the top-right corner */
+  .toast .tactions { justify-content: flex-start; margin-top: 12px; }
+  .toast .tactions:not(:has(button)) { display: none; }
+  .toast > b { padding-right: 26px; }
+  .toast .mute { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--mut); cursor: pointer; }
   .toast .mute:hover { background: var(--hover); color: var(--tx); }
 
   /* Command palette (Ctrl+K) */
@@ -2436,8 +2440,8 @@ function toast(m, onClick) {
   el.className = 'toast prio-' + (m.priority || 'Normal');
   const suggestion = m.pending && m.advisor;
   el.innerHTML = `<b>${esc(m.title || 'Message')}</b><span>${esc(plain(m.task && suggestion ? m.task : m.text))}</span>${placeResources(m)}
-    <div class="tactions"><span class="gbtns">${gameButtons(m)}</span>${m.rule ? ''
-      : `<button type="button" class="mute" data-t="mute" title="No more alerts for this type of message">Mute ${esc(human(m.type))}</button>`}</div>`;
+    <div class="tactions"><span class="gbtns">${gameButtons(m)}</span></div>${m.rule ? ''
+      : `<button type="button" class="mute" data-t="mute" title="Mute ${esc(human(m.type))}: no more alerts for this type of message" aria-label="Mute ${esc(human(m.type))}">${SPEAKER}<path d="m16 9 5 6m0-6-5 6"/></svg></button>`}`;
   el.title = 'Click to read it whole · right-click to dismiss';
   el.msg = m;
   el.addEventListener('click', e => {
