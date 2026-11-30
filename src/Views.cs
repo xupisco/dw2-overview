@@ -248,6 +248,9 @@ internal sealed class ShipRow
     /// <summary>The mission's places ("from Kintaris 10 Mining Station to Goma Spaceport"), to make them links.</summary>
     public List<PlaceRow> Places { get; set; }
     public bool IsBase { get; set; }
+    /// <summary>Bases: the planet, moon or asteroid the base orbits (Ship.Parent), for /api/goto {"type": "orb"}.</summary>
+    public string Place { get; set; }
+    public int? PlaceId { get; set; }
     public string Design { get; set; }
     public string System { get; set; }
     public string Fleet { get; set; }
@@ -601,6 +604,11 @@ internal static class Views
                 Shields = Ratio(Safe(() => (float)ship.Shields), Safe(() => ship.Summary.ShieldCapacity)),
             });
             var row = rows[^1];
+            if (ship.IsBase && Safe(() => ship.Parent.Resolve(galaxy)) is Orb parent)
+            {
+                row.Place = Safe(() => parent.Name);
+                row.PlaceId = parent.OrbId;
+            }
             if (!ship.IsBase)
             {
                 var cargo = Copy(Safe(() => ship.Cargo)).Where(c => (float)c.Amount >= 1f)
@@ -1069,11 +1077,24 @@ internal static class Views
             var lead = Safe(() => fleet.LeadShip);
             var target = none ? null : Safe(() => mission.PrimaryTarget.Resolve(galaxy)) as StellarObject;
             var (targetType, targetId) = Target(target);
+            // The admiral: the fleet's character with the FleetAdmiral role, with the bonuses the player knows of.
+            var admiral = Copy(Safe(() => fleet.Characters)).FirstOrDefault(c => c != null && c.PrimaryRole == CharacterRole.FleetAdmiral);
+            float strength = Safe(() => fleet.StrengthCached);
             rows.Add(new
             {
                 id = fleet.FleetId,
                 name = Safe(() => fleet.Name),
                 role = Safe(() => TextHelper.ResolveDescription(fleet.Role)),
+                // The game's own line for the fleet's role and posture, as in its fleet list.
+                posture = Safe(() => TextHelper.ResolveFleetRoleFullDescription(fleet)),
+                system = Safe(() => fleet.GetCurrentSystem()?.Name),
+                strength = float.IsFinite(strength) ? Math.Round(strength) : 0,
+                admiral = admiral == null ? null : new
+                {
+                    id = admiral.CharacterId,
+                    name = Safe(() => admiral.Name),
+                    bonuses = Safe(() => TextHelper.ResolveDescription(admiral.BonusesKnown, "\n", false)),
+                },
                 mission = none ? null : Safe(() => mission.Type.ToString()),
                 missionText = none ? null : Safe(() => TextHelper.ResolveMissionDescription(galaxy, empire, lead, mission)),
                 target = Safe(() => (target as INamed)?.Name),

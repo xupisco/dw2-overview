@@ -8,7 +8,29 @@
   "1 fleet": "1 frota",
   "1 colony": "1 colônia",
   "Collapse all groups": "Recolher todos os grupos",
-  "Expand all groups": "Expandir todos os grupos"
+  "Expand all groups": "Expandir todos os grupos",
+  "View": "Visão",
+  "What to look at": "O que ver",
+  "Admiral": "Almirante",
+  "Military in no fleet": "Militares sem frota",
+  "No known bonuses": "Nenhum bônus conhecido",
+  "Select the fleet in the game": "Selecionar a frota no jogo",
+  "The fleet's strength, as the game counts it": "A força da frota, como o jogo a calcula",
+  "The game's strength for each fleet, added up": "A força de cada frota no jogo, somada",
+  "Ships with hull damage": "Naves com dano ao casco",
+  "Ships with under a quarter of their fuel": "Naves com menos de um quarto do combustível",
+  "Ships being built, repaired or refitted": "Naves em construção, reparo ou modernização",
+  "Spaceports": "Portos espaciais",
+  "Resorts": "Resorts",
+  "Defense": "Defesa",
+  "Monitoring": "Monitoramento",
+  "Shield strength": "Força dos escudos",
+  "Under repair": "Em reparo",
+  "No fleets (or no game loaded).": "Nenhuma frota (ou nenhum jogo carregado).",
+  "No bases (or no game loaded).": "Nenhuma base (ou nenhum jogo carregado).",
+  "1 idle ship": "1 nave ociosa",
+  "✚ 1 damaged": "✚ 1 danificada",
+  "strength": "força"
  },
  "patterns": [
   [
@@ -38,6 +60,38 @@
   [
    "Diameter ([\\d,]+)",
    "Diâmetro $1"
+  ],
+  [
+   "(\\d+) fleets",
+   "$1 frotas"
+  ],
+  [
+   "strength ([\\d.,]+[KMBT]?)",
+   "força $1"
+  ],
+  [
+   "✚ (\\d+) damaged",
+   "✚ $1 danificadas"
+  ],
+  [
+   "(\\d+) low on fuel",
+   "$1 com pouco combustível"
+  ],
+  [
+   "(\\d+) in yard",
+   "$1 no estaleiro"
+  ],
+  [
+   "(\\d+) idle ships",
+   "$1 naves ociosas"
+  ],
+  [
+   "(\\d+) being built",
+   "$1 em construção"
+  ],
+  [
+   "Shields (\\d+%)",
+   "Escudos $1"
   ]
  ]
 }

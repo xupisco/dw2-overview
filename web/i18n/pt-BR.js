@@ -1452,7 +1452,28 @@ window.OV_PT = {
   "Existing population at independent colony is already suitable for this location.": "A população da colônia independente já é adequada a este local.",
   "Warning (the game's): colonies with suitability below 20 incur high support costs, which may make them a net drain on your economy.": "Aviso (do jogo): colônias com adequação abaixo de 20 têm custos de suporte altos, que podem torná-las um prejuízo para a sua economia.",
   "1 ship": "1 nave",
-  "1 fleet": "1 frota"
+  "1 fleet": "1 frota",
+  "View": "Visão",
+  "What to look at": "O que ver",
+  "Admiral": "Almirante",
+  "Military in no fleet": "Militares sem frota",
+  "No known bonuses": "Nenhum bônus conhecido",
+  "Select the fleet in the game": "Selecionar a frota no jogo",
+  "The fleet's strength, as the game counts it": "A força da frota, como o jogo a calcula",
+  "The game's strength for each fleet, added up": "A força de cada frota no jogo, somada",
+  "Ships with hull damage": "Naves com dano ao casco",
+  "Ships with under a quarter of their fuel": "Naves com menos de um quarto do combustível",
+  "Ships being built, repaired or refitted": "Naves em construção, reparo ou modernização",
+  "Spaceports": "Portos espaciais",
+  "Resorts": "Resorts",
+  "Defense": "Defesa",
+  "Monitoring": "Monitoramento",
+  "Shield strength": "Força dos escudos",
+  "Under repair": "Em reparo",
+  "No fleets (or no game loaded).": "Nenhuma frota (ou nenhum jogo carregado).",
+  "No bases (or no game loaded).": "Nenhuma base (ou nenhum jogo carregado).",
+  "✚ 1 damaged": "✚ 1 danificada",
+  "strength": "força"
  },
  "patterns": [
   [
@@ -3556,6 +3577,18 @@ window.OV_PT = {
    "Diâmetro $1"
   ],
   [
+   "strength ([\\d.,]+[KMBT]?)",
+   "força $1"
+  ],
+  [
+   "(\\d+) low on fuel",
+   "$1 com pouco combustível"
+  ],
+  [
+   "(\\d+) being built",
+   "$1 em construção"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],
@@ -4098,6 +4131,22 @@ window.OV_PT = {
   [
    "([^·]+) · Story( ·)?",
    "$1 · História$2"
+  ],
+  [
+   "(\\d+) fleets",
+   "$1 frotas"
+  ],
+  [
+   "✚ (\\d+) damaged",
+   "✚ $1 danificadas"
+  ],
+  [
+   "(\\d+) in yard",
+   "$1 no estaleiro"
+  ],
+  [
+   "Shields (\\d+%)",
+   "Escudos $1"
   ]
  ]
 };

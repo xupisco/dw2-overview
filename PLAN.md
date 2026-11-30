@@ -89,3 +89,21 @@ Notas internas, em português. Achados sobre o jogo em [FINDINGS.md](FINDINGS.md
    - 2026-11-26: **publicado na Workshop como alpha 0.1.0-alpha**, pelo launcher: id `3846464373` (https://steamcommunity.com/sharedfiles/filedetails/?id=3846464373). O `workshopId` (no `mod.json`) e o `dw2modlauncher.json` (`uid`, `author`) voltaram para o repositório e vão no build. Falta: imagens de `workshop\` na galeria (Leandro).
    - 2026-11-26: porta nas configurações do launcher (`settings.schema.json`, grupo Server, chave `Port`, tipo `float` porque o launcher não tem inteiro; o mod arredonda e aceita 1024–65535). O `overview.json` continua para desenvolvimento e as chaves que ele tiver vencem as do launcher; o `install.ps1 -LiveWeb` não grava mais `port` nele. Não testado no launcher ainda.
    - 2026-11-26: preparado para a Workshop como ALPHA (`0.1.0-alpha`, nome "Empire Overview (Alpha)"): `description.bbcode` no formato do UI Themes, `preview.jpg` (2560x1440, `tools\build-thumbnail.ps1` a partir de `tools\thumbnail.html`, que usa a captura da Overview) e galeria em `workshop\` (overview, construction, resources, ships; `tools\build-screenshots.ps1` captura a página ao vivo com o Edge headless, jogo aberto). Colonies e Research ficaram de fora (vazias com 1 colônia). Textos não falam mais em celular: o servidor só responde em localhost. Falta: publicar pelo launcher (Leandro), trazer o `workshopId` e o `dw2modlauncher.json` para o repositório, imagens na galeria.
+11. [ ] Aba Ships em quatro visões (pedido do Leandro, 2026-11-30): com 293 naves a lista única não serve, e cada grupo
+    precisa de colunas diferentes. Seletor no topo: **Frotas · Trabalho · Exploração · Bases**.
+    - **Frotas** (primeiro): uma linha por frota com missão, sistema, força (`Fleet.StrengthCached`), composição por
+      função (como a tabela do tooltip do jogo), danificadas e com combustível baixo, postura e alcance
+      (`TextHelper.ResolveFleetRoleFullDescription(fleet)`, a frase do jogo), almirante (`fleet.Characters`, papel
+      Admiral) com os bônus (`TextHelper.ResolveDescription(character.BonusesKnown, …)`). Abrir mostra as naves.
+      Militares sem frota num bloco à parte (é onde ficam as ociosas).
+    - **Bases**: filtro por tipo (porto, mineração, pesquisa, lazer, defensiva, monitoramento), onde está (sistema e
+      planeta/lua, `Ship.Parent`), em construção (%), sob ataque.
+    - **Trabalho** (Logística, Mineração, Construção): o que faz e o que leva (missão, de → para, carga); estaleiro
+      vira uma linha agregada ("37 cargueiros no estaleiro").
+    - **Exploração**: sistema que explora, combustível, alcance; ociosas em destaque.
+    - Feito (2026-11-30, só testado com dados falsos; falta conferir no jogo): seletor **View: All · Fleets · Bases**
+      ("All" é a lista antiga, com Group/Order). Frotas com tudo do item acima, filtro por papel da frota, frotas
+      fechadas por padrão. Bases agrupadas por sistema, com filtro por tipo, planeta/lua (link), % de construção,
+      dano e escudos abaixo de 50%. "Sob ataque" ficou de fora: não achei um campo simples na `Ship` (há
+      `Threats`, não investigado). Servidor: `fleets[]` ganhou `posture`, `system`, `strength`, `admiral`
+      {id, name, bonuses}; a linha da base ganhou `place`/`placeId`.
