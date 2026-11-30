@@ -3509,7 +3509,7 @@ function renderShips() {
   syncFoldAll();
 }
 /** One ship as a row or a card (the Table / Cards choice); remembered in shipRowsShown for the click. */
-function shipItemHtml(s, { inFleet = false, fleetChipRow = !!s.fleet } = {}) {
+function shipItemHtml(s, { inFleet = false, fleetChipRow = !!s.fleet, indent = inFleet } = {}) {
   const n = shipRowsShown.length;
   shipRowsShown.push(s);
   const bucket = shipBucket(s);
@@ -3535,7 +3535,7 @@ function shipItemHtml(s, { inFleet = false, fleetChipRow = !!s.fleet } = {}) {
     <span class="sfuel">${home}${st.cargo}${st.warn}</span>
   </div>`;
   }
-  return `<div class="srow${inFleet ? ' infleet' : ''}" data-n="${n}">
+  return `<div class="srow${indent ? ' infleet' : ''}" data-n="${n}">
     <span class="sicon">${icon(shipCategory(s), 15)}</span>
     <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small>${manual ? '<span class="chip man" title="Under manual orders">✋</span>' : ''}${fleetChipRow ? fleetChip(s, 'chip') : ''}</span>
     <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
@@ -3663,8 +3663,8 @@ function renderFleetView() {
     if (folded) continue;
     // A search that found the fleet itself shows all its ships; one that found ships shows those.
     const list = sortedBy(SHIP_ORDERS, shipSort, byType(key, !q || fleetHit(f) ? ships : ships.filter(s => shipMatches(s, q))));
-    const items = list.map(s => shipItemHtml(s, { inFleet: true, fleetChipRow: false })).join('');
-    html += shipView === 'cards' ? `<div class="shipcards infleet">${items}</div>` : items;
+    const items = list.map(s => shipItemHtml(s, { inFleet: true, fleetChipRow: false, indent: false })).join('');
+    html += shipView === 'cards' ? `<div class="shipcards">${items}</div>` : items;
   }
   for (const [key, label, list] of [['fleets:none', 'No fleet', looseShown], ['fleets:craft', 'Fighters and bombers', craftShown]]) {
     if (!list.length) continue;
