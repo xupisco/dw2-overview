@@ -523,16 +523,27 @@ internal static class Views
             row.Bombers = fighters.Count(f => f != null && f.Role == ShipRole.FighterBomber);
             row.FightersBuilding = fighters.Count(f => f != null && Safe(() => f.IsUnderConstructionOrRepair));
         }
-        string bonuses = Safe(() => TextHelper.ResolveDescription(ship.Bonuses, "\n", false));
-        // A research station gives the research bonus of the planet or moon it orbits (the panel's BÔNUS line).
-        if (string.IsNullOrWhiteSpace(bonuses) && ship.Role == ShipRole.ResearchStation)
-            bonuses = Safe(() => TextHelper.ResolveDescription((ship.Parent.Resolve(galaxy) as Orb)?.Bonuses, "\n", false));
-        row.Bonuses = string.IsNullOrWhiteSpace(bonuses) ? null : bonuses;
-        // Once per base kind: the raw values next to what the panel shows, to check the choices above.
-        string kind = ship.Role.ToString();
-        if (probedBases.Add(kind))
+        string own = Safe(() => TextHelper.ResolveDescription(ship.Bonuses, "\n", false));
+        // A research station gives the research bonus of where it is (the panel's BÔNUS line): the planet or moon
+        // it orbits (Oddoy +13% Construção), but not always that alone (Rioss Station on Iglode shows +10% Alta
+        // Tecnologia, Iglode has none of its own): the ship's complete bonuses without the empire's come first.
+        string complete = null, parent = null, parentComplete = null;
+        if (ship.Role == ShipRole.ResearchStation)
         {
-            Log.Info($"Base probe {ship.Name} ({kind}): strength {strength} withFighters {Safe(() => ship.StrengthCachedWithFighters)} dps0 {zero} dpsLong {longest} mainDps0 {Safe(() => ship.Summary.WeaponMainDamageRateZeroRange)} mainDpsLong {Safe(() => ship.Summary.WeaponMainDamageRateLongestRange)} firepower {Safe(() => ship.Summary.WeaponFirepower)} range {range} fighters {fighters.Count} research {Safe(() => ship.Summary.Research)} bonuses [{bonuses?.Replace("\n", " | ")}] parentBonuses [{Safe(() => TextHelper.ResolveDescription((ship.Parent.Resolve(galaxy) as Orb)?.Bonuses, " | ", false))}]");
+            var orb = Safe(() => ship.Parent.Resolve(galaxy)) as Orb;
+            complete = Safe(() => TextHelper.ResolveDescription(ship.GetBonusesCompleteCachedNoEmpire(DateTime.Now), "\n", false));
+            parent = Safe(() => TextHelper.ResolveDescription(orb?.Bonuses, "\n", false));
+            parentComplete = Safe(() => TextHelper.ResolveDescription(orb?.BonusesComplete, "\n", false));
+        }
+        string bonuses = new[] { own, complete, parentComplete, parent }.FirstOrDefault(b => !string.IsNullOrWhiteSpace(b));
+        row.Bonuses = bonuses;
+        // The raw values next to what the panel shows, to check the choices above: once per base kind, and every
+        // research station.
+        string kind = ship.Role.ToString();
+        if (probedBases.Add(kind) || (ship.Role == ShipRole.ResearchStation && probedBases.Add("id" + ship.ShipId)))
+        {
+            static string One(string s) => s?.Replace("\n", " | ");
+            Log.Info($"Base probe {ship.Name} ({kind}): strength {strength} dps0 {zero} dpsLong {longest} range {range} fighters {fighters.Count} research {Safe(() => ship.Summary.Research)} own [{One(own)}] completeNoEmpire [{One(complete)}] parent [{One(parent)}] parentComplete [{One(parentComplete)}]");
         }
     }
 
