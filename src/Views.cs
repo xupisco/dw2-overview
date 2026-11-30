@@ -205,6 +205,11 @@ internal sealed class MessageRow
     public bool Pending { get; set; }
     /// <summary>True when the game's message filter (its preset) leaves this one out of its list.</summary>
     public bool? GameHidden { get; set; }
+    /// <summary>
+    /// A message that waits for an answer (a task to accept, such as "Accept Trade", not yet expired), even when the
+    /// game has not opened it in its dialog: the page can have it opened there to get its buttons.
+    /// </summary>
+    public bool? Answerable { get; set; }
     /// <summary>The message the game shows in its dialog right now, with that dialog's buttons (game texts).</summary>
     public bool OnScreen { get; set; }
     public List<DialogButton> Buttons { get; set; }
@@ -331,12 +336,31 @@ internal static class Views
                 Task = Safe(() => m.GameTask == null || m.GameTask.IsEmpty ? null : m.GameTask.Text ?? m.GameTask.Type.ToString()),
                 Places = TaskPlaces(galaxy, empire, m),
                 GameHidden = MessageFilter.Passes(galaxy, empire, settings, m) == false ? true : null,
+                Answerable = Answerable(galaxy, m) ? true : null,
             });
         }
         return rows;
     }
 
     private static readonly HashSet<string> taskLogged = new();
+    private static readonly HashSet<string> answerLogged = new();
+
+    /// <summary>A task to answer, not expired (ExpiryDate in game date; 0 taken as no expiry). Logged once per message to check.</summary>
+    private static bool Answerable(Galaxy galaxy, EmpireMessage m)
+    {
+        var task = Safe(() => m.GameTask);
+        if (task == null || Safe(() => task.IsEmpty))
+        {
+            return false;
+        }
+        long expiry = Safe(() => m.ExpiryDate), now = Safe(() => galaxy.StarDate);
+        bool open = expiry <= 0 || expiry > now;
+        if (answerLogged.Add(MessageKey(m, false)))
+        {
+            Log.Info($"Message with a task '{m.Title}': task {Safe(() => task.Type.ToString())}, expiry {expiry} (now {now}, remaining {Safe(() => m.ExpiryTimeRemaining)}), execution {Safe(() => m.GameTaskExecution.ToString())}, advisor {m.IsAdvisorSuggestion} -> answerable {open}");
+        }
+        return open;
+    }
 
     /// <summary>The orbs and ships a message's task names (GameTask.Entities), orbs with their known resources.</summary>
     private static List<PlaceRow> TaskPlaces(Galaxy galaxy, Empire empire, EmpireMessage m)

@@ -233,7 +233,7 @@ internal static class Server
         if (path == "/api/suggestion")
         {
             // {"key": a message key from /api/messages, then "accept": true | false (suggestions) or "button": yes | no | other | show}
-            if (body == null || string.IsNullOrEmpty(body.Key) || (body.Accept == null && body.Button is not ("yes" or "no" or "other" or "show")))
+            if (body == null || string.IsNullOrEmpty(body.Key) || (body.Accept == null && body.Button is not ("yes" or "no" or "other" or "show" or "open")))
             {
                 Send(response, 400, contentTypes[".json"], "{\"error\":\"expected {key, accept}\"}");
                 return;
