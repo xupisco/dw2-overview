@@ -851,7 +851,8 @@
   .dmatinfo { margin: 10px 0 0; min-height: 1.4em; }
   .dmatrix .kspace { width: 6px; min-width: 6px; padding: 0; background: none; }   /* the gap before the pirates */
   .dmatrix tr.kspacerow td { height: 6px; padding: 0; background: none; }
-  .dmchips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; align-items: center; }
+  .dmchips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; align-items: center; }   /* before the panel, outside it */
+  .dmchips[hidden] { display: none; }
   .dmsets { display: inline-flex; background: var(--track); margin-right: 6px; }
   .dmsets button { border: 0; background: none; color: var(--mut); padding: 3px 9px; cursor: pointer; font-size: 12.5px; }
   .dmsets button:hover { color: var(--tx); }
@@ -1520,6 +1521,7 @@
 <div id="tab-diplomacy" hidden>
   <div id="dipMain" class="dipmain"><div id="dipList" class="diplist"></div><div class="dipside"><article id="dipDetail" class="dipdetail"></article><div id="dipVersus" class="dipvs" hidden></div></div></div>
   <div id="dipTrends" class="dipview dipchart" hidden></div>
+  <div id="dipMatrixPick" class="dmchips" hidden></div>
   <div id="dipMatrix" class="dipview" hidden></div>
 </div>
 <div id="tab-ships" hidden>
@@ -6887,7 +6889,7 @@ function dipGroups() {
 function renderDiplomacy() {
   if (!dip) {
     $('dipfilters').innerHTML = ''; $('dipList').innerHTML = '<div class="empty">No game loaded.</div>'; $('dipDetail').innerHTML = dipDetailHtml = '';
-    $('dipTrends').hidden = $('dipMatrix').hidden = true; dipShownSig = ''; return;
+    $('dipTrends').hidden = $('dipMatrix').hidden = $('dipMatrixPick').hidden = true; dipShownSig = ''; return;
   }
   const o = dip.own || {}, rep = o.reputation || {};
   // Yours, as the game's diplomacy screen has them on top: reputation (its factors on hover) and war weariness; and
@@ -6909,7 +6911,7 @@ function renderDiplomacy() {
   $('count').innerHTML = me + `<span>${groups.empire.length} empires · ${groups.pirate.length} pirates · ${groups.independent.length} independent colonies met</span>`;
   $('dipMain').hidden = view !== 'relations';
   $('dipTrends').hidden = view !== 'time';
-  $('dipMatrix').hidden = view !== 'matrix';
+  $('dipMatrix').hidden = $('dipMatrixPick').hidden = view !== 'matrix';
   if (view === 'relations') renderDipRelations(groups);
   else if (view === 'time') renderDipChart();
   else renderDipMatrix(groups);
@@ -7140,12 +7142,12 @@ function renderDipMatrix(groups) {
   const chips = pool.map(e => `<button type="button" class="dmchip${dipMatrixOff.has(e.id) ? ' off' : ''}" data-dmchip="${e.id}" title="${dipMatrixOff.has(e.id) ? 'Show' : 'Hide'} ${esc(e.name)}">${dipDot(e)}${esc(e.name)}${tag(e)}</button>`).join('');
   const head = all.map((e, j) => `${j === firstPirate && firstPirate > 1 ? '<th class="kspace"></th>' : ''}<th data-j="${j}" title="${esc(e === dip.own ? 'You' : e.name + ' · ' + (e.kind || 'empire'))}">${dipDot(e)}${name(e)}${tag(e)}</th>`).join('');
   const rows = all.map((a, i) => `${i === firstPirate && firstPirate > 1 ? `<tr class="kspacerow"><td colspan="${all.length + 2}"></td></tr>` : ''}<tr><th data-i="${i}">${dipDot(a)}${name(a)}${tag(a)}</th>${all.map((b, j) => cell(a, b, i, j)).join('')}</tr>`).join('');
+  $('dipMatrixPick').innerHTML = `<span class="dmsets"><button type="button" data-dmset="all">All</button><button type="button" data-dmset="empires">Empires</button><button type="button" data-dmset="none">None</button></span>${chips}`;
   box.innerHTML = `<div class="thead"><h3>Who likes whom</h3><span class="dmeta">Each row: how that one feels about each column. • a treaty, red edge at war, dashed: not met.</span></div>`
-    + `<div class="dmchips"><span class="dmsets"><button type="button" data-dmset="all">All</button><button type="button" data-dmset="empires">Empires</button><button type="button" data-dmset="none">None</button></span>${chips}</div>`
     + `<div class="dmatwrap"><table class="dmatrix"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`
     + `<p class="dmatinfo dmeta">Point at a cell for both sides of the pair.</p>`;
 }
-$('dipMatrix').addEventListener('click', e => {
+$('dipMatrixPick').addEventListener('click', e => {
   const chip = e.target.closest('[data-dmchip]'), set = e.target.closest('[data-dmset]');
   if (!chip && !set) return;
   const groups = dipGroups(), pool = [...groups.empire, ...groups.pirate];
