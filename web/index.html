@@ -1520,7 +1520,7 @@
     <span id="colview" class="seg" title="Table or cards"><button type="button" data-view="cards">Cards</button><button type="button" data-view="rows">Table</button></span>
   </span>
   <span id="sfilters" class="group" hidden>
-    <span id="smode" class="seg" title="What to look at"><span class="seglbl">View</span><button type="button" data-mode="all">All</button><button type="button" data-mode="fleets">Fleets</button><button type="button" data-mode="bases">Bases</button></span>
+    <span id="smode" class="seg" title="What to look at"><span class="seglbl">View</span><button type="button" data-mode="all">All</button><button type="button" data-mode="fleets">Military</button><button type="button" data-mode="bases">Bases</button></span>
     <span id="sgroupby" class="seg" title="Group the ships by"><span class="seglbl">Group</span>
       <button type="button" data-by="role">Role</button><button type="button" data-by="mission">Mission</button><button type="button" data-by="system">System</button><button type="button" data-by="fleet">Fleet</button><button type="button" data-by="flat">Flat</button>
     </span>
@@ -3646,13 +3646,13 @@ function renderFleetView() {
     const key = 'fleets:none';
     const folded = isFolded(key);
     const idle = looseShown.filter(s => shipBucket(s) === 'idle').length;
-    html += `<div class="sgroup" data-group="${key}"><span class="caret2">${folded ? '▸' : '▾'}</span><span class="sicon">${icon('Military')}</span><b>Military in no fleet</b><em>${looseShown.length}</em>${idle ? `<span class="mut sghint">${idle} idle ship${idle === 1 ? '' : 's'}</span>` : ''}<span class="sbar mini">${miniBar(looseShown)}</span></div>`;
+    html += `<div class="sgroup" data-group="${key}"><span class="caret2">${folded ? '▸' : '▾'}</span><span class="sicon">${icon('Military')}</span><b>No fleet</b><em>${looseShown.length}</em>${idle ? `<span class="mut sghint">${idle} idle ship${idle === 1 ? '' : 's'}</span>` : ''}<span class="sbar mini">${miniBar(looseShown)}</span></div>`;
     if (!folded) {
       const items = sortedBy(SHIP_ORDERS, shipSort, looseShown).map(s => shipItemHtml(s, { fleetChipRow: false })).join('');
       html += shipView === 'cards' ? `<div class="shipcards">${items}</div>` : items;
     }
   }
-  $('shipList').innerHTML = html || `<div class="empty">${fleets.length || loose.length ? 'Nothing matches the filters.' : 'No fleets (or no game loaded).'}</div>`;
+  $('shipList').innerHTML = html || `<div class="empty">${fleets.length || loose.length ? 'Nothing matches the filters.' : 'No military ships (or no game loaded).'}</div>`;
   $('count').textContent = `${shown.length} of ${fleets.length}`;
   syncFoldAll();
 }

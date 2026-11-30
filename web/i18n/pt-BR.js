@@ -1456,7 +1456,6 @@ window.OV_PT = {
   "View": "Visão",
   "What to look at": "O que ver",
   "Admiral": "Almirante",
-  "Military in no fleet": "Militares sem frota",
   "No known bonuses": "Nenhum bônus conhecido",
   "Select the fleet in the game": "Selecionar a frota no jogo",
   "The fleet's strength, as the game counts it": "A força da frota, como o jogo a calcula",
@@ -1470,7 +1469,7 @@ window.OV_PT = {
   "Monitoring": "Monitoramento",
   "Shield strength": "Força dos escudos",
   "Under repair": "Em reparo",
-  "No fleets (or no game loaded).": "Nenhuma frota (ou nenhum jogo carregado).",
+  "No military ships (or no game loaded).": "Nenhuma nave militar (ou nenhum jogo carregado).",
   "No bases (or no game loaded).": "Nenhuma base (ou nenhum jogo carregado).",
   "✚ 1 damaged": "✚ 1 danificada",
   "strength": "força"

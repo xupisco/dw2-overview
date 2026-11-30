@@ -101,7 +101,7 @@ Notas internas, em português. Achados sobre o jogo em [FINDINGS.md](FINDINGS.md
     - **Trabalho** (Logística, Mineração, Construção): o que faz e o que leva (missão, de → para, carga); estaleiro
       vira uma linha agregada ("37 cargueiros no estaleiro").
     - **Exploração**: sistema que explora, combustível, alcance; ociosas em destaque.
-    - Feito (2026-11-30, só testado com dados falsos; falta conferir no jogo): seletor **View: All · Fleets · Bases**
+    - Feito (2026-11-30, só testado com dados falsos; falta conferir no jogo): seletor **View: All · Military · Bases** (Frotas virou Militar, pedido do Leandro: mostra também as naves sem frota)
       ("All" é a lista antiga, com Group/Order). Frotas com tudo do item acima, filtro por papel da frota, frotas
       fechadas por padrão. Bases agrupadas por sistema, com filtro por tipo, planeta/lua (link), % de construção,
       dano e escudos abaixo de 50%. "Sob ataque" ficou de fora: não achei um campo simples na `Ship` (há
