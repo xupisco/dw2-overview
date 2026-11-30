@@ -143,6 +143,7 @@ internal static class DiplomacyView
                 tradeOurs = Clean(Safe(() => trade.GetTradeIncomeAllPeriods(other.EmpireId))),
                 tradeTheirs = Clean(Safe(() => trade.GetTradeExpenseAllPeriods(other.EmpireId))),
                 others = OtherRelations(galaxy, other, metIds, metColonies),
+                enemies = Enemies(galaxy, other, metIds, EnemyLevel),
                 supply = Supply(galaxy, other, ourSurplus),
                 needs = Needs(galaxy, other, ourSpare),
             });
@@ -157,6 +158,12 @@ internal static class DiplomacyView
         {
             loggedGame = gameKey;
             Log.Info($"Diplomacy: {met.Count} factions and {independents.Count} independent colonies met, read in {ms} ms");
+            // To find the level the game's "Their Enemies" tooltip uses: each faction's enemies at several levels.
+            foreach (var (_, other) in met)
+            {
+                Log.Info($"Enemies of {Safe(() => other.Name)}: " + string.Join(" | ", EnemyLevels.Select(l =>
+                    $"{l}: {string.Join(", ", Enemies(galaxy, other, metIds, l).Select(id => Safe(() => galaxy.Empires.GetById(id)?.Name) ?? id.ToString()))}")));
+            }
         }
         return new
         {
@@ -273,6 +280,19 @@ internal static class DiplomacyView
         string text = Safe(() => rel.ResolveTreatyDescription(false)) ?? "";
         return text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(t => t != "Peace").ToList();
     }
+
+    /// <summary>
+    /// The level for EmpireRelationList.GetEnemies ("mutual evaluation level"): a guess until the log's sweep is matched
+    /// against the game's "Their Enemies" tooltip (on "We are concerned at your friendship with our enemies").
+    /// </summary>
+    private const float EnemyLevel = -10f;
+    private static readonly float[] EnemyLevels = { -50f, -25f, -10f, -5f, 0f, 5f, 10f };
+
+    /// <summary>A faction's enemies as the game counts them (Relations.GetEnemies), the ones we have met, ourselves included.</summary>
+    private static List<int> Enemies(Galaxy galaxy, Empire other, HashSet<int> metIds, float level) =>
+        Copy(Safe(() => other.Relations.GetEnemies(galaxy, level)))
+            .Where(r => r.OtherIndependentColonyOrbId <= 0 && r.OtherEmpireId != other.EmpireId && metIds.Contains(r.OtherEmpireId))
+            .Select(r => (int)r.OtherEmpireId).Distinct().ToList();
 
     /// <summary>
     /// The game's "Relationship With Others": every faction they relate to that we have met, independent colonies

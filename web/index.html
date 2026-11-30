@@ -6999,12 +6999,25 @@ const dipFactors = (list, who) => list?.length
   ? `<div class="dfactors">${list.map(f => `<div><b class="${dipTone(f.value)}">${dipSigned(f.value, Math.abs(f.value) < 10 && f.value % 1 ? 1 : 0)}</b><span>${esc(f.label)}${who ? dipFactorWho(f, who) : ''}</span>${dipTrend(f.trend)}</div>`).join('')}</div>`
   : '<p class="dmeta">Nothing in particular.</p>';
 /**
- * Who a factor is about, where the game does not say: under "concerned at your friendship with our enemies", their
- * enemies you have a treaty with. The game's help: your friends are the ones you have treaties with, their enemies the
- * ones they are at war with or feel poorly about; here, at war or Displeased and worse (below -10).
+ * Who a factor is about: under "concerned at your friendship with our enemies", their enemies as the game counts them
+ * (e.enemies, from the game's own enemy list; its tooltip says "Their Enemies: ..."), how they feel about each, and
+ * your treaties with each (your friendship with those is what they hold against you). Mods before 2026-11-30 sent no
+ * enemies: then the old guess, their enemies you have a treaty with.
  */
 function dipFactorWho(f, e) {
   if (!/friendship with our enemies/i.test(f.label || '')) return '';
+  if (e.enemies) {
+    const feel = new Map((e.others || []).filter(r => r.id != null).map(r => [r.id, r]));
+    const list = e.enemies.map(id => ({ x: dipEmp(id), r: feel.get(id) })).filter(({ x }) => x)
+      .sort((a, b) => (b.x !== dip.own && (b.x.treaties || []).length) - (a.x !== dip.own && (a.x.treaties || []).length) || (a.r?.back ?? 0) - (b.r?.back ?? 0));
+    if (!list.length) return '';
+    return `<small class="dwho">Their enemies:${list.map(({ x, r }) => {
+      const mine = x === dip.own;
+      const treaties = !mine && (x.treaties || []).length ? ` · <b title="Your treaties with them">${esc(x.treaties.join(', '))}</b>` : '';
+      const how = r?.back != null ? ` <em class="${dipTone(r.back)}" title="How ${esc(e.name)} feels about them">${r.atWar ? 'at war' : esc(r.backText || '')} ${dipSigned(r.back)}</em>` : '';
+      return `<span>${dipDot(x)}${esc(x.name)}${mine ? ' (you)' : ''}${how}${treaties}</span>`;
+    }).join('')}</small>`;
+  }
   const list = (e.others || []).map(r => ({ r, x: r.id != null ? dipEmp(r.id) : null }))
     .filter(({ r, x }) => x && x !== dip.own && (r.atWar || (r.toward ?? 0) < -10) && (x.treaties || []).length)
     .sort((a, b) => (a.r.toward ?? 0) - (b.r.toward ?? 0));
