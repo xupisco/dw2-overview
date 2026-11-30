@@ -1,5 +1,18 @@
 Empire Overview - changelog
 
+0.5.1-alpha (2026-11-30)
+- Offers that wait for your answer, such as "Accept Trade", get Accept and
+  Decline in the toast and in the message, until they expire: the mod opens
+  them in the game's message dialog and presses the button there.
+- Toasts: the message's buttons on the left, mute as an icon in the corner,
+  bigger text; right-click also dismisses the message in the game when the
+  game has it open.
+- Log drawer: the game's message preset in place of the type filter, no
+  buttons (a message opens whole, with its buttons), "awaiting" on offers
+  too, bigger text.
+- Overview: Customize is a gear beside the title.
+- The message window has no empty space below when there are no buttons.
+
 0.5.0-alpha (2026-11-30)
 - Colonies: New colonies, the game's own list of colonization targets in
   its priority, with suitability for your best race (its band and stars as
