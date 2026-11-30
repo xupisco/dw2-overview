@@ -943,7 +943,13 @@
   .fleetrow .fstr { color: var(--acc); font-variant-numeric: tabular-nums; }
   .fleetrow .fleetmission { margin-left: 0; }
   .fleetrow .fsys { margin-left: auto; }
-  .fleetrow .fcomp { color: var(--tx); opacity: .8; }
+  .tpills { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+  .tpill { border: 0; background: var(--track); color: var(--tx); font: inherit; font-size: 12px; padding: 1px 7px; cursor: pointer; text-transform: none; letter-spacing: 0; }
+  .tpill em { font-style: normal; color: var(--mut); }
+  .tpill:hover { background: var(--hover); }
+  .tpill.on { background: var(--acc-d); color: var(--acc); }
+  .tpill.off { opacity: .45; }
+  .sgroup .tpills { margin-left: 10px; }
   .fleetrow .fadm b { font: inherit; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--tx); }
   .fleetrow .fadm { color: var(--mut); cursor: help; }
   .fleetrow .fpost { margin-left: auto; color: var(--mut); font-size: 12px; min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3574,6 +3580,17 @@ function setFolded(k, fold) {
   else if (fold) shipCollapsed.add(k); else shipCollapsed.delete(k);
 }
 const shipFleetRoleFilter = new Set();
+// Inside a fleet or block: the ship types chosen in its pills (group key -> Set of types); none chosen shows all.
+const shipTypeFilter = new Map();
+/** A group's ships by type as pills ("Fragata × 12"), largest first; a click shows only those types. */
+function typePills(key, ships) {
+  const comp = new Map();
+  for (const s of ships) comp.set(kindText(s), (comp.get(kindText(s)) || 0) + 1);
+  const chosen = shipTypeFilter.get(key);
+  return `<span class="tpills">${[...comp].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) =>
+    `<button type="button" class="tpill${chosen?.size ? (chosen.has(k) ? ' on' : ' off') : ''}" data-tkey="${esc(key)}" data-tkind="${esc(k)}" title="Show only these; click more to add">${esc(k)} <em>× ${n}</em></button>`).join('')}</span>`;
+}
+const byType = (key, list) => { const chosen = shipTypeFilter.get(key); return chosen?.size ? list.filter(s => chosen.has(kindText(s))) : list; };
 const baseTypeFilter = new Set();
 const shipMatches = (s, q) => !q || [s.name, s.kind && kindText(s), s.design, missionPhrase(s.mission), s.missionText, s.target, s.heading, s.system, s.place, s.fleet, ...(s.cargo || []).map(c => c.name)]
   .some(v => v && v.toLowerCase().includes(q));
@@ -3629,9 +3646,7 @@ function renderFleetView() {
     const key = 'fleetv:' + f.id;
     const folded = isFolded(key);
     const ships = shipsOf.get(f.id) || [];
-    const comp = new Map();
-    for (const s of ships) comp.set(kindText(s), (comp.get(kindText(s)) || 0) + 1);
-    const compText = [...comp].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) => `${n} ${k}`).join(' · ');
+    const compText = ships.length ? typePills(key, ships) : '';
     const damaged = ships.filter(s => s.damage > 0).length;
     const lowFuel = ships.filter(s => shipBucket(s) !== 'yard' && s.fuel != null && s.fuel < 0.25).length;
     const yard = ships.filter(s => shipBucket(s) === 'yard').length;
@@ -3643,11 +3658,11 @@ function renderFleetView() {
       <span class="caret2">${folded ? '▸' : '▾'}</span>
       <div class="fbody">
         <div class="fl1"><a href="#" class="fleetname fleetgo" data-tt="fleet" data-tid="${f.id}" title="Select the fleet in the game">${esc(f.name)}</a>${f.role ? `<span class="chip"${f.posture ? ` title="${esc(plain(f.posture))}"` : ''}>${esc(f.role)}</span>` : ''}<em>${ships.length} ship${ships.length === 1 ? '' : 's'}</em>${f.strength ? `<span class="fstr" title="The fleet's strength, as the game counts it">strength ${fmt.big(f.strength)}</span>` : ''}${fleetMissionHtml(f.id, fleets)}${f.system ? `<span class="fsys mut">${esc(f.system)}</span>` : ''}</div>
-        ${compText || warn || adm || f.posture ? `<div class="fl2">${compText ? `<span class="fcomp">${esc(compText)}</span>` : ''}${warn ? `<span class="swarn">${warn}</span>` : ''}${adm}${f.posture ? `<span class="fpost" title="${esc(plain(f.posture))}">${esc(plain(f.posture))}</span>` : ''}</div>` : ''}
+        ${compText || warn || adm || f.posture ? `<div class="fl2">${compText}${warn ? `<span class="swarn">${warn}</span>` : ''}${adm}${f.posture ? `<span class="fpost" title="${esc(plain(f.posture))}">${esc(plain(f.posture))}</span>` : ''}</div>` : ''}
       </div></div>`;
     if (folded) continue;
     // A search that found the fleet itself shows all its ships; one that found ships shows those.
-    const list = sortedBy(SHIP_ORDERS, shipSort, !q || fleetHit(f) ? ships : ships.filter(s => shipMatches(s, q)));
+    const list = sortedBy(SHIP_ORDERS, shipSort, byType(key, !q || fleetHit(f) ? ships : ships.filter(s => shipMatches(s, q))));
     const items = list.map(s => shipItemHtml(s, { inFleet: true, fleetChipRow: false })).join('');
     html += shipView === 'cards' ? `<div class="shipcards infleet">${items}</div>` : items;
   }
@@ -3655,10 +3670,10 @@ function renderFleetView() {
     if (!list.length) continue;
     const folded = isFolded(key);
     const idle = list.filter(s => shipBucket(s) === 'idle').length;
-    html += `<div class="sgroup" data-group="${key}"><span class="caret2">${folded ? '▸' : '▾'}</span><span class="sicon">${icon('Military')}</span><b>${label}</b><em>${list.length}</em>${idle ? `<span class="mut sghint">${idle} idle ship${idle === 1 ? '' : 's'}</span>` : ''}<span class="sbar mini">${miniBar(list)}</span></div>`;
+    html += `<div class="sgroup" data-group="${key}"><span class="caret2">${folded ? '▸' : '▾'}</span><span class="sicon">${icon('Military')}</span><b>${label}</b><em>${list.length}</em>${idle ? `<span class="mut sghint">${idle} idle ship${idle === 1 ? '' : 's'}</span>` : ''}${typePills(key, list)}<span class="sbar mini">${miniBar(list)}</span></div>`;
     if (folded) continue;
     // Fighters and bombers side by side with the others of the same base (the chosen order inside it).
-    const ordered = sortedBy(SHIP_ORDERS, shipSort, list);
+    const ordered = sortedBy(SHIP_ORDERS, shipSort, byType(key, list));
     if (key === 'fleets:craft') ordered.sort((a, b) => !a.carrier - !b.carrier || (a.carrier || '').localeCompare(b.carrier || ''));
     const items = ordered.map(s => shipItemHtml(s, { fleetChipRow: false })).join('');
     html += shipView === 'cards' ? `<div class="shipcards">${items}</div>` : items;
@@ -3818,6 +3833,16 @@ $('sgroupby').addEventListener('click', e => {
   renderShips();
 });
 $('shipList').addEventListener('click', e => {
+  const tp = e.target.closest('[data-tkind]');
+  if (tp) {
+    const k = tp.dataset.tkey, t = tp.dataset.tkind;
+    if (!shipTypeFilter.has(k)) shipTypeFilter.set(k, new Set());
+    const set = shipTypeFilter.get(k);
+    if (set.has(t)) set.delete(t); else set.add(t);
+    if (set.size) setFolded(k, false);
+    renderShips();
+    return;
+  }
   const g = e.target.closest('.sgroup');
   const sel = g && e.target.closest('[data-tt]');
   if (sel) { e.preventDefault(); goTo(sel.dataset.tt, +sel.dataset.tid); return; }

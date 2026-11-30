@@ -1473,7 +1473,8 @@ window.OV_PT = {
   "No bases (or no game loaded).": "Nenhuma base (ou nenhum jogo carregado).",
   "✚ 1 damaged": "✚ 1 danificada",
   "strength": "força",
-  "Fighters and bombers": "Caças e bombardeiros"
+  "Fighters and bombers": "Caças e bombardeiros",
+  "Show only these; click more to add": "Mostrar só estes; clique em outros para somar"
  },
  "patterns": [
   [
