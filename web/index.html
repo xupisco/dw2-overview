@@ -1139,7 +1139,7 @@
   .refname { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: help; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
   .refname:hover { color: var(--acc); text-decoration-color: var(--acc); }
   .smtext .eta { color: var(--mut); margin-left: 3px; }
-  .tabhelp { border: 0; width: 22px; height: 22px; display: grid; place-items: center; background: var(--panel); color: var(--mut); cursor: pointer; font: 600 13px Barlow, sans-serif; }
+  .tabhelp, .filters .tabhelp { border: 0; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; background: var(--panel); color: var(--mut); cursor: pointer; font: 600 13px Barlow, sans-serif; }
   .tabhelp:hover { color: var(--acc); background: var(--hover); }
   .tabhelp[hidden] { display: none; }
   /* As wide as their content: the first column is its longest name, the values right after it */
@@ -1446,7 +1446,7 @@
 
 <main>
 <div class="filters">
-  <h2 id="ptitle">Construction</h2><button type="button" id="tabHelp" class="tabhelp" hidden>?</button><button type="button" id="ovCustomize" class="tabhelp" title="Customize the overview: which blocks show, their size and order" aria-label="Customize overview" hidden>⚙</button><span id="psub" class="psub"></span>
+  <h2 id="ptitle">Construction</h2><button type="button" id="tabHelp" class="tabhelp" hidden>?</button><button type="button" id="ovCustomize" class="tabhelp" title="Customize the overview: which blocks show, their size and order" aria-label="Customize overview" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><span id="psub" class="psub"></span>
   <input id="search" type="search" placeholder="Filter…  ( / )" autofocus>
   <span id="cfilters" class="group">
   <select id="state">
