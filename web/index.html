@@ -3659,7 +3659,7 @@ function renderFleetView() {
     if (folded) continue;
     // Fighters and bombers side by side with the others of the same base (the chosen order inside it).
     const ordered = sortedBy(SHIP_ORDERS, shipSort, list);
-    if (key === 'fleets:craft') ordered.sort((a, b) => (a.carrier || '￿').localeCompare(b.carrier || '￿'));
+    if (key === 'fleets:craft') ordered.sort((a, b) => !a.carrier - !b.carrier || (a.carrier || '').localeCompare(b.carrier || ''));
     const items = ordered.map(s => shipItemHtml(s, { fleetChipRow: false })).join('');
     html += shipView === 'cards' ? `<div class="shipcards">${items}</div>` : items;
   }
