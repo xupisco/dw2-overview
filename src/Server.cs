@@ -219,7 +219,7 @@ internal static class Server
             Send(response, 403, contentTypes[".json"], "{\"error\":\"forbidden\"}");
             return;
         }
-        if (path != "/api/goto" && path != "/api/key" && path != "/api/suggestion" && path != "/api/audio" && path != "/api/research")
+        if (path != "/api/goto" && path != "/api/key" && path != "/api/suggestion" && path != "/api/audio" && path != "/api/research" && path != "/api/msgpreset")
         {
             Send(response, 404, contentTypes[".json"], "{\"error\":\"unknown command\"}");
             return;
@@ -253,6 +253,18 @@ internal static class Server
             }
             var state = Commands.OnGameThread(game => Audio.Set(game, body.Mute, body.Music));
             Send(response, state == null ? 503 : 200, contentTypes[".json"], JsonSerializer.Serialize(state ?? new { error = "game busy" }, apiJson));
+            return;
+        }
+        if (path == "/api/msgpreset")
+        {
+            // {"id": index into gameFilter.presets of /api/messages}: the game's message filter preset
+            if (body == null || body.Id < 0 || body.Id >= MessageFilter.Presets.Length)
+            {
+                Send(response, 400, contentTypes[".json"], "{\"error\":\"expected {id}\"}");
+                return;
+            }
+            bool ok = Commands.OnGameThread(_ => MessageFilter.SetPreset(body.Id));
+            Send(response, ok ? 200 : 503, contentTypes[".json"], ok ? "{\"done\":true}" : "{\"error\":\"the game's message panel is not ready\"}");
             return;
         }
         if (path == "/api/research")

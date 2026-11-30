@@ -200,6 +200,8 @@ internal sealed class MessageRow
     public string Task { get; set; }
     /// <summary>An advisor suggestion still waiting for a decision (from Empire.EvaluationQueue).</summary>
     public bool Pending { get; set; }
+    /// <summary>True when the game's message filter (its preset) leaves this one out of its list.</summary>
+    public bool? GameHidden { get; set; }
     /// <summary>The message the game shows in its dialog right now, with that dialog's buttons (game texts).</summary>
     public bool OnScreen { get; set; }
     public List<DialogButton> Buttons { get; set; }
@@ -289,7 +291,7 @@ internal static class Views
     /// (IsAdvisorSuggestion, the action in GameTask, no RelatedObject) and leave it once accepted, declined
     /// or expired; they come first, flagged Pending.
     /// </summary>
-    public static List<MessageRow> Messages(Galaxy galaxy, Empire empire, int limit)
+    public static List<MessageRow> Messages(Galaxy galaxy, Empire empire, int limit, GameSettings settings)
     {
         var log = Copy(Safe(() => empire.Messages));
         // Every message passes through EvaluationQueue for a few seconds on its way to the log (seen in game,
@@ -325,6 +327,7 @@ internal static class Views
                 RelatedId = relatedId,
                 Task = Safe(() => m.GameTask == null || m.GameTask.IsEmpty ? null : m.GameTask.Text ?? m.GameTask.Type.ToString()),
                 Places = TaskPlaces(galaxy, empire, m),
+                GameHidden = MessageFilter.Passes(galaxy, empire, settings, m) == false ? true : null,
             });
         }
         return rows;

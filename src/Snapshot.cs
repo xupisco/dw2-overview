@@ -207,7 +207,9 @@ internal static class Snapshot
             var (research, concurrent) = Views.Research(empire);
             double researchMs = sw.Elapsed.TotalMilliseconds - constructionMs - coloniesMs;
             double mark = sw.Elapsed.TotalMilliseconds;
-            var messages = Views.Messages(galaxy, empire, MessageLimit);
+            var msgSettings = MessageFilter.Settings(__instance);
+            var messages = Views.Messages(galaxy, empire, MessageLimit, msgSettings);
+            var gameFilter = MessageFilter.State(galaxy, empire, msgSettings);
             double messagesMs = sw.Elapsed.TotalMilliseconds - mark;
 
             // Resources and deposits: only while the Resources tab asks, and at most every few seconds
@@ -324,7 +326,7 @@ internal static class Snapshot
             ConstructionJson = Serialize(new { loaded = true, collectedAt, items });
             ColoniesJson = Serialize(new { loaded = true, collectedAt, items = colonies, targets = newColonies });
             ResearchJson = Serialize(new { loaded = true, collectedAt, concurrent, items = research });
-            MessagesJson = Serialize(new { loaded = true, collectedAt, items = messages });
+            MessagesJson = Serialize(new { loaded = true, collectedAt, items = messages, gameFilter });
 
             // Advisor suggestions waiting for a decision: logged whenever the set changes, to learn their shape.
             string pendingSig = string.Join(";", messages.Where(m => m.Pending).Select(m => m.Key));

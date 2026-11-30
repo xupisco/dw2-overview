@@ -1414,6 +1414,9 @@
           <label class="check" title="When this page is not focused, show alerts as system (Windows) notifications instead of toasts here. Off: always toasts in this page, nothing over the game.">
             <input type="checkbox" id="sysnotify"> System notifications when unfocused
           </label>
+          <label class="check" title="Alert only for messages the game's own message filter shows (its preset: All Types, Default, Focussed, Priority). Suggestions waiting for you always alert.">
+            <input type="checkbox" id="alertGame"> <span id="alertGameText">Only what the game's filter shows</span>
+          </label>
           <h4 title="Alerts from what changed in the game, not from its messages: each fires when the thing starts (and has lasted a little), not while it stays">Watch</h4>
           <div id="ruleList" class="mutelist"></div>
           <h4 id="mutedTitle">Alert types</h4>
@@ -1503,6 +1506,9 @@
     <option value="1">Normal and up</option>
     <option value="2">High and up</option>
   </select>
+  <span class="seg" title="The game's own message filter (the panel over its message list)"><span class="seglbl">Game filter</span>
+    <select id="mpreset" title="The game's preset: changes it in the game too"></select>
+    <button type="button" id="mgameBtn" title="Show only the messages the game's filter shows (suggestions waiting for you always show)"></button></span>
   </span>
   <button type="button" id="clearFilters" class="clearf" hidden title="Back to everything · Esc">✕ Clear filters</button>
   <span class="count" id="count"></span>
@@ -1601,7 +1607,7 @@
     <span class="seg" id="logPrio"><button type="button" data-p="0">All</button><button type="button" data-p="1">Normal+</button><button type="button" data-p="2">High+</button></span>
     <button type="button" class="ovlink" id="logPage" title="The messages as a page of their own (the message icon at the top)">Open as page</button>
     <button type="button" class="ovlink" id="logClose">Close ✕</button></div>
-  <div class="ldfilters"><input id="logSearch" type="search" placeholder="Search the messages…" title="Title and text"><select id="logType" title="Only this kind of message"><option value="">All types</option></select></div>
+  <div class="ldfilters"><input id="logSearch" type="search" placeholder="Search the messages…" title="Title and text"><select id="logType" title="Only this kind of message"><option value="">All types</option></select><button type="button" id="logGame" class="tool" title="Show only the messages the game's filter shows (its preset)">Game filter</button></div>
   <div id="logList" class="loglist"></div>
 </aside>
 <div id="msgModal" class="modal" hidden>
@@ -1803,7 +1809,8 @@ function renderOther() {
   const col = cols.find(c => c.key === s.key);
   const rs = $('rstate').value;
   const stateOk = r => tab !== 'research' || !rs || (rs === 'queue' ? r.state === 'active' || r.state === 'queued' : r.state === rs);
-  const msgOk = r => tab !== 'messages' || (priorityRank[r.priority] ?? 0) >= +$('mprio').value;
+  const msgOk = r => tab !== 'messages' || ((priorityRank[r.priority] ?? 0) >= +$('mprio').value && gameShows(r));
+  if (tab === 'messages') renderGameFilter();
   buildFilters();
   const chosen = Object.entries(filterValues[tab] || {}).filter(([, v]) => v);
   const filtersOk = r => chosen.every(([k, v]) => String(r[k] ?? '') === v);
@@ -2161,9 +2168,10 @@ async function refresh() {
     }
     // Messages are read once per tick for whoever needs them: the alerts and the log drawer.
     const wantMessages = info.loaded && ($('notify').value !== 'off' || logOpen);
+    if (tab === 'messages') noteGameFilter(data);
     let messages = tab === 'messages' ? rows : tab === 'overview' ? data.ov?.messages : null;
     if (wantMessages) {
-      if (!messages) messages = (await getJson('/api/messages')).items || [];
+      if (!messages) { const got = await getJson('/api/messages'); noteGameFilter(got); messages = got.items || []; }
       if ($('notify').value !== 'off') checkNotify(messages, info.starDate);
       if (logOpen) renderLog(messages);
     } else if (logOpen && !info.loaded) {
@@ -2230,6 +2238,7 @@ function checkNotify(messages, starDate) {
     if (alertsSince != null && m.starDate < alertsSince) continue;
     if ((priorityRank[m.priority] ?? 0) < min) continue;
     if (mutedTypes.has(m.type)) continue;
+    if (alertGameFilter && m.gameHidden && !(m.pending && m.advisor)) continue;
     deliver(m, () => { if (m.relatedId) goTo(m.relatedType, m.relatedId); });
   }
 }
@@ -2325,6 +2334,64 @@ async function runWatch(info) {
 // Message types the player does not want alerts for (e.g. "Story"), kept in this browser.
 let mutedTypes = new Set();
 try { mutedTypes = new Set(JSON.parse(localStorage.getItem('overview.mutedTypes') || '[]')); } catch (e) { }
+
+// The game's own message filter ("gameFilter" in /api/messages: its preset, how many of the log it shows; each message
+// it leaves out has gameHidden). The lists (Messages, the log drawer, Latest messages) and the alerts can follow it, each
+// with its own switch, on by default; a suggestion waiting for an answer always shows. The preset can be picked here:
+// it changes in the game too.
+let gameFilter = null, gameFilterSig = '', msgGameFilter = true, alertGameFilter = true;
+try { msgGameFilter = localStorage.getItem('overview.msgGameFilter') !== '0'; alertGameFilter = localStorage.getItem('overview.alertGameFilter') !== '0'; } catch (e) { }
+const gameShows = m => !msgGameFilter || !m.gameHidden || (m.pending && m.advisor) || m.onScreen;
+function noteGameFilter(json) {
+  if (!json?.gameFilter) return;
+  const sig = JSON.stringify(json.gameFilter);
+  if (sig === gameFilterSig) return;
+  gameFilterSig = sig;
+  gameFilter = json.gameFilter;
+  renderGameFilter();
+}
+function renderGameFilter() {
+  const gf = gameFilter;
+  const count = gf ? ` · ${gf.shown} of ${gf.total}` : '';
+  $('mgameBtn').textContent = (msgGameFilter ? 'On' : 'Off') + (msgGameFilter ? count : '');
+  $('mgameBtn').classList.toggle('on', msgGameFilter);
+  $('logGame').classList.toggle('on', msgGameFilter);
+  $('logGame').title = `${msgGameFilter ? 'Showing' : 'Click to show'} only the messages the game's filter shows${gf?.preset ? ` (preset ${gf.preset}${count})` : ''}`;
+  const sel = $('mpreset');
+  sel.hidden = !gf?.presets?.length;
+  if (gf?.presets && document.activeElement !== sel) {
+    const at = gf.presets.indexOf(gf.preset);
+    sel.innerHTML = (at < 0 ? `<option value="">${esc(gf.preset || 'Custom')}</option>` : '') + gf.presets.map((p, i) => `<option value="${i}">${esc(p)}</option>`).join('');
+    sel.value = at < 0 ? '' : String(at);
+  }
+  $('alertGame').checked = alertGameFilter;
+  $('alertGameText').textContent = `Only what the game's filter shows${gf?.preset ? ` (${gf.preset})` : ''}`;
+}
+function setMsgGameFilter(on) {
+  msgGameFilter = on;
+  try { localStorage.setItem('overview.msgGameFilter', on ? '1' : '0'); } catch (e) { }
+  renderGameFilter();
+  logSig = '';
+  if (logMessages) renderLog(logMessages);
+  lastSnapshot = null;
+  if (tab === 'messages') renderOther(); else if (tab === 'overview' && ov) renderOverview();
+}
+$('mgameBtn').addEventListener('click', () => setMsgGameFilter(!msgGameFilter));
+$('logGame').addEventListener('click', () => setMsgGameFilter(!msgGameFilter));
+$('alertGame').addEventListener('change', e => {
+  alertGameFilter = e.target.checked;
+  try { localStorage.setItem('overview.alertGameFilter', alertGameFilter ? '1' : '0'); } catch (er) { }
+});
+$('mpreset').addEventListener('change', async e => {
+  if (e.target.value === '' || !token) return;
+  try {
+    const r = await fetch('/api/msgpreset', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Overview-Token': token }, body: JSON.stringify({ id: +e.target.value }) });
+    if (!r.ok) notice("The game's message panel is not ready");
+  } catch (er) { notice('Game not reachable'); }
+  e.target.blur();
+  setTimeout(refresh, 1200);   // the snapshot is taken once a second
+});
+renderGameFilter();
 let seenTypes = new Set();
 function setMuted(type, muted) {
   if (muted) mutedTypes.add(type); else mutedTypes.delete(type);
@@ -2764,13 +2831,13 @@ function renderLog(messages) {
   $('logType').classList.toggle('active', !!logType);
   $('logSearch').classList.toggle('active', !!logQuery);
   const q = logQuery.toLowerCase();
-  const sig = logPrio + '|' + logType + '|' + q + JSON.stringify(messages.slice(0, 80).map(m => m.key));
+  const sig = logPrio + '|' + logType + '|' + q + msgGameFilter + JSON.stringify(messages.slice(0, 80).map(m => m.key + (m.gameHidden ? '-' : '')));
   if (sig === logSig) return;
   logSig = sig;
   document.querySelectorAll('#logPrio button').forEach(b => b.classList.toggle('on', +b.dataset.p === logPrio));
   const color = p => p === 'Critical' ? 'var(--bad)' : p === 'High' ? 'var(--warn)' : p === 'Low' ? 'var(--mut)' : 'var(--acc)';
   // Search and type narrow everything (pending suggestions too); the priority keeps a pending suggestion in view.
-  logShown = messages.filter(m => (!logType || m.type === logType)
+  logShown = messages.filter(m => gameShows(m) && (!logType || m.type === logType)
     && (!q || ((m.title || '') + ' ' + plain(m.text || '') + ' ' + plain(m.task || '')).toLowerCase().includes(q))
     && ((m.pending && m.advisor) || (priorityRank[m.priority] ?? 0) >= logPrio)).slice(0, 80);
   $('logList').innerHTML = logShown.map((m, n) => {
@@ -3593,6 +3660,7 @@ async function loadOverview() {
   const got = await Promise.all(names.map(n => getJson('/api/' + n).then(r => r).catch(() => ({ items: [] }))));
   const data = {};
   names.forEach((n, i) => { data[n] = got[i].items || []; if (got[i].concurrent != null) data.concurrent = got[i].concurrent; if (got[i].deposits) data.deposits = got[i].deposits; if (got[i].abandoned) data.abandoned = got[i].abandoned; });
+  noteGameFilter(got[names.indexOf('messages')]);
   learnResources(data.resources);
   return { items: [], ov: data };
 }
@@ -3732,7 +3800,7 @@ function blockHtml(id) {
         <span class="mut">${big(c.revenue)}</span></button>`).join('') || '<div class="ovempty">No colonies.</div>');
   }
   if (id === 'messages') {
-    const rows = ov.messages.filter(m => !m.pending).slice(0, 5);
+    const rows = ov.messages.filter(m => !m.pending && gameShows(m)).slice(0, 5);
     const color = p => p === 'Critical' ? 'var(--bad)' : p === 'High' ? 'var(--warn)' : p === 'Low' ? 'var(--mut)' : 'var(--acc)';
     return panel('Latest messages', 'var(--acc)', linkTo('Message log', 'messages'),
       rows.map(m => `<button type="button" class="ovrow msg" ${act(() => openMessage(m))}>

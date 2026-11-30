@@ -78,6 +78,12 @@ Conferido contra as telas do jogo em 2026-11-26 (painel do império > Resources,
 | Responder | `ScaledRenderer.OpenMessage(msg, true, false)`, depois o botão do próprio diálogo: `UserInterfaceController.EmpireMessageDialog.YesButton` ("Assign Mission") ou `NoButton` ("Decline"), chamando `PreClickEvent` e `ClickEvent` com `new DWEventArgs(button.ExtraClickData)` (o `ExtraClickData` é a própria `EmpireMessage`) | confirmado (2026-11-26): Accept atribuiu a missão de construção à Shining Lady |
 | Alvo da missão de construir | a missão aparece como Build sem alvo na nossa aba Ships (o alvo não é um objeto que resolvemos) | a melhorar |
 
+## Filtro de mensagens do jogo
+
+- O painel em cima da lista de mensagens do jogo ("All Messages 61/69", "Preset: Default") é o `DWRendererBase.MessageFilterPanel` (estático). Cada categoria (abas do painel: `EmpireMessageCategory` Undefined = All, General, Combat, GalaxyNews, AdvisorSuggestions) guarda os subtipos a mostrar em `GameSettings.MessageFiltersAll`, `MessageFiltersGeneral`... (`EmpireMessageSubType`, 70 tipos). O teste do jogo é `EmpireMessage.CheckMessagePassesFilters(galaxy, empire, settings, category, message)` (estático). Visto por reflexão em 2026-11-30.
+- Presets do dropdown (print do Leandro, 2026-11-30): All Types, Default, Focussed, Priority. O conteúdo de cada um fica no código da interface (sem corpo nas DLLs); o handler é `MessageFilterPanel.Preset_IndexSelected(int)` (privado, chamado por reflexão em `/api/msgpreset`). O texto do botão (`Presets.Text`) diz o preset atual.
+- **A conferir no jogo:** se a categoria Undefined é mesmo a lista "All Messages" (o log "Message filter" conta quantas passam em cada categoria, para bater com o "61/69"), e se `Preset_IndexSelected` grava no `GameSettings` sozinho (o log mostra a lista antes e depois).
+
 ## Som
 
 - DWGame.DWSettings.MusicVolume (0..1) é o volume da música das opções do jogo; SoundEffectsVolume, UserInterfaceSoundEffectsVolume, NebulaStormSoundEffectsVolume ao lado. DWGame.MusicSystem.Volume existe. A testar (2026-11-26): se mudar MusicVolume em jogo vale na hora (o log do mod mostra o MusicSystem.Volume depois da mudança).
