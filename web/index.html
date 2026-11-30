@@ -6666,7 +6666,9 @@ function galResChips(o, max) {
  * Your ships in a system, three to a row: by fleet (fleets first), then the ones in no fleet; freighters,
  * passenger ships and tankers in a folded group of their own (they come and go all the time).
  */
-const GAL_CIVIL = /Freighter|Passenger|Tanker/;
+// By the internal role (ShipRow.Kind, or Role in the galaxy rows: FreighterSmall, PassengerShip, FuelTanker), not the role as the game writes it,
+// which follows the game's language (with the PtBr translation mod: "Cargueiro Pequeno").
+const GAL_CIVIL = /^(Freighter|PassengerShip|FuelTanker)/;
 // The ships and bases in the explorer are rows of the Ships tab, compact (no cargo column): the game's mission with
 // its places as links, and the fuel / energy / damage warnings. The rows come from /api/ships, read while a system
 // is open; until then (or for a ship it does not list) a plainer row from the system's own data.
@@ -6733,7 +6735,7 @@ function galShipsHtml(ships, title = 'Your ships', sys = null) {
   const fleets = new Map(), loose = [], civil = [];
   for (const sh of ships) {
     if (sh.fleet) { if (!fleets.has(sh.fleet)) fleets.set(sh.fleet, []); fleets.get(sh.fleet).push(sh); }
-    else if (GAL_CIVIL.test(sh.roleName || '')) civil.push(sh);
+    else if (GAL_CIVIL.test(sh.kind || sh.role || '')) civil.push(sh);
     else loose.push(sh);
   }
   // Your ships (fleets first), then the freighters and other civilian ships as a section of their own, folded at
@@ -6787,7 +6789,7 @@ function galHere(o, sys) {
     const fleets = new Map(), civil = [], loose = [];
     for (const sh of at) {
       if (sh.fleet) { if (!fleets.has(sh.fleet)) fleets.set(sh.fleet, 0); fleets.set(sh.fleet, fleets.get(sh.fleet) + 1); }
-      else (GAL_CIVIL.test(sh.roleName || '') ? civil : loose).push(sh);
+      else (GAL_CIVIL.test(sh.kind || sh.role || '') ? civil : loose).push(sh);
     }
     for (const [name, n] of fleets) out.push(`<span class="me">${icon('Military', 11)} ${esc(name)} (${n})</span>`);
     if (loose.length) out.push(`<span class="me">${loose.length <= 2 ? loose.map(sh => esc(sh.name)).join(', ') : loose.length + ' ships'}</span>`);

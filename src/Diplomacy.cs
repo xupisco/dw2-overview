@@ -274,11 +274,14 @@ internal static class DiplomacyView
     /// <summary>
     /// The treaties as the game writes them (EmpireRelation.ResolveTreatyDescription: "Peace, Non Aggression Treaty"),
     /// without "Peace" (the game's panel says "(No Treaties)" then). GetTreatiesAsTypeList gave only "Hostile".
+    /// "Peace" is the game's own text for it, so it also goes when the game is translated (PtBr: "Paz").
     /// </summary>
     private static List<string> Treaties(EmpireRelation rel)
     {
         string text = Safe(() => rel.ResolveTreatyDescription(false)) ?? "";
-        return text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(t => t != "Peace").ToList();
+        string peace = Safe(() => TextResolver.GetText("EmpireRelationType Peace")) ?? "Peace";
+        return text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(t => t != "Peace" && t != peace).ToList();
     }
 
     /// <summary>

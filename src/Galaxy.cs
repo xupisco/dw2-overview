@@ -399,6 +399,7 @@ internal static class GalaxyView
                 {
                     Id = ship.ShipId,
                     Name = Safe(() => ship.Name),
+                    Role = Safe(() => ship.Role.ToString()),
                     RoleName = Safe(() => TextHelper.ResolveDescription(ship.Role)),
                     Mission = Views.MissionName(ship),
                     Fleet = Safe(() => ship.Fleet?.Name),
@@ -677,6 +678,8 @@ internal static class GalaxyView
     {
         public int Id { get; set; }
         public string Name { get; set; }
+        /// <summary>The internal role (ShipRole: FreighterSmall...), for grouping; RoleName follows the game's language.</summary>
+        public string Role { get; set; }
         public string RoleName { get; set; }
         /// <summary>Views.MissionName: the mission type, or Idle.</summary>
         public string Mission { get; set; }

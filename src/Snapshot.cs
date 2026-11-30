@@ -578,21 +578,23 @@ internal static class Snapshot
             RoleName = Safe(() => design == null ? null : TextHelper.ResolveDescription(design.GetRole(galaxy))),
         };
         // The mission has two targets (where the materials come from, where to build); the site is the one the
-        // game's description names ("Build MS-3 (Large Mining Station) at Kintaris 2"), else the secondary, else the primary.
+        // game's description names ("Build MS-3 (Large Mining Station) at Kintaris 2"), else the secondary, else the
+        // primary. Only the orb's name is looked for, never English words: the description is in the game's language
+        // (with the PtBr translation mod it reads "Construir MS-3 (...) em Kintaris 2").
         string text = Safe(() => TextHelper.ResolveMissionDescription(galaxy, empire, owner, mission)) ?? "";
         var first = Safe(() => mission.PrimaryTarget.Resolve(galaxy)) as Orb;
         var second = Safe(() => mission.SecondaryTarget.Resolve(galaxy)) as Orb;
-        bool Named(Orb o) => o != null && !string.IsNullOrEmpty(o.Name) && text.Contains("at " + o.Name, StringComparison.OrdinalIgnoreCase);
+        bool Named(Orb o) => o != null && !string.IsNullOrEmpty(o.Name) && text.Contains(o.Name, StringComparison.OrdinalIgnoreCase);
         var orb = Named(second) ? second : Named(first) ? first : second ?? first;
         if (orb != null)
         {
             OrbSite(empire, orb, item);
         }
-        if (!string.IsNullOrEmpty(text))
+        // "MS-3 (Large Mining Station)": the design and its hull, as the game's description writes them.
+        string hull = Safe(() => design?.GetShipHull(galaxy)?.Name);
+        if (!string.IsNullOrEmpty(item.Name) && !string.IsNullOrEmpty(hull))
         {
-            item.Name = text.StartsWith("Build ", StringComparison.OrdinalIgnoreCase) && text.Contains(" at ")
-                ? text[6..text.LastIndexOf(" at ", StringComparison.Ordinal)]   // "MS-3 (Large Mining Station)"
-                : item.Name;
+            item.Name = $"{item.Name} ({hull})";
         }
         return item;
     }
