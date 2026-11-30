@@ -738,6 +738,9 @@
   .ncrow .ncnum { display: flex; flex-direction: column; min-width: 0; }
   .ncrow .ncnum b { font: 600 17px var(--cond); font-variant-numeric: tabular-nums; }
   .ncrow .ncnum small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The game's stars: the suitability drawn, 10 points a star, partly filled (+13 = one and a third) */
+  .nstars { position: relative; display: inline-block; width: max-content; font-size: 11px; letter-spacing: 1px; line-height: 1; color: var(--track); }
+  .nstars i { position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: nowrap; font-style: normal; color: var(--warn); }
   .ncrow .ncwho { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13px; }
   .ncrow .ncwho .tag { align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ncrow .danger { color: var(--bad); margin-left: 4px; cursor: help; }
@@ -2008,7 +2011,9 @@ const suitColor = v => v == null ? '' : v < 0 ? 'var(--bad)' : v < 0.2 ? 'var(--
 const signed = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 100));
 function newColonyRow(t, n) {
   const races = (t.races || []).map(s => `${s.race}: ${signed(s.value)}`).join('\n');
-  const suitTip = ['Colonization suitability' + (t.rating ? ` (${t.rating})` : '') + (t.race ? `, best with ${t.race}` : ''), 'The game advises 20 or more.', races ? '\nFor each race of your empire:\n' + races : ''].filter(Boolean).join('\n');
+  const suitTip = ['Colonization suitability' + (t.rating ? ` (${t.rating})` : '') + (t.race ? `, best with ${t.race}` : ''), races ? '\nFor each race of your empire:\n' + races : '',
+    t.suitability != null && t.suitability < 0.2 ? '\nWarning (the game\'s): colonies with suitability below 20 incur high support costs, which may make them a net drain on your economy.' : ''].filter(Boolean).join('\n');
+  const stars = t.suitability == null ? '' : `<span class="nstars" aria-hidden="true">★★★★★<i style="width:${Math.max(0, Math.min(100, t.suitability * 100 / 50 * 100))}%">★★★★★</i></span>`;
   const place = [refNameLink('planet', t.planetType), t.diameter ? `Diameter ${t.diameter.toLocaleString('en-US')}` : '', galSysLink(t.system)].filter(Boolean).join(' · ');
   const who = [];
   if (t.population != null) who.push(`<span>${refNameLink('race', t.natives || '')} <b>${fmt.big(t.population)}</b>${t.success != null ? ` · <span style="color:${t.success > 0 ? 'var(--ok)' : 'var(--bad)'}" title="Chance they welcome joining your empire">${Math.round(t.success * 100)}% success</span>` : ''}</span>`);
@@ -2019,7 +2024,7 @@ function newColonyRow(t, n) {
   return `<div class="ncrow${t.canColonize === false ? ' ncno' : ''}" data-n="${n}" title="Go to ${esc(t.name)}">
     ${planetSvg(t)}
     <span class="lname"><b>${esc(t.name)}${t.dangerous ? '<span class="danger" title="Dangerous location: civilian ships, colony ships included, will not go until the threats are cleared">⚡</span>' : ''}${galOrbLink(t.orbId)}</b><small>${place}</small></span>
-    <span class="ncnum" title="${esc(suitTip)}"><b style="color:${suitColor(t.suitability)}">${signed(t.suitability)}${t.rating ? ` <small>(${esc(t.rating)})</small>` : ''}</b><small>${t.race ? esc(t.race) : 'suitability'}</small></span>
+    <span class="ncnum" title="${esc(suitTip)}"><b style="color:${suitColor(t.suitability)}">${signed(t.suitability)}${t.rating ? ` <small>(${esc(t.rating)})</small>` : ''}</b>${stars}<small>${t.race ? esc(t.race) : 'suitability'}</small></span>
     <span class="ncnum"><b>${t.quality != null ? fmt.pct(t.quality) : '–'}</b><small>quality</small></span>
     <span class="ncwho">${who.join('')}</span>
     <span class="lres">${res}</span>
