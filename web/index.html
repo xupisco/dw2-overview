@@ -7238,7 +7238,7 @@ function dipDetail(e) {
     if (r.id != null && (!x || x.kind === 'menace')) return '';
     const name = x === dip.own ? 'You' : x ? x.name : r.name || 'Independent colony';
     const what = r.atWar ? 'At war' : (r.treaties || []).join(', ') || 'No treaties';
-    const tip = `${name} toward ${e.name}: ${r.backText || '?'} (${dipSigned(r.back)}) · ${e.name} toward ${name}: ${r.towardText || '?'} (${dipSigned(r.toward)})`;
+    const tip = `${name} toward ${e.name}: ${r.backText || '?'} (${dipSigned(r.back)})\n${e.name} toward ${name}: ${r.towardText || '?'} (${dipSigned(r.toward)})`;
     const kind = x ? dipKindOf(x) : 'independent';
     return `<div title="${esc(tip)}"><span>${x ? dipDot(x) : '<i class="edot"></i>'}${esc(name)}${x === dip.own ? '' : dipKindTag(kind)}</span><em${r.atWar ? ' class="down"' : ''}>${esc(what)}</em><b class="${dipTone(r.back)}">${esc(r.backText || '')} ${dipSigned(r.back)}</b></div>`;
   }).join('');
