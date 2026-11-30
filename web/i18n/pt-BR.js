@@ -1472,7 +1472,8 @@ window.OV_PT = {
   "No military ships (or no game loaded).": "Nenhuma nave militar (ou nenhum jogo carregado).",
   "No bases (or no game loaded).": "Nenhuma base (ou nenhum jogo carregado).",
   "✚ 1 damaged": "✚ 1 danificada",
-  "strength": "força"
+  "strength": "força",
+  "Fighters and bombers": "Caças e bombardeiros"
  },
  "patterns": [
   [
