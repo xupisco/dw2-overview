@@ -1147,6 +1147,7 @@ internal static class Views
             // The admiral: the fleet's character with the FleetAdmiral role, with the bonuses the player knows of.
             var admiral = Copy(Safe(() => fleet.Characters)).FirstOrDefault(c => c != null && c.PrimaryRole == CharacterRole.FleetAdmiral);
             float strength = Safe(() => fleet.StrengthCached);
+            var system = Safe(() => fleet.GetCurrentSystem());
             rows.Add(new
             {
                 id = fleet.FleetId,
@@ -1154,7 +1155,9 @@ internal static class Views
                 role = Safe(() => TextHelper.ResolveDescription(fleet.Role)),
                 // The game's own line for the fleet's role and posture, as in its fleet list.
                 posture = Safe(() => TextHelper.ResolveFleetRoleFullDescription(fleet)),
-                system = Safe(() => fleet.GetCurrentSystem()?.Name),
+                system = Safe(() => system?.Name),
+                // The system's star, for /api/goto {"type": "orb"}: a link that shows the system in the game.
+                systemStarId = Safe(() => (int?)system?.Star?.OrbId),
                 strength = float.IsFinite(strength) ? Math.Round(strength) : 0,
                 admiral = admiral == null ? null : new
                 {

@@ -942,17 +942,18 @@
   .fleetrow .fleetname:hover { color: var(--acc); }
   .fleetrow .fstr { color: var(--acc); font-variant-numeric: tabular-nums; }
   .fleetrow .fleetmission { margin-left: 0; }
-  .fleetrow .fsys { margin-left: auto; }
+  .fleetrow .fsys { font-size: 12.5px; }
+  .fleetrow .fl1 .tpills, .sgroup > .tpills { margin-left: auto; justify-content: flex-end; }
   .tpills { display: inline-flex; flex-wrap: wrap; gap: 4px; }
   .tpill { border: 0; background: var(--track); color: var(--tx); font: inherit; font-size: 12px; padding: 1px 7px; cursor: pointer; text-transform: none; letter-spacing: 0; }
   .tpill em { font-style: normal; color: var(--mut); }
   .tpill:hover { background: var(--hover); }
   .tpill.on { background: var(--acc-d); color: var(--acc); }
   .tpill.off { opacity: .45; }
-  .sgroup .tpills { margin-left: 10px; }
+  .sgroup .tpills .tpill { font-weight: 400; }
   .fleetrow .fadm b { font: inherit; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--tx); }
   .fleetrow .fadm { color: var(--mut); cursor: help; }
-  .fleetrow .fpost { margin-left: auto; color: var(--mut); font-size: 12px; min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fleetrow .fpost { color: var(--mut); font-size: 12px; }
   .fsum { color: var(--mut); font-size: 12px; align-self: center; }
   .srow.base .smission a.go { white-space: nowrap; }
   .shome { display: inline-flex; align-items: center; gap: 6px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3657,8 +3658,8 @@ function renderFleetView() {
     html += `<div class="sgroup fleetrow" data-group="${esc(key)}">
       <span class="caret2">${folded ? '▸' : '▾'}</span>
       <div class="fbody">
-        <div class="fl1"><a href="#" class="fleetname fleetgo" data-tt="fleet" data-tid="${f.id}" title="Select the fleet in the game">${esc(f.name)}</a>${f.role ? `<span class="chip"${f.posture ? ` title="${esc(plain(f.posture))}"` : ''}>${esc(f.role)}</span>` : ''}<em>${ships.length} ship${ships.length === 1 ? '' : 's'}</em>${f.strength ? `<span class="fstr" title="The fleet's strength, as the game counts it">strength ${fmt.big(f.strength)}</span>` : ''}${fleetMissionHtml(f.id, fleets)}${f.system ? `<span class="fsys mut">${esc(f.system)}</span>` : ''}</div>
-        ${compText || warn || adm || f.posture ? `<div class="fl2">${compText}${warn ? `<span class="swarn">${warn}</span>` : ''}${adm}${f.posture ? `<span class="fpost" title="${esc(plain(f.posture))}">${esc(plain(f.posture))}</span>` : ''}</div>` : ''}
+        <div class="fl1"><a href="#" class="fleetname fleetgo" data-tt="fleet" data-tid="${f.id}" title="Select the fleet in the game">${esc(f.name)}</a>${f.system ? (f.systemStarId ? `<a class="go fsys" href="#" data-tt="orb" data-tid="${f.systemStarId}" title="Go to ${esc(f.system)}">${esc(f.system)}</a>` : `<span class="fsys mut">${esc(f.system)}</span>`) : ''}${f.role ? `<span class="chip">${esc(f.role)}</span>` : ''}<em>${ships.length} ship${ships.length === 1 ? '' : 's'}</em>${f.strength ? `<span class="fstr" title="The fleet's strength, as the game counts it">strength ${fmt.big(f.strength)}</span>` : ''}${fleetMissionHtml(f.id, fleets)}${compText}</div>
+        ${warn || adm || f.posture ? `<div class="fl2">${f.posture ? `<span class="fpost">${esc(plain(f.posture))}</span>` : ''}${warn ? `<span class="swarn">${warn}</span>` : ''}${adm}</div>` : ''}
       </div></div>`;
     if (folded) continue;
     // A search that found the fleet itself shows all its ships; one that found ships shows those.
@@ -3670,7 +3671,7 @@ function renderFleetView() {
     if (!list.length) continue;
     const folded = isFolded(key);
     const idle = list.filter(s => shipBucket(s) === 'idle').length;
-    html += `<div class="sgroup" data-group="${key}"><span class="caret2">${folded ? '▸' : '▾'}</span><span class="sicon">${icon('Military')}</span><b>${label}</b><em>${list.length}</em>${idle ? `<span class="mut sghint">${idle} idle ship${idle === 1 ? '' : 's'}</span>` : ''}${typePills(key, list)}<span class="sbar mini">${miniBar(list)}</span></div>`;
+    html += `<div class="sgroup" data-group="${key}"><span class="caret2">${folded ? '▸' : '▾'}</span><span class="sicon">${icon('Military')}</span><b>${label}</b><em>${list.length}</em>${idle ? `<span class="mut sghint">${idle} idle ship${idle === 1 ? '' : 's'}</span>` : ''}${typePills(key, list)}</div>`;
     if (folded) continue;
     // Fighters and bombers side by side with the others of the same base (the chosen order inside it).
     const ordered = sortedBy(SHIP_ORDERS, shipSort, byType(key, list));
