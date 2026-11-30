@@ -72,7 +72,7 @@
   .tool:hover, .tool.on { background: var(--hover); color: var(--tx); }
   #menuBtn { display: none; }
   .menutools:empty { display: none; }
-  /* Phones: brand, play / pause, search and the menu on top; the menu opens the tabs (a list, with their
+  /* Phones: brand, search and the menu on top (play / pause is on the status line); the menu opens the tabs (a list, with their
      counts) and the sound, alerts, log and theme controls. Tables become one card per row. */
   @media (max-width: 760px) {
     .hrow { flex-wrap: wrap; row-gap: 6px; }
@@ -113,9 +113,13 @@
   .statusline b { color: var(--tx); font-weight: 500; }
   .statusline .up { color: var(--ok); } .statusline .down { color: var(--bad); } .statusline .paused { color: var(--warn); }
   .clockbtn { background: var(--panel); border: 0; color: var(--mut); padding: 1px 8px; cursor: pointer; font-size: 12px; }
+  /* Play / pause sits first on the status line, before Live (whose text changes length), so it does not move */
+  #clock:empty { display: none; }
+  .statusline .clockbtn { height: 22px; }
   .clockbtn:hover { background: var(--hover); color: var(--tx); }
   .gamectl { display: flex; align-items: center; gap: 6px; margin-right: 12px; }
-  @media (min-width: 1480px) { .tabs { order: 1; flex: 0 1 auto; } }
+  /* The tabs join the top row when brand, tabs and tools fit in it (measured: fitHeader), else they take the row below */
+  body.one-row .tabs { order: 1; flex: 0 1 auto; }
   .livebtn { display: inline-flex; align-items: center; border: 0; background: transparent; color: inherit; font: inherit; padding: 0; cursor: pointer; }
   .livebtn:hover #status { color: var(--tx); }
   .livebtn.frozen #status { color: var(--warn); }
@@ -131,7 +135,7 @@
   .gamectl svg { vertical-align: -2px; }
   .musicvol { display: inline-flex; align-items: center; gap: 6px; }
   /* Same look as the page's bars: thin track, filled part in the accent, small square handle */
-  .musicvol input { -webkit-appearance: none; appearance: none; width: 80px; height: 14px; margin: 0; background: transparent; cursor: pointer; --v: 50%; }
+  .musicvol input { -webkit-appearance: none; appearance: none; width: 48px; height: 14px; margin: 0; background: transparent; cursor: pointer; --v: 50%; }
   .musicvol input::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(to right, var(--acc) var(--v), var(--track) var(--v)); }
   .musicvol input::-moz-range-track { height: 3px; background: linear-gradient(to right, var(--acc) var(--v), var(--track) var(--v)); }
   .musicvol input::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 12px; margin-top: -4.5px; background: var(--tx); border: 0; border-radius: 0; }
@@ -718,6 +722,35 @@
   .cev.good { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
   .cev em { font-style: normal; opacity: .75; margin-left: 3px; }
   .colcard .ccmeta { color: var(--mut); font-size: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+  /* New colonies: one row per target, as the game's list (planet, suitability, quality, the people there, resources) */
+  .ncl { display: flex; flex-direction: column; gap: 4px; }
+  .ncl[hidden] { display: none; }
+  .ncrow { display: grid; grid-template-columns: 40px minmax(160px, 1.3fr) 112px 92px minmax(150px, 1.1fr) minmax(0, 1.6fr); gap: 4px 16px; align-items: center;
+    padding: 8px 12px; background: var(--panel); cursor: pointer; min-width: 0; }
+  .ncrow:hover { background: var(--hover); }
+  .ncrow.flash { background: var(--acc-d); }
+  .ncrow.ncno { opacity: .62; }
+  .ncrow .cthumb { width: 40px; height: 40px; }
+  .ncrow .lname { display: flex; flex-direction: column; min-width: 0; }
+  .ncrow .lname b { font: 600 16px var(--cond); letter-spacing: .02em; }
+  .ncrow small { color: var(--mut); font-size: 12px; }
+  .ncrow .ncnum { display: flex; flex-direction: column; min-width: 0; }
+  .ncrow .ncnum b { font: 600 17px var(--cond); font-variant-numeric: tabular-nums; }
+  .ncrow .ncnum small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ncrow .ncwho { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13px; }
+  .ncrow .ncwho .tag { align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ncrow .danger { color: var(--bad); margin-left: 4px; cursor: help; }
+  .nchead { display: grid; grid-template-columns: 40px minmax(160px, 1.3fr) 112px 92px minmax(150px, 1.1fr) minmax(0, 1.6fr); gap: 16px; padding: 0 12px 2px;
+    font: 600 12px var(--cond); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+  @media (max-width: 1100px) {
+    .ncrow, .nchead { grid-template-columns: 40px minmax(0, 1fr) 100px 80px; }
+    .ncrow .ncwho, .ncrow .lres { grid-column: 2 / -1; }
+    .nchead span:nth-child(n+5) { display: none; }
+  }
+  @media (max-width: 760px) {
+    .ncrow, .nchead { grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: 4px 10px; padding-left: 8px; padding-right: 8px; }
+    .ncrow .cthumb { width: 32px; height: 32px; }
+  }
   /* Diplomacy: the game's own layout. The factions on the left (as its relation list), the chosen one on the right
      (as its relation panel); Over time and Who likes whom are views of their own. */
   #tab-diplomacy .up { color: var(--ok); } #tab-diplomacy .down { color: var(--bad); } #tab-diplomacy .mid { color: var(--tx); }
@@ -1353,7 +1386,6 @@
     </nav>
     <div class="tools">
       <div id="gamectl" class="gamectl" hidden>
-        <span id="clock"></span>
         <span id="audio" class="audioctl" hidden>
           <button type="button" class="tool" id="muteBtn"></button>
           <label class="musicvol" title="Music volume (the game's own setting)"><span class="mlabel">Music</span> <input type="range" id="musicVol" min="0" max="100" step="5"><em id="musicPct"></em></label>
@@ -1397,6 +1429,7 @@
     </div>
   </div>
   <div class="statusline">
+    <span id="clock"></span>
     <button type="button" class="livebtn" id="liveBtn" title="Freeze this page (the game keeps running)"><span id="dot" class="dot"></span><span id="status">connecting…</span></button>
     <span id="empire"></span>
   </div>
@@ -1450,6 +1483,8 @@
   </span>
   <span id="dipfilters" class="group" hidden></span>
   <span id="colfilters" class="group" hidden>
+    <span id="colViews" class="seg" title="What to list"><button type="button" data-colv="colonies">Colonies</button><button type="button" data-colv="new" title="The game's New Colonies: planets and moons to colonize, in the game's priority">New colonies <em></em></button></span>
+    <span id="colSort" class="seg" title="Order; click the chosen one again to reverse it"></span>
     <span id="colview" class="seg" title="Table or cards"><button type="button" data-view="cards">Cards</button><button type="button" data-view="rows">Table</button></span>
   </span>
   <span id="sfilters" class="group" hidden>
@@ -1536,6 +1571,7 @@
   <div id="oempty" class="empty" hidden></div>
 </div>
 <div id="colCards" class="colcards" hidden></div>
+<div id="colNew" class="ncl" hidden></div>
 <div id="buildRow" class="legrow"><div id="buildRoles" class="slegend roles"></div>
   <span id="bview" class="seg" title="Table or cards"><button type="button" data-layout="rows">Table</button><button type="button" data-layout="cards">Cards</button></span></div>
 <div id="buildCards" class="bcards" hidden></div>
@@ -1761,6 +1797,7 @@ function renderOther() {
   if (tab === 'reference') { renderReference(); return; }
   if (tab === 'galaxy') { renderGalaxy(); return; }
   if (tab === 'diplomacy') { renderDiplomacy(); return; }
+  if (tab === 'colonies') { colViewsSync(); if (colTab === 'new') { renderNewColonies(); return; } }
   const cols = columns[tab], s = otherSort[tab];
   const q = $('search').value.trim().toLowerCase();
   const col = cols.find(c => c.key === s.key);
@@ -1925,6 +1962,97 @@ $('colview').addEventListener('click', e => {
   renderOther();
 });
 
+/**
+ * New colonies: the game's New Colonies list (Empire.ColonizationTargets, "targets" in /api/colonies), in the game's
+ * priority. Suitability is the game's: quality minus the race's minimum for the planet type, plus the race's bonus;
+ * the game advises 20 or more ("Colonization" in the Galactopedia). An independent colony shows its people and the
+ * chance they welcome joining.
+ */
+let colTab = 'colonies';
+try { colTab = localStorage.getItem('overview.colTab') || 'colonies'; } catch (e) { }
+const NC_ORDERS = [
+  { k: 'priority', label: 'Game priority', dir: 1, title: "The game's own order of colonization targets", key: t => t.priority },
+  { k: 'suit', label: 'Suitability', dir: -1, title: 'Best colonization suitability for a race of your empire', key: t => t.suitability ?? null },
+  { k: 'quality', label: 'Quality', dir: -1, title: 'Planet quality', key: t => t.quality ?? null },
+  { k: 'size', label: 'Size', dir: -1, title: 'Diameter', key: t => t.diameter },
+  { k: 'system', label: 'System', dir: 1, title: 'By system name', key: t => t.system || null },
+  { k: 'name', label: 'Name', dir: 1, title: 'By name', key: t => t.name || '' },
+];
+let ncSort = null;
+try { ncSort = JSON.parse(localStorage.getItem('overview.ncSort') || 'null'); } catch (e) { }
+/** The view switch, the order buttons (new colonies only) and Cards / Table (colonies only). */
+function colViewsSync() {
+  const n = (other.targets || []).length;
+  document.querySelectorAll('#colViews button').forEach(b => {
+    b.classList.toggle('on', b.dataset.colv === colTab);
+    if (b.dataset.colv === 'new') b.querySelector('em').textContent = n || '';
+  });
+  $('colview').hidden = colTab === 'new';
+  $('colSort').hidden = colTab !== 'new';
+  $('colNew').hidden = colTab !== 'new';
+  if (colTab === 'new') { $('tab-other').hidden = $('colCards').hidden = true; $('colSort').innerHTML = orderButtons(NC_ORDERS, ncSort); }
+  $('hint').textContent = colTab === 'new'
+    ? "The game's New Colonies, in its priority. Click one to go to it in the game; hover the suitability for each race of your empire (the game advises 20 or more)."
+    : hints.colonies;
+}
+const suitColor = v => v == null ? '' : v < 0 ? 'var(--bad)' : v < 20 ? 'var(--warn)' : 'var(--ok)';
+const signed = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v));
+function newColonyRow(t, n) {
+  const races = (t.races || []).map(s => `${s.race}: ${signed(s.value)}`).join('\n');
+  const suitTip = ['Colonization suitability' + (t.race ? `, best with ${t.race}` : ''), 'The game advises 20 or more.', races ? '\nFor each race of your empire:\n' + races : ''].filter(Boolean).join('\n');
+  const place = [refNameLink('planet', t.planetType), t.diameter ? `Diameter ${t.diameter.toLocaleString('en-US')}` : '', galSysLink(t.system)].filter(Boolean).join(' · ');
+  const who = [];
+  if (t.population != null) who.push(`<span>${refNameLink('race', t.natives || '')} <b>${fmt.big(t.population)}</b>${t.success != null ? ` · <span style="color:${t.success > 0 ? 'var(--ok)' : 'var(--bad)'}" title="Chance they welcome joining your empire">${Math.round(t.success * 100)}% success</span>` : ''}</span>`);
+  if ((t.on || []).length) who.push(`<span class="tag enroute" title="${esc(t.on.map(s => s.name).join(', '))}">${t.on.length === 1 ? esc(t.on[0].name) : t.on.length + ' colony ships'} en route</span>`);
+  else if (t.queued) who.push('<span class="tag planned" title="Queued: a colony ship will be built or sent">queued</span>');
+  if (t.canColonize === false && t.reason) who.push(`<small title="${esc(t.reason)}">${esc(t.reason)}</small>`);
+  const res = (t.resources || []).slice(0, 6).map(r => resPill(r.name, `<b>${r.abundance}%</b>`)).join('');
+  return `<div class="ncrow${t.canColonize === false ? ' ncno' : ''}" data-n="${n}" title="Go to ${esc(t.name)}">
+    ${planetSvg(t)}
+    <span class="lname"><b>${esc(t.name)}${t.dangerous ? '<span class="danger" title="Dangerous location: civilian ships, colony ships included, will not go until the threats are cleared">⚡</span>' : ''}${galOrbLink(t.orbId)}</b><small>${place}</small></span>
+    <span class="ncnum" title="${esc(suitTip)}"><b style="color:${suitColor(t.suitability)}">${signed(t.suitability)}</b><small>${t.race ? esc(t.race) : 'suitability'}</small></span>
+    <span class="ncnum"><b>${t.quality != null ? fmt.pct(t.quality) : '–'}</b><small>quality</small></span>
+    <span class="ncwho">${who.join('')}</span>
+    <span class="lres">${res}</span>
+  </div>`;
+}
+let ncShown = [];
+function renderNewColonies() {
+  $('gfilters').innerHTML = '';
+  $('gfilters').dataset.sig = '';
+  const all = other.targets || [];
+  const q = $('search').value.trim().toLowerCase();
+  const hit = t => !q || [t.name, t.system, t.planetType, t.race, t.natives, ...(t.resources || []).map(r => r.name)].some(v => v && v.toLowerCase().includes(q));
+  ncShown = sortedBy(NC_ORDERS, ncSort, all.filter(hit));
+  $('colNew').innerHTML = ncShown.length
+    ? `<div class="nchead"><span></span><span>Planet</span><span>Suitability</span><span>Quality</span><span>There now</span><span>Resources</span></div>` + ncShown.map(newColonyRow).join('')
+    : `<div class="empty">${all.length ? 'Nothing matches the search.' : 'No new colonies: the game has no colonization targets now (or no game loaded).'}</div>`;
+  $('count').textContent = `${ncShown.length} of ${all.length}`;
+}
+$('colViews').addEventListener('click', e => {
+  const b = e.target.closest('[data-colv]');
+  if (!b) return;
+  colTab = b.dataset.colv;
+  try { localStorage.setItem('overview.colTab', colTab); } catch (er) { }
+  renderOther();
+});
+$('colSort').addEventListener('click', e => {
+  const b = e.target.closest('[data-sort]');
+  if (!b) return;
+  ncSort = orderClick(NC_ORDERS, ncSort, b.dataset.sort);
+  try { localStorage.setItem('overview.ncSort', JSON.stringify(ncSort)); } catch (er) { }
+  renderOther();
+});
+$('colNew').addEventListener('click', e => {
+  if (e.target.closest('[data-galsys], [data-galorb], [data-refname], [data-res], [data-resname]')) return;
+  const row = e.target.closest('.ncrow');
+  const t = row && ncShown[+row.dataset.n];
+  if (!t) return;
+  goTo('orb', t.orbId);
+  row.classList.add('flash');
+  setTimeout(() => row.classList.remove('flash'), 400);
+});
+
 function setTab(name, fromHistory) {
   setMenu(false);
   setTimeout(syncFilters, 0);
@@ -1952,7 +2080,7 @@ function setTab(name, fromHistory) {
   $('colfilters').hidden = tab !== 'colonies';
   $('dipfilters').hidden = tab !== 'diplomacy';
   $('count').classList.toggle('dipcount', tab === 'diplomacy');
-  if (tab !== 'colonies') $('colCards').hidden = true;
+  if (tab !== 'colonies') $('colCards').hidden = $('colNew').hidden = true;
   $('resfilters').hidden = tab !== 'resources';
   $('cfilters').hidden = tab !== 'construction';
   $('rfilters').hidden = tab !== 'research';
@@ -1992,6 +2120,7 @@ async function refresh() {
     if (!info.loaded) {
       $('status').textContent = 'Live · no game loaded';
       $('empire').innerHTML = '';
+      $('clock').innerHTML = '';
     } else {
       $('status').textContent = `Live · ${info.collectedAt}`;
       $('status').title = `updated ${info.collectedAt}, collected in ${info.collectMs} ms`;
@@ -2059,7 +2188,7 @@ async function refresh() {
       return;
     }
     // Redraw only when the data changed: replacing the rows under the mouse can swallow a click.
-    const snapshot = tab + JSON.stringify(rows) + (data.concurrent ?? '') + JSON.stringify(data.fleets || '');
+    const snapshot = tab + JSON.stringify(rows) + (data.concurrent ?? '') + JSON.stringify(data.fleets || '') + JSON.stringify(data.targets || '');
     if (snapshot === lastSnapshot) return;
     lastSnapshot = snapshot;
     if (tab === 'construction') {
@@ -2067,7 +2196,7 @@ async function refresh() {
       fillWorkOptions();
       render();
     } else {
-      other = { rows, concurrent: data.concurrent, abandoned: data.abandoned || [], fleets: data.fleets || [] };
+      other = { rows, concurrent: data.concurrent, abandoned: data.abandoned || [], fleets: data.fleets || [], targets: data.targets || [] };
       if (tab === 'resources') { resData = { items: rows, deposits: data.deposits || [] }; learnResources(rows); }
       renderOther();
     }
@@ -2789,6 +2918,21 @@ async function toggleGamePause() {
   setTimeout(refresh, 300);
 }
 $('clock').addEventListener('click', e => { if (e.target.closest('[data-clock]')) toggleGamePause(); });
+
+/** One header row when brand, tabs and tools all fit (the tools change width with the sound controls, the tabs with
+    their counts); phones keep the menu. Widths of the parts do not depend on the row they are in. */
+function fitHeader() {
+  const hrow = document.querySelector('.hrow');
+  const cs = getComputedStyle(hrow);
+  const tabs = [...document.querySelectorAll('.tabs > button')].reduce((a, b) => a + b.getBoundingClientRect().width, 0);
+  const need = document.querySelector('.brand').getBoundingClientRect().width + tabs + document.querySelector('.tools').getBoundingClientRect().width
+    + 2 * parseFloat(cs.columnGap || 0) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
+  document.body.classList.toggle('one-row', innerWidth > 760 && need <= hrow.clientWidth);
+}
+{
+  const ro = new ResizeObserver(() => fitHeader());
+  for (const el of [document.querySelector('.hrow'), document.querySelector('.brand'), document.querySelector('.tools'), ...document.querySelectorAll('.tabs > button')]) ro.observe(el);
+}
 
 // ---- Sound: mute the whole game (Windows mixer) and the music volume (the game's setting) ----
 let audioState = null, musicTouched = 0, musicTimer = null;

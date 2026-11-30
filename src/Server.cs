@@ -120,7 +120,7 @@ internal static class Server
                     Send(response, 200, contentTypes[".json"], Snapshot.ConstructionJson);
                     return;
                 case "/api/colonies":
-                    Snapshot.Touch();
+                    Snapshot.TouchColonies();
                     Send(response, 200, contentTypes[".json"], Snapshot.ColoniesJson);
                     return;
                 case "/api/research":

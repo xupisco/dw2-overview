@@ -101,6 +101,13 @@ Conferido contra as telas do jogo em 2026-11-26 (painel do império > Resources,
 - Tooltips do jogo (2026-11-26): "Health 59%" (deve ser 1 − `HullDamageLevel`, conferir no log); o raio vermelho é "Our last sighting of this location showed dangerous threats that must first be cleared before civilian ships will travel here" (`Empire.DangerousLocations`, por `LocationId`; o mod testa o `LocationId` da nave e o id do sistema, conferir); o botão à direita é "Repair and Investigate <nave> (Destroyer)", desabilitado com "Construction Ship already repairing (Lucky Beggar)" ou "Ship or base does not need repair".
 - **Em aberto:** como se toma uma abandonada com 100% de vida (o botão do jogo fica desabilitado). O log "Abandoned ships" lista as nossas naves cuja missão mira cada uma.
 
+## Novas colônias
+
+- A tela Colonies → New Colonies do jogo é `Empire.ColonizationTargets` (`PrioritizedTargetList`, na prioridade do jogo, como `MiningTargets`); `Empire.QueuedColonizationTargets` são as já pedidas (o botão da bandeira chama `ExecuteTaskQueueColonize(orb, localDeConstrução)`). Visto por reflexão em 2026-11-30, ainda não testado no jogo.
+- Adequação (Galactopedia, "Colonization"): qualidade do planeta − mínimo da raça para o tipo + bônus da raça para o tipo; o jogo recomenda 20 ou mais. O mod usa `Empire.DetermineMostSuitableRaceForColony(orb, 0, out best)` para a melhor raça e, por raça do império (`GetColonyRaces`), `Colony.GetSuitabilityAboveColonization(orb, empire, false, race)` chamado numa colônia nossa (método de instância, mas recebe o planeta e o império), com `Race.GetSuitabilityAboveColonization(typeId, quality)` como alternativa. `Empire.CanEmpireColonize(orb, out race, out value, out explanation)` dá o motivo quando não dá.
+- Colônia independente: a "chance of successfully colonizing" (o "0% Success" da lista) deve ser `Colony.CalculateIndependentColonizationSuccess(galaxy, empire)`.
+- **A conferir com o log "New colonies":** o que é o "(Low)" ao lado do número ("+13 (Low)"); pode ser a prioridade (o texto "Priority Low" existe) ou uma faixa de adequação. Também não se sabe o que são as estrelas: a qualidade, a prioridade (`PriorityFactor`) ou o `SortValue`. O log grava os três.
+
 ## Marcas nos ícones de recurso dos lugares
 
 - No diálogo de sugestão do advisor (e nos ícones de recurso dos lugares), o pontilhado é a produção, não o estoque: vermelho "PRODUCTION SHORTAGE x/sec" quando `CalculateResourceRateSurplus(id, false)` < 0, amarelo "PRODUCTION OVERSUPPLY x/sec" quando > 0. **Confirmado** em 2026-11-26 no AS693: Mebnar −0,3066 (0.31/sec), Cuprica −0,5074 (vermelho), Steel +4,5334 (4.53/sec, amarelo).

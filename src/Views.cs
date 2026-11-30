@@ -100,6 +100,50 @@ internal sealed class ColonyRow
 }
 
 /// <summary>
+/// One of the game's New Colonies (Empire.ColonizationTargets, in its own priority): the planet, its quality, the
+/// colonization suitability for the best race and for each race of the empire (the game advises 20 or more), and for
+/// an independent colony its people and the chance they accept joining. Danger, queued, and our colony ships on it.
+/// </summary>
+internal sealed class NewColonyRow
+{
+    public int OrbId { get; set; }
+    public string Name { get; set; }
+    public string System { get; set; }
+    public string Kind { get; set; }
+    public string PlanetType { get; set; }
+    public string Surface { get; set; }
+    public string Atmosphere { get; set; }
+    public string Clouds { get; set; }
+    public string Gas { get; set; }
+    public bool Rings { get; set; }
+    public int Diameter { get; set; }
+    public double? Quality { get; set; }
+    public int Priority { get; set; }
+    public bool Available { get; set; }
+    public bool Queued { get; set; }
+    public bool Dangerous { get; set; }
+    /// <summary>The race the game would colonize with (DetermineMostSuitableRaceForColony) and its suitability.</summary>
+    public string Race { get; set; }
+    public double? Suitability { get; set; }
+    public List<SuitabilityRow> Races { get; set; }
+    /// <summary>Empire.CanEmpireColonize: false with the game's reason when it cannot (range, no race, territory...).</summary>
+    public bool? CanColonize { get; set; }
+    public string Reason { get; set; }
+    /// <summary>An independent colony there: its people and the chance they welcome joining (0..1).</summary>
+    public long? Population { get; set; }
+    public string Natives { get; set; }
+    public double? Success { get; set; }
+    public List<SiteResource> Resources { get; set; }
+    public List<OnItRow> On { get; set; }
+}
+
+internal sealed class SuitabilityRow
+{
+    public string Race { get; set; }
+    public double? Value { get; set; }
+}
+
+/// <summary>
 /// One colony event: the game's name and description, its kind (Plague, Disaster, or neither), whether it hurts,
 /// how long is left, the effects as the game's tooltip lists them (TextHelper.ResolveDescription of the event), and
 /// for a plague the yearly chance of an early cure.
@@ -691,6 +735,117 @@ internal static class Views
                 AutoTax = colony.AutomateTaxRates,
                 AutoPopulation = colony.AutomatePopulationPolicy,
             }.WithPlanet(galaxy, empire, orb, colony));
+        }
+        return rows;
+    }
+
+    private static string lastNewColonies;
+
+    /// <summary>
+    /// The game's New Colonies list (Empire.ColonizationTargets, in the game's priority). Suitability for each race of
+    /// the empire through a colony of ours (Colony.GetSuitabilityAboveColonization takes the planet and empire as
+    /// arguments, so it counts the empire's research), else the race's own figure (Race.GetSuitabilityAboveColonization).
+    /// </summary>
+    public static List<NewColonyRow> NewColonies(Galaxy galaxy, Empire empire)
+    {
+        var rows = new List<NewColonyRow>();
+        var targets = Copy(Safe(() => empire.ColonizationTargets));
+        if (targets.Count == 0)
+        {
+            return rows;
+        }
+        var queued = new HashSet<int>(Copy(Safe(() => empire.QueuedColonizationTargets)).Where(o => o != null).Select(o => o.OrbId));
+        var dangerous = new HashSet<int>(Copy(Safe(() => empire.DangerousLocations)).Select(l => l.LocationId));
+        var races = Copy(Safe(() => empire.GetColonyRaces())).Select(p => Safe(() => p.Race)).Where(r => r != null).DistinctBy(r => r.RaceId).ToList();
+        var ours = Safe(() => (empire.Capital as Orb)?.Colony) ?? Copy(empire.Colonies).Select(o => Safe(() => o.Colony)).FirstOrDefault(c => c != null);
+        // Our colony ships heading for a target, by the target's orb id.
+        var on = new Dictionary<int, List<OnItRow>>();
+        foreach (var ship in Copy(empire.Ships))
+        {
+            var mission = Safe(() => ship.Mission);
+            if (ship.IsBase || mission == null || mission.Type != ShipMissionType.Colonize)
+            {
+                continue;
+            }
+            if (Safe(() => mission.PrimaryTarget.Resolve(galaxy)) is Orb target)
+            {
+                if (!on.TryGetValue(target.OrbId, out var list))
+                {
+                    on[target.OrbId] = list = new();
+                }
+                list.Add(new OnItRow { Id = ship.ShipId, Name = Safe(() => ship.Name), Mission = mission.Type.ToString(), RoleName = Safe(() => TextHelper.ResolveDescription(ship.Role)) });
+            }
+        }
+        var log = new List<string>();
+        int rank = 0;
+        foreach (var t in targets)
+        {
+            rank++;
+            if (Safe(() => t.StellarObject) is not Orb orb || rows.Any(r => r.OrbId == orb.OrbId))
+            {
+                continue;
+            }
+            var type = Safe(() => galaxy.OrbTypes.GetById(orb.TypeId));
+            float quality = Safe(() => orb.Quality);
+            var row = new NewColonyRow
+            {
+                OrbId = orb.OrbId,
+                Name = Safe(() => orb.Name),
+                System = SystemName(galaxy, orb),
+                Kind = Safe(() => orb.Category.ToString()),
+                PlanetType = Safe(() => type?.Name),
+                Surface = Safe(() => type?.SurfaceDrawType.ToString()),
+                Atmosphere = Safe(() => type == null ? null : Hex(type.AtmosphereColor)),
+                Clouds = Safe(() => type == null ? null : Hex(type.CloudColor)),
+                Gas = Safe(() => type == null ? null : Hex(type.GasGradientPrimaryColor)),
+                Rings = Safe(() => orb.HasRings),
+                Diameter = orb.Diameter,
+                Quality = Num(quality),
+                Priority = rank,
+                Available = Safe(() => t.Available),
+                Queued = queued.Contains(orb.OrbId),
+                Dangerous = dangerous.Contains(Safe(() => orb.LocationId)) || dangerous.Contains(Safe(() => orb.GetSystemId(galaxy))),
+                On = on.TryGetValue(orb.OrbId, out var who) ? who : null,
+            };
+            float best = float.NaN;
+            var bestRace = Safe(() => empire.DetermineMostSuitableRaceForColony(orb, 0, out best));
+            row.Race = Safe(() => bestRace?.Name);
+            row.Suitability = Num(best);
+            row.Races = races.Select(r => new SuitabilityRow
+            {
+                Race = Safe(() => r.Name),
+                Value = Num(ours != null ? Safe(() => ours.GetSuitabilityAboveColonization(orb, empire, false, r)) : Safe(() => r.GetSuitabilityAboveColonization(orb.TypeId, quality))),
+            }).OrderByDescending(s => s.Value ?? double.MinValue).ToList();
+            Race canRace = null;
+            float canValue = float.NaN;
+            string reason = null;
+            row.CanColonize = Safe(() => (bool?)empire.CanEmpireColonize(orb, out canRace, out canValue, out reason));
+            row.Reason = string.IsNullOrWhiteSpace(reason) || row.CanColonize == true ? null : reason;
+            var colony = Safe(() => orb.Colony);
+            if (colony != null)
+            {
+                row.Population = Safe(() => (long?)colony.Population?.TotalAmount);
+                row.Natives = Safe(() => colony.Population?.DominantRace?.Name);
+                row.Success = Num(Safe(() => colony.CalculateIndependentColonizationSuccess(galaxy, empire)));
+            }
+            byte level = Safe(() => empire.ExplorationMap.CheckExplorationLevel(orb));
+            row.Resources = Copy(Safe(() => orb.Resources))
+                .Where(r => !r.IsEmpty && r.DiscoveryLevel <= level)
+                .OrderByDescending(r => r.Abundance)
+                .Select(r => new SiteResource { Name = Safe(() => r.Name), Abundance = r.Abundance })
+                .ToList();
+            rows.Add(row);
+            // Raw numbers, to match against the game's list ("+13 (Low)", stars, "0% Success").
+            log.Add($"{row.Name} q={quality:0.###} best={row.Race}:{best:0.##} can={row.CanColonize}:{Safe(() => canRace?.Name)}:{canValue:0.##} '{reason}' " +
+                $"races=[{string.Join(", ", row.Races.Select(s => $"{s.Race} {s.Value} / own {Safe(() => races.First(r => r.Name == s.Race).GetSuitabilityAboveColonization(orb.TypeId, quality)):0.##}"))}] " +
+                $"factor={Safe(() => t.PriorityFactor):0.###} sort={Safe(() => t.SortValue):0.###} avail={row.Available} pop={row.Population} success={row.Success}");
+        }
+        // Logged when the list itself changes (not on every number moving).
+        string sig = string.Join(",", rows.Select(r => $"{r.OrbId}{(r.Queued ? "q" : "")}"));
+        if (sig != lastNewColonies)
+        {
+            lastNewColonies = sig;
+            Log.Info($"New colonies ({rows.Count} of {targets.Count} targets, {queued.Count} queued): {string.Join(" | ", log)}");
         }
         return rows;
     }

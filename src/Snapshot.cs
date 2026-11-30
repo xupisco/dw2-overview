@@ -104,6 +104,21 @@ internal static class Snapshot
         Volatile.Write(ref lastResourcesRequest, now);
         Touch();
     }
+    // New colonies (the game's colonization targets): at most every few seconds, while the colonies are asked for.
+    private static double nextNewColonies, lastColoniesRequest = double.NegativeInfinity;
+    private static List<NewColonyRow> newColonies;
+
+    /// <summary>The Colonies tab (or the dashboard) asked: keep the new colonies fresh while it keeps asking.</summary>
+    public static void TouchColonies()
+    {
+        double now = clock.Elapsed.TotalSeconds;
+        if (now - Volatile.Read(ref lastColoniesRequest) >= KeepCollectingSeconds)
+        {
+            nextNewColonies = 0;
+        }
+        Volatile.Write(ref lastColoniesRequest, now);
+        Touch();
+    }
     private static double lastShipsRequest = double.NegativeInfinity;
     private static string lastPendingSig = "";
     private static bool shipsLogged;
@@ -164,6 +179,8 @@ internal static class Snapshot
                 ConstructionJson = ColoniesJson = ResearchJson = MessagesJson = IndexJson = ShipsJson = ResourcesJson = "{\"loaded\":false,\"items\":[]}";
                 indexLogged = false;
                 nextIndex = 0;
+                newColonies = null;
+                nextNewColonies = 0;
                 return;
             }
 
@@ -181,6 +198,11 @@ internal static class Snapshot
             var items = Collect(galaxy, empire, stats);
             double constructionMs = sw.Elapsed.TotalMilliseconds;
             var colonies = Views.Colonies(galaxy, empire);
+            if (now >= nextNewColonies && now - Volatile.Read(ref lastColoniesRequest) < KeepCollectingSeconds)
+            {
+                nextNewColonies = now + ResourcesIntervalSeconds;
+                newColonies = Views.NewColonies(galaxy, empire);
+            }
             double coloniesMs = sw.Elapsed.TotalMilliseconds - constructionMs;
             var (research, concurrent) = Views.Research(empire);
             double researchMs = sw.Elapsed.TotalMilliseconds - constructionMs - coloniesMs;
@@ -300,7 +322,7 @@ internal static class Snapshot
                 stats,
             });
             ConstructionJson = Serialize(new { loaded = true, collectedAt, items });
-            ColoniesJson = Serialize(new { loaded = true, collectedAt, items = colonies });
+            ColoniesJson = Serialize(new { loaded = true, collectedAt, items = colonies, targets = newColonies });
             ResearchJson = Serialize(new { loaded = true, collectedAt, concurrent, items = research });
             MessagesJson = Serialize(new { loaded = true, collectedAt, items = messages });
 
