@@ -8914,9 +8914,9 @@ function battleBar(b, trend) {
     if (Math.abs(d) >= 0.02) arrow = d > 0 ? '<i class="ftrend up" title="Moving your way">▲</i>' : '<i class="ftrend down" title="Moving their way">▼</i>';
   }
   return `<div class="fwin" title="Strength times the hull left, of who is still fighting">
-    <span class="fwl">${arrow}You <b>${pct}%</b></span>
+    <span class="fwl">${arrow}${trend ? "" : "You "}<b>${pct}%</b></span>
     <span class="fwbar"><i style="width:${share * 100}%"></i><i style="background:${esc(color || 'var(--bad)')}"></i></span>
-    <span class="fwr"><b>${100 - pct}%</b> Them</span></div>`;
+    <span class="fwr"><b>${100 - pct}%</b>${trend ? "" : " Them"}</span></div>`;
 }
 /** The ship to center the game on for a battle: one of ours still fighting, or any of ours still there. */
 function battleFocus(b) {
