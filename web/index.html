@@ -2624,7 +2624,7 @@ async function refresh() {
       // The game's clock, with play / pause (the game's own pause shortcut, as from the palette).
       const date = `<span class="cdate">${esc(info.starDateText || info.starDate)}</span>`;
       const clock = info.paused
-        ? `<button type="button" class="tool clockbtn paused" data-clock title="Resume the game · Space">${date}<span>▶ Paused${info.autoPaused ? ' by the game' : ''}</span></button>`
+        ? `<button type="button" class="tool clockbtn paused" data-clock title="${info.autoPaused ? 'Paused by the game · resume · Space' : 'Resume the game · Space'}">${date}<span>▶</span></button>`
         : `<button type="button" class="tool clockbtn" data-clock title="Pause the game · Space">${date}<span>❚❚ ${info.speed != null ? `<b>×${+info.speed.toFixed(2)}</b>` : 'Running'}</span></button>`;
       if ($('clock').innerHTML !== clock) $('clock').innerHTML = clock;
       const flagUrl = `/api/flag?g=${encodeURIComponent(info.empire || '')}`;

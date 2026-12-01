@@ -1666,7 +1666,8 @@ window.OV_PT = {
   "Menu: music, theme, language": "Menu: música, tema, idioma",
   "Live · no game loaded · click to freeze": "Ao vivo · nenhum jogo carregado · clique para congelar",
   "Game not reachable (is it running with the mod?)": "Jogo inalcançável (está rodando com o mod?)",
-  "Running": "Rodando"
+  "Running": "Rodando",
+  "Paused by the game · resume · Space": "Pausado pelo jogo · retomar · Espaço"
  },
  "patterns": [
   [
