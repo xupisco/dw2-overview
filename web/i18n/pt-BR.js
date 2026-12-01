@@ -1514,7 +1514,7 @@ window.OV_PT = {
   "No one seen yet": "Ninguém visto ainda",
   "Show fewer": "Mostrar menos",
   "Battle at": "Batalha em",
-  "deep space": "espaço profundo",
+  "deep space": "Espaço profundo",
   "The game's strength of the ones still fighting": "A força do jogo de quem ainda luta",
   "Pin a ship, fleet, colony or research project to follow it here.": "Fixe uma nave, frota, colônia ou pesquisa para segui-la aqui.",
   "Go to it in the game": "Ir até ele no jogo",
