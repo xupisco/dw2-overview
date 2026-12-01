@@ -71,10 +71,12 @@
   /* A group of pages: its name opens the last one used, the arrow (or a hover) lists them */
   .tabs { overflow: visible; }
   .tgroup { position: relative; display: flex; flex: none; }
+  /* The group you are in shows its page small under its name, in the height of one line (less padding); the others are like any tab */
   .tabs .tgroup .tmain { padding-right: 3px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
-  .tlab { display: inline-flex; align-items: center; gap: 6px; }
-  .tsub { font: 500 11px Barlow, sans-serif; text-transform: none; letter-spacing: 0; color: var(--acc); line-height: 1; margin-top: 1px; }
-  .tsub:empty { display: none; }
+  .tabs .tgroup.on .tmain { padding-top: 1px; padding-bottom: 0; }
+  .tlab { display: inline-flex; align-items: center; gap: 6px; line-height: 16px; }
+  .tsub { display: none; height: 12px; font: 500 11px Barlow, sans-serif; text-transform: none; letter-spacing: 0; color: var(--acc); line-height: 12px; }
+  .tgroup.on .tsub { display: block; }
   .tabs .tgroup .tcaret { padding: 7px 8px 6px 2px; font-size: 10px; }
   .tabs .tgroup.on .tmain, .tabs .tgroup.on .tcaret { color: var(--tx); border-bottom-color: var(--acc); }
   .tmenu { display: none; position: absolute; top: 100%; left: 0; z-index: 40; min-width: 200px; flex-direction: column; padding: 4px 0;
