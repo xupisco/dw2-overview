@@ -701,6 +701,7 @@ internal static class Reference
     {
         var list = new List<Article>();
         string data = Path.Combine(Path.GetDirectoryName(typeof(DWGame).Assembly.Location) ?? AppContext.BaseDirectory, "data");
+        var pt = Translation();
         foreach (var (folder, cat) in new[] { ("GameConcepts", "Concepts"), ("GameScreens", "Screens") })
         {
             string dir = Path.Combine(data, "Galactopedia", folder);
@@ -710,10 +711,13 @@ internal static class Reference
             }
             foreach (string file in Directory.GetFiles(dir, "*.txt").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
             {
-                string text = Safe(() => Decode(File.ReadAllBytes(file)))?.Trim();
+                string title = Path.GetFileNameWithoutExtension(file);
+                // The translation's article of the same name, when there is one; its title from its titles.json.
+                string own = pt.Dir == null ? null : Path.Combine(pt.Dir, "Galactopedia", folder, Path.GetFileName(file));
+                string text = Safe(() => Decode(File.ReadAllBytes(own != null && File.Exists(own) ? own : file)))?.Trim();
                 if (!string.IsNullOrEmpty(text))
                 {
-                    list.Add(new Article { Title = Path.GetFileNameWithoutExtension(file), Category = cat, Text = text });
+                    list.Add(new Article { Title = pt.Titles.TryGetValue(title, out string ptTitle) ? ptTitle : title, Category = cat, Text = text });
                 }
             }
         }
@@ -727,11 +731,43 @@ internal static class Reference
                 string t = line.Trim();
                 if (t.Length > 0)
                 {
-                    list.Add(new Article { Title = $"Hint {++n}", Category = "Hints", Text = t });
+                    list.Add(new Article { Title = $"Hint {++n}", Category = "Hints", Text = pt.Hints.TryGetValue(t, out string ptHint) ? ptHint : t });
                 }
             }
         }
         return list;
+    }
+
+    /// <summary>
+    /// The Brazilian Portuguese translation mod (DW2PtBr), when it is loaded: its text folder, Galactopedia titles and
+    /// hints. The game's own topics are translated by it only once the Galactopedia has been opened; until then the
+    /// articles come from the files, so they are read from the translation too (its articles have the game's file
+    /// names). Found by reflection (DW2PtBr.Core.ModDir), so nothing here depends on that mod being there.
+    /// </summary>
+    private static (string Dir, Dictionary<string, string> Titles, Dictionary<string, string> Hints) Translation()
+    {
+        var none = (Dir: (string)null, Titles: new Dictionary<string, string>(), Hints: new Dictionary<string, string>());
+        try
+        {
+            var core = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "DW2PtBr")?.GetType("DW2PtBr.Core");
+            string modDir = core?.GetProperty("ModDir", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null) as string;
+            string dir = modDir == null ? null : Path.Combine(modDir, "text");
+            if (dir == null || !Directory.Exists(Path.Combine(dir, "Galactopedia")))
+            {
+                return none;
+            }
+            static Dictionary<string, string> Map(string path) => File.Exists(path)
+                ? (System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path)) ?? new()).Where(kv => !kv.Key.StartsWith("_")).ToDictionary(kv => kv.Key, kv => kv.Value)
+                : new Dictionary<string, string>();
+            var result = (Dir: dir, Titles: Map(Path.Combine(dir, "Galactopedia", "titles.json")), Hints: Map(Path.Combine(dir, "Hints.json")));
+            Log.Info($"Reference: Galactopedia files from the translation in {dir} ({result.Titles.Count} titles, {result.Hints.Count} hints)");
+            return result;
+        }
+        catch (Exception e)
+        {
+            Log.Info("Reference: the translation's Galactopedia could not be read: " + e.Message);
+            return none;
+        }
     }
 
     /// <summary>UTF-8 when the bytes are valid UTF-8 (with or without BOM), Windows-1252 otherwise.</summary>
