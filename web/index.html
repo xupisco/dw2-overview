@@ -737,6 +737,9 @@
   .ngfoot { display: flex; flex-direction: column; gap: 4px; font-size: 12px !important; }
   .ngfoot kbd { font: 11px Barlow, sans-serif; background: var(--track); padding: 1px 5px; color: var(--tx); }
   /* Empire > Chronicle: who, the filters, the strip of years, the timeline across or down */
+  .crwho { display: inline-flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .crwho > b { font: 700 18px var(--cond); letter-spacing: .03em; white-space: nowrap; }
+  .crmeta { color: var(--mut); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .crmeta b { color: var(--tx); font-weight: 500; }
   .crhead { margin: 0 0 10px; }
   .crhead h3 { margin: 0; font: 700 30px var(--cond); letter-spacing: .03em; }
   .crhead h3 small { font: 600 14px var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--mut); margin-right: 6px; }
@@ -8396,14 +8399,15 @@ function renderChronicle() {
   const sig = JSON.stringify([all.length, all[all.length - 1]?.d, [...crKinds], crOldest, crView, q, crData.leader, crData.colonies]);
   if (sig === crSig) return;
   crSig = sig;
-  $('crfilters').innerHTML = '';
   $('count').textContent = `${shown.length} of ${all.length}`;
   // Who: the empire's name in its color, its race, since when, under whom, today's size.
   const years = crData.since && crData.now ? Math.max(0, (+crYear(crData.now)) - (+crYear(crData.since))) : null;
   const who = [crData.race ? esc(crData.race) : '', crData.since ? `since ${esc(crYear(crData.since))}` : '', years ? `${years} year${years === 1 ? '' : 's'}` : '',
     crData.leader ? `<span>${esc(crData.leaderRole || 'Leader')}</span> <b>${esc(crData.leader)}</b>` : '',
     `<span>${crData.colonies} colon${crData.colonies === 1 ? 'y' : 'ies'}</span>`, crData.population ? `<span>${fmt.big(crData.population)}</span>` : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('<span> · </span>');
-  const head = `<div class="crhead"><h3 style="color:${esc(crData.color || 'var(--acc)')}"><small>Chronicle of</small> ${esc(crData.empire || '')}</h3><p>${who}</p></div>`;
+  // Who, beside the search on the title line: the name in its color, then race, since, years, leader, size.
+  $('crfilters').innerHTML = `<span class="crwho"><b style="color:${esc(crData.color || 'var(--acc)')}">${esc(crData.empire || '')}</b><span class="crmeta">${who}</span></span>`;
+  const head = '';
   const bar = `<div class="crbar"><span class="seg crkinds" title="What to show; none chosen shows all">${CR_KINDS.filter(([k]) => counts.get(k)).map(([k, label, ic]) =>
       `<button type="button" data-crk="${k}" class="${!crKinds.size || crKinds.has(k) ? 'on' : ''}">${icon(ic, 12)}${label}<em>${counts.get(k)}</em></button>`).join('')}</span>
     <span class="seg"><button type="button" data-crview="across" class="${crView === 'across' ? 'on' : ''}">Across</button><button type="button" data-crview="down" class="${crView === 'down' ? 'on' : ''}">Down</button></span>
