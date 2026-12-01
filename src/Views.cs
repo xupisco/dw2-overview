@@ -506,7 +506,7 @@ internal static class Views
     private static readonly HashSet<string> probedBases = new();
 
     /// <summary>A base's weapons, fighters and bonuses (the ship panel's ARMAS and BÔNUS lines).</summary>
-    private static void BaseDetails(Galaxy galaxy, Ship ship, ShipRow row)
+    private static void BaseDetails(Galaxy galaxy, Empire empire, Ship ship, ShipRow row)
     {
         // The panel's FORÇA counts the fighters (Rioss Station: 126 = StrengthCachedWithFighters); its DPS is the
         // average of the damage rates at zero and at the longest range (8.9 = (13.08 + 4.62) / 2).
@@ -524,26 +524,21 @@ internal static class Views
             row.FightersBuilding = fighters.Count(f => f != null && Safe(() => f.IsUnderConstructionOrRepair));
         }
         string own = Safe(() => TextHelper.ResolveDescription(ship.Bonuses, "\n", false));
-        // A research station gives the research bonus of where it is (the panel's BÔNUS line): the planet or moon
-        // it orbits (Oddoy +13% Construção), but not always that alone (Rioss Station on Iglode shows +10% Alta
-        // Tecnologia, Iglode has none of its own): the ship's complete bonuses without the empire's come first.
-        string complete = null, parent = null, parentComplete = null;
-        if (ship.Role == ShipRole.ResearchStation)
-        {
-            var orb = Safe(() => ship.Parent.Resolve(galaxy)) as Orb;
-            complete = Safe(() => TextHelper.ResolveDescription(ship.GetBonusesCompleteCachedNoEmpire(DateTime.Now), "\n", false));
-            parent = Safe(() => TextHelper.ResolveDescription(orb?.Bonuses, "\n", false));
-            parentComplete = Safe(() => TextHelper.ResolveDescription(orb?.BonusesComplete, "\n", false));
-        }
-        string bonuses = new[] { own, complete, parentComplete, parent }.FirstOrDefault(b => !string.IsNullOrWhiteSpace(b));
-        row.Bonuses = bonuses;
+        // A base gives the bonuses of where it is (the panel's BÔNUS line, Rioss Station: +10% Alta Tecnologia):
+        // the game's Ship.GetOrbBonusesForBase. Not the planet's own list (Iglode has none) nor the ship's complete
+        // bonuses (those add the hull's weapon range and shield recharge, and more research than the panel shows).
+        string orbBase = Safe(() => TextHelper.ResolveDescription(ship.GetOrbBonusesForBase(empire, false), "\n", false));
+        string orbBaseComplete = ship.Role == ShipRole.ResearchStation
+            ? Safe(() => TextHelper.ResolveDescription(ship.GetOrbBonusesForBase(empire, true), "\n", false)) : null;
+        row.Bonuses = new[] { own, orbBase }.FirstOrDefault(b => !string.IsNullOrWhiteSpace(b));
         // The raw values next to what the panel shows, to check the choices above: once per base kind, and every
         // research station.
         string kind = ship.Role.ToString();
-        if (probedBases.Add(kind) || (ship.Role == ShipRole.ResearchStation && probedBases.Add("id" + ship.ShipId)))
+        bool first = probedBases.Add(kind);
+        if (ship.Role == ShipRole.ResearchStation ? probedBases.Add("id" + ship.ShipId) : first)
         {
             static string One(string s) => s?.Replace("\n", " | ");
-            Log.Info($"Base probe {ship.Name} ({kind}): strength {strength} dps0 {zero} dpsLong {longest} range {range} fighters {fighters.Count} research {Safe(() => ship.Summary.Research)} own [{One(own)}] completeNoEmpire [{One(complete)}] parent [{One(parent)}] parentComplete [{One(parentComplete)}]");
+            Log.Info($"Base probe {ship.Name} ({kind}): strength {strength} dps0 {zero} dpsLong {longest} range {range} fighters {fighters.Count} research {Safe(() => ship.Summary.Research)} own [{One(own)}] orbForBase [{One(orbBase)}] orbForBaseComplete [{One(orbBaseComplete)}]");
         }
     }
 
@@ -669,7 +664,7 @@ internal static class Views
             }
             if (ship.IsBase)
             {
-                BaseDetails(galaxy, ship, row);
+                BaseDetails(galaxy, empire, ship, row);
             }
             // A fighter or bomber: the base or carrier it belongs to.
             if (Safe(() => ship.FighterCarrier.Resolve(galaxy)) is Ship carrier)
