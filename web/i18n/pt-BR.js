@@ -1614,7 +1614,8 @@ window.OV_PT = {
   "By role": "Por função",
   "Fleet strength": "Força da frota",
   "Strength times the hull left, of who is still fighting": "Força vezes o casco que resta, de quem ainda luta",
-  "Stop following everything and close": "Parar de seguir tudo e fechar"
+  "Stop following everything and close": "Parar de seguir tudo e fechar",
+  "Show it in the floating panel": "Mostrar no painel flutuante"
  },
  "patterns": [
   [

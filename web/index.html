@@ -743,6 +743,8 @@
   .whead { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 13px; color: var(--mut); }
   .whead b { color: var(--tx); } .whead em { font-style: normal; }
   .wlive { display: inline-flex; gap: 6px; align-items: center; }
+  .wshow { border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; }
+  .wshow:hover { text-decoration: underline; }
   .warcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
   .warcard { background: var(--panel-h); border: 1px solid var(--line); padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; cursor: pointer; border-left: 3px solid transparent; }
   .warcard:hover { background: var(--hover); }
@@ -8334,7 +8336,7 @@ function renderWars() {
   const wars = [...warData.wars].sort((a, b) => (b.atWar - a.atWar) || ((b.battles?.count || 0) - (a.battles?.count || 0)) || warName(a).localeCompare(warName(b)));
   const sel = wars.find(w => w.id === warSel);
   const log = (warData.battles || []).filter(r => !sel || (r.theirs?.by || []).some(x => x.id === sel.id));
-  const live = (warData.active || []).map(b => `<span class="wlive"><span class="flive">LIVE</span> Battle at ${b.system ? `<a href="#" class="go" data-tt="orb" data-tid="${b.starId}">${esc(b.system)}</a>` : 'deep space'}</span>`).join('');
+  const live = (warData.active || []).map(b => `<span class="wlive"><button type="button" class="flive wshow" data-wshow="${esc(battleKey(b))}" title="Show it in the floating panel">LIVE</button> Battle at ${b.system ? `<a href="#" class="go" data-tt="orb" data-tid="${b.starId}">${esc(b.system)}</a>` : 'deep space'}</span>`).join('');
   const head = `<div class="whead"><button type="button" class="tool" data-warmap title="Open the Galaxy tab's map in its War mode: battles, colonies under attack, enemy fleets coming">See on the map</button><span>Your war weariness <b class="${warData.weariness > 0 ? 'down' : ''}">${warData.weariness == null ? '?' : Math.round(warData.weariness)}</b> <em>${esc(warData.wearinessText || '')}</em></span><span>${wars.filter(w => w.atWar).length} at war</span>${live}</div>`;
   const cards = wars.length ? `<div class="warcards">${wars.map(warCard).join('')}</div>` : '<div class="empty">No wars and no battles yet.</div>';
   const rows = log.map(r => {
@@ -8348,6 +8350,8 @@ function renderWars() {
   box.innerHTML = head + cards + table;
 }
 $('dipWars').addEventListener('click', e => {
+  const show = e.target.closest('[data-wshow]');
+  if (show) { setBattleHidden(show.dataset.wshow, false); followUi.battles = true; followUi.folded = false; saveFollowUi(); followSig = ''; pollFollow(); return; }
   if (e.target.closest('[data-warmap]')) { galMode = 'war'; try { localStorage.setItem('overview.galMode', 'war'); } catch (er) { } galBodySig = ''; setTab('galaxy'); return; }
   const go = e.target.closest('[data-tt]');
   if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); return; }
@@ -8369,7 +8373,14 @@ try { Object.assign(followUi, JSON.parse(localStorage.getItem('overview.followUi
 if (typeof followUi.top !== 'number') followUi.top = 96;
 delete followUi.bottom;
 let followData = null, followSig = '', followBusy = false;
-const followDismissed = new Set(), followMore = new Set(), followSeenBattles = new Set(), followBattleFolded = new Set();
+const followMore = new Set(), followSeenBattles = new Set(), followBattleFolded = new Set();
+const battleKey = b => `${b.systemId}|${b.start}`;
+const followDismissed = new Set();
+try { for (const k of JSON.parse(localStorage.getItem('overview.followHidden') || '[]')) followDismissed.add(k); } catch (e) { }
+function setBattleHidden(key, hidden) {
+  if (hidden) followDismissed.add(key); else followDismissed.delete(key);
+  lsSet('overview.followHidden', JSON.stringify([...followDismissed].slice(-60)));
+}
 const saveFollows = () => lsSet('overview.follow', JSON.stringify(follows));
 const saveFollowUi = () => lsSet('overview.followUi', JSON.stringify(followUi));
 const isFollowed = key => follows.some(f => f.key === key);
@@ -8548,7 +8559,7 @@ function followBattleCard(b) {
   const focus = battleFocus(b);
   const folded = followBattleFolded.has(b.id);
   return `<div class="fcard fbattle${b.active ? ' fight' : ''}${folded ? ' bfolded' : ''}">
-    <div class="fchead" data-fbfold="${b.id}" title="${folded ? 'Show the ships' : 'Hide the ships: only the totals'}"><span class="fswords">⚔</span><span class="fcname"><b>Battle at ${where}</b><small>${state}<span> · </span><span>since ${esc(b.start || '?')}</span><span> · </span><span>${b.days} day${b.days === 1 ? '' : 's'}</span></small></span>${focus ? fgoBtn(focus[0], focus[1], 'Go to the battle in the game') : ''}<button type="button" class="ficon" data-fdismiss="${b.id}" title="Hide this battle">✕</button></div>
+    <div class="fchead" data-fbfold="${b.id}" title="${folded ? 'Show the ships' : 'Hide the ships: only the totals'}"><span class="fswords">⚔</span><span class="fcname"><b>Battle at ${where}</b><small>${state}<span> · </span><span>since ${esc(b.start || '?')}</span><span> · </span><span>${b.days} day${b.days === 1 ? '' : 's'}</span></small></span>${focus ? fgoBtn(focus[0], focus[1], 'Go to the battle in the game') : ''}<button type="button" class="ficon" data-fdismiss="${esc(battleKey(b))}" title="Hide this battle">✕</button></div>
     ${battleBar(b)}
     <div class="fsides">${battleSide(b, 'ours', 'You')}${battleSide(b, 'theirs', 'Them')}</div>
   </div>`;
@@ -8557,7 +8568,7 @@ function followBattleCard(b) {
 function renderFollow() {
   const panel = $('follow');
   const data = followData && followData.loaded ? followData : null;
-  const battles = followUi.battles && data ? (data.battles || []).filter(b => !followDismissed.has(b.id)) : [];
+  const battles = followUi.battles && data ? (data.battles || []).filter(b => !followDismissed.has(battleKey(b))) : [];
   const live = battles.filter(b => b.active).length;
   // A battle that just started opens a folded panel.
   if (followUi.folded && battles.some(b => b.active && !followSeenBattles.has(b.id))) { followUi.folded = false; saveFollowUi(); }
@@ -8593,7 +8604,7 @@ $('follow').addEventListener('click', e => {
   if (t.closest('#followClose')) {
     if (follows.length > 1 && !confirm((window.OV_TRANSLATE || (x => x))(`Stop following all ${follows.length}?`))) return;
     for (const f of [...follows]) toggleFollow(f.key);
-    for (const b of followData?.battles || []) followDismissed.add(b.id);
+    for (const b of followData?.battles || []) setBattleHidden(battleKey(b), true);
     followSig = ''; renderFollow();
     return;
   }
@@ -8601,7 +8612,7 @@ $('follow').addEventListener('click', e => {
   const un = t.closest('[data-funpin]');
   if (un) { toggleFollow(un.dataset.funpin); return; }
   const dis = t.closest('[data-fdismiss]');
-  if (dis) { followDismissed.add(+dis.dataset.fdismiss); followSig = ''; renderFollow(); return; }
+  if (dis) { setBattleHidden(dis.dataset.fdismiss, true); followSig = ''; renderFollow(); return; }
   const more = t.closest('[data-fmore]');
   if (more) { const k = more.dataset.fmore; followMore.has(k) ? followMore.delete(k) : followMore.add(k); followSig = ''; renderFollow(); return; }
   const fw = t.closest('[data-fwar]');
