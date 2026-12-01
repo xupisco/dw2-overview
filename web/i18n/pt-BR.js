@@ -1672,7 +1672,9 @@ window.OV_PT = {
   "that message is no longer waiting (answered, closed or expired)": "essa mensagem não está mais esperando (respondida, fechada ou expirada)",
   "Show in the PiP": "Mostrar no PiP",
   "The Codex needs the newer mod in the game": "O Codex precisa da versão mais nova do mod no jogo",
-  "Codex entries": "Entradas do Codex"
+  "Codex entries": "Entradas do Codex",
+  "No battle yet": "Nenhuma batalha ainda",
+  "Show only its battles": "Mostrar só as batalhas dele"
  },
  "patterns": [
   [

@@ -930,23 +930,24 @@
   .wnowline small { color: var(--mut); }
   .wnk { font: 600 11px var(--cond); letter-spacing: .08em; text-transform: uppercase; color: var(--warn); min-width: 92px; }
   .wnowline.bad .wnk { color: var(--bad); }
-  .wrows { display: flex; flex-direction: column; gap: 2px; }
-  .wrow { display: grid; grid-template-columns: 14px minmax(200px, 1.2fr) minmax(160px, 1.4fr) minmax(0, 1.4fr) auto; gap: 12px; align-items: center; padding: 8px 12px; background: var(--panel); cursor: pointer; }
-  .wrow:hover { background: var(--hover); }
-  .wrow.open { background: var(--panel-h); }
-  .wrow.past { opacity: .6; } .wrow.past:hover { opacity: 1; }
-  .wcaret { color: var(--mut); font-size: 11px; }
-  .wname { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .wname b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wsum { font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wdetail { display: flex; flex-wrap: wrap; gap: 12px 28px; padding: 10px 12px 12px 38px; background: var(--panel-h); }
+  /* An adversary as a card: who and where things stand, the score bar, the battles; chosen, it filters the log */
+  .wcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 340px)); gap: 6px; }
+  .wcard { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: var(--panel); border-left: 3px solid transparent; cursor: pointer; min-width: 0; }
+  .wcard:hover { background: var(--hover); }
+  .wcard.live { border-left-color: var(--bad); }
+  .wcard.on { background: var(--panel-h); box-shadow: inset 0 0 0 1px var(--acc); }
+  .wcard.past { opacity: .6; } .wcard.past:hover, .wcard.past.on { opacity: 1; }
+  .wchead { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .wchead > b { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wchead > .flag, .wchead > .mut, .wchead > .flive { margin-left: auto; white-space: nowrap; font-size: 12px; }
+  .wflag { flex: none; height: 16px; width: auto; max-width: 28px; object-fit: contain; }
+  .wcline { font-size: 12px; color: var(--mut); }
+  .wdetail { display: flex; flex-wrap: wrap; gap: 12px 28px; padding: 10px 12px; background: var(--panel-h); }
   .wdetail .wfacts { width: auto; min-width: 320px; }
-  .wdside { display: flex; flex-direction: column; gap: 6px; }
   .wlog tr.live td { background: oklch(0.6 0.15 25 / .08); }
-  @media (max-width: 900px) { .wrow { grid-template-columns: 14px 1fr auto; } .wrow .wscore, .wrow .wsum { grid-column: 2 / -1; } }
   /* The pin button on rows and cards */
   .fpin { position: relative; top: 2px; align-self: center; border: 0; background: transparent; color: var(--mut); opacity: 0; cursor: pointer; padding: 0 3px; height: 18px; display: inline-flex; align-items: center; vertical-align: middle; }
-  .wrow:hover .fpin, .srow:hover .fpin, .shipcard:hover .fpin, .fleetrow:hover .fpin, .colcard:hover .fpin, tr:hover .fpin { opacity: .55; }
+  .wcard:hover .fpin, .srow:hover .fpin, .shipcard:hover .fpin, .fleetrow:hover .fpin, .colcard:hover .fpin, tr:hover .fpin { opacity: .55; }
   .fpin:hover, .srow .fpin:hover, tr .fpin:hover { opacity: 1; color: var(--acc); }
   .fpin.on { opacity: 1; color: var(--acc); }
   .fpin.on svg path:first-child { fill: currentColor; }
@@ -2601,7 +2602,7 @@ async function getJson(url) {
 const flagBad = new Set();
 document.addEventListener('error', e => {
   const img = e.target;
-  if (img?.dataset?.flag) { flagBad.add(img.dataset.flag); img.remove(); }
+  if (img?.dataset?.flag) { flagBad.add(img.dataset.flag); if (img.dataset.c != null) img.outerHTML = `<i class="edot" style="background:${esc(img.dataset.c || 'var(--mut)')}"></i>`; else img.remove(); }
 }, true);
 /** The brand's tooltip tells the page's state (the diamond shows it). */
 const setLive = text => { $('liveBtn').title = text; };
@@ -8764,7 +8765,7 @@ const warDot = w => `<i class="edot" style="background:${esc(w.color || 'var(--m
 const BOLT = '<svg class="bolt" width="10" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
 const LIVE_TAG = '<span class="flive">LIVE</span>';
 /** A war with a battle of ours going on now (its empire, or any creature for the creatures' row). */
-const warLiveBattles = w => (warData?.active || []).filter(b => w.kind === 'creature' ? b.theirs?.creatures : (b.theirs?.empires || []).some(e => e.id === w.id));
+const warLiveBattles = w => (warData?.active || []).filter(b => w.kind === 'creature' ? (b.theirs?.creatures || (b.theirs?.ships || []).some(x => x.type === 'creature')) : (b.theirs?.empires || []).some(e => e.id === w.id));
 const warLive = w => warLiveBattles(w).length > 0;
 const sideCounts = d => [
   d.count ? `<span>${d.count} ship${d.count === 1 ? '' : 's'}</span>` : '',
@@ -8794,32 +8795,32 @@ function warNowHtml() {
 }
 
 /** One war as a line: live or at war first, the rest dimmed; a click opens its numbers and shows only its battles below. */
-function warRowHtml(w) {
-  const live = warLive(w), open = warSel === w.id, b = w.battles, active = live || w.atWar;
+/** One adversary as a card: who (flag, colour, name) and where things stand, the war's score bar (empires), the
+    battles in numbers. A click shows only its battles in the log below (the war's own numbers above it, for an empire). */
+function warCardHtml(w) {
+  const live = warLive(w), on = warSel === w.id, b = w.battles, active = live || w.atWar;
   const status = live ? LIVE_TAG : w.atWar ? '<span class="flag">AT WAR</span>'
     : w.kind === 'creature' ? '<span class="mut">monsters</span>' : w.lastWarEnd ? `<span class="mut">at peace since ${esc(w.lastWarEnd)}</span>` : '<span class="mut">not at war</span>';
-  const lives = warLiveBattles(w);
-  const sum = [lives.length ? `<span>battle now at ${lives.map(x => esc(x.system || 'deep space')).join(', ')}</span>` : '',
-    b ? `<span>${b.count} battle${b.count === 1 ? '' : 's'}</span><span> · </span><span>last at ${esc(b.lastSystem || 'deep space')}, ${esc(b.last || '')}</span>` : ''].filter(Boolean).join('<span> · </span>');
-  let html = `<div class="wrow${active ? '' : ' past'}${open ? ' open' : ''}" data-war="${w.id}">
-    <span class="wcaret">${open ? '▾' : '▸'}</span><span class="wname">${warDot(w)}<b>${esc(warName(w))}</b>${status}</span>
-    <span class="wscore">${warScore(w)}</span><span class="wsum">${sum}</span>${pinBtn('war', w.id, warName(w))}</div>`;
-  if (!open) return html;
+  const flagUrl = w.kind !== 'creature' && w.id >= 0 ? `/api/flag?empire=${w.id}` : null;
+  const flag = flagUrl && !flagBad.has(flagUrl) ? `<img class="wflag" src="${flagUrl}" data-flag="${flagUrl}" data-c="${esc(w.color || '')}" alt="">` : '';
+  const lostOf = (n, craft) => `<b>${n}</b> <span>${n === 1 ? 'ship' : 'ships'}</span>${craft ? ` <span>+ ${craft} fighter${craft === 1 ? '' : 's'}</span>` : ''}`;
+  const lines = b ? `<div class="wcline"><span>${b.count} battle${b.count === 1 ? '' : 's'}</span><span> · </span><span>last at ${esc(b.lastSystem || 'deep space')}, ${esc(b.last || '')}</span></div>
+      <div class="wcline wlosses"><span><span>You lost</span> ${lostOf(b.oursLost, b.oursCraftLost)}</span><span><span>They lost</span> ${lostOf(b.theirsLost, b.theirsCraftLost)}</span></div>`
+    : '<div class="wcline mut">No battle yet</div>';
+  return `<div class="wcard${active ? '' : ' past'}${live ? ' live' : ''}${on ? ' on' : ''}" data-war="${w.id}" title="Show only its battles">
+    <div class="wchead">${flag || warDot(w)}<b title="${esc(warName(w))}">${esc(warName(w))}</b>${status}${pinBtn('war', w.id, warName(w))}</div>
+    ${warScore(w)}${lines}</div>`;
+}
+/** The chosen empire's war in the game's numbers (what each side captured and destroyed) and their weariness. */
+function warDetailHtml(w) {
+  if (!w || w.kind === 'creature') return '';
   const us = w.us || {}, them = w.them || {};
   const val = (t, k, v) => t[k] ? `${fmt.big(t[k])}${v && t[v] ? ` <small>(${fmt.big(t[v])})</small>` : ''}` : '<span class="mut">–</span>';
   const facts = WAR_FACTS.filter(([k]) => us[k] || them[k])
     .map(([k, label, v]) => `<tr><th>${label}</th><td>${val(us, k, v)}</td><td>${val(them, k, v)}</td></tr>`).join('');
-  const lostOf = (n, craft) => `<b>${n}</b> <span>${n === 1 ? 'ship' : 'ships'}</span>${craft ? ` <span>+ ${craft} fighter${craft === 1 ? '' : 's'}</span>` : ''}`;
-  html += `<div class="wdetail">
-    ${facts ? `<table class="wfacts"><thead><tr><th></th><th>You</th><th>Them</th></tr></thead><tbody>${facts}</tbody></table>` : ''}
-    <div class="wdside">
-      ${w.weariness != null && w.kind !== 'creature' ? `<div class="wmeta">Their war weariness <b>${Math.round(w.weariness)}</b> <em>${esc(w.wearinessText || '')}</em></div>` : ''}
-      ${b ? `<div class="wlosses"><span><span>You lost</span> ${lostOf(b.oursLost, b.oursCraftLost)}</span><span><span>They lost</span> ${lostOf(b.theirsLost, b.theirsCraftLost)}</span></div>` : ''}
-      ${lives.map(x => `<div class="wmeta">${LIVE_TAG} <span>Battle at ${sysLink(x.system, x.starId)}</span><span> · </span><span>since ${esc(x.start || '?')}</span>`
-        + `<div class="wlosses"><span><span>You lost</span> ${lostOf(x.ours.lost, x.ours.craftLost)}</span><span><span>They lost</span> ${lostOf(x.theirs.lost, x.theirs.craftLost)}</span></div></div>`).join('')}
-      ${!facts && !b && !lives.length ? '<div class="wmeta mut">Nothing recorded yet.</div>' : ''}
-    </div></div>`;
-  return html;
+  const weary = w.weariness != null ? `<div class="wmeta">Their war weariness <b>${Math.round(w.weariness)}</b> <em>${esc(w.wearinessText || '')}</em></div>` : '';
+  if (!facts && !weary) return '';
+  return `<div class="wdetail">${facts ? `<table class="wfacts"><thead><tr><th></th><th>You</th><th>Them</th></tr></thead><tbody>${facts}</tbody></table>` : ''}${weary}</div>`;
 }
 function warSideText(sd) {
   if (!sd) return '';
@@ -8841,8 +8842,8 @@ function renderWars() {
   }
   const wars = listed.sort((a, b) => rank(a) - rank(b) || ((b.battles?.count || 0) - (a.battles?.count || 0)) || warName(a).localeCompare(warName(b)));
   const sel = wars.find(w => w.id === warSel);
-  const head = `<div class="whead"><button type="button" class="tool" data-warmap title="The Galaxy map in its War mode">See on the map</button><span>Your war weariness <b class="${warData.weariness > 0 ? 'down' : ''}">${warData.weariness == null ? '?' : Math.round(warData.weariness)}</b> <em>${esc(warData.wearinessText || '')}</em></span><span>${wars.filter(w => w.atWar).length} at war</span></div>`;
-  const warsHtml = `<section class="wsec"><h4 class="wlogh" title="Who you are at war with, or have fought">Adversaries <em>${wars.length}</em></h4>${wars.length ? `<div class="wrows">${wars.map(warRowHtml).join('')}</div>` : '<div class="empty">No one has fought you yet.</div>'}</section>`;
+  const head = `<div class="whead"><button type="button" class="tool" data-warmap title="The Galaxy map in its War mode">See on the map</button>${warData.weariness > 0 ? `<span>Your war weariness <b class="down">${Math.round(warData.weariness)}</b> <em>${esc(warData.wearinessText || '')}</em></span>` : ''}<span>${wars.some(w => w.atWar) ? `${wars.filter(w => w.atWar).length} at war` : 'At peace'}</span></div>`;
+  const warsHtml = `<section class="wsec"><h4 class="wlogh" title="Who you are at war with, or have fought">Adversaries <em>${wars.length}</em></h4>${wars.length ? `<div class="wcards">${wars.map(warCardHtml).join('')}</div>${warDetailHtml(sel)}` : '<div class="empty">No one has fought you yet.</div>'}</section>`;
   // The log: the battles going on first (LIVE), then the finished ones; the bar is who was ahead (at the end, for those).
   const forSel = (ids, creatures) => !sel || (sel.kind === 'creature' ? creatures : ids.includes(sel.id));
   const liveRows = (warData.active || []).filter(b => forSel((b.theirs?.empires || []).map(e => e.id), b.theirs?.creatures)).map(b => {
