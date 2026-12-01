@@ -23,6 +23,8 @@ Empire Overview - changelog
   text (build sites, treaties, civilian ships).
 - Message tooltips without the game's markup; the message drawer's header on
   one line.
+- Construction: a build site links to it in the Galaxy tab (which shows what
+  it holds), and the line no longer lists its resources.
 
 0.5.1-alpha (2026-11-30)
 - Offers that wait for your answer, such as "Accept Trade", get Accept and
