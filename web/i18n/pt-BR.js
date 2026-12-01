@@ -1670,7 +1670,9 @@ window.OV_PT = {
   "Paused by the game · resume · Space": "Pausado pelo jogo · retomar · Espaço",
   "no game loaded": "nenhum jogo carregado",
   "that message is no longer waiting (answered, closed or expired)": "essa mensagem não está mais esperando (respondida, fechada ou expirada)",
-  "Show in the PiP": "Mostrar no PiP"
+  "Show in the PiP": "Mostrar no PiP",
+  "The Codex needs the newer mod in the game": "O Codex precisa da versão mais nova do mod no jogo",
+  "Codex entries": "Entradas do Codex"
  },
  "patterns": [
   [
@@ -3944,6 +3946,18 @@ window.OV_PT = {
   [
    "(.+): the game's button is not available now",
    "$1: o botão do jogo não está disponível agora"
+  ],
+  [
+   "About (.+) in the Codex ›",
+   "Sobre $1 no Codex ›"
+  ],
+  [
+   "About (.+) in the Codex",
+   "Sobre $1 no Codex"
+  ],
+  [
+   "\"(.+)\" is not in the Codex",
+   "\"$1\" não está no Codex"
   ],
   [
    "Live · (.+)",

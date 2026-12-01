@@ -1813,7 +1813,7 @@
         </div>
       </div>
       <button type="button" data-tab="galaxy">Galaxy <em></em></button>
-      <button type="button" data-tab="reference">Reference <em></em></button>
+      <button type="button" data-tab="reference">Codex <em></em></button>
       <div id="menuTools" class="menutools"></div>
     </nav>
     <div class="tools">
@@ -1990,7 +1990,7 @@
   <div id="resLocations" class="locs" hidden></div>
 </div>
 <div id="tab-reference" class="refgrid" hidden>
-  <div class="refside"><div id="refSearchBox" class="refsearch"><button type="button" id="refCollapse" class="refcollapse" title="Collapse all groups" aria-label="Collapse all groups"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button></div><div id="refList" class="reflist" role="listbox" aria-label="Reference entries"></div></div>
+  <div class="refside"><div id="refSearchBox" class="refsearch"><button type="button" id="refCollapse" class="refcollapse" title="Collapse all groups" aria-label="Collapse all groups"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button></div><div id="refList" class="reflist" role="listbox" aria-label="Codex entries"></div></div>
   <article id="refDetail" class="refdetail"></article>
 </div>
 <div id="tab-galaxy" class="galgrid" hidden>
@@ -2620,7 +2620,7 @@ async function refresh() {
       setLive('Live · no game loaded · click to freeze');
       showNoGame('menu', info);
       for (const k of Object.keys(tabCounts)) delete tabCounts[k];
-      $('empire').innerHTML = '';
+      $('empire').innerHTML = ''; $('empire').dataset.html = '';
       $('clock').innerHTML = '';
     } else {
       showNoGame('ok');
@@ -2638,7 +2638,8 @@ async function refresh() {
       if ($('clock').innerHTML !== clock) $('clock').innerHTML = clock;
       const flagUrl = `/api/flag?g=${encodeURIComponent(info.empire || '')}`;
       const empireHtml = `${flagBad.has(flagUrl) ? '' : `<img class="gflag" src="${esc(flagUrl)}" alt="" data-flag="${esc(flagUrl)}">`}<b class="gname" style="color:${esc(info.empireColor || 'var(--tx)')}">${esc(info.empire)}</b><span><b>${money(eco.cash)}</b>${flow == null ? '' : ` <span class="${flow >= 0 ? 'up' : 'down'}">${flow >= 0 ? '+' : ''}${money(flow)}/yr</span>`}</span>`;
-      if ($('empire').innerHTML !== empireHtml) $('empire').innerHTML = empireHtml;
+      // Against what was written, not innerHTML: the header may have shortened the name (an inline max-width)
+      if ($('empire').dataset.html !== empireHtml) { $('empire').innerHTML = empireHtml; $('empire').dataset.html = empireHtml; fitHeader(); }
       $('empire').title = `${info.empire} · cash ${money(eco.cash)} · private cash ${money(eco.privateCash)} · war weariness ${eco.warWeariness ?? '?'}`;
       rows = data.items || [];
       if (info.lastAnswer && info.lastAnswer !== lastAnswerSeen) {
@@ -3494,14 +3495,27 @@ function fitHeader() {
   const hrow = document.querySelector('.hrow');
   const cs = getComputedStyle(hrow);
   const tabs = [...document.querySelectorAll('.tabs > button, .tabs > .tgroup, .tabs > .tsep')].reduce((a, b) => { const st = getComputedStyle(b); return a + b.getBoundingClientRect().width + parseFloat(st.marginLeft) + parseFloat(st.marginRight); }, 0);
-  const need = document.querySelector('.brand').getBoundingClientRect().width + tabs + document.querySelector('.tools').getBoundingClientRect().width
+  let need = document.querySelector('.brand').getBoundingClientRect().width + tabs + document.querySelector('.tools').getBoundingClientRect().width
     + 2 * parseFloat(cs.columnGap || 0) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
+  // The empire's name gives way first: measured at its full width (up to 180px), it shortens with "…" down to 80px
+  // when that makes the row fit; below that it stays whole and the tabs take the row under.
+  const name = document.querySelector('#empire .gname');
+  let nameMax = '';
+  if (name) {
+    const now = name.getBoundingClientRect().width, full = Math.min(180, name.scrollWidth);
+    need += full - now;
+    const short = need - hrow.clientWidth;
+    if (short > 0 && full - short >= 80) { nameMax = Math.floor(full - short) + 'px'; need -= short; }
+    if (name.style.maxWidth !== nameMax) name.style.maxWidth = nameMax;
+  }
   document.body.classList.toggle('one-row', innerWidth > 760 && need <= hrow.clientWidth);
 }
 {
   const ro = new ResizeObserver(() => fitHeader());
   for (const el of [document.querySelector('.hrow'), document.querySelector('.brand'), document.querySelector('.tools'), ...document.querySelectorAll('.tabs > button, .tabs > .tgroup')]) ro.observe(el);
 }
+// The window too: a wider one gives the empire's name back its full length.
+window.addEventListener('resize', fitHeader);
 
 // ---- Sound: mute the whole game (Windows mixer) and the music volume (the game's setting) ----
 let audioState = null, musicTouched = 0, musicTimer = null;
@@ -4990,13 +5004,13 @@ document.addEventListener('click', async e => {
   e.preventDefault(); e.stopPropagation();
   if (b.dataset.refopen) { openReference(b.dataset.refopen); return; }
   const [kind, name] = b.dataset.refname.split('|');
-  if (!(await loadRefCatalog())) { notice('The Reference needs the newer mod in the game'); return; }
+  if (!(await loadRefCatalog())) { notice('The Codex needs the newer mod in the game'); return; }
   const entry = refEntries.find(x => x.kind === kind && x.title.toLowerCase() === String(name).toLowerCase());
-  if (entry) openReference(entry.key); else notice(`"${name}" is not in the Reference`);
+  if (entry) openReference(entry.key); else notice(`"${name}" is not in the Codex`);
 }, true);
 /** A name that opens its Reference entry (a planet type, a race...), inside rows and cards that do something else on click. */
-const refNameLink = (kind, name, text = name) => name ? `<button type="button" class="refname" data-refname="${esc(kind + '|' + name)}" title="About ${esc(name)} in Reference">${esc(text)}</button>` : '';
-const refOpenLink = r => `<button type="button" class="refopen" data-refopen="resource:${r.id}" title="What ${esc(r.name)} is: where it occurs, what uses it, its bonuses">About ${esc(r.name)} in Reference ›</button>`;
+const refNameLink = (kind, name, text = name) => name ? `<button type="button" class="refname" data-refname="${esc(kind + '|' + name)}" title="About ${esc(name)} in the Codex">${esc(text)}</button>` : '';
+const refOpenLink = r => `<button type="button" class="refopen" data-refopen="resource:${r.id}" title="What ${esc(r.name)} is: where it occurs, what uses it, its bonuses">About ${esc(r.name)} in the Codex ›</button>`;
 
 /**
  * Who you could trade this resource with, from the Diplomacy tab's lists (the game's rule): the empires that have it
@@ -5913,8 +5927,8 @@ function paletteResults() {
       .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label)).slice(0, 6) : [];
     for (const r of refs) { const i = fold(r.label).indexOf(fq); if (i >= 0) r.hits = [...Array(fq.length).keys()].map(k => i + k); }
     section('Pages', pages.slice(0, 4));
-    if (groupsFirst) { section('Groups', g); section(!q ? (scope ? 'All' : 'Own') : 'Results', f); section('Reference', refs); }
-    else { section('Results', f); section('Reference', refs); section('Groups', g); }
+    if (groupsFirst) { section('Groups', g); section(!q ? (scope ? 'All' : 'Own') : 'Results', f); section('Codex', refs); }
+    else { section('Results', f); section('Codex', refs); section('Groups', g); }
     section('Commands', commands.slice(0, 5));
   }
   palette.sel = Math.min(palette.sel, Math.max(0, palette.rows.length - 1));
