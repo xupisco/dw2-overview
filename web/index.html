@@ -701,6 +701,7 @@
   .chrow { grid-template-columns: 1fr auto; }
   .chrow .chrole { font-size: 12px; color: var(--mut); text-align: right; align-self: center; }
   .diprow.chrow .dsub { padding-left: 0; }
+  .chrow .chdesc { display: block; grid-column: 1 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chdetail { gap: 14px; }
   .chhead { display: flex; gap: 12px; align-items: flex-start; }
   .chhead > div { flex: 1; min-width: 0; }
@@ -715,7 +716,7 @@
   .chmission b { font-size: 15px; font-weight: 500; }
   .chmission span { color: var(--mut); font-size: 12px; }
   .chmission span:empty { display: none; }
-  .chcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; align-items: start; }
+  .chcols { display: grid; grid-template-columns: minmax(300px, 440px) minmax(0, 1fr); gap: 18px 28px; align-items: start; }
   @media (max-width: 1100px) { .chcols { grid-template-columns: minmax(0, 1fr); } }
   .chdetail .chsec h4 { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
   .chskills { display: flex; flex-direction: column; gap: 2px; }
@@ -8211,7 +8212,7 @@ function renderCharacters() {
   $('count').textContent = `${list.length} of ${all.length}`;
   $('chList').innerHTML = list.length ? list.map(c => `<div class="diprow chrow${c === sel ? ' on' : ''}" data-ch="${c.id}" style="--c:${CH_COLOR[c.role] || 'var(--mut)'}">
       <b class="n">${esc(c.name)}</b><span class="chrole">${esc(c.roleText || c.role)}</span>
-      <span class="dsub">${chFree(c) ? '<span class="mk-warn">No post</span>' : `<span>${esc(c.destination ? '→ ' + c.destination : c.place)}</span>`}${c.mission ? '<span> · </span><span>on a mission</span>' : ''}</span>
+      <span class="dsub chdesc" title="${esc(plain(c.status || ''))}">${c.status ? `<span>${esc(plain(c.status))}</span>` : chFree(c) ? '<span class="mk-warn">No post</span>' : `<span>${esc(c.destination ? '→ ' + c.destination : c.place)}</span>`}</span>
     </div>`).join('') : `<div class="empty">${all.length ? 'Nothing matches the filter.' : 'No characters.'}</div>`;
   $('chDetail').innerHTML = sel ? chDetailHtml(sel) : '';
 }
