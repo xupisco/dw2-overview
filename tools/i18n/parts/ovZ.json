@@ -37,7 +37,11 @@
   "Built so far, on average": "Construído até agora, em média",
   "Close": "Fechar",
   "Open as page": "Abrir como página",
-  "Open as page: the messages as a page of their own (the message icon at the top)": "Abrir como página: as mensagens numa página só delas (o ícone de mensagens no topo)"
+  "Open as page: the messages as a page of their own (the message icon at the top)": "Abrir como página: as mensagens numa página só delas (o ícone de mensagens no topo)",
+  "All Types": "Todos os tipos",
+  "(colony)": "(colônia)",
+  "(ship)": "(nave)",
+  "· station": "· estação"
  },
  "patterns": [
   [
@@ -119,6 +123,54 @@
   [
    "Belongs to (.+)",
    "Pertence a $1"
+  ],
+  [
+   "(\\d+) exploration",
+   "$1 exploração"
+  ],
+  [
+   "(\\d+) construction",
+   "$1 construção"
+  ],
+  [
+   "(\\d+) colonization",
+   "$1 colonização"
+  ],
+  [
+   "(\\d+) mining",
+   "$1 mineração"
+  ],
+  [
+   "(\\d+) logistics",
+   "$1 logística"
+  ],
+  [
+   "(\\d+) military",
+   "$1 militares"
+  ],
+  [
+   "(\\d+) other",
+   "$1 outras"
+  ],
+  [
+   "(\\d+) bases",
+   "$1 bases"
+  ],
+  [
+   "You toward (.+): (.+)",
+   "Você em relação a $1: $2"
+  ],
+  [
+   "(.+) toward You: (.+)",
+   "$1 em relação a você: $2"
+  ],
+  [
+   "(.+) toward (.+): (.+)",
+   "$1 em relação a $2: $3"
+  ],
+  [
+   "updated (\\S+), collected in ([\\d.]+) ms",
+   "atualizado $1, coletado em $2 ms"
   ]
  ]
 }

@@ -1478,7 +1478,11 @@ window.OV_PT = {
   "No exploration ships (or no game loaded).": "Nenhuma nave de exploração (ou nenhum jogo carregado).",
   "Built so far, on average": "Construído até agora, em média",
   "Close": "Fechar",
-  "Open as page: the messages as a page of their own (the message icon at the top)": "Abrir como página: as mensagens numa página só delas (o ícone de mensagens no topo)"
+  "Open as page: the messages as a page of their own (the message icon at the top)": "Abrir como página: as mensagens numa página só delas (o ícone de mensagens no topo)",
+  "All Types": "Todos os tipos",
+  "(colony)": "(colônia)",
+  "(ship)": "(nave)",
+  "· station": "· estação"
  },
  "patterns": [
   [
@@ -3614,6 +3618,18 @@ window.OV_PT = {
    "Pertence a $1"
   ],
   [
+   "You toward (.+): (.+)",
+   "Você em relação a $1: $2"
+  ],
+  [
+   "(.+) toward You: (.+)",
+   "$1 em relação a você: $2"
+  ],
+  [
+   "updated (\\S+), collected in ([\\d.]+) ms",
+   "atualizado $1, coletado em $2 ms"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],
@@ -4172,6 +4188,10 @@ window.OV_PT = {
   [
    "Shields (\\d+%)",
    "Escudos $1"
+  ],
+  [
+   "(.+) toward (.+): (.+)",
+   "$1 em relação a $2: $3"
   ]
  ]
 };

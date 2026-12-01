@@ -1744,6 +1744,8 @@ const human = s => (s || '').replace(/([a-z])([A-Z])/g, '$1 $2');
 const priorityRank = { Low: 0, Normal: 1, High: 2, Critical: 3 };
 /** Message text without the game's markup ([LOCATION]…[/LOCATION]) and with collapsed whitespace. */
 const plain = s => (s || '').replace(/\[\/?[A-Z]+\]/g, '').replace(/\s+/g, ' ').trim();
+/** The same, keeping the lines (for tooltips). */
+const plainLines = s => (s || '').split('\n').map(l => l.replace(/\[\/?[A-Z]+\]/g, '').trim()).filter(Boolean).join('\n');
 columns.messages = [
   { key: 'date', label: 'Date', sortKey: 'starDate', f: (v, r) => r.pending ? `<span class="tag queued" title="Advisor suggestion waiting for your decision in the game">awaiting</span> ${esc(v)}` : esc(v), html: true },
   { key: 'priority', label: 'Priority', f: v => `<span class="tag prio-${esc(v)}">${esc(v)}</span>`, html: true, order: { Critical: 0, High: 1, Normal: 2, Low: 3 } },
@@ -1878,7 +1880,7 @@ function renderOther() {
   $('orows').innerHTML = rows.map((r, n) => `<tr data-n="${n}">${cols.map(c => {
     const v = r[c.key], out = c.f ? c.f(v, r) : v;
     const text = out == null || out === '' ? (c.f && out === '' ? '' : '<span class="none">–</span>') : (c.html ? out : esc(out));
-    return `<td class="${c.num ? 'num' : ''} k-${c.key}" data-label="${esc(c.label)}" title="${v == null ? '' : esc(v)}">${text}</td>`;
+    return `<td class="${c.num ? 'num' : ''} k-${c.key}" data-label="${esc(c.label)}" title="${v == null ? '' : esc(typeof v === 'string' ? plainLines(v) : v)}">${text}</td>`;
   }).join('')}</tr>`).join('');
   const cards = tab === 'colonies' && colView === 'cards';
   // Cards put the colonies in trouble first (rebelling, then unhappy or restless); the table keeps its sort.
@@ -2332,7 +2334,7 @@ const RULES = [
   { id: 'ships', label: 'A ship became idle', hold: 30, priority: 'Normal', needs: 'ships',
     check: d => d.ships.filter(s => !s.isBase && shipBucket(s) === 'idle').map(s => ({ key: 'ship:' + s.id, name: s.name })),
     alert: l => ({ title: `${l.length > 1 ? l.length + ' ships' : 'A ship'} idle`, text: l.map(x => x.name).join(', '),
-      go: goTab('ships', () => { shipBucketFilter.clear(); shipBucketFilter.add('idle'); renderShips(); }) }) },
+      go: goTab('ships', () => { shipMode = 'all'; shipBucketFilter.clear(); shipBucketFilter.add('idle'); renderShips(); }) }) },
   { id: 'colonies', label: 'A colony unhappy or rebelling', hold: 10, priority: 'High', needs: 'colonies',
     check: d => d.colonies.filter(c => c.rebelling || (c.approval != null && c.approval < 0))
       .map(c => ({ key: (c.rebelling ? 'rebel:' : 'unhappy:') + c.orbId, name: c.name + (c.rebelling ? ' (rebelling)' : ''), orbId: c.orbId })),
@@ -3618,7 +3620,6 @@ const baseTypeFilter = new Set();
 const shipMatches = (s, q) => !q || [s.name, s.kind && kindText(s), s.design, missionPhrase(s.mission), s.missionText, s.target, s.heading, s.system, s.place, s.fleet, ...(s.cargo || []).map(c => c.name)]
   .some(v => v && v.toLowerCase().includes(q));
 /** Text the game marks up ([B]..[/B]) as plain lines. */
-const plainLines = s => (s || '').split('\n').map(l => l.replace(/\[\/?[A-Z]+\]/g, '').trim()).filter(Boolean).join('\n');
 
 /** The collapse-all button at the end of the legend, for the groups this render showed (shipFoldKeys). */
 function syncFoldAll() {
@@ -4096,7 +4097,7 @@ function attentionItems() {
   else if (!queued.length) add('warn', 'Research queue ends soon', `Only ${active.map(r => r.name).join(', ')} ${active.length > 1 ? 'are' : 'is'} queued.`, 'Queue', goTab('research'));
   const idleShips = ovIdleShips();
   if (idleShips.length) add('warn', `${idleShips.length} idle ship${idleShips.length > 1 ? 's' : ''}`, idleShips.slice(0, 4).map(s => s.name).join(', ') + (idleShips.length > 4 ? '…' : '') + (ovHideFreighters ? ' (freighters hidden)' : ''), 'Ships',
-    goTab('ships', () => { shipBucketFilter.clear(); shipBucketFilter.add('idle'); renderShips(); }));
+    goTab('ships', () => { shipMode = 'all'; shipBucketFilter.clear(); shipBucketFilter.add('idle'); renderShips(); }));
   // A ship still in a yard has no fuel yet: that is not a problem.
   const lowFuel = ov.ships.filter(s => s.fuel != null && s.fuel < 0.2 && shipBucket(s) !== 'yard' && !isCraft(s));
   const critical = (ov.resources || []).filter(r => resRelevant(r) && resStatus(r) === 'critical');
@@ -4118,7 +4119,7 @@ function attentionItems() {
     const free = wrecks.filter(a => !(a.on || []).length && !a.queued);
     const line = a => `${a.name}${a.health != null ? ` (${Math.round(a.health * 100)}%)` : ''}: ${(a.on || []).length ? a.on.map(o => o.name + (o.mission === 'Repair' ? ' repairing' : ' on it')).join(', ') : a.queued ? 'ordered' : a.dangerous ? 'nobody on it, dangerous' : 'nobody on it'}`;
     add(free.some(a => !a.dangerous) ? 'warn' : 'info', `${wrecks.length} abandoned ship${wrecks.length > 1 ? 's' : ''} to claim`, wrecks.slice(0, 4).map(line).join(' · '), 'Ships',
-      goTab('ships', () => { shipCollapsed.delete('abandoned'); renderShips(); setTimeout(() => document.querySelector('.sgroup[data-group="abandoned"]')?.scrollIntoView({ block: 'start' }), 50); }));
+      goTab('ships', () => { shipMode = 'all'; shipCollapsed.delete('abandoned'); renderShips(); setTimeout(() => document.querySelector('.sgroup[data-group="abandoned"]')?.scrollIntoView({ block: 'start' }), 50); }));
   }
   if (lowFuel.length) add('warn', `${lowFuel.length} ship${lowFuel.length > 1 ? 's' : ''} low on fuel`, lowFuel.slice(0, 4).map(s => `${s.name} ${fuelPct(s)}%`).join(', '), 'Ships', goTab('ships'));
   if ((ovInfo.economy?.cashflowActual ?? 0) < 0) add('bad', 'Negative cashflow', `${money0(ovInfo.economy.cashflowActual)} a year`, null, null);
@@ -4149,9 +4150,9 @@ function blockHtml(id) {
         <b title="${esc(active ? active.name : '')}">${active ? esc(active.name) : '–'}</b>
         ${active ? `<i class="pb"><i style="width:${Math.round((active.progress || 0) * 100)}%"></i></i>` : ''}
         <small style="color:${active && queued ? 'var(--mut)' : 'var(--warn)'}">${active ? `${Math.round(active.progress * 100)}% · ${queued ? `${queued} in queue` : 'queue empty after this'}` : 'nothing active'}</small></button>
-      <button type="button" class="kpi kidle" ${act(goTab('ships', () => { shipBucketFilter.clear(); shipBucketFilter.add('idle'); renderShips(); }))}><span>Idle ships</span>${idleAll.some(s => shipCategory(s) === 'Logistics') ? `<i class="ktoggle${ovHideFreighters ? ' on' : ''}" ${act(toggleFreighters)} title="Freighters wait for cargo on their own; hide them here and in Needs attention">${ovHideFreighters ? 'freighters hidden' : 'hide freighters'}</i>` : ''}
+      <button type="button" class="kpi kidle" ${act(goTab('ships', () => { shipMode = 'all'; shipBucketFilter.clear(); shipBucketFilter.add('idle'); renderShips(); }))}><span>Idle ships</span>${idleAll.some(s => shipCategory(s) === 'Logistics') ? `<i class="ktoggle${ovHideFreighters ? ' on' : ''}" ${act(toggleFreighters)} title="Freighters wait for cargo on their own; hide them here and in Needs attention">${ovHideFreighters ? 'freighters hidden' : 'hide freighters'}</i>` : ''}
         <b style="color:${idle.length ? 'var(--warn)' : ''}">${idle.length}</b>
-        <small>${idle.length ? esc([...new Set(idle.map(shipCategory))].map(c => `${idle.filter(s => shipCategory(s) === c).length} ${c.toLowerCase()}`).join(', ')) : 'all busy'}</small></button>
+        <small>${idle.length ? esc([...new Set(idle.map(shipCategory))].map(c => `${idle.filter(s => shipCategory(s) === c).length} ${c.toLowerCase()}`).join(' · ')) : 'all busy'}</small></button>
     </div>`;
   }
   if (id === 'attention') {
