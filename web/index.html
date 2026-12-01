@@ -772,6 +772,8 @@
   .crcol header .cysum { font-size: 11px; }
   .crcol.quiet { flex-basis: 84px; } .crcol.quiet header > b { font-size: 15px; color: var(--mut); white-space: nowrap; } .crcol.quiet header .cysum { display: none; }
   .crcol.quiet header::before { background: var(--track); }
+  /* Years with nothing (shown or filtered): the axis goes on dashed */
+  .crcol.quiet header { border-bottom-style: dashed; }
   .crcol ol { list-style: none; margin: 0; padding: 8px 8px 0 10px; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .crcard { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; background: var(--panel); border-left: 2px solid transparent; }
   .crcard:hover { background: var(--hover); }
