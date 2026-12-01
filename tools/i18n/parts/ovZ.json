@@ -199,7 +199,13 @@
   "The Galaxy map in its War mode": "O mapa da Galáxia no modo Guerra",
   "invaded": "invadida",
   "A fleet": "Uma frota",
-  "Creature": "Criatura"
+  "Creature": "Criatura",
+  "Adversaries": "Adversários",
+  "Who you are at war with, or have fought": "Com quem você está em guerra, ou já lutou",
+  "No one has fought you yet.": "Ninguém lutou com você ainda.",
+  "Strength left": "Força restante",
+  "Each side's strength times the hull left: now for a battle going on, at its end for the others": "Força de cada lado vezes o casco que resta: agora, numa batalha em andamento; no fim, nas outras",
+  "At the end": "No fim"
  },
  "patterns": [
   [

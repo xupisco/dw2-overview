@@ -553,6 +553,13 @@ internal static class Follow
 
     private static void SaveRecord(Battle b)
     {
+        // A brush is not a battle: under half a day with no one lost (a fighter crossing a creature in deep space,
+        // 2026-12-01).
+        bool lost = b.Ours.Values.Concat(b.Theirs.Values).Any(x => x.Destroyed);
+        if (!lost && (b.LastDate - b.StartDate) < DateUnitsPerDay / 2)
+        {
+            return;
+        }
         if (b.Theirs.Count == 0 || logPath == null)
         {
             return;

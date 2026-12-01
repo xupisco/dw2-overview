@@ -8405,7 +8405,7 @@ function renderWars() {
   const wars = listed.sort((a, b) => rank(a) - rank(b) || ((b.battles?.count || 0) - (a.battles?.count || 0)) || warName(a).localeCompare(warName(b)));
   const sel = wars.find(w => w.id === warSel);
   const head = `<div class="whead"><button type="button" class="tool" data-warmap title="The Galaxy map in its War mode">See on the map</button><span>Your war weariness <b class="${warData.weariness > 0 ? 'down' : ''}">${warData.weariness == null ? '?' : Math.round(warData.weariness)}</b> <em>${esc(warData.wearinessText || '')}</em></span><span>${wars.filter(w => w.atWar).length} at war</span></div>`;
-  const warsHtml = `<section class="wsec"><h4 class="wlogh">Wars <em>${wars.length}</em></h4>${wars.length ? `<div class="wrows">${wars.map(warRowHtml).join('')}</div>` : '<div class="empty">No wars and no battles yet.</div>'}</section>`;
+  const warsHtml = `<section class="wsec"><h4 class="wlogh" title="Who you are at war with, or have fought">Adversaries <em>${wars.length}</em></h4>${wars.length ? `<div class="wrows">${wars.map(warRowHtml).join('')}</div>` : '<div class="empty">No one has fought you yet.</div>'}</section>`;
   // The log: the battles going on first (LIVE), then the finished ones; the bar is who was ahead (at the end, for those).
   const forSel = (ids, creatures) => !sel || (sel.kind === 'creature' ? creatures : ids.includes(sel.id));
   const liveRows = (warData.active || []).filter(b => forSel((b.theirs?.empires || []).map(e => e.id), b.theirs?.creatures)).map(b => {
@@ -8413,14 +8413,15 @@ function renderWars() {
     const side = d => ({ lost: d.lost, ships: d.count, craft: d.craftCount, craftLost: d.craftLost });
     return `<tr class="live" data-wgo="${b.starId ?? ''}"><td>${LIVE_TAG} ${esc(b.start || '')}</td><td>${sysLink(b.system, b.starId)}</td><td class="wagainst">${against}</td><td class="num">${b.days}</td><td>${warSideText(side(b.ours))}</td><td>${warSideText(side(b.theirs))}</td><td class="wstr">${battleBar(b)}</td></tr>`;
   });
-  const doneRows = (warData.battles || []).filter(r => forSel((r.theirs?.by || []).map(x => x.id), (r.theirs?.by || []).some(x => x.id === -1))).map(r => {
+  const brush = r => r.days < 0.5 && !(r.ours?.lost || r.ours?.craftLost || r.theirs?.lost || r.theirs?.craftLost);
+  const doneRows = (warData.battles || []).filter(r => !brush(r) && forSel((r.theirs?.by || []).map(x => x.id), (r.theirs?.by || []).some(x => x.id === -1))).map(r => {
     const against = (r.theirs?.by || []).map(x => `<span>${warDot(x)}${esc(x.id === -1 ? x.name || 'Creatures' : x.name || '?')}${x.count > 1 ? ` <small>×${x.count}</small>` : ''}</span>`).join('');
-    const ahead = r.ours?.alive != null && r.theirs?.alive != null ? warBar(r.ours.alive, r.theirs.alive, (r.theirs?.by || [])[0]?.color, 'Who was ahead at the end') : '<span class="mut">–</span>';
+    const ahead = r.ours?.alive != null && r.theirs?.alive != null ? warBar(r.ours.alive, r.theirs.alive, (r.theirs?.by || [])[0]?.color, 'At the end') : '<span class="mut">–</span>';
     return `<tr data-wgo="${r.starId ?? ''}"><td>${esc(r.start || '')}</td><td>${sysLink(r.system, r.starId)}</td><td class="wagainst">${against}</td><td class="num">${r.days}</td><td>${warSideText(r.ours)}</td><td>${warSideText(r.theirs)}</td><td class="wstr">${ahead}</td></tr>`;
   });
   const rows = [...liveRows, ...doneRows].join('');
   const table = `<section class="wsec"><h4 class="wlogh">Battle log${sel ? ` · ${esc(warName(sel))} <button type="button" class="ovlink" data-war="">Show all</button>` : ''} <em>${liveRows.length + doneRows.length}</em></h4>`
-    + (rows ? `<table class="wlog"><thead><tr><th>Date</th><th>Where</th><th>Against</th><th class="num">Days</th><th title="Ships lost of the ones that fought">You lost</th><th>They lost</th><th>Who is ahead</th></tr></thead><tbody>${rows}</tbody></table>`
+    + (rows ? `<table class="wlog"><thead><tr><th>Date</th><th>Where</th><th>Against</th><th class="num">Days</th><th title="Ships lost of the ones that fought">You lost</th><th>They lost</th><th title="Each side's strength times the hull left: now for a battle going on, at its end for the others">Strength left</th></tr></thead><tbody>${rows}</tbody></table>`
       : '<div class="empty">No battles recorded yet. The mod records each battle of your ships when it ends, page open or not.</div>') + '</section>';
   box.innerHTML = head + warNowHtml() + warsHtml + table;
 }
