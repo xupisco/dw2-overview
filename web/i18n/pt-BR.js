@@ -1458,7 +1458,6 @@ window.OV_PT = {
   "Admiral": "Almirante",
   "No known bonuses": "Nenhum bônus conhecido",
   "Select the fleet in the game": "Selecionar a frota no jogo",
-  "The fleet's strength, as the game counts it": "A força da frota, como o jogo a calcula",
   "The game's strength for each fleet, added up": "A força de cada frota no jogo, somada",
   "Ships with hull damage": "Naves com dano ao casco",
   "Ships with under a quarter of their fuel": "Naves com menos de um quarto do combustível",
@@ -1521,7 +1520,6 @@ window.OV_PT = {
   "Go to it in the game": "Ir até ele no jogo",
   "Go to the battle in the game": "Ir até a batalha no jogo",
   "Drag to resize": "Arraste para redimensionar",
-  "Each side's strength (the game's) times the hull it has left, for the ones not destroyed": "A força de cada lado (a do jogo) vezes o casco que resta, só de quem não foi destruído",
   "Wars": "Guerras",
   "AT WAR": "EM GUERRA",
   "Monsters": "Monstros",
@@ -1591,7 +1589,6 @@ window.OV_PT = {
   "Not known yet: the game shows them after a while.": "Ainda não conhecidos: o jogo mostra depois de um tempo.",
   "None.": "Nenhum.",
   "Go to where they are, in the game": "Ir até onde está, no jogo",
-  "By role, as the game keeps them": "Por função, como o jogo separa",
   "automated": "automático",
   "No characters.": "Nenhum personagem.",
   "Waiting for Distant Worlds 2": "Esperando o Distant Worlds 2",
@@ -1613,7 +1610,10 @@ window.OV_PT = {
   "The game shows a character's traits after a while": "O jogo mostra os traços de um personagem depois de um tempo",
   "Mission:": "Missão:",
   "None yet.": "Nenhum ainda.",
-  "Not spies": "Não espiões"
+  "Not spies": "Não espiões",
+  "By role": "Por função",
+  "Fleet strength": "Força da frota",
+  "Strength times the hull left, of who is still fighting": "Força vezes o casco que resta, de quem ainda luta"
  },
  "patterns": [
   [

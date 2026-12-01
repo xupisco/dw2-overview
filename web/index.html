@@ -3941,7 +3941,7 @@ function renderFleetView() {
     html += `<div class="sgroup fleetrow" data-group="${esc(key)}">
       <span class="caret2">${folded ? '▸' : '▾'}</span><span class="sicon">${icon('Military')}</span>
       <div class="fbody">
-        <div class="fl1"><a href="#" class="fleetname fleetgo" data-tt="fleet" data-tid="${f.id}" title="Select the fleet in the game">${esc(f.name)}</a>${pinBtn('fleet', f.id, f.name)}${f.system ? (f.systemStarId ? `<a class="go fsys" href="#" data-tt="orb" data-tid="${f.systemStarId}" title="Go to ${esc(f.system)}">${esc(f.system)}</a>` : `<span class="fsys mut">${esc(f.system)}</span>`) : ''}${f.role ? `<span class="chip">${esc(f.role)}</span>` : ''}<em>${ships.length} ship${ships.length === 1 ? '' : 's'}</em>${f.strength ? `<span class="fstr" title="The fleet's strength, as the game counts it">strength ${fmt.big(f.strength)}</span>` : ''}${fleetMissionHtml(f.id, fleets)}</div>
+        <div class="fl1"><a href="#" class="fleetname fleetgo" data-tt="fleet" data-tid="${f.id}" title="Select the fleet in the game">${esc(f.name)}</a>${pinBtn('fleet', f.id, f.name)}${f.system ? (f.systemStarId ? `<a class="go fsys" href="#" data-tt="orb" data-tid="${f.systemStarId}" title="Go to ${esc(f.system)}">${esc(f.system)}</a>` : `<span class="fsys mut">${esc(f.system)}</span>`) : ''}${f.role ? `<span class="chip">${esc(f.role)}</span>` : ''}<em>${ships.length} ship${ships.length === 1 ? '' : 's'}</em>${f.strength ? `<span class="fstr" title="Fleet strength">strength ${fmt.big(f.strength)}</span>` : ''}${fleetMissionHtml(f.id, fleets)}</div>
         ${warn || adm || f.posture ? `<div class="fl2">${f.posture ? `<span class="fpost">${esc(plain(f.posture))}</span>` : ''}${warn ? `<span class="swarn">${warn}</span>` : ''}${adm}</div>` : ''}
       </div>${compText}</div>`;
     if (folded) continue;
@@ -7813,7 +7813,7 @@ function renderDiplomacy() {
     + `<span title="War weariness grows while at war, and fast with losses; high, colonies grow unhappy">War weariness <b class="${o.warWeariness > 0 ? 'down' : ''}">${o.warWeariness == null ? '?' : Math.round(o.warWeariness)}</b> <em>${o.wars ?? 0} war${o.wars === 1 ? '' : 's'}</em></span></span>`;
   const groups = dipGroups();
   if (!groups[dipKind]?.length) dipKind = DIP_KINDS.find(([k]) => groups[k].length)?.[0] || 'empire';
-  $('dipfilters').innerHTML = `<span class="seg" title="As the game keeps them apart">${DIP_KINDS.filter(([k]) => groups[k].length || k === 'empire')
+  $('dipfilters').innerHTML = `<span class="seg" title="Kind">${DIP_KINDS.filter(([k]) => groups[k].length || k === 'empire')
       .map(([k, l]) => `<button type="button" data-dk="${k}" class="${k === dipKind ? 'on' : ''}">${l}<em>${groups[k].length}</em></button>`).join('')}</span>`
     + `<span class="seg">${DIP_VIEWS.filter(([k]) => dipOnlyRelations() ? k === 'relations' : true)
       .map(([k, l]) => `<button type="button" data-dv="${k}" class="${k === dipView ? 'on' : ''}">${l}</button>`).join('')}</span>` + vic;   // victory at the right end of the controls' line
@@ -8199,7 +8199,7 @@ function renderCharacters() {
   const sig = JSON.stringify([chData.items, chRole, q, sel?.id]);
   if (sig === chSig) return;
   chSig = sig;
-  $('chfilters').innerHTML = `<span class="seg" title="By role, as the game keeps them">${[['nospy', 'Not spies'], ['all', 'All'], ...CH_ROLES, ['free', 'No post']].filter(([k]) => k === 'all' || count(k))
+  $('chfilters').innerHTML = `<span class="seg" title="By role">${[['nospy', 'Not spies'], ['all', 'All'], ...CH_ROLES, ['free', 'No post']].filter(([k]) => k === 'all' || count(k))
     .map(([k, label]) => `<button type="button" data-chr="${k}" class="${k === chRole ? 'on' : ''}">${label}<em>${count(k)}</em></button>`).join('')}</span>`;
   $('count').textContent = `${list.length} of ${all.length}`;
   $('chList').innerHTML = list.length ? list.map(c => `<div class="diprow chrow${c === sel ? ' on' : ''}" data-ch="${c.id}" style="--c:${CH_COLOR[c.role] || 'var(--mut)'}">
@@ -8518,7 +8518,7 @@ function battleBar(b) {
   if (!(ours > 0 && theirs > 0)) return '';   // one side unknown (a creature before the mod read its strength): no bar
   const share = ours / (ours + theirs), pct = Math.round(share * 100);
   const color = (b.theirs.empires || [])[0]?.color;
-  return `<div class="fwin" title="Each side's strength (the game's) times the hull it has left, for the ones not destroyed">
+  return `<div class="fwin" title="Strength times the hull left, of who is still fighting">
     <span class="fwl">You <b>${pct}%</b></span>
     <span class="fwbar"><i style="width:${share * 100}%"></i><i style="background:${esc(color || 'var(--bad)')}"></i></span>
     <span class="fwr"><b>${100 - pct}%</b> Them</span></div>`;
