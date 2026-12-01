@@ -534,7 +534,9 @@ internal static class Follow
     private static void RewindLog(long date)
     {
         int before = records.Count;
-        records.RemoveAll(r => r.Start > date);
+        // A battle that ended after the loaded date did not happen in this game (it may have started before it, and
+        // be fought again from the save: the Vordikar at Alurthas, 2026-12-01).
+        records.RemoveAll(r => r.End > date);
         battles.Clear();
         if (logPath != null && before != records.Count)
         {
