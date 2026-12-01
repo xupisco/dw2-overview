@@ -1613,7 +1613,8 @@ window.OV_PT = {
   "Not spies": "Não espiões",
   "By role": "Por função",
   "Fleet strength": "Força da frota",
-  "Strength times the hull left, of who is still fighting": "Força vezes o casco que resta, de quem ainda luta"
+  "Strength times the hull left, of who is still fighting": "Força vezes o casco que resta, de quem ainda luta",
+  "Stop following everything and close": "Parar de seguir tudo e fechar"
  },
  "patterns": [
   [
@@ -3687,6 +3688,10 @@ window.OV_PT = {
   [
    "([^·]+) · Shadow Net( ·)?",
    "$1 · ShadowNet$2"
+  ],
+  [
+   "Stop following all (\\d+)\\?",
+   "Parar de seguir todos os $1?"
   ],
   [
    "Checking every 2 seconds · (.+)",

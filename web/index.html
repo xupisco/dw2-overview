@@ -705,10 +705,16 @@
   .chhead { display: flex; gap: 12px; align-items: flex-start; }
   .chhead > div { flex: 1; min-width: 0; }
   .chhead small { color: var(--mut); font-size: 13px; }
-  .chname { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .chname { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+  .chname .chtraits { align-self: baseline; }
   .chhead h3 { margin: 0; font: 600 26px var(--cond); letter-spacing: .02em; }
   .chtraits { display: flex; flex-wrap: wrap; gap: 5px; }
   .chstatus { margin: 6px 0 0; font-size: 14px; }
+  .chmission { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--s5); background: var(--panel); display: flex; flex-direction: column; gap: 2px; }
+  .chmission small { font: 600 11px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--s5); }
+  .chmission b { font-size: 15px; font-weight: 500; }
+  .chmission span { color: var(--mut); font-size: 12px; }
+  .chmission span:empty { display: none; }
   .chcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; align-items: start; }
   @media (max-width: 1100px) { .chcols { grid-template-columns: minmax(0, 1fr); } }
   .chdetail .chsec h4 { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
@@ -1879,7 +1885,8 @@
   <div class="fpgrip br" id="followGrip2" title="Drag to resize"></div>
   <div class="fphead" id="followHead" title="Drag to move"><b>Following</b><em id="followCount"></em>
     <button type="button" class="ficon ftog" id="followAuto" title="Battles: show the battles your ships are in by themselves">⚔ Auto</button>
-    <button type="button" class="ficon" id="followFold"></button></div>
+    <button type="button" class="ficon" id="followFold"></button>
+    <button type="button" class="ficon" id="followClose" title="Stop following everything and close">✕</button></div>
   <div id="followBody" class="fpbody"></div>
 </aside>
 <div id="msgModal" class="modal" hidden>
@@ -8234,8 +8241,8 @@ function chDetailHtml(c) {
   return `<div class="chhead"><div>
       <small class="chrolemeta"><span>${esc(c.roleText || c.role)}</span>${meta ? `<span> · </span>${meta}` : ""}</small>
       <div class="chname"><h3 style="color:${CH_COLOR[c.role] || 'inherit'}">${esc(c.name)}</h3><span class="chtraits">${traitTags}</span></div>
-      <p class="chstatus">${status}</p>
-      ${c.mission ? `<p class="chstatus"><span class="mut">Mission:</span> ${esc(plain(c.mission.text))}${c.mission.where && c.mission.where !== c.status ? `<small class="mut"> · ${esc(plain(c.mission.where))}</small>` : ''}</p>` : ''}
+      ${c.mission ? `<div class="chmission"><small>Mission</small><b>${esc(plain(c.mission.text))}</b>${c.mission.where ? `<span>${esc(plain(c.mission.where)).replace(esc(plain(c.mission.text)), '').replace(/^\s*[·,]?\s*/, '') || ''}</span>` : ''}</div>` : ''}
+      ${c.mission && c.status && plain(c.status).includes(plain(c.mission.text)) ? '' : `<p class="chstatus">${status}</p>`}
       </div>
       ${c.placeId != null ? `<button type="button" class="tool" data-tt="${esc(c.placeType)}" data-tid="${c.placeId}" title="Go to where they are, in the game">Go to</button>` : ''}</div>
     <div class="chcols">
@@ -8582,6 +8589,13 @@ function renderFollow() {
 $('follow').addEventListener('click', e => {
   const t = e.target;
   if (t.closest('#followFold')) { followUi.folded = !followUi.folded; saveFollowUi(); followSig = ''; renderFollow(); return; }
+  if (t.closest('#followClose')) {
+    if (follows.length > 1 && !confirm((window.OV_TRANSLATE || (x => x))(`Stop following all ${follows.length}?`))) return;
+    for (const f of [...follows]) toggleFollow(f.key);
+    for (const b of followData?.battles || []) followDismissed.add(b.id);
+    followSig = ''; renderFollow();
+    return;
+  }
   if (t.closest('#followAuto')) { followUi.battles = !followUi.battles; saveFollowUi(); followSig = ''; renderFollow(); return; }
   const un = t.closest('[data-funpin]');
   if (un) { toggleFollow(un.dataset.funpin); return; }
