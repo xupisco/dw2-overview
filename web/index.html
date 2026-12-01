@@ -1991,7 +1991,7 @@
 </aside>
 <aside id="follow" class="follow" hidden>
   <div class="fpgrip br" id="followGrip2" title="Drag to resize"></div>
-  <div class="fphead" id="followHead" title="Drag to move"><b>Following</b><em id="followCount"></em>
+  <div class="fphead" id="followHead" title="Drag to move · double click: fit the height"><b>Following</b><em id="followCount"></em>
     <button type="button" class="ficon ftog" id="followAuto" title="Battles: show the battles your ships are in by themselves">⚔ Auto</button>
     <button type="button" class="ficon" id="followFold"></button>
     <button type="button" class="ficon" id="followClose" title="Stop following everything and close">✕</button></div>
@@ -8998,6 +8998,14 @@ $('follow').addEventListener('click', e => {
   if (grp && !t.closest('[data-tt]')) { const k = grp.dataset.fgrp; followGroupOpen.has(k) ? followGroupOpen.delete(k) : followGroupOpen.add(k); followSig = ''; renderFollow(); return; }
   const bf = t.closest('[data-fbfold]');
   if (bf) { const id = +bf.dataset.fbfold; followBattleFolded.has(id) ? followBattleFolded.delete(id) : followBattleFolded.add(id); followSig = ''; renderFollow(); }
+});
+// A double click on the header fits the height to the cards (the width chosen stays); open again if it was folded.
+$('followHead').addEventListener('dblclick', e => {
+  if (e.target.closest('button')) return;
+  delete followUi.height;
+  if (followUi.folded) { followUi.folded = false; followSig = ''; renderFollow(); }
+  saveFollowUi();
+  followSize();
 });
 // Drag by the header to place it anywhere: anchored at its top right corner, it grows and folds downward, and its
 // header always stays in the window.

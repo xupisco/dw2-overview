@@ -1653,7 +1653,8 @@ window.OV_PT = {
   "Chronicle of": "Crônica de",
   "Across": "Na horizontal",
   "Down": "Na vertical",
-  "nothing": "nada"
+  "nothing": "nada",
+  "Drag to move · double click: fit the height": "Arraste para mover · duplo clique: ajusta a altura"
  },
  "patterns": [
   [
