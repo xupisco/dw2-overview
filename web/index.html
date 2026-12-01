@@ -3321,6 +3321,15 @@ const CATEGORY_ICON = {
   Military: '<path d="M12 3 19 6v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>',
   Bases: '<rect x="7" y="7" width="10" height="10"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
   Other: '<circle cx="12" cy="12" r="3"/>',
+  Spaceport: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>',
+  Research: '<path d="M9 3h6M10 3v6l-5.2 9.2A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.8L14 9V3"/><path d="M7 15h10"/>',
+  Resort: '<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5l-5.3 2.9 1.2-6-4.5-4.1 6-.7z"/>',
+  Monitoring: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  Attack: '<path d="M14.5 3.5 20.5 3.5 20.5 9.5 9 21 3 15z"/><path d="m7 13 4 4"/>',
+  Raid: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  Defend: '<path d="M12 3 19 6v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>',
+  Invade: '<path d="M4 20V4l12 4-12 4"/><path d="M4 20h16"/>',
+  Manual: '<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v8c0 4-2.5 8-7 8-3 0-4.5-2-6-5l-1-2a1.5 1.5 0 0 1 2.5-1.5L8 15"/>',
   System: '<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 3"/>',
 };
 const icon = (cat, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${CATEGORY_ICON[cat] || CATEGORY_ICON.Other}</svg>`;
@@ -3641,7 +3650,8 @@ function renderFleetView() {
   const strength = fleets.reduce((n, f) => n + (f.strength || 0), 0);
   $('shipStatus').innerHTML = `<div class="slegend sline"><span class="fsum"><span>${fleets.length} fleet${fleets.length === 1 ? '' : 's'}</span> · <span>${inFleets} ship${inFleets === 1 ? '' : 's'}</span>${strength ? ` · <span title="The game's strength for each fleet, added up">strength ${fmt.big(strength)}</span>` : ''}</span><span class="lsep"></span>${roles.map(r => {
     const n = fleets.filter(f => (f.role || '—') === r).length;
-    return `<button type="button" data-frole="${esc(r)}" class="${lit(r) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${esc(r)} <em>${n}</em></button>`;
+    const rk = fleets.find(f => (f.role || '—') === r)?.roleKey;
+    return `<button type="button" data-frole="${esc(r)}" class="${lit(r) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${rk && CATEGORY_ICON[rk] ? icon(rk, 12) : ''}${esc(r)} <em>${n}</em></button>`;
   }).join('')}<span class="lsep"></span><button type="button" class="foldall" data-foldall></button></div>`;
 
   const fleetHit = f => [f.name, f.role, f.system, f.missionText, f.admiral?.name].some(v => v && v.toLowerCase().includes(q));
@@ -3787,13 +3797,13 @@ function renderExploreView() {
 
 // Bases by what they are for (the game's base roles).
 const BASE_TYPES = [
-  { k: 'spaceport', label: 'Spaceports', re: /Spaceport/ },
-  { k: 'mining', label: 'Mining', re: /Mining/ },
-  { k: 'research', label: 'Research', re: /Research/ },
-  { k: 'resort', label: 'Resorts', re: /Resort/ },
-  { k: 'defense', label: 'Defense', re: /Defensive/ },
-  { k: 'monitor', label: 'Monitoring', re: /Monitoring/ },
-  { k: 'other', label: 'Other', re: /(?:)/ },
+  { k: 'spaceport', label: 'Spaceports', re: /Spaceport/, icon: 'Spaceport' },
+  { k: 'mining', label: 'Mining', re: /Mining/, icon: 'Mining' },
+  { k: 'research', label: 'Research', re: /Research/, icon: 'Research' },
+  { k: 'resort', label: 'Resorts', re: /Resort/, icon: 'Resort' },
+  { k: 'defense', label: 'Defense', re: /Defensive/, icon: 'Military' },
+  { k: 'monitor', label: 'Monitoring', re: /Monitoring/, icon: 'Monitoring' },
+  { k: 'other', label: 'Other', re: /(?:)/, icon: 'Bases' },
 ];
 const baseType = s => BASE_TYPES.find(t => t.re.test(s.kind || '')).k;
 
@@ -3805,7 +3815,7 @@ function renderBaseView() {
   const building = all.filter(s => s.progress != null).length;
   $('shipStatus').innerHTML = `<div class="slegend sline">${BASE_TYPES.map(t => {
     const n = all.filter(s => baseType(s) === t.k).length;
-    return n ? `<button type="button" data-btype="${t.k}" class="${lit(t.k) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${esc(t.label)} <em>${n}</em></button>` : '';
+    return n ? `<button type="button" data-btype="${t.k}" class="${lit(t.k) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${icon(t.icon, 12)}${esc(t.label)} <em>${n}</em></button>` : '';
   }).join('')}${building ? `<span class="lsep"></span><span class="fsum">${building} being built</span>` : ''}<span class="lsep"></span><button type="button" class="foldall" data-foldall></button></div>`;
 
   const rows = all.filter(s => lit(baseType(s)) && shipMatches(s, q));

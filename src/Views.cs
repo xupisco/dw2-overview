@@ -1159,6 +1159,8 @@ internal static class Views
                 id = fleet.FleetId,
                 name = Safe(() => fleet.Name),
                 role = Safe(() => TextHelper.ResolveDescription(fleet.Role)),
+                // The role's code (Manual, Attack, Raid, Defend, Invade), for its icon whatever the language.
+                roleKey = fleet.Role.ToString(),
                 // The game's own line for the fleet's role and posture, as in its fleet list.
                 posture = Safe(() => TextHelper.ResolveFleetRoleFullDescription(fleet)),
                 system = Safe(() => system?.Name),
