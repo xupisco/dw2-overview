@@ -75,9 +75,9 @@
   .tlab { display: contents; }
   .tgroup .tmain .tsub { order: 1; }
   .tgroup .tmain em { order: 2; }
-  .tsub { display: none; font: 500 13px Barlow, sans-serif; text-transform: none; letter-spacing: 0; color: var(--acc); }
+  .tsub { font: 500 13px Barlow, sans-serif; text-transform: none; letter-spacing: 0; color: var(--mut); }
+  .tgroup.on .tsub { color: var(--acc); }
   .tsub::before { content: "/"; color: var(--mut); margin: 0 6px 0 2px; }
-  .tgroup.on .tsub { display: inline; }
   .tabs .tgroup .tcaret { padding: 7px 8px 6px 2px; font-size: 10px; }
   .tabs .tgroup.on .tmain, .tabs .tgroup.on .tcaret { color: var(--tx); border-bottom-color: var(--acc); }
   .tmenu { display: none; position: absolute; top: 100%; left: 0; z-index: 40; min-width: 200px; flex-direction: column; padding: 4px 0;
@@ -2433,11 +2433,7 @@ function setTab(name, fromHistory) {
   document.body.dataset.tab = name;
   const group = document.querySelector(`.tmenu [data-tab="${tab}"]`)?.closest('.tgroup');
   if (group) { group.querySelector('.tmain').dataset.tab = tab; lsSet('overview.group.' + group.dataset.group, tab); }
-  // The page you are on, small under its group's name (only the group you are in).
-  for (const g of document.querySelectorAll('.tgroup')) {
-    const item = g === group ? g.querySelector(`.tmenu [data-tab="${tab}"]`) : null;
-    g.querySelector('.tsub').textContent = item ? item.firstChild.textContent.trim() : '';
-  }
+  syncGroupPages();
   document.querySelectorAll('.tgroup').forEach(g => g.classList.toggle('on', g === group));
   document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   showTabCounts();
@@ -3583,6 +3579,13 @@ document.querySelector('.tabs').addEventListener('click', e => {
   setTab(b.dataset.tab);
 });
 document.addEventListener('click', e => { if (!e.target.closest('.tgroup')) document.querySelectorAll('.tgroup.open').forEach(x => x.classList.remove('open')); });
+/** Every group shows, after its name, the page its name opens (the last used in it): the menu keeps its width as you move. */
+function syncGroupPages() {
+  for (const g of document.querySelectorAll('.tgroup')) {
+    const item = g.querySelector(`.tmenu [data-tab="${g.querySelector('.tmain').dataset.tab}"]`);
+    g.querySelector('.tsub').textContent = item ? item.firstChild.textContent.trim() : '';
+  }
+}
 // A group's name opens the page of it used last.
 for (const g of document.querySelectorAll('.tgroup')) {
   let last = '';
