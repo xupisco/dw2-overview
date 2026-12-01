@@ -8216,7 +8216,7 @@ function battleSide(b, side, label) {
   const list = followMore.has(key) ? all : all.slice(0, 8);
   const dot = color => color ? `<i class="fdot" style="background:${esc(color)}"></i>` : '<i class="fdot"></i>';
   const hp = (hull, shields) => `<span class="fhp" title="Hull ${fpct(hull)}${shields != null ? ' · shields ' + fpct(shields) : ''}"><em>${fpct(hull)}</em><span class="fmini"><i class="h" style="width:${(hull ?? 0) * 100}%;background:${hull < 0.5 ? 'var(--bad)' : hull < 0.85 ? 'var(--warn)' : 'var(--ok)'}"></i>${shields != null ? `<i class="s" style="width:${shields * 100}%"></i>` : ''}</span></span>`;
-  const power = v => v ? `<span title="The game's strength">⚡${fmt.big(v)}</span>` : '';
+  const power = v => v ? `<span title="Strength">⚡${fmt.big(v)}</span>` : '';
   const rows = list.map(s => {
     const name = s.destroyed ? esc(s.name || '?') : s.type === 'ship' ? fgo('ship', s.id, s.name || '?') : s.type === 'creature' ? fgo('creature', s.id, s.name || '?') : esc(s.name || '?');
     const sub = s.destroyed ? '<span>destroyed</span>' : [s.role ? `<span>${esc(s.role)}</span>` : s.type === 'creature' ? '<span>creature</span>' : '', power(s.strength)].filter(Boolean).join('<span> · </span>');
@@ -8236,7 +8236,7 @@ function battleSide(b, side, label) {
     d.count ? `<span>${d.count} ship${d.count === 1 ? '' : 's'}</span>` : '',
     d.craftCount ? `<span>${d.craftCount} fighter${d.craftCount === 1 ? '' : 's'}</span>` : '',
     d.lost + (d.craftLost || 0) ? `<span class="bad">${d.lost + (d.craftLost || 0)} lost</span>` : '',
-    d.strength ? `<span title="The game's strength of the ones still fighting">⚡${fmt.big(d.strength)}</span>` : '',
+    d.strength ? `<span title="Strength of the ones still fighting">⚡${fmt.big(d.strength)}</span>` : '',
   ].filter(Boolean).join('<span> · </span>');
   return `<div class="fside"><div class="fsh"><b>${label}</b><div>${counts}</div></div>${emp}${rows}${more}${craft}${rows || craft ? '' : '<div class="mut fnone">No one seen yet</div>'}</div>`;
 }

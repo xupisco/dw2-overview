@@ -1521,7 +1521,6 @@ window.OV_PT = {
   "Go to it in the game": "Ir até ele no jogo",
   "Go to the battle in the game": "Ir até a batalha no jogo",
   "Drag to resize": "Arraste para redimensionar",
-  "The game's strength": "A força, como o jogo conta",
   "Each side's strength (the game's) times the hull it has left, for the ones not destroyed": "A força de cada lado (a do jogo) vezes o casco que resta, só de quem não foi destruído",
   "Wars": "Guerras",
   "AT WAR": "EM GUERRA",
@@ -1566,7 +1565,9 @@ window.OV_PT = {
   "bigger: more of them; battles from the log the mod keeps": "maior: mais delas; batalhas do diário que o mod guarda",
   "See on the map": "Ver no mapa",
   "Open the Galaxy tab's map in its War mode: battles, colonies under attack, enemy fleets coming": "Abrir o mapa da aba Galáxia no modo Guerra: batalhas, colônias sob ataque, frotas inimigas chegando",
-  "battle going on now": "batalha acontecendo agora"
+  "battle going on now": "batalha acontecendo agora",
+  "Strength": "Força",
+  "Strength of the ones still fighting": "Força de quem ainda luta"
  },
  "patterns": [
   [
