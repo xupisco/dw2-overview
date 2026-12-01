@@ -943,7 +943,7 @@
   .fleetrow .fstr { color: var(--acc); font-variant-numeric: tabular-nums; }
   .fleetrow .fleetmission { margin-left: 0; }
   .fleetrow .fsys { font-size: 12.5px; }
-  .fleetrow .fl1 .tpills, .sgroup > .tpills { margin-left: auto; justify-content: flex-end; }
+  .sgroup > .tpills { margin-left: auto; justify-content: flex-end; align-self: center; }
   .tpills { display: inline-flex; flex-wrap: wrap; gap: 4px; }
   .tpill { border: 0; background: var(--track); color: var(--tx); font: inherit; font-size: 12px; padding: 1px 7px; cursor: pointer; text-transform: none; letter-spacing: 0; }
   .tpill em { font-style: normal; color: var(--mut); }
@@ -3658,9 +3658,9 @@ function renderFleetView() {
     html += `<div class="sgroup fleetrow" data-group="${esc(key)}">
       <span class="caret2">${folded ? '▸' : '▾'}</span>
       <div class="fbody">
-        <div class="fl1"><a href="#" class="fleetname fleetgo" data-tt="fleet" data-tid="${f.id}" title="Select the fleet in the game">${esc(f.name)}</a>${f.system ? (f.systemStarId ? `<a class="go fsys" href="#" data-tt="orb" data-tid="${f.systemStarId}" title="Go to ${esc(f.system)}">${esc(f.system)}</a>` : `<span class="fsys mut">${esc(f.system)}</span>`) : ''}${f.role ? `<span class="chip">${esc(f.role)}</span>` : ''}<em>${ships.length} ship${ships.length === 1 ? '' : 's'}</em>${f.strength ? `<span class="fstr" title="The fleet's strength, as the game counts it">strength ${fmt.big(f.strength)}</span>` : ''}${fleetMissionHtml(f.id, fleets)}${compText}</div>
+        <div class="fl1"><a href="#" class="fleetname fleetgo" data-tt="fleet" data-tid="${f.id}" title="Select the fleet in the game">${esc(f.name)}</a>${f.system ? (f.systemStarId ? `<a class="go fsys" href="#" data-tt="orb" data-tid="${f.systemStarId}" title="Go to ${esc(f.system)}">${esc(f.system)}</a>` : `<span class="fsys mut">${esc(f.system)}</span>`) : ''}${f.role ? `<span class="chip">${esc(f.role)}</span>` : ''}<em>${ships.length} ship${ships.length === 1 ? '' : 's'}</em>${f.strength ? `<span class="fstr" title="The fleet's strength, as the game counts it">strength ${fmt.big(f.strength)}</span>` : ''}${fleetMissionHtml(f.id, fleets)}</div>
         ${warn || adm || f.posture ? `<div class="fl2">${f.posture ? `<span class="fpost">${esc(plain(f.posture))}</span>` : ''}${warn ? `<span class="swarn">${warn}</span>` : ''}${adm}</div>` : ''}
-      </div></div>`;
+      </div>${compText}</div>`;
     if (folded) continue;
     // A search that found the fleet itself shows all its ships; one that found ships shows those.
     const list = sortedBy(SHIP_ORDERS, shipSort, byType(key, !q || fleetHit(f) ? ships : ships.filter(s => shipMatches(s, q))));
