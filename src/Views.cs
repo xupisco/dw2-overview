@@ -533,7 +533,7 @@ internal static class Views
     /// <summary>Components damaged (health between none and full) and destroyed, as the ship panel counts them.</summary>
     private static void CountComponents(Ship ship, ShipRow row)
     {
-        int damaged = 0, destroyed = 0;
+        int damaged = 0, destroyed = 0, unbuilt = 0;
         var list = Safe(() => ship.Components);
         if (list == null)
         {
@@ -543,6 +543,11 @@ internal static class Views
         {
             if (c.IsEmpty)
             {
+                continue;
+            }
+            if (c.Status == ShipComponent.StatusConstructionStart || c.Status == ShipComponent.StatusConstructionStartResourcesUsed)
+            {
+                unbuilt++;
                 continue;
             }
             if (c.Status == ShipComponent.StatusDestroyed)
@@ -555,6 +560,16 @@ internal static class Views
             {
                 damaged++;
             }
+        }
+        // A base being built in place by construction ships (the panel says EM CONSTRUÇÃO, its components "Não
+        // Construídas", Aargao 1, 2026-11-30) is not flagged as under construction: its hull's health is then the
+        // build's progress, not damage.
+        if (unbuilt > 0)
+        {
+            row.Progress ??= row.Damage is double d ? Math.Round(1 - d, 3) : null;
+            row.Damage = null;
+            row.Building = true;
+            return;
         }
         row.ComponentsDamaged = damaged > 0 ? damaged : null;
         row.ComponentsDestroyed = destroyed > 0 ? destroyed : null;
