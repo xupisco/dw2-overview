@@ -1647,7 +1647,7 @@ window.OV_PT = {
   "against": "contra",
   "Nothing yet. The chronicle fills in from your characters' histories, first contacts, battles and the game's news.": "Nada ainda. A crônica se preenche com o histórico dos seus personagens, os primeiros contatos, as batalhas e as notícias do jogo.",
   "Battles": "Batalhas",
-  "Relations: its pages": "Relações: as páginas dele",
+  "Relations: its pages": "Relações: as páginas delas",
   "Pages": "Páginas",
   "page": "página",
   "Chronicle of": "Crônica de",

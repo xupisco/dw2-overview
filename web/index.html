@@ -71,6 +71,7 @@
   /* A group of pages: its name opens the last one used, the arrow (or a hover) lists them */
   .tabs { overflow: visible; }
   .tgroup { position: relative; display: flex; flex: none; }
+  .tsep { flex: none; align-self: center; width: 1px; height: 14px; margin: 0 4px; background: color-mix(in srgb, var(--mut) 35%, transparent); }
   /* The group you are in shows its page after its name, on the same line: "EMPIRE / Colonies" */
   .tlab { display: contents; }
   .tgroup .tmain .tsub { order: 1; }
@@ -110,6 +111,7 @@
     .tabs button { justify-content: space-between; padding: 10px 12px; border-bottom: 0; border-left: 2px solid transparent; font-size: 15px; }
     .tabs button.on { border-left-color: var(--acc); background: var(--acc-d); }
     .tgroup, .tgroup .tmenu { display: contents !important; }
+    .tsep { display: none; }
     .tgroup .tmain, .tgroup .tcaret { display: none !important; }
     .alertpanel { position: fixed; top: 60px; left: 12px; right: 12px; width: auto; }
     /* Tables as cards: the name (or title) on top, the other columns labelled under it */
@@ -3441,12 +3443,17 @@ async function toggleGamePause() {
 }
 $('clock').addEventListener('click', e => { if (e.target.closest('[data-clock]')) toggleGamePause(); });
 
+/** A thin line between the menu's items, so a group's arrow reads as its own and not the next one's. */
+{
+  const items = [...document.querySelectorAll('.tabs > button, .tabs > .tgroup')];
+  items.slice(1).forEach(el => el.before(Object.assign(document.createElement('i'), { className: 'tsep' })));
+}
 /** One header row when brand, tabs and tools all fit (the tools change width with the sound controls, the tabs with
     their counts); phones keep the menu. Widths of the parts do not depend on the row they are in. */
 function fitHeader() {
   const hrow = document.querySelector('.hrow');
   const cs = getComputedStyle(hrow);
-  const tabs = [...document.querySelectorAll('.tabs > button, .tabs > .tgroup')].reduce((a, b) => a + b.getBoundingClientRect().width, 0);
+  const tabs = [...document.querySelectorAll('.tabs > button, .tabs > .tgroup, .tabs > .tsep')].reduce((a, b) => { const st = getComputedStyle(b); return a + b.getBoundingClientRect().width + parseFloat(st.marginLeft) + parseFloat(st.marginRight); }, 0);
   const need = document.querySelector('.brand').getBoundingClientRect().width + tabs + document.querySelector('.tools').getBoundingClientRect().width
     + 2 * parseFloat(cs.columnGap || 0) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
   document.body.classList.toggle('one-row', innerWidth > 760 && need <= hrow.clientWidth);
