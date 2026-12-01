@@ -1,5 +1,13 @@
 Empire Overview - changelog
 
+0.6.2-alpha (2026-11-30)
+- Ships: hull damage read from the hull's health, as the ship panel shows it
+  (a ship being repaired no longer shows "2318%"); damaged and destroyed
+  components shown as a warning ("⚙ 2 danificados").
+- A base being built on site by construction ships shows its progress, not
+  hull damage.
+- Work view: logistics last.
+
 0.6.1-alpha (2026-11-30)
 - Reference: with the Português do Brasil translation on, the Galactopedia
   articles, their titles and the hints come in Portuguese even before the
