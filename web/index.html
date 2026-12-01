@@ -920,7 +920,7 @@
   .slist { display: flex; flex-direction: column; gap: 2px; }
   .sgroup { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--panel-h); cursor: pointer; margin-top: 8px; }
   .sgroup:first-child { margin-top: 0; }
-  .sgroup:hover { background: var(--hover); }
+  .slist .sgroup:hover { background: var(--hover); }   /* .slist: wins over the fleet and yard rows' own background */
   /* Each group's header stays under the page header while its rows scroll (the next one takes its place). The
      fleet headers inside a group in the All view scroll as before. */
   .slist > .sgroup:not(.sfleethead):not(.yardrow) { position: sticky; top: var(--hdrh, 90px); z-index: 3; box-shadow: 0 -2px 0 var(--bg); }
