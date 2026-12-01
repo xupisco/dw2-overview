@@ -658,6 +658,11 @@
   .fgrpships { margin: 1px 0 4px 9px; padding: 0 6px 0 8px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
   .fgrpships .fship { grid-template-columns: 1fr 44px; }
   .fgrpships .fship > .fdot { display: none; }
+  /* Your side has no dots: names start at the edge, an opened fleet's line under the start of its name */
+  .fside.ours .fship, .fside.ours .fgrp { grid-template-columns: 1fr 44px; }
+  .fside.ours .fgrpships { margin-left: 6px; }
+  /* A ship or fighters line on its own sits like a fleet line (the same room on both sides) */
+  .fside > .fship { padding: 0 6px; }
   .fgrp.flash, .fship.flash { animation: fflash 1.2s ease-in-out 5; }
   @keyframes fflash { 0%, 100% { background: transparent; } 50% { background: oklch(0.6 0.16 25 / .28); } }
   .ftrend { font-style: normal; font-size: 11px; margin-right: 4px; } .ftrend.up { color: var(--ok); } .ftrend.down { color: var(--bad); }
@@ -8848,7 +8853,8 @@ function battleSide(b, side, label) {
   const d = b[side];
   const key = b.id + ':' + side;
   const all = d.ships || [];
-  const dot = color => color ? `<i class="fdot" style="background:${esc(color)}"></i>` : '<i class="fdot"></i>';
+  // A dot in the owner's color, on their side only (on yours every ship has your color: it told nothing).
+  const dot = color => side === 'ours' ? '' : color ? `<i class="fdot" style="background:${esc(color)}"></i>` : '<i class="fdot"></i>';
   const hp = (hull, shields) => `<span class="fhp" title="Hull ${fpct(hull)}${shields != null ? ' · shields ' + fpct(shields) : ''}"><em>${fpct(hull)}</em><span class="fmini"><i class="h" style="width:${(hull ?? 0) * 100}%;background:${hull < 0.5 ? 'var(--bad)' : hull < 0.85 ? 'var(--warn)' : 'var(--ok)'}"></i>${shields != null ? `<i class="s" style="width:${shields * 100}%"></i>` : ''}</span></span>`;
   const power = v => v ? `<span title="Strength">⚡${fmt.big(v)}</span>` : '';
   const shipRow = s => {
@@ -8889,8 +8895,8 @@ function battleSide(b, side, label) {
     d.lost + (d.craftLost || 0) ? `<span class="bad">${d.lost + (d.craftLost || 0)} lost</span>` : '',
     d.strength ? `<span title="Strength of the ones still fighting">⚡${fmt.big(d.strength)}</span>` : '',
   ].filter(Boolean).join('<span> · </span>');
-  if (followBattleFolded.has(b.id)) return `<div class="fside"><div class="fsh"><b>${label}</b><div>${counts}</div></div></div>`;
-  return `<div class="fside"><div class="fsh"><b>${label}</b><div>${counts}</div></div>${emp}${rows}${more}${craft}${rows || craft ? '' : '<div class="mut fnone">No one seen yet</div>'}</div>`;
+  if (followBattleFolded.has(b.id)) return `<div class="fside ${side}"><div class="fsh"><b>${label}</b><div>${counts}</div></div></div>`;
+  return `<div class="fside ${side}"><div class="fsh"><b>${label}</b><div>${counts}</div></div>${emp}${rows}${more}${craft}${rows || craft ? '' : '<div class="mut fnone">No one seen yet</div>'}</div>`;
 }
 /**
  * Who is ahead, as a tug of war (the idea of Crusader Kings' battle bar): each side's strength, as the game counts
