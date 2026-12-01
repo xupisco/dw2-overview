@@ -666,7 +666,7 @@
   .fcaret { color: var(--mut); font-size: 11px; margin-right: 4px; }
   /* A fleet opened: a line down from its dot, its ships without dots (the fleet's), names under the fleet's name, bars under its bar */
   .fgrpships { margin: 1px 0 4px 9px; padding: 0 6px 0 8px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
-  .fgrpships .fship { grid-template-columns: 1fr auto; }
+  .fgrpships .fship { grid-template-columns: 1fr 44px; }
   .fgrpships .fship > .fdot { display: none; }
   /* Your side has no dots: names start at the edge, an opened fleet's line under the start of its name */
   .fside.ours .fship, .fside.ours .fgrp { grid-template-columns: 1fr auto; }
@@ -674,6 +674,7 @@
      to the left of its name, and an opened fleet's line comes down from the arrow */
   .fside > .fship { padding: 0 6px; }
   .fside.ours > .fship { padding-left: 16px; }
+  .fside.theirs > .fship, .fside.theirs .fgrp { padding-left: 4px; }
   .fside.ours .fgrp { position: relative; padding-left: 16px; }
   .fside.ours .fgrp .fcaret { position: absolute; left: 4px; top: 4px; margin: 0; }
   .fside.ours .fgrpships { margin-left: 8px; padding-left: 7px; }
@@ -8877,10 +8878,12 @@ function battleSide(b, side, label) {
   const hp = (hull, shields) => { const tip = `Hull ${fpct(hull)}${shields != null ? ' · shields ' + fpct(shields) : ''}`;
     return `<em class="fpct" title="${tip}">${fpct(hull)}</em><span class="fbars2" title="${tip}">${shields != null ? `<b class="s"><i style="width:${shields * 100}%"></i></b>` : ''}<b class="h"><i style="width:${(hull ?? 0) * 100}%;background:${hull < 0.5 ? 'var(--bad)' : hull < 0.85 ? 'var(--warn)' : 'var(--ok)'}"></i></b></span>`; };
   const power = v => v ? `<span title="Strength">${BOLT}${fmt.big(v)}</span>` : '';
-  const shipRow = s => {
+  // Inside an opened fleet the ships keep a small bar at the right (a wide bar on each repeated too much).
+  const hpSmall = (hull, shields) => `<span class="fhp" title="Hull ${fpct(hull)}${shields != null ? ' · shields ' + fpct(shields) : ''}"><em>${fpct(hull)}</em><span class="fmini"><i class="h" style="width:${(hull ?? 0) * 100}%;background:${hull < 0.5 ? 'var(--bad)' : hull < 0.85 ? 'var(--warn)' : 'var(--ok)'}"></i>${shields != null ? `<i class="s" style="width:${shields * 100}%"></i>` : ''}</span></span>`;
+  const shipRow = (s, inner) => {
     const name = s.destroyed ? esc(s.name || '?') : s.type === 'ship' ? fgo('ship', s.id, s.name || '?') : s.type === 'creature' ? fgo('creature', s.id, s.name || '?') : esc(s.name || '?');
     const sub = s.destroyed ? '<span>destroyed</span>' : [s.role ? `<span>${esc(s.role)}</span>` : s.type === 'creature' ? '<span>creature</span>' : '', power(s.strength)].filter(Boolean).join('<span> · </span>');
-    return `<div class="fship${s.destroyed ? ' dead' : ''}${s.fighting ? '' : ' idle'}">${dot(s.color)}<span class="fsname">${name}<small>${sub}</small></span>${s.destroyed ? '' : hp(s.hull, s.shields)}</div>`;
+    return `<div class="fship${s.destroyed ? ' dead' : ''}${s.fighting ? '' : ' idle'}">${dot(s.color)}<span class="fsname">${name}<small>${sub}</small></span>${s.destroyed ? '' : inner ? hpSmall(s.hull, s.shields) : hp(s.hull, s.shields)}</div>`;
   };
   const groups = new Map();
   for (const s of all) {
@@ -8896,7 +8899,7 @@ function battleSide(b, side, label) {
     const alive = g.ships.filter(x => !x.destroyed), lost = g.ships.length - alive.length;
     const flash = followFlash(gk, lost) ? ' flash' : '';
     return `<div class="fgrp${flash}" data-fgrp="${esc(gk)}" title="${open ? 'Hide its ships' : 'Show its ships'}">${dot(g.color)}<span class="fsname"><span class="fgname" title="${esc(g.name)}"><span class="fcaret">${open ? '▾' : '▸'}</span>${esc(g.name)}</span><small><span>${alive.length}/${g.ships.length}</span>${lost ? `<span> · </span><span class="bad">${lost} lost</span>` : ''}${power(alive.reduce((n, x) => n + (x.strength || 0), 0))  ? `<span> · </span>${power(alive.reduce((n, x) => n + (x.strength || 0), 0))}` : ''}</small></span>${alive.length ? hp(avg(alive, x => x.hull), avg(alive, x => x.shields)) : ''}</div>`
-      + (open ? `<div class="fgrpships">${g.ships.map(shipRow).join('')}</div>` : '');
+      + (open ? `<div class="fgrpships">${g.ships.map(x => shipRow(x, true)).join('')}</div>` : '');
   }).join('');
   // Fighters and bombers: one line per kind, as the game counts them apart from the ships.
   const CRAFT = { interceptor: ['Interceptor', 'Interceptors'], bomber: ['Bomber', 'Bombers'] };
@@ -8909,11 +8912,15 @@ function battleSide(b, side, label) {
   }).join('');
   const more = '';
   const emp = side === 'theirs' && d.empires?.length ? `<div class="femp">${d.empires.map(e => `<span><i class="fdot" style="background:${esc(e.color || 'var(--mut)')}"></i>${esc(e.name)} ${e.count}</span>`).join('')}</div>` : '';
+  // The total is the sum of the numbers shown on the lines (each comes rounded), so a fleet and its side agree;
+  // the mod's own total when the list was cut (a very big battle).
+  const listed = all.filter(x => !x.destroyed).reduce((n, x) => n + (x.strength || 0), 0) + (d.craft || []).reduce((n, c) => n + (c.strength || 0), 0);
+  const sideStrength = all.length >= (d.count || 0) ? listed : d.strength;
   const counts = [
     d.count ? `<span>${d.count} ship${d.count === 1 ? '' : 's'}</span>` : '',
     d.craftCount ? `<span>${d.craftCount} fighter${d.craftCount === 1 ? '' : 's'}</span>` : '',
     d.lost + (d.craftLost || 0) ? `<span class="bad">${d.lost + (d.craftLost || 0)} lost</span>` : '',
-    d.strength ? `<span title="Strength of the ones still fighting">${BOLT}${fmt.big(d.strength)}</span>` : '',
+    sideStrength ? `<span title="Strength of the ones still fighting">${BOLT}${fmt.big(sideStrength)}</span>` : '',
   ].filter(Boolean).join('<span> · </span>');
   if (followBattleFolded.has(b.id)) return `<div class="fside ${side}"><div class="fsh"><b>${label}</b><span class="fshc">${counts}</span></div></div>`;
   return `<div class="fside ${side}"><div class="fsh"><b>${label}</b><span class="fshc">${counts}</span></div>${emp}${rows}${more}${craft}${rows || craft ? '' : '<div class="mut fnone">No one seen yet</div>'}</div>`;
