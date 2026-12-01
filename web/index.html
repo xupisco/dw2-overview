@@ -635,6 +635,7 @@
     background: var(--panel); box-shadow: 0 14px 40px rgba(0,0,0,.55); border: 1px solid var(--line); }
   .follow[hidden] { display: none; }
   .fphead { display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; background: var(--panel-h); cursor: move; user-select: none; touch-action: none; }
+  .fphead .fpicon { flex: none; color: var(--acc); margin-right: -2px; }
   .fphead b { font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
   .fphead em { font-style: normal; color: var(--mut); font-size: 12px; margin-right: auto; }
   .ficon { border: 0; background: transparent; color: var(--mut); min-width: 22px; height: 22px; padding: 0 5px; cursor: pointer; font-size: 12px; }
@@ -2055,7 +2056,7 @@
 </aside>
 <aside id="follow" class="follow" hidden>
   <div class="fpgrip br" id="followGrip2" title="Drag to resize"></div>
-  <div class="fphead" id="followHead" title="Drag to move · double click: fit the height"><b data-no-i18n>PiP</b><em id="followCount"></em>
+  <div class="fphead" id="followHead" title="Drag to move · double click: fit the height"><svg class="fpicon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="1"/><rect x="12" y="12" width="7" height="5" fill="currentColor" stroke="none"/></svg><b data-no-i18n>PiP</b><em id="followCount"></em>
     <button type="button" class="ficon ftog" id="followAuto" title="Battles: show the battles your ships are in by themselves">⚔ Auto</button>
     <button type="button" class="ficon" id="followFold"></button>
     <button type="button" class="ficon" id="followClose" title="Stop following everything and close">✕</button></div>
