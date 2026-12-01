@@ -179,7 +179,12 @@
   "Toward the next level": "Rumo ao próximo nível",
   "Events": "Eventos",
   "The game is open. Load a save or start a new game.": "O jogo está aberto. Carregue um save ou comece um jogo novo.",
-  "Distant Worlds 2 open, mod installed": "Distant Worlds 2 aberto, MOD instalado"
+  "Distant Worlds 2 open, mod installed": "Distant Worlds 2 aberto, MOD instalado",
+  "traits not known yet": "traços ainda não conhecidos",
+  "The game shows a character's traits after a while": "O jogo mostra os traços de um personagem depois de um tempo",
+  "Mission:": "Missão:",
+  "None yet.": "Nenhum ainda.",
+  "Not spies": "Não espiões"
  },
  "patterns": [
   [

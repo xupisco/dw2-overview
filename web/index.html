@@ -705,27 +705,29 @@
   .chhead { display: flex; gap: 12px; align-items: flex-start; }
   .chhead > div { flex: 1; min-width: 0; }
   .chhead small { color: var(--mut); font-size: 13px; }
+  .chname { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
   .chhead h3 { margin: 0; font: 600 26px var(--cond); letter-spacing: .02em; }
-  .chstatus { margin: 4px 0 0; font-size: 14px; }
+  .chtraits { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chstatus { margin: 6px 0 0; font-size: 14px; }
+  .chcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; align-items: start; }
+  @media (max-width: 1100px) { .chcols { grid-template-columns: minmax(0, 1fr); } }
+  .chdetail .chsec h4 { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
+  .chskills { display: flex; flex-direction: column; gap: 2px; }
+  .chskill { display: grid; grid-template-columns: minmax(0, 1fr) 52px minmax(90px, 150px); gap: 10px; align-items: center; padding: 4px 8px; background: var(--panel); font-size: 13px; }
+  .chskill .chsn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chevents { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
   .chmeta { margin: 4px 0 0; color: var(--mut); font-size: 12px; }
-  .chdetail .chsec h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 10px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
-  .chdetail .chsec h4::before, .chdetail .chsec h4::after { content: ''; flex: 1; height: 1px; background: var(--line); }
-  .chskills { display: flex; flex-direction: column; gap: 2px; width: 100%; max-width: 640px; margin: 0 auto; }
-  .chskill { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(120px, 200px); gap: 12px; align-items: center; padding: 4px 10px; background: var(--panel); font-size: 13px; }
-  .chskill .chsn { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chskill b { font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
   .chskill b.up { color: var(--ok); } .chskill b.down { color: var(--bad); } .chskill b.mut { color: var(--mut); }
   .chbar { position: relative; height: 16px; background: var(--track); display: block; }
   .chbar i { position: absolute; inset: 0 auto 0 0; background: var(--acc-d); border-right: 1px solid var(--acc); }
   .chbar em { position: relative; display: block; text-align: center; font-style: normal; font-size: 12px; line-height: 16px; }
   .chfrom { color: var(--mut); font-size: 12px; text-align: center; }
-  .chevents { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; font-size: 13px; max-height: 260px; overflow-y: auto; }
   .chevents li small { color: var(--mut); margin-right: 8px; font-variant-numeric: tabular-nums; }
   .chevents li.major { color: var(--tx); font-weight: 500; }
   .chevents li:not(.major) { color: var(--mut); }
   .chevents li { padding: 3px 6px; }
   .chevents li:hover { background: var(--hover); color: var(--tx); }
-  .chtraits { display: flex; flex-wrap: wrap; gap: 5px; }
   .chtraits .tag { cursor: help; }
   /* Diplomacy > Wars */
   #dipWars { display: flex; flex-direction: column; gap: 12px; }
@@ -8171,8 +8173,10 @@ function showNoGame(state, info) {
 
 // ---- Empire > Characters: the empire's people, by role; the list on the left, the chosen one in full on the right ----
 let chData = null, chSig = '', chRole = 'all', chSel = null;
-const CH_ROLES = [['Leader', 'Leader'], ['ColonyGovernor', 'Governors'], ['FleetAdmiral', 'Admirals'], ['TroopGeneral', 'Generals'],
-  ['Scientist', 'Scientists'], ['Spy', 'Spies'], ['Ambassador', 'Ambassadors'], ['ShipCaptain', 'Captains'], ['Pirate', 'Pirates']];
+// In the game's order (its character list's filter: Not spies, All, Leader, Ambassador, Admiral, General, Scientist, Spy);
+// the roles it does not list there go after.
+const CH_ROLES = [['Leader', 'Leader'], ['Ambassador', 'Ambassadors'], ['FleetAdmiral', 'Admirals'], ['TroopGeneral', 'Generals'],
+  ['Scientist', 'Scientists'], ['Spy', 'Spies'], ['ColonyGovernor', 'Governors'], ['ShipCaptain', 'Captains'], ['Pirate', 'Pirates']];
 const CH_COLOR = { Leader: 'var(--s4)', ColonyGovernor: 'var(--s3)', FleetAdmiral: 'var(--s1)', TroopGeneral: 'var(--s2)', Scientist: 'var(--s7)',
   Spy: 'var(--s5)', Ambassador: 'var(--s6)', ShipCaptain: 'var(--s8)' };
 const chOrder = r => { const i = CH_ROLES.findIndex(([k]) => k === r); return i < 0 ? 99 : i; };
@@ -8184,16 +8188,17 @@ function renderCharacters() {
   if (!chData || !chData.loaded) { $('chfilters').innerHTML = ''; $('chList').innerHTML = '<div class="empty">No game loaded.</div>'; $('chDetail').innerHTML = ''; chSig = ''; return; }
   const all = chData.items || [];
   const q = $('search').value.trim().toLowerCase();
-  const count = k => k === 'all' ? all.length : k === 'free' ? all.filter(chFree).length : all.filter(c => c.role === k).length;
+  const inRole = (c, k) => k === 'all' || (k === 'free' ? chFree(c) : k === 'nospy' ? c.role !== 'Spy' : c.role === k);
+  const count = k => all.filter(c => inRole(c, k)).length;
   if (chRole !== 'all' && !count(chRole)) chRole = 'all';
   const hit = c => !q || [c.name, c.roleText, c.race, c.place, c.destination, ...(c.skills || []).map(x => x.text), ...(c.traits || []).map(x => x.name)].some(v => v && v.toLowerCase().includes(q));
-  const list = all.filter(c => (chRole === 'all' || (chRole === 'free' ? chFree(c) : c.role === chRole)) && hit(c))
+  const list = all.filter(c => inRole(c, chRole) && hit(c))
     .sort((a, b) => chOrder(a.role) - chOrder(b.role) || (a.name || '').localeCompare(b.name || ''));
   const sel = list.find(c => c.id === chSel) || list[0];
   const sig = JSON.stringify([chData.items, chRole, q, sel?.id]);
   if (sig === chSig) return;
   chSig = sig;
-  $('chfilters').innerHTML = `<span class="seg" title="By role, as the game keeps them">${[['all', 'All'], ...CH_ROLES, ['free', 'No post']].filter(([k]) => k === 'all' || count(k))
+  $('chfilters').innerHTML = `<span class="seg" title="By role, as the game keeps them">${[['nospy', 'Not spies'], ['all', 'All'], ...CH_ROLES, ['free', 'No post']].filter(([k]) => k === 'all' || count(k))
     .map(([k, label]) => `<button type="button" data-chr="${k}" class="${k === chRole ? 'on' : ''}">${label}<em>${count(k)}</em></button>`).join('')}</span>`;
   $('count').textContent = `${list.length} of ${all.length}`;
   $('chList').innerHTML = list.length ? list.map(c => `<div class="diprow chrow${c === sel ? ' on' : ''}" data-ch="${c.id}" style="--c:${CH_COLOR[c.role] || 'var(--mut)'}">
@@ -8202,26 +8207,40 @@ function renderCharacters() {
     </div>`).join('') : `<div class="empty">${all.length ? 'Nothing matches the filter.' : 'No characters.'}</div>`;
   $('chDetail').innerHTML = sel ? chDetailHtml(sel) : '';
 }
-/** One character in full, laid out like the game's character panel: role and name, the game's status line, skills
-    with their progress (or "from trait"), traits, where, mission, latest events. */
+/**
+ * One character in full: role, name and traits on top; the game's status line with the place as a link ("Researching
+ * at <Kintaris Research Center>"), and a spy's mission; then skills and latest events side by side (one under the
+ * other on a narrow screen).
+ */
 function chDetailHtml(c) {
   const meta = [...(c.otherRoles || []).map(esc), c.race ? refNameLink('race', c.race) : '', c.years != null ? `${c.years} years in service` : '', c.automated ? 'automated' : '']
     .filter(Boolean).map(x => `<span>${x}</span>`).join('<span> · </span>');
+  const link = (type, id, name) => id != null ? `<a href="#" class="go" data-tt="${esc(type)}" data-tid="${id}" title="Go to ${esc(name)}">${esc(name)}</a>` : esc(name);
+  // The game's sentence with the place in it made a link; without a sentence, where they are (or are going).
+  let status = c.status ? esc(plain(c.status)) : '';
+  const placeIn = (name, type, id) => { const n = esc(name || ''); if (n && status.includes(n)) { status = status.replace(n, link(type, id, name)); return true; } return false; };
+  if (status) { if (!placeIn(c.destination, c.destinationType, c.destinationId)) placeIn(c.place, c.placeType, c.placeId); }
+  else status = chWhere(c);
+  const traits = c.traitsKnown ? (c.traits || []) : null;
+  const traitTags = traits == null ? '<span class="tag mut" title="The game shows a character\'s traits after a while">traits not known yet</span>'
+    : traits.map(t => `<span class="tag" title="${esc(plainLines(t.explain || ''))}">${esc(t.name)}</span>`).join('');
   const skills = (c.skills || []).filter(x => x.name || x.text);
   const tone = v => !v || /^[+]?0(\.0+)?%?$/.test(v) ? 'mut' : v.startsWith('-') ? 'down' : 'up';
   const skillRow = x => `<div class="chskill"><span class="chsn">${esc(x.name || plain(x.text))}</span><b class="${tone(x.value)}">${esc(x.value || '')}</b>${x.fromTrait
     ? '<span class="chfrom">(from trait)</span>'
     : `<span class="chbar" title="Toward the next level"><i style="width:${Math.round((x.progress || 0) * 100)}%"></i><em>${Math.round((x.progress || 0) * 100)}%</em></span>`}</div>`;
-  const traits = c.traitsKnown ? (c.traits || []) : null;
-  const sec = (title, body) => `<div class="chsec"><h4><span>${title}</span></h4>${body}</div>`;
-  return `<div class="chhead"><div><small>${esc(c.roleText || c.role)}</small><h3 style="color:${CH_COLOR[c.role] || 'inherit'}">${esc(c.name)}</h3>
-      ${c.status ? `<p class="chstatus">${esc(plain(c.status))}</p>` : ''}${meta ? `<p class="chmeta">${meta}</p>` : ''}</div>
+  const events = c.events || [];
+  return `<div class="chhead"><div>
+      <small>${esc(c.roleText || c.role)}</small>
+      <div class="chname"><h3 style="color:${CH_COLOR[c.role] || 'inherit'}">${esc(c.name)}</h3><span class="chtraits">${traitTags}</span></div>
+      <p class="chstatus">${status}</p>
+      ${c.mission ? `<p class="chstatus"><span class="mut">Mission:</span> ${esc(plain(c.mission.text))}${c.mission.where && c.mission.where !== c.status ? `<small class="mut"> · ${esc(plain(c.mission.where))}</small>` : ''}</p>` : ''}
+      ${meta ? `<p class="chmeta">${meta}</p>` : ''}</div>
       ${c.placeId != null ? `<button type="button" class="tool" data-tt="${esc(c.placeType)}" data-tid="${c.placeId}" title="Go to where they are, in the game">Go to</button>` : ''}</div>
-    ${sec('Skills', skills.length ? `<div class="chskills">${skills.map(skillRow).join('')}</div>` : '<div class="mut">None known yet.</div>')}
-    ${sec('Traits', traits == null ? '<div class="mut">Not known yet: the game shows them after a while.</div>' : traits.length ? `<div class="chtraits">${traits.map(t => `<span class="tag" title="${esc(plainLines(t.explain || ''))}">${esc(t.name)}</span>`).join('')}</div>` : '<div class="mut">None.</div>')}
-    ${sec('Where', `<div>${chWhere(c)}</div>`)}
-    ${c.mission ? sec('Mission', `<div>${esc(plain(c.mission.text))}${c.mission.where ? `<small class="mut"> · ${esc(plain(c.mission.where))}</small>` : ''}</div>`) : ''}
-    ${(c.events || []).length ? sec('Events', `<ul class="chevents">${c.events.map(e => `<li${e.major ? ' class="major"' : ''}><small>${esc(e.date || '')}</small>${esc(plain(e.text))}</li>`).join('')}</ul>`) : ''}`;
+    <div class="chcols">
+      <div class="chsec"><h4>Skills</h4>${skills.length ? `<div class="chskills">${skills.map(skillRow).join('')}</div>` : '<div class="mut">None known yet.</div>'}</div>
+      <div class="chsec"><h4>Latest events</h4>${events.length ? `<ul class="chevents">${events.map(e => `<li${e.major ? ' class="major"' : ''}><small>${esc(e.date || '')}</small>${esc(plain(e.text))}</li>`).join('')}</ul>` : '<div class="mut">None yet.</div>'}</div>
+    </div>`;
 }
 $('chfilters').addEventListener('click', e => { const b = e.target.closest('[data-chr]'); if (b) { chRole = b.dataset.chr; chSig = ''; renderCharacters(); } });
 $('chList').addEventListener('click', e => {
