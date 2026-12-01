@@ -3394,6 +3394,7 @@ document.querySelector('.tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-tab]');
   if (!b) return;
   document.querySelectorAll('.tgroup.open').forEach(x => x.classList.remove('open'));
+  if (b.dataset.tab === 'ships') shipMode = shipModeChosen;
   setTab(b.dataset.tab);
 });
 document.addEventListener('click', e => { if (!e.target.closest('.tgroup')) document.querySelectorAll('.tgroup.open').forEach(x => x.classList.remove('open')); });
@@ -3755,9 +3756,9 @@ const fleetChip = (s, cls) => s.fleetId
 const fleetGo = (id, title) => id ? `<a href="#" class="go fleetsel" data-tt="fleet" data-tid="${id}" title="${title}">Select fleet</a>` : '';
 
 // ---- Ships: the Fleets and Bases views (the View choice; "All" is the list above) ----
-let shipMode = 'fleets';
-try { shipMode = localStorage.getItem('overview.shipMode') || 'fleets'; } catch (e) { }
-if (!['fleets', 'work', 'explore', 'bases', 'all'].includes(shipMode)) shipMode = 'fleets';
+// Military first; the view chosen with its buttons holds for the session. The Overview's shortcuts (idle ships, abandoned)
+// open All for a moment, and the menu brings back the chosen one.
+let shipMode = 'fleets', shipModeChosen = 'fleets';
 // Groups folded unless opened: a fleet shows its summary and opens to its ships.
 const shipOpen = new Set();
 const foldedByDefault = k => k.startsWith('fleetv:') || k.startsWith('yard:') || k === 'fleets:craft';
@@ -4109,8 +4110,7 @@ $('ssort').addEventListener('click', e => {
 $('smode').addEventListener('click', e => {
   const b = e.target.closest('[data-mode]');
   if (!b) return;
-  shipMode = b.dataset.mode;
-  try { localStorage.setItem('overview.shipMode', shipMode); } catch (er) { }
+  shipMode = shipModeChosen = b.dataset.mode;
   renderShips();
 });
 $('sgroupby').addEventListener('click', e => {
