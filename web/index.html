@@ -642,7 +642,7 @@
   .fev { font-size: 11px; padding: 0 5px; background: var(--acc-d); color: var(--acc); }
   .fev.bad { background: oklch(0.6 0.15 25 / .16); color: var(--bad); }
   .fsides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .fside { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .fside { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .fsh { font-size: 11px; color: var(--mut); padding-bottom: 7px; border-bottom: 1px solid var(--line); margin-bottom: 7px; }
   .fsh b { color: var(--tx); text-transform: uppercase; letter-spacing: .06em; }
   .fsh .bad { color: var(--bad); }
@@ -665,14 +665,14 @@
   .fgrp .fgname { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fcaret { color: var(--mut); font-size: 11px; margin-right: 4px; }
   /* A fleet opened: a line down from its dot, its ships without dots (the fleet's), names under the fleet's name, bars under its bar */
-  .fgrpships { margin: 1px 0 4px 9px; padding: 0 6px 0 8px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+  .fgrpships { margin: 1px 0 4px 9px; padding: 0 6px 0 8px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; padding-top: 3px; padding-bottom: 3px; }
   .fgrpships .fship { grid-template-columns: 1fr 44px; }
   .fgrpships .fship > .fdot { display: none; }
   /* Your side has no dots: names start at the edge, an opened fleet's line under the start of its name */
   .fside.ours .fship, .fside.ours .fgrp { grid-template-columns: 1fr auto; }
   /* Your side: every name (fleet, its count line, its ships, a line on its own) starts at 16px; a fleet's arrow hangs
      to the left of its name, and an opened fleet's line comes down from the arrow */
-  .fside > .fship { padding: 0 6px; }
+  .fside > .fship { padding: 3px 6px; }
   .fside.ours > .fship { padding-left: 16px; }
   .fside.theirs > .fship, .fside.theirs .fgrp { padding-left: 4px; }
   .fside.ours .fgrp { position: relative; padding-left: 16px; }
