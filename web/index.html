@@ -8390,7 +8390,14 @@ function renderWars() {
   if (sig === warSig) return;
   warSig = sig;
   const rank = w => warLive(w) ? 0 : w.atWar ? 1 : 2;
-  const wars = [...warData.wars].sort((a, b) => rank(a) - rank(b) || ((b.battles?.count || 0) - (a.battles?.count || 0)) || warName(a).localeCompare(warName(b)));
+  // Who is fighting us right now is in the list too, even with no war declared and no battle finished yet (a creature
+  // met for the first time: "Now" showed the battle and "Wars" said 0).
+  const listed = [...warData.wars];
+  for (const b of warData.active || []) {
+    for (const e of b.theirs?.empires || []) if (!listed.some(w => w.id === e.id)) listed.push({ id: e.id, name: e.name, color: e.color, kind: 'empire', atWar: false });
+    if (b.theirs?.creatures && !listed.some(w => w.id === -1)) listed.push({ id: -1, kind: 'creature', atWar: false });
+  }
+  const wars = listed.sort((a, b) => rank(a) - rank(b) || ((b.battles?.count || 0) - (a.battles?.count || 0)) || warName(a).localeCompare(warName(b)));
   const sel = wars.find(w => w.id === warSel);
   const head = `<div class="whead"><button type="button" class="tool" data-warmap title="The Galaxy map in its War mode">See on the map</button><span>Your war weariness <b class="${warData.weariness > 0 ? 'down' : ''}">${warData.weariness == null ? '?' : Math.round(warData.weariness)}</b> <em>${esc(warData.wearinessText || '')}</em></span><span>${wars.filter(w => w.atWar).length} at war</span></div>`;
   const warsHtml = `<section class="wsec"><h4 class="wlogh">Wars <em>${wars.length}</em></h4>${wars.length ? `<div class="wrows">${wars.map(warRowHtml).join('')}</div>` : '<div class="empty">No wars and no battles yet.</div>'}</section>`;
