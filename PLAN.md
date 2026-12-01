@@ -71,6 +71,16 @@ Ideias de 2026-12-01 (sugeridas pelo Claude antes do beta; o Leandro gostou de 1
 4. **Replay da galáxia**: o gravador mensal passa a guardar o dono de cada sistema, e o mapa ganha um controle de tempo com a expansão mês a mês.
 5. **"Enquanto você estava fora"**: resumo do que mudou (pesquisas, naves prontas ou perdidas, colônias, diplomacia). A dúvida do Leandro: como a página sabe que ele estava fora, se ela não tem foco enquanto ele joga. Resposta proposta: medir pelo jogo, não pela página; "fora" é a janela do jogo sem foco (o UI Themes já detecta isso no mute) com a data andando, e o resumo aparece quando o foco volta.
 6. **Crônica da partida**: linha do tempo com os marcos (primeiro contato, guerras e pazes, colônias, pesquisas grandes, batalhas), das mensagens mais o gravador.
+- **Crônica: descobertas e escolhas de eventos** (pedido do Leandro, 2026-12-01, ao ver "An Ancient Colony"):
+  ruínas e artefatos descobertos e a escolha feita no evento ("focou na superfície em Adansaneu"). Hoje a Crônica
+  guarda só GalaxyNews e Story; falta achar o tipo/subtipo de `EmpireMessage` dessas mensagens (ou o evento em si).
+- **Crônica: a evolução dos outros impérios** (ideia do Leandro, 2026-12-01: "acompanhar a evolução de cada império
+  como tem na diplomacia").
+- **Crônica: o índice de anos** à direita (o Leandro ficou de pensar se mantém, 2026-12-01).
+- **Falta ver no jogo (0.8.0-beta, testado só com API simulada):** os tipos de evento da Crônica (o log tem "Chronicle
+  scan" e "Chronicle places"), o "Agora" de Guerras, frotas a caminho, colônias atacadas, os números do placar
+  (WarTracking), e a força das naves quando `StrengthCached` vem -1 (barra da batalha ao vivo; o log tem
+  "StrengthCached not set").
 
 ## Sequência
 
