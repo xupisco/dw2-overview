@@ -172,14 +172,14 @@
   "No game loaded": "Nenhuma partida carregada",
   "Connected": "Conectado",
   "Waiting for a game to load": "Esperando uma partida carregar",
-  "Distant Worlds 2 open, with this mod": "Distant Worlds 2 aberto, com este mod",
   "A game loaded": "Uma partida carregada",
   "In the game,": "No jogo,",
   "opens this page.": "abre esta página.",
   "(from trait)": "(da característica)",
   "Toward the next level": "Rumo ao próximo nível",
   "Events": "Eventos",
-  "The game is open. Load a save or start a new game.": "O jogo está aberto. Carregue um save ou comece um jogo novo."
+  "The game is open. Load a save or start a new game.": "O jogo está aberto. Carregue um save ou comece um jogo novo.",
+  "Distant Worlds 2 open, mod installed": "Distant Worlds 2 aberto, MOD instalado"
  },
  "patterns": [
   [
