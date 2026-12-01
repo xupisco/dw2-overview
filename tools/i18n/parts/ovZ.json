@@ -133,7 +133,10 @@
   "Strength of the ones still fighting": "Força de quem ainda luta",
   "Open it in Diplomacy, Wars": "Abrir em Diplomacia, Guerras",
   "Show the ships": "Mostrar as naves",
-  "Hide the ships: only the totals": "Esconder as naves: só os totais"
+  "Hide the ships: only the totals": "Esconder as naves: só os totais",
+  "Economy": "Economia",
+  "Economy: the page you used last; the arrow lists them": "Economia: a página que você usou por último; a seta lista todas",
+  "Economy: its pages": "Economia: as páginas dela"
  },
  "patterns": [
   [

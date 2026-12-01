@@ -308,6 +308,8 @@ internal static class Snapshot
                     research = research.Count(r => r.State == "active" || r.State == "queued"),
                     messages = messages.Count(m => !m.Pending),
                     pending = messages.Count(m => m.Pending),
+                    // The Wars page: empires and pirates at war with us (as the game's diplomacy screen counts them).
+                    wars = Safe(() => empire.Relations.CountEmpiresAtWarWith(galaxy, true)),
                 },
                 lastAnswer = Commands.LastAnswer,
                 audio = new { muted = Audio.Muted, music = Audio.Music, musicRestore = Audio.MusicRestore },

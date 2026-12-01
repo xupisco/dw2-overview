@@ -7,7 +7,7 @@ Unreleased
 - Battles: when your ships fight, a battle card shows up in the panel by
   itself, with both sides (empire colors, hull and shields), losses and
   strength; when it ends, its summary stays until you hide it.
-- Diplomacy > Wars: a card per war with the game's own war score (what each
+- Wars: a page of its own, with a card per war with the game's own war score (what each
   side captured and destroyed) as a bar, both sides' numbers and war
   weariness; and a battle log of every battle your ships fought (where,
   when, against whom, losses on each side), recorded per game whether or not
@@ -16,6 +16,10 @@ Unreleased
   (pulsing red), enemy fleets your empire knows are coming (amber, with
   their strength and empire), and where battles were fought before. The Wars
   view has a "See on the map" button that opens it.
+- The top menu groups the pages: Economy holds Resources, Construction and
+  Research (its name opens the one you used last; its arrow, or a hover,
+  lists them). The pages themselves are as they were. On a phone the menu
+  lists every page.
 
 0.7.0-beta (2026-12-01)
 - Beta: every screen is in place. The name on the Workshop is now

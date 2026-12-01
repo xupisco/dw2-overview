@@ -68,6 +68,19 @@
   .tabs button:hover { color: var(--tx); }
   .tabs button.on { color: var(--tx); border-bottom-color: var(--acc); }
   .tabs button em { font: 500 12px Barlow, sans-serif; letter-spacing: 0; color: var(--mut); font-style: normal; font-variant-numeric: tabular-nums; }
+  /* A group of pages: its name opens the last one used, the arrow (or a hover) lists them */
+  .tabs { overflow: visible; }
+  .tgroup { position: relative; display: flex; flex: none; }
+  .tabs .tgroup .tmain { padding-right: 3px; }
+  .tabs .tgroup .tcaret { padding: 7px 8px 6px 2px; font-size: 10px; }
+  .tabs .tgroup.on .tmain, .tabs .tgroup.on .tcaret { color: var(--tx); border-bottom-color: var(--acc); }
+  .tmenu { display: none; position: absolute; top: 100%; left: 0; z-index: 40; min-width: 200px; flex-direction: column; padding: 4px 0;
+    background: var(--panel); border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  .tgroup:hover .tmenu, .tgroup.open .tmenu { display: flex; }
+  .tabs .tmenu button { justify-content: space-between; padding: 8px 12px; border-bottom: 0; border-left: 2px solid transparent; }
+  .tabs .tmenu button:hover { background: var(--hover); }
+  .tabs .tmenu button.on { border-left-color: var(--acc); background: var(--acc-d); }
+  #ptitle .psep { color: var(--mut); margin: 0 .35em; }
   .tools { display: flex; gap: 6px; align-items: center; margin-left: auto; order: 2; }
   .tool { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 28px; height: 28px; padding: 0 8px;
     border: 0; background: var(--panel); color: var(--mut); font-size: 12px; cursor: pointer; white-space: nowrap; }
@@ -90,6 +103,8 @@
     body.menu-open .tabs { display: flex; }
     .tabs button { justify-content: space-between; padding: 10px 12px; border-bottom: 0; border-left: 2px solid transparent; font-size: 15px; }
     .tabs button.on { border-left-color: var(--acc); background: var(--acc-d); }
+    .tgroup, .tgroup .tmenu { display: contents !important; }
+    .tgroup .tmain, .tgroup .tcaret { display: none !important; }
     .alertpanel { position: fixed; top: 60px; left: 12px; right: 12px; width: auto; }
     /* Tables as cards: the name (or title) on top, the other columns labelled under it */
     #tab-construction, #tab-other { overflow: visible; background: transparent; clip-path: none; }
@@ -655,7 +670,7 @@
   .fnone { font-size: 12px; padding: 4px; }
   /* Diplomacy > Wars */
   #dipWars { display: flex; flex-direction: column; gap: 12px; }
-  #dipWars[hidden] { display: none; }
+  #tab-wars[hidden] { display: none; }
   .whead { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 13px; color: var(--mut); }
   .whead b { color: var(--tx); } .whead em { font-style: normal; }
   .wlive { display: inline-flex; gap: 6px; align-items: center; }
@@ -1529,13 +1544,20 @@
     <div class="brand"><i></i><b>Empire Overview</b></div>
     <nav class="tabs">
       <button type="button" data-tab="overview">Overview <em></em></button>
-      <button type="button" data-tab="construction">Construction <em></em></button>
+      <div class="tgroup" data-group="economy">
+        <button type="button" class="tmain" data-tab="construction">Economy <em></em></button>
+        <button type="button" class="tcaret" data-gopen="economy" title="Economy: its pages" aria-label="Economy: its pages">▾</button>
+        <div class="tmenu">
+          <button type="button" data-tab="resources">Resources <em></em></button>
+          <button type="button" data-tab="construction">Construction <em></em></button>
+          <button type="button" data-tab="research">Research <em></em></button>
+        </div>
+      </div>
+      <button type="button" data-tab="colonies">Colonies <em></em></button>
       <button type="button" data-tab="ships">Ships <em></em></button>
-      <button type="button" data-tab="resources">Resources <em></em></button>
+      <button type="button" data-tab="wars">Wars <em></em></button>
       <button type="button" data-tab="galaxy">Galaxy <em></em></button>
       <button type="button" data-tab="diplomacy">Diplomacy <em></em></button>
-      <button type="button" data-tab="colonies">Colonies <em></em></button>
-      <button type="button" data-tab="research">Research <em></em></button>
       <button type="button" data-tab="reference">Reference <em></em></button>
       <div id="menuTools" class="menutools"></div>
     </nav>
@@ -1715,12 +1737,12 @@
     <div id="galEmpires" class="galempires"></div>
   </div>
 </div>
+<div id="tab-wars" hidden><div id="dipWars"></div></div>
 <div id="tab-diplomacy" hidden>
   <div id="dipMain" class="dipmain"><div id="dipList" class="diplist"></div><div class="dipside"><article id="dipDetail" class="dipdetail"></article><div id="dipVersus" class="dipvs" hidden></div></div></div>
   <div id="dipTrends" class="dipview dipchart" hidden></div>
   <div id="dipMatrixPick" class="dmchips" hidden></div>
   <div id="dipMatrix" class="dipview" hidden></div>
-  <div id="dipWars" class="dipview" hidden></div>
 </div>
 <div id="tab-ships" hidden>
   <div id="shipStatus" class="sstatus"></div>
@@ -1965,6 +1987,7 @@ const hints = {
 
 function renderOther() {
   setTimeout(syncFilters, 0);   // after this render has built the tab's own filters
+  if (tab === 'wars') { renderWars(); return; }
   if (tab === 'ships') { renderShips(); return; }
   if (tab === 'resources') { renderResources(); return; }
   if (tab === 'reference') { renderReference(); return; }
@@ -2240,12 +2263,17 @@ function setTab(name, fromHistory) {
   if (!fromHistory && name !== tab) history.pushState({ tab: name }, '', name === 'reference' ? refHash(refSel) : name === 'galaxy' ? galHash(galLoc) : '#' + name);
   tab = name;
   document.body.dataset.tab = name;
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const group = document.querySelector(`.tmenu [data-tab="${tab}"]`)?.closest('.tgroup');
+  if (group) { group.querySelector('.tmain').dataset.tab = tab; lsSet('overview.group.' + group.dataset.group, tab); }
+  document.querySelectorAll('.tgroup').forEach(g => g.classList.toggle('on', g === group));
+  document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  showTabCounts();
   $('logBtn').classList.toggle('on', tab === 'messages');   // Messages has no button in the menu: the icon is its tab
   $('tab-construction').hidden = tab !== 'construction';
   if (tab !== 'construction') $('buildCards').hidden = true;
   $('buildRow').hidden = tab !== 'construction';
-  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference', 'galaxy', 'diplomacy'].includes(tab);
+  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference', 'galaxy', 'diplomacy', 'wars'].includes(tab);
+  $('tab-wars').hidden = tab !== 'wars';
   $('tab-diplomacy').hidden = tab !== 'diplomacy';
   $('tab-reference').hidden = tab !== 'reference';
   $('tab-galaxy').hidden = tab !== 'galaxy';
@@ -2253,7 +2281,7 @@ function setTab(name, fromHistory) {
   $('tab-ships').hidden = tab !== 'ships';
   $('tab-overview').hidden = tab !== 'overview';
   $('tab-resources').hidden = tab !== 'resources';
-  $('search').hidden = tab === 'overview';
+  $('search').hidden = tab === 'overview' || tab === 'wars';
   placeSearch();
   setTimeout(fitRefSide, 0);
   if (tab !== 'overview') $('ovPanel').hidden = true;
@@ -2270,7 +2298,8 @@ function setTab(name, fromHistory) {
   $('gfilters').dataset.sig = '';
   $('hint').textContent = hints[tab] || '';
   $('hint').hidden = !hints[tab];   // the Reference has none
-  $('ptitle').textContent = name.charAt(0).toUpperCase() + name.slice(1);
+  const pageName = { wars: 'Wars' }[name] || name.charAt(0).toUpperCase() + name.slice(1);
+  $('ptitle').innerHTML = group ? `<span>${esc(group.querySelector('.tmain').firstChild.textContent.trim())}</span><span class="psep">›</span><span>${esc(pageName)}</span>` : esc(pageName);
   $('tabHelp').hidden = !TAB_HELP[name];
   $('ovCustomize').hidden = name !== 'overview';
   if (TAB_HELP[name]) { $('tabHelp').dataset.refname = 'article|' + TAB_HELP[name]; $('tabHelp').title = `The Galactopedia on this: "${TAB_HELP[name]}"`; }
@@ -2278,7 +2307,7 @@ function setTab(name, fromHistory) {
   try { localStorage.setItem('overview.tab', tab); } catch (e) { }
   lastSnapshot = null;
   other = { rows: [] };
-  if (tab === 'construction') render(); else if (tab === 'overview') renderOverview(); else renderOther();
+  if (tab === 'construction') render(); else if (tab === 'overview') renderOverview(); else if (tab === 'wars') { warSig = ''; renderWars(); } else renderOther();
   refresh();
 }
 
@@ -2361,6 +2390,7 @@ async function refresh() {
     if (tab === 'reference') { refreshReference(info); return; }
     if (tab === 'galaxy') { refreshGalaxy(info, data); return; }
     if (tab === 'diplomacy') { refreshDiplomacy(info, data); return; }
+    if (tab === 'wars') { warData = info.loaded ? data : null; renderWars(); return; }
     if (tab === 'overview') {
       const snap = 'overview' + JSON.stringify(data.ov) + JSON.stringify(info.economy) + info.loaded;
       if (snap === lastSnapshot) return;
@@ -2686,7 +2716,7 @@ async function surveyCounts() {
 }
 
 function showTabCounts() {
-  document.querySelectorAll('.tabs button').forEach(b => { b.querySelector('em').textContent = tabCounts[b.dataset.tab] ?? ''; });
+  document.querySelectorAll('.tabs button[data-tab]').forEach(b => { const em = b.querySelector('em'); if (em) em.textContent = tabCounts[b.dataset.tab] ?? ''; });
 }
 
 // Favicon drawn here: the brand's diamond, cyan while the game answers and gray when it does not, with an
@@ -3162,14 +3192,14 @@ $('clock').addEventListener('click', e => { if (e.target.closest('[data-clock]')
 function fitHeader() {
   const hrow = document.querySelector('.hrow');
   const cs = getComputedStyle(hrow);
-  const tabs = [...document.querySelectorAll('.tabs > button')].reduce((a, b) => a + b.getBoundingClientRect().width, 0);
+  const tabs = [...document.querySelectorAll('.tabs > button, .tabs > .tgroup')].reduce((a, b) => a + b.getBoundingClientRect().width, 0);
   const need = document.querySelector('.brand').getBoundingClientRect().width + tabs + document.querySelector('.tools').getBoundingClientRect().width
     + 2 * parseFloat(cs.columnGap || 0) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
   document.body.classList.toggle('one-row', innerWidth > 760 && need <= hrow.clientWidth);
 }
 {
   const ro = new ResizeObserver(() => fitHeader());
-  for (const el of [document.querySelector('.hrow'), document.querySelector('.brand'), document.querySelector('.tools'), ...document.querySelectorAll('.tabs > button')]) ro.observe(el);
+  for (const el of [document.querySelector('.hrow'), document.querySelector('.brand'), document.querySelector('.tools'), ...document.querySelectorAll('.tabs > button, .tabs > .tgroup')]) ro.observe(el);
 }
 
 // ---- Sound: mute the whole game (Windows mixer) and the music volume (the game's setting) ----
@@ -3358,7 +3388,21 @@ $('liveBtn').addEventListener('click', () => {
   else refresh();
 });
 
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+document.querySelector('.tabs').addEventListener('click', e => {
+  const open = e.target.closest('[data-gopen]');
+  if (open) { const g = open.closest('.tgroup'); const was = g.classList.contains('open'); document.querySelectorAll('.tgroup.open').forEach(x => x.classList.remove('open')); g.classList.toggle('open', !was); return; }
+  const b = e.target.closest('button[data-tab]');
+  if (!b) return;
+  document.querySelectorAll('.tgroup.open').forEach(x => x.classList.remove('open'));
+  setTab(b.dataset.tab);
+});
+document.addEventListener('click', e => { if (!e.target.closest('.tgroup')) document.querySelectorAll('.tgroup.open').forEach(x => x.classList.remove('open')); });
+// A group's name opens the page of it used last.
+for (const g of document.querySelectorAll('.tgroup')) {
+  let last = '';
+  try { last = localStorage.getItem('overview.group.' + g.dataset.group) || ''; } catch (e) { }
+  if (last && g.querySelector(`.tmenu [data-tab="${last}"]`)) g.querySelector('.tmain').dataset.tab = last;
+}
 $('ohead').addEventListener('click', e => {
   const th = e.target.closest('th');
   if (!th) return;
@@ -7579,7 +7623,8 @@ let dip = null, dipSig = '', dipChartSig = '', dipShownSig = '', dipDetailHtml =
 let dipMeasure = lsGet('overview.dipMeasure', 'them'), dipRange = lsGet('overview.dipRange', 'all');
 let dipKind = lsGet('overview.dipKind', 'empire'), dipView = lsGet('overview.dipView', 'relations'), dipSel = lsGet('overview.dipSel', '');
 const DIP_KINDS = [['empire', 'Empires'], ['pirate', 'Pirates'], ['independent', 'Independent colonies'], ['menace', 'Threats']];
-const DIP_VIEWS = [['relations', 'Relations'], ['wars', 'Wars'], ['time', 'Over time'], ['matrix', 'Who likes whom']];
+const DIP_VIEWS = [['relations', 'Relations'], ['time', 'Over time'], ['matrix', 'Who likes whom']];
+if (dipView === 'wars') dipView = 'relations';   // Wars was a view here until it got its own page
 /** Feelings: the game's evaluation (positive = they like you). Coloured by sign; small values stay neutral. */
 const dipTone = v => v == null ? '' : v >= 5 ? 'up' : v <= -5 ? 'down' : 'mid';
 const dipSigned = (v, digits = 0) => { if (v == null) return '?'; const r = +v.toFixed(digits); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(digits); };   // -0.4 is 0, not −0
@@ -7649,7 +7694,6 @@ function refreshDiplomacy(info, data) {
   refreshResKnow().then(() => { if (tab === 'diplomacy') renderDiplomacy(); });
   // The history feeds Over time and the list's Destroyed group.
   loadHistory().then(changed => { if (changed && tab === 'diplomacy') renderDiplomacy(); });
-  if (dipView === 'wars') loadWars();
 }
 
 function dipGroups() {
@@ -7676,18 +7720,15 @@ function renderDiplomacy() {
   if (!groups[dipKind]?.length) dipKind = DIP_KINDS.find(([k]) => groups[k].length)?.[0] || 'empire';
   $('dipfilters').innerHTML = `<span class="seg" title="As the game keeps them apart">${DIP_KINDS.filter(([k]) => groups[k].length || k === 'empire')
       .map(([k, l]) => `<button type="button" data-dk="${k}" class="${k === dipKind ? 'on' : ''}">${l}<em>${groups[k].length}</em></button>`).join('')}</span>`
-    + `<span class="seg">${DIP_VIEWS.filter(([k]) => dipOnlyRelations() ? k === 'relations' || k === 'wars' : true)
+    + `<span class="seg">${DIP_VIEWS.filter(([k]) => dipOnlyRelations() ? k === 'relations' : true)
       .map(([k, l]) => `<button type="button" data-dv="${k}" class="${k === dipView ? 'on' : ''}">${l}</button>`).join('')}</span>` + vic;   // victory at the right end of the controls' line
-  const view = dipView === 'wars' ? 'wars' : dipOnlyRelations() ? 'relations' : dipView;   // independent colonies and threats: nothing to compare over time or in the table
+  const view = dipOnlyRelations() ? 'relations' : dipView;   // independent colonies and threats: nothing to compare over time or in the table
   // The second line: your numbers on the left, the counts on the right.
   $('count').innerHTML = me + `<span>${groups.empire.length} empires · ${groups.pirate.length} pirates · ${groups.independent.length} independent colonies met</span>`;
   $('dipMain').hidden = view !== 'relations';
   $('dipTrends').hidden = view !== 'time';
   $('dipMatrix').hidden = $('dipMatrixPick').hidden = view !== 'matrix';
-  $('dipWars').hidden = view !== 'wars';
-  $('dipfilters').querySelector('.seg').hidden = view === 'wars';   // wars are with every kind
-  if (view === 'wars') { renderWars(); if (!warData) loadWars(); }
-  else if (view === 'relations') renderDipRelations(groups);
+  if (view === 'relations') renderDipRelations(groups);
   else if (view === 'time') renderDipChart();
   else renderDipMatrix(groups);
 }
@@ -8015,7 +8056,7 @@ $('dipTrends').addEventListener('click', e => {
 let warData = null, warSig = '', warSel = null;
 async function loadWars() {
   try { warData = await getJson('/api/wars'); } catch (e) { warData = null; }
-  if (tab === 'diplomacy' && dipView === 'wars') renderWars();
+  if (tab === 'wars') renderWars();
 }
 const WAR_FACTS = [
   ['coloniesCaptured', 'Colonies captured'], ['coloniesDestroyed', 'Colonies destroyed'],
@@ -8340,7 +8381,7 @@ $('follow').addEventListener('click', e => {
   const more = t.closest('[data-fmore]');
   if (more) { const k = more.dataset.fmore; followMore.has(k) ? followMore.delete(k) : followMore.add(k); followSig = ''; renderFollow(); return; }
   const fw = t.closest('[data-fwar]');
-  if (fw) { warSel = +fw.dataset.fwar; dipView = 'wars'; lsSet('overview.dipView', 'wars'); warSig = ''; setTab('diplomacy'); return; }
+  if (fw) { warSel = +fw.dataset.fwar; warSig = ''; setTab('wars'); return; }
   const res = t.closest('[data-fres]');
   if (res) { e.preventDefault(); openResearch(+res.dataset.fres); return; }
   const go = t.closest('[data-tt]');
@@ -8419,7 +8460,7 @@ pollFollow();
 setFavicon(false, 0);
 // The tab is in the address (#ships…): Back and Forward move between tabs; a link to a tab opens it.
 // Messages has no button in the menu: the message icon at the top right opens it (Q opens the log on the side).
-const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'colonies', 'research', 'messages', 'reference'];
+const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'wars', 'colonies', 'research', 'messages', 'reference'];
 let [startTab, ...startRef] = location.hash.slice(1).split('/');
 if (startTab === 'reference' && startRef.length) { try { refSel = decodeURIComponent(startRef.join('/')); } catch (e) { } }
 if (startTab === 'galaxy') galLoc = galParse(startRef.join('/'));
