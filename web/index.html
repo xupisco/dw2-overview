@@ -908,7 +908,11 @@
   /* Wars as a feed: Now, the wars as lines, the battle log */
   .wsec { display: flex; flex-direction: column; gap: 8px; }
   .wnowcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 8px; }
-  .wnowcard { background: var(--panel-h); border-left: 3px solid var(--bad); padding: 9px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .wnowcard { position: relative; background: var(--panel-h); border-left: 3px solid var(--bad); padding: 9px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .wnowcard .wpip { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--acc); cursor: pointer; }
+  .wnowcard .wpip:hover { background: var(--hover); }
+  .wnowcard .wpip .fpicon { margin: 0; }
+  .wnowcard:has(.wpip) .wnh { padding-right: 26px; }
   .wnh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
   .wnh small { color: var(--mut); }
   .wnh .ovlink { margin-left: auto; }
@@ -2056,7 +2060,7 @@
 </aside>
 <aside id="follow" class="follow" hidden>
   <div class="fpgrip br" id="followGrip2" title="Drag to resize"></div>
-  <div class="fphead" id="followHead" title="Drag to move · double click: fit the height"><svg class="fpicon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="1"/><rect x="12" y="12" width="7" height="5" fill="currentColor" stroke="none"/></svg><b data-no-i18n>PiP</b><em id="followCount"></em>
+  <div class="fphead" id="followHead" title="Drag to move · double click: fit the height"><span id="followIcon"></span><b data-no-i18n>PiP</b><em id="followCount"></em>
     <button type="button" class="ficon ftog" id="followAuto" title="Battles: show the battles your ships are in by themselves">⚔ Auto</button>
     <button type="button" class="ficon" id="followFold"></button>
     <button type="button" class="ficon" id="followClose" title="Stop following everything and close">✕</button></div>
@@ -8758,7 +8762,7 @@ function warNowHtml() {
     const hidden = followDismissed.has(battleKey(b));
     return `<div class="wnowcard">
       <div class="wnh">${LIVE_TAG}<b>Battle at ${sysLink(b.system, b.starId)}</b><small><span>since ${esc(b.start || '?')}</span><span> · </span><span>${b.days} day${b.days === 1 ? '' : 's'}</span></small>
-        ${hidden || !followUi.battles ? `<button type="button" class="ovlink" data-wshow="${esc(battleKey(b))}">Show in the panel</button>` : ''}</div>
+        ${hidden || !followUi.battles ? `<button type="button" class="wpip" data-wshow="${esc(battleKey(b))}" title="Show in the PiP">${PIP_SVG}</button>` : ''}</div>
       ${battleBar(b)}
       <div class="wnsides"><span><b>You</b> ${sideCounts(b.ours)}</span><span><b>Them</b> ${them}${sideCounts(b.theirs) ? ` · ${sideCounts(b.theirs)}` : ''}</span></div>
     </div>`;
@@ -8881,6 +8885,8 @@ function setBattleHidden(key, hidden) {
 const saveFollows = () => lsSet('overview.follow', JSON.stringify(follows));
 const saveFollowUi = () => lsSet('overview.followUi', JSON.stringify(followUi));
 const isFollowed = key => follows.some(f => f.key === key);
+const PIP_SVG = '<svg class="fpicon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="1"/><rect x="12" y="12" width="7" height="5" fill="currentColor" stroke="none"/></svg>';
+$('followIcon').outerHTML = PIP_SVG;
 const PIN_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg>';
 const pinTitle = on => on ? 'Following · click to stop' : 'Follow: keep it in the floating panel, live';
 /** The pin button for something the panel can follow (kind: ship, fleet, colony, research). */

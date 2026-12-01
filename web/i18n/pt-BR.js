@@ -1669,7 +1669,8 @@ window.OV_PT = {
   "Running": "Rodando",
   "Paused by the game · resume · Space": "Pausado pelo jogo · retomar · Espaço",
   "no game loaded": "nenhum jogo carregado",
-  "that message is no longer waiting (answered, closed or expired)": "essa mensagem não está mais esperando (respondida, fechada ou expirada)"
+  "that message is no longer waiting (answered, closed or expired)": "essa mensagem não está mais esperando (respondida, fechada ou expirada)",
+  "Show in the PiP": "Mostrar no PiP"
  },
  "patterns": [
   [
