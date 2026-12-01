@@ -637,7 +637,7 @@
   .fev.bad { background: oklch(0.6 0.15 25 / .16); color: var(--bad); }
   .fsides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .fside { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .fsh { font-size: 11px; color: var(--mut); padding-bottom: 2px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+  .fsh { font-size: 11px; color: var(--mut); padding-bottom: 7px; border-bottom: 1px solid var(--line); margin-bottom: 7px; }
   .fsh b { color: var(--tx); text-transform: uppercase; letter-spacing: .06em; }
   .fsh .bad { color: var(--bad); }
   .femp { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11px; color: var(--mut); }
@@ -698,8 +698,26 @@
   #tab-characters[hidden] { display: none; }
   .chrow { grid-template-columns: 1fr auto; }
   .chrow .chrole { font-size: 12px; color: var(--mut); text-align: right; align-self: center; }
-  .chdetail .chsec h4 { margin: 0 0 6px; font: 600 12px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
-  .chskills, .chevents { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+  .diprow.chrow .dsub { padding-left: 0; }
+  .chdetail { gap: 14px; }
+  .chhead { display: flex; gap: 12px; align-items: flex-start; }
+  .chhead > div { flex: 1; min-width: 0; }
+  .chhead small { color: var(--mut); font-size: 13px; }
+  .chhead h3 { margin: 0; font: 600 26px var(--cond); letter-spacing: .02em; }
+  .chstatus { margin: 4px 0 0; font-size: 14px; }
+  .chmeta { margin: 4px 0 0; color: var(--mut); font-size: 12px; }
+  .chdetail .chsec h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 10px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
+  .chdetail .chsec h4::before, .chdetail .chsec h4::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .chskills { display: flex; flex-direction: column; gap: 2px; }
+  .chskill { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(120px, 200px); gap: 12px; align-items: center; padding: 4px 10px; background: var(--panel); font-size: 13px; }
+  .chskill .chsn { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chskill b { font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+  .chskill b.up { color: var(--ok); } .chskill b.down { color: var(--bad); } .chskill b.mut { color: var(--mut); }
+  .chbar { position: relative; height: 16px; background: var(--track); display: block; }
+  .chbar i { position: absolute; inset: 0 auto 0 0; background: var(--acc-d); border-right: 1px solid var(--acc); }
+  .chbar em { position: relative; display: block; text-align: center; font-style: normal; font-size: 12px; line-height: 16px; }
+  .chfrom { color: var(--mut); font-size: 12px; text-align: center; }
+  .chevents { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 13px; max-height: 260px; overflow-y: auto; }
   .chevents li small { color: var(--mut); margin-right: 8px; font-variant-numeric: tabular-nums; }
   .chevents li.major { color: var(--tx); font-weight: 500; }
   .chevents li:not(.major) { color: var(--mut); }
@@ -8180,17 +8198,26 @@ function renderCharacters() {
     </div>`).join('') : `<div class="empty">${all.length ? 'Nothing matches the filter.' : 'No characters.'}</div>`;
   $('chDetail').innerHTML = sel ? chDetailHtml(sel) : '';
 }
+/** One character in full, laid out like the game's character panel: role and name, the game's status line, skills
+    with their progress (or "from trait"), traits, where, mission, latest events. */
 function chDetailHtml(c) {
-  const sub = [esc(c.roleText || c.role), ...(c.otherRoles || []).map(esc), c.race ? refNameLink('race', c.race) : '', c.years != null ? `${c.years} years in service` : '', c.automated ? 'automated' : '']
+  const meta = [...(c.otherRoles || []).map(esc), c.race ? refNameLink('race', c.race) : '', c.years != null ? `${c.years} years in service` : '', c.automated ? 'automated' : '']
     .filter(Boolean).map(x => `<span>${x}</span>`).join('<span> · </span>');
-  const skills = (c.skills || []).filter(x => x.text);
+  const skills = (c.skills || []).filter(x => x.name || x.text);
+  const tone = v => !v || /^[+]?0(\.0+)?%?$/.test(v) ? 'mut' : v.startsWith('-') ? 'down' : 'up';
+  const skillRow = x => `<div class="chskill"><span class="chsn">${esc(x.name || plain(x.text))}</span><b class="${tone(x.value)}">${esc(x.value || '')}</b>${x.fromTrait
+    ? '<span class="chfrom">(from trait)</span>'
+    : `<span class="chbar" title="Toward the next level"><i style="width:${Math.round((x.progress || 0) * 100)}%"></i><em>${Math.round((x.progress || 0) * 100)}%</em></span>`}</div>`;
   const traits = c.traitsKnown ? (c.traits || []) : null;
-  return `<div class="dh"><div><h3 style="color:${CH_COLOR[c.role] || 'inherit'}">${esc(c.name)}</h3><p>${sub}</p></div>${c.placeId != null ? `<button type="button" class="tool" data-tt="${esc(c.placeType)}" data-tid="${c.placeId}" title="Go to where they are, in the game">Go to</button>` : ''}</div>
-    <div class="chsec"><h4>Where</h4><div>${chWhere(c)}</div></div>
-    ${c.mission ? `<div class="chsec"><h4>Mission</h4><div>${esc(plain(c.mission.text))}${c.mission.where ? `<small class="mut"> · ${esc(plain(c.mission.where))}</small>` : ''}</div></div>` : ''}
-    <div class="chsec"><h4>Skills</h4>${skills.length ? `<ul class="chskills">${skills.map(x => `<li>${esc(plain(x.text))}</li>`).join('')}</ul>` : '<div class="mut">None known yet.</div>'}</div>
-    <div class="chsec"><h4>Traits</h4>${traits == null ? '<div class="mut">Not known yet: the game shows them after a while.</div>' : traits.length ? `<div class="chtraits">${traits.map(t => `<span class="tag" title="${esc(plainLines(t.explain || ''))}">${esc(t.name)}</span>`).join('')}</div>` : '<div class="mut">None.</div>'}</div>
-    ${(c.events || []).length ? `<div class="chsec"><h4>Latest events</h4><ul class="chevents">${c.events.map(e => `<li${e.major ? ' class="major"' : ''}><small>${esc(e.date || '')}</small>${esc(plain(e.text))}</li>`).join('')}</ul></div>` : ''}`;
+  const sec = (title, body) => `<div class="chsec"><h4><span>${title}</span></h4>${body}</div>`;
+  return `<div class="chhead"><div><small>${esc(c.roleText || c.role)}</small><h3 style="color:${CH_COLOR[c.role] || 'inherit'}">${esc(c.name)}</h3>
+      ${c.status ? `<p class="chstatus">${esc(plain(c.status))}</p>` : ''}${meta ? `<p class="chmeta">${meta}</p>` : ''}</div>
+      ${c.placeId != null ? `<button type="button" class="tool" data-tt="${esc(c.placeType)}" data-tid="${c.placeId}" title="Go to where they are, in the game">Go to</button>` : ''}</div>
+    ${sec('Skills', skills.length ? `<div class="chskills">${skills.map(skillRow).join('')}</div>` : '<div class="mut">None known yet.</div>')}
+    ${sec('Traits', traits == null ? '<div class="mut">Not known yet: the game shows them after a while.</div>' : traits.length ? `<div class="chtraits">${traits.map(t => `<span class="tag" title="${esc(plainLines(t.explain || ''))}">${esc(t.name)}</span>`).join('')}</div>` : '<div class="mut">None.</div>')}
+    ${sec('Where', `<div>${chWhere(c)}</div>`)}
+    ${c.mission ? sec('Mission', `<div>${esc(plain(c.mission.text))}${c.mission.where ? `<small class="mut"> · ${esc(plain(c.mission.where))}</small>` : ''}</div>`) : ''}
+    ${(c.events || []).length ? sec('Events', `<ul class="chevents">${c.events.map(e => `<li${e.major ? ' class="major"' : ''}><small>${esc(e.date || '')}</small>${esc(plain(e.text))}</li>`).join('')}</ul>`) : ''}`;
 }
 $('chfilters').addEventListener('click', e => { const b = e.target.closest('[data-chr]'); if (b) { chRole = b.dataset.chr; chSig = ''; renderCharacters(); } });
 $('chList').addEventListener('click', e => {

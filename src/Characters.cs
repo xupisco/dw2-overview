@@ -85,13 +85,12 @@ internal static class CharactersView
                 destinationType = destType,
                 destinationId = destId,
                 transferDays = destName == null ? (double?)null : Math.Round(Safe(() => c.TransferTimeRemaining) / (Constants.YearDateUnits / 365.0), 1),
-                // Skills: the game's lines ("Research +15%"), and each one's type and amount for sorting.
-                skills = Copy(Safe(() => c.BonusesKnown)).Where(b => b != null).Select(b => new
-                {
-                    text = Safe(() => TextHelper.ResolveDescription(b)),
-                    type = b.Type.ToString(),
-                    amount = Math.Round(b.Amount, 3),
-                }).ToList(),
+                // The game's line under the name: "Commanding <fleet> from <ship>", "Waiting at Goma".
+                status = Safe(() => c.ResolveMissionLocationDescription(galaxy, empire, c, true, true)),
+                // Skills as the game's character panel lists them: the learned ones (BonusesKnown) with the progress
+                // toward their next level (BonusProgression, same type), then the ones that come from traits
+                // (in BonusesComplete but not learned: "(from trait)").
+                skills = Skills(c),
                 traitsKnown,
                 traits = traitsKnown
                     ? Copy(Safe(() => c.Traits)).Select(t => new
@@ -119,6 +118,58 @@ internal static class CharactersView
             Log.Info($"Characters: {rows.Count}; where: " + string.Join(", ", parentTypes.Select(kv => $"{kv.Key}={kv.Value}")));
         }
         return new { loaded = true, items = rows };
+    }
+
+    private static int probed;
+
+    private static List<object> Skills(Character c)
+    {
+        var known = Copy(Safe(() => c.BonusesKnown)).Where(b => b != null).ToList();
+        var progress = Copy(Safe(() => c.BonusProgression)).Where(b => b != null).ToList();
+        var complete = Copy(Safe(() => c.BonusesComplete)).Where(b => b != null).ToList();
+        var knownTypes = known.Select(b => b.Type).ToHashSet();
+        if (probed++ < 3)
+        {
+            string Dump(List<Bonus> list) => string.Join(", ", list.Select(b => $"{b.Type}={b.Amount:0.###}"));
+            Log.Info($"Character {Safe(() => c.Name)}: known [{Dump(known)}]; progression [{Dump(progress)}]; complete [{Dump(complete)}]; hidden [{Dump(Copy(Safe(() => c.BonusesHidden)).Where(b => b != null).ToList())}]");
+        }
+        var rows = new List<object>();
+        foreach (var b in known)
+        {
+            var p = progress.FirstOrDefault(x => x.Type == b.Type);
+            rows.Add(new
+            {
+                name = Safe(() => TextHelper.ResolveDescription(b.Type)),
+                value = Value(b.Amount),
+                amount = Math.Round(b.Amount, 3),
+                progress = p == null ? 0 : Math.Round(Math.Clamp(p.Amount, 0f, 1f), 3),
+                text = Safe(() => TextHelper.ResolveDescription(b)),
+            });
+        }
+        foreach (var b in complete.Where(b => !knownTypes.Contains(b.Type)))
+        {
+            rows.Add(new
+            {
+                name = Safe(() => TextHelper.ResolveDescription(b.Type)),
+                value = Value(b.Amount),
+                amount = Math.Round(b.Amount, 3),
+                fromTrait = true,
+                text = Safe(() => TextHelper.ResolveDescription(b)),
+            });
+        }
+        return rows;
+    }
+
+    /// <summary>A bonus amount as the character panel writes it: a ratio as "+8%" (0.08), a plain number as "+5".</summary>
+    private static string Value(float amount)
+    {
+        if (!float.IsFinite(amount))
+        {
+            return null;
+        }
+        bool ratio = Math.Abs(amount) <= 2f;
+        double v = ratio ? Math.Round(amount * 100) : Math.Round(amount, 1);
+        return (v > 0 ? "+" : "") + v.ToString(System.Globalization.CultureInfo.InvariantCulture) + (ratio ? "%" : "");
     }
 
     /// <summary>Where a character is: its name, how /api/goto finds it (orb, ship, fleet), and what kind of place it is.</summary>

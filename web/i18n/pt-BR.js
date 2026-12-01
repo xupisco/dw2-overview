@@ -1605,7 +1605,10 @@ window.OV_PT = {
   "Distant Worlds 2 open, with this mod": "Distant Worlds 2 aberto, com este mod",
   "A game loaded": "Uma partida carregada",
   "In the game,": "No jogo,",
-  "opens this page.": "abre esta página."
+  "opens this page.": "abre esta página.",
+  "(from trait)": "(da característica)",
+  "Toward the next level": "Rumo ao próximo nível",
+  "Events": "Eventos"
  },
  "patterns": [
   [
