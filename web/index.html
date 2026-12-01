@@ -648,9 +648,17 @@
   .fsh .bad { color: var(--bad); }
   .femp { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11px; color: var(--mut); }
   .femp span { display: inline-flex; align-items: center; gap: 4px; }
-  .fship { display: grid; grid-template-columns: 7px 1fr 44px; align-items: center; gap: 5px; font-size: 12px; }
+  .fship { display: grid; grid-template-columns: 7px 1fr auto; align-items: center; gap: 5px; font-size: 12px; }
   .fhp { display: flex; flex-direction: column; gap: 1px; }
-  .fgrp { display: grid; grid-template-columns: 7px 1fr 44px; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; padding: 3px 6px; border-radius: 3px; }
+  /* A line's bars, under it across the whole line: shields (thin) above, hull below */
+  .fpct { font-style: normal; font-size: 11px; color: var(--tx); align-self: start; padding-top: 1px; }
+  .fbars2 { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 1px; margin: 2px 0 1px; }
+  .fside.ours .fbars2, .fgrpships .fbars2 { grid-column: 1 / -1; }
+  .fbars2 b { display: block; background: var(--track); }
+  .fbars2 b.s { height: 2px; } .fbars2 b.h { height: 3px; }
+  .fbars2 i { display: block; height: 100%; opacity: .62; }
+  .fbars2 b.s i { background: var(--acc); }
+  .fgrp { display: grid; grid-template-columns: 7px 1fr auto; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; padding: 3px 6px; border-radius: 3px; }
   .fgrp:hover { background: var(--hover); }
   .fgrp .fsname > span { font-weight: 500; }
   /* A long fleet name ends in … (in full on hover) */
@@ -658,10 +666,10 @@
   .fcaret { color: var(--mut); font-size: 11px; margin-right: 4px; }
   /* A fleet opened: a line down from its dot, its ships without dots (the fleet's), names under the fleet's name, bars under its bar */
   .fgrpships { margin: 1px 0 4px 9px; padding: 0 6px 0 8px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
-  .fgrpships .fship { grid-template-columns: 1fr 44px; }
+  .fgrpships .fship { grid-template-columns: 1fr auto; }
   .fgrpships .fship > .fdot { display: none; }
   /* Your side has no dots: names start at the edge, an opened fleet's line under the start of its name */
-  .fside.ours .fship, .fside.ours .fgrp { grid-template-columns: 1fr 44px; }
+  .fside.ours .fship, .fside.ours .fgrp { grid-template-columns: 1fr auto; }
   /* Your side: every name (fleet, its count line, its ships, a line on its own) starts at 16px; a fleet's arrow hangs
      to the left of its name, and an opened fleet's line comes down from the arrow */
   .fside > .fship { padding: 0 6px; }
@@ -8865,7 +8873,9 @@ function battleSide(b, side, label) {
   const all = d.ships || [];
   // A dot in the owner's color, on their side only (on yours every ship has your color: it told nothing).
   const dot = color => side === 'ours' ? '' : color ? `<i class="fdot" style="background:${esc(color)}"></i>` : '<i class="fdot"></i>';
-  const hp = (hull, shields) => `<span class="fhp" title="Hull ${fpct(hull)}${shields != null ? ' · shields ' + fpct(shields) : ''}"><em>${fpct(hull)}</em><span class="fmini"><i class="h" style="width:${(hull ?? 0) * 100}%;background:${hull < 0.5 ? 'var(--bad)' : hull < 0.85 ? 'var(--warn)' : 'var(--ok)'}"></i>${shields != null ? `<i class="s" style="width:${shields * 100}%"></i>` : ''}</span></span>`;
+  // The hull % at the end of the name line, and thin bars under the whole line (shields above, hull below); the numbers on hover.
+  const hp = (hull, shields) => { const tip = `Hull ${fpct(hull)}${shields != null ? ' · shields ' + fpct(shields) : ''}`;
+    return `<em class="fpct" title="${tip}">${fpct(hull)}</em><span class="fbars2" title="${tip}">${shields != null ? `<b class="s"><i style="width:${shields * 100}%"></i></b>` : ''}<b class="h"><i style="width:${(hull ?? 0) * 100}%;background:${hull < 0.5 ? 'var(--bad)' : hull < 0.85 ? 'var(--warn)' : 'var(--ok)'}"></i></b></span>`; };
   const power = v => v ? `<span title="Strength">${BOLT}${fmt.big(v)}</span>` : '';
   const shipRow = s => {
     const name = s.destroyed ? esc(s.name || '?') : s.type === 'ship' ? fgo('ship', s.id, s.name || '?') : s.type === 'creature' ? fgo('creature', s.id, s.name || '?') : esc(s.name || '?');
