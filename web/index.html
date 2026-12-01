@@ -8355,8 +8355,11 @@ $('dipWars').addEventListener('click', e => {
 // Battles show up by themselves (Auto); a finished one keeps its summary until dismissed (the mod keeps it 10 min).
 let follows = [];
 try { follows = JSON.parse(localStorage.getItem('overview.follow') || '[]').filter(f => f && typeof f.key === 'string'); } catch (e) { follows = []; }
-let followUi = { right: 16, bottom: 16, folded: false, battles: true };
+let followUi = { right: 16, top: 96, folded: false, battles: true };
 try { Object.assign(followUi, JSON.parse(localStorage.getItem('overview.followUi') || '{}')); } catch (e) { }
+// Anchored at its top right corner since 2026-12-01 (it grows down); a position saved by the bottom starts under the header.
+if (typeof followUi.top !== 'number') followUi.top = 96;
+delete followUi.bottom;
 let followData = null, followSig = '', followBusy = false;
 const followDismissed = new Set(), followMore = new Set(), followSeenBattles = new Set(), followBattleFolded = new Set();
 const saveFollows = () => lsSet('overview.follow', JSON.stringify(follows));
@@ -8553,9 +8556,8 @@ function renderFollow() {
   for (const b of battles) followSeenBattles.add(b.id);
   panel.hidden = !follows.length && !battles.length;
   if (panel.hidden) return;
-  followSize();
   panel.style.right = followUi.right + 'px';
-  panel.style.bottom = followUi.bottom + 'px';
+  followSize();
   panel.classList.toggle('folded', !!followUi.folded);
   $('followCount').textContent = `${follows.length}${live ? ` · ⚔ ${live}` : ''}`;
   $('followFold').textContent = followUi.folded ? '▸' : '▾';
@@ -8579,19 +8581,7 @@ function renderFollow() {
 
 $('follow').addEventListener('click', e => {
   const t = e.target;
-  if (t.closest('#followFold')) {
-    // Folding keeps the header where it is (the panel shrinks up to it, and opens down from it), though the
-    // panel is anchored at the bottom right: the anchor moves by what the top would have moved.
-    const before = $('follow').getBoundingClientRect().top;
-    followUi.folded = !followUi.folded;
-    followSig = '';
-    renderFollow();
-    const r = $('follow').getBoundingClientRect();
-    followUi.bottom = Math.round(Math.max(0, Math.min(innerHeight - r.height, followUi.bottom + (r.top - before))));
-    $('follow').style.bottom = followUi.bottom + 'px';
-    saveFollowUi();
-    return;
-  }
+  if (t.closest('#followFold')) { followUi.folded = !followUi.folded; saveFollowUi(); followSig = ''; renderFollow(); return; }
   if (t.closest('#followAuto')) { followUi.battles = !followUi.battles; saveFollowUi(); followSig = ''; renderFollow(); return; }
   const un = t.closest('[data-funpin]');
   if (un) { toggleFollow(un.dataset.funpin); return; }
@@ -8609,53 +8599,56 @@ $('follow').addEventListener('click', e => {
   const bf = t.closest('[data-fbfold]');
   if (bf) { const id = +bf.dataset.fbfold; followBattleFolded.has(id) ? followBattleFolded.delete(id) : followBattleFolded.add(id); followSig = ''; renderFollow(); }
 });
-// Drag by the header to place it anywhere; it stays anchored to the bottom right corner it was moved from.
+// Drag by the header to place it anywhere: anchored at its top right corner, it grows and folds downward, and its
+// header always stays in the window.
 $('followHead').addEventListener('pointerdown', e => {
   if (e.button !== 0 || e.target.closest('button')) return;
-  const start = { x: e.clientX, y: e.clientY, right: followUi.right, bottom: followUi.bottom };
+  const start = { x: e.clientX, y: e.clientY, right: followUi.right, top: followUi.top };
   const head = $('followHead');
   head.setPointerCapture(e.pointerId);
   const move = ev => {
     const panel = $('follow').getBoundingClientRect();
     followUi.right = Math.round(Math.max(0, Math.min(innerWidth - panel.width, start.right - (ev.clientX - start.x))));
-    followUi.bottom = Math.round(Math.max(0, Math.min(innerHeight - panel.height, start.bottom - (ev.clientY - start.y))));
+    followUi.top = Math.round(Math.max(0, Math.min(innerHeight - 40, start.top + (ev.clientY - start.y))));
     $('follow').style.right = followUi.right + 'px';
-    $('follow').style.bottom = followUi.bottom + 'px';
+    followSize();
   };
   const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); saveFollowUi(); };
   head.addEventListener('pointermove', move);
   head.addEventListener('pointerup', up);
 });
-/** The size chosen with the grip (none chosen: 340 wide, as tall as its cards up to 72% of the window). */
+/** Position and size: the size chosen with a grip (none: 340 wide, as tall as its cards), never past the window's bottom. */
 function followSize() {
   const panel = $('follow');
+  if (followUi.top > innerHeight - 40) followUi.top = Math.max(0, innerHeight - 40);
+  const room = Math.max(40, innerHeight - followUi.top - 8);
+  panel.style.top = followUi.top + 'px';
+  panel.style.bottom = 'auto';
   panel.style.width = followUi.width ? followUi.width + 'px' : '';
   const tall = followUi.height && !followUi.folded;
-  panel.style.height = tall ? followUi.height + 'px' : '';
-  panel.style.maxHeight = tall ? 'none' : '';
+  panel.style.height = tall ? Math.min(followUi.height, room) + 'px' : '';
+  panel.style.maxHeight = tall ? 'none' : room + 'px';
 }
-// Two grips resize it: the top left one keeps the bottom right corner where it is; the bottom right one keeps the
-// top left corner (the panel's anchor, right and bottom, moves with it).
+// Two grips resize it: the top left one moves the top and the left edge, the bottom right one the bottom and the right edge.
 for (const [id, corner] of [['followGrip', 'tl'], ['followGrip2', 'br']]) {
   const grip = $(id);
   grip.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     e.preventDefault();
     const rect = $('follow').getBoundingClientRect();
-    const start = { x: e.clientX, y: e.clientY, w: rect.width, h: rect.height, right: followUi.right, bottom: followUi.bottom };
+    const start = { x: e.clientX, y: e.clientY, w: rect.width, h: rect.height, right: followUi.right, top: followUi.top };
     grip.setPointerCapture(e.pointerId);
     const move = ev => {
       const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
       if (corner === 'tl') {
         followUi.width = Math.round(Math.max(260, Math.min(innerWidth - followUi.right, start.w - dx)));
-        followUi.height = Math.round(Math.max(120, Math.min(innerHeight - followUi.bottom, start.h - dy)));
+        followUi.height = Math.round(Math.max(120, Math.min(start.h + start.top, start.h - dy)));
+        followUi.top = Math.round(start.top - (followUi.height - start.h));
       } else {
         followUi.width = Math.round(Math.max(260, Math.min(start.w + start.right, start.w + dx)));
-        followUi.height = Math.round(Math.max(120, Math.min(start.h + start.bottom, start.h + dy)));
+        followUi.height = Math.round(Math.max(120, Math.min(innerHeight - start.top - 8, start.h + dy)));
         followUi.right = Math.round(start.right - (followUi.width - start.w));
-        followUi.bottom = Math.round(start.bottom - (followUi.height - start.h));
         $('follow').style.right = followUi.right + 'px';
-        $('follow').style.bottom = followUi.bottom + 'px';
       }
       if (followUi.folded) { followUi.folded = false; followSig = ''; renderFollow(); }
       followSize();
@@ -8669,8 +8662,7 @@ for (const [id, corner] of [['followGrip', 'tl'], ['followGrip2', 'br']]) {
 }
 window.addEventListener('resize', () => {
   followUi.right = Math.min(followUi.right, Math.max(0, innerWidth - 120));
-  followUi.bottom = Math.min(followUi.bottom, Math.max(0, innerHeight - 40));
-  if (!$('follow').hidden) { $('follow').style.right = followUi.right + 'px'; $('follow').style.bottom = followUi.bottom + 'px'; }
+  if (!$('follow').hidden) { $('follow').style.right = followUi.right + 'px'; followSize(); }
 });
 setInterval(pollFollow, 1000);
 pollFollow();
