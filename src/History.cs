@@ -44,6 +44,32 @@ internal static class History
 
     public static string Folder => Path.Combine(Core.OutDir, "history");
 
+    /// <summary>The recorded months of this game (date, colonies, population), for the chronicle's milestones and years.</summary>
+    public static List<(long date, int colonies, long population)> Months()
+    {
+        List<(long, string)> copy;
+        lock (gate)
+        {
+            copy = points.ToList();
+        }
+        var list = new List<(long, int, long)>(copy.Count);
+        foreach (var (date, json) in copy)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                int cols = root.TryGetProperty("cols", out var c) && c.TryGetInt32(out int ci) ? ci : -1;
+                long pop = root.TryGetProperty("pop", out var p) && p.TryGetInt64(out long pi) ? pi : -1;
+                list.Add((date, cols, pop));
+            }
+            catch (JsonException)
+            {
+            }
+        }
+        return list;
+    }
+
     /// <summary>On the game thread, every collection tick (about once a second) while a game is loaded.</summary>
     public static void Tick(Galaxy galaxy, Empire empire)
     {

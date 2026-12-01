@@ -1633,7 +1633,20 @@ window.OV_PT = {
   "No one has fought you yet.": "Ninguém lutou com você ainda.",
   "Strength left": "Força restante",
   "Each side's strength times the hull left: now for a battle going on, at its end for the others": "Força de cada lado vezes o casco que resta: agora, numa batalha em andamento; no fim, nas outras",
-  "At the end": "No fim"
+  "At the end": "No fim",
+  "Chronicle": "Crônica",
+  "Contacts": "Contatos",
+  "Treaties": "Tratados",
+  "Espionage": "Espionagem",
+  "Milestones": "Marcos",
+  "Newest first": "Mais recentes primeiro",
+  "From the start": "Desde o início",
+  "What to show; none chosen shows all": "O que mostrar; sem escolha, mostra tudo",
+  "First contact with": "Primeiro contato com",
+  "Population reached": "População chegou a",
+  "against": "contra",
+  "Nothing yet. The chronicle fills in from your characters' histories, first contacts, battles and the game's news.": "Nada ainda. A crônica se preenche com o histórico dos seus personagens, os primeiros contatos, as batalhas e as notícias do jogo.",
+  "Battles": "Batalhas"
  },
  "patterns": [
   [
@@ -3709,6 +3722,10 @@ window.OV_PT = {
    "$1 · ShadowNet$2"
   ],
   [
+   "they lost (\\d+)",
+   "eles perderam $1"
+  ],
+  [
    "battle now at (.+)",
    "batalha agora em $1"
   ],
@@ -4423,6 +4440,18 @@ window.OV_PT = {
   [
    "([^·]+) · Story( ·)?",
    "$1 · História$2"
+  ],
+  [
+   "(\\d+) events",
+   "$1 eventos"
+  ],
+  [
+   "1 event",
+   "1 evento"
+  ],
+  [
+   "you lost (\\d+)",
+   "você perdeu $1"
   ],
   [
    "\\+ 1 fighter",

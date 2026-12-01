@@ -696,6 +696,24 @@
   @keyframes ngspin { to { transform: rotate(360deg); } }
   .ngfoot { display: flex; flex-direction: column; gap: 4px; font-size: 12px !important; }
   .ngfoot kbd { font: 11px Barlow, sans-serif; background: var(--track); padding: 1px 5px; color: var(--tx); }
+  /* Empire > Chronicle: a timeline */
+  #tab-chronicle[hidden] { display: none; }
+  .chron { display: flex; flex-direction: column; gap: 18px; max-width: 980px; }
+  .cyh { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; position: sticky; top: var(--hdrh, 90px); z-index: 2; background: var(--bg); padding: 6px 0; }
+  .cyh > b { font: 700 30px var(--cond); letter-spacing: .04em; color: var(--acc); }
+  .cysum { color: var(--mut); font-size: 13px; } .cysum b { color: var(--tx); font-weight: 500; }
+  .cyl { list-style: none; margin: 0 0 0 15px; padding: 2px 0 2px 26px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+  .ce { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 5px 10px; }
+  .ce.cgo { cursor: pointer; }
+  .ce.cgo:hover .ctext { color: var(--acc); }
+  .ce:hover { background: var(--hover); }
+  .cdot { position: absolute; left: -38px; top: 4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--bg); border: 2px solid var(--c, var(--mut)); color: var(--c, var(--mut)); }
+  .cbody { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .ctext { font-size: 14px; line-height: 1.35; } .ctext b { font-weight: 600; }
+  .ctext .edot { margin-left: 2px; }
+  .cbody small { color: var(--mut); font-size: 11px; font-variant-numeric: tabular-nums; }
+  #crfilters .seg button svg { margin-right: 4px; vertical-align: -1px; }
   /* Empire > Characters */
   #tab-characters[hidden] { display: none; }
   .chrow { grid-template-columns: 1fr auto; }
@@ -1660,6 +1678,7 @@
         <div class="tmenu">
           <button type="button" data-tab="colonies">Colonies <em></em></button>
           <button type="button" data-tab="characters">Characters <em></em></button>
+          <button type="button" data-tab="chronicle">Chronicle <em></em></button>
         </div>
       </div>
       <button type="button" data-tab="ships">Ships <em></em></button>
@@ -1784,6 +1803,7 @@
   </span>
   <span id="dipfilters" class="group" hidden></span>
   <span id="chfilters" class="group" hidden></span>
+  <span id="crfilters" class="group" hidden></span>
   <span id="colfilters" class="group" hidden>
     <span id="colViews" class="seg" title="What to list"><button type="button" data-colv="colonies">Colonies</button><button type="button" data-colv="new" title="The game's New Colonies: planets and moons to colonize, in the game's priority">New colonies <em></em></button></span>
     <span id="colSort" class="seg" title="Order; click the chosen one again to reverse it"></span>
@@ -1858,6 +1878,7 @@
     <div id="galEmpires" class="galempires"></div>
   </div>
 </div>
+<div id="tab-chronicle" hidden><div id="chronList" class="chron"></div></div>
 <div id="tab-characters" hidden>
   <div class="dipmain"><div id="chList" class="diplist"></div><div class="dipside"><article id="chDetail" class="dipdetail chdetail"></article></div></div>
 </div>
@@ -2113,6 +2134,7 @@ function renderOther() {
   setTimeout(syncFilters, 0);   // after this render has built the tab's own filters
   if (tab === 'wars') { renderWars(); return; }
   if (tab === 'characters') { renderCharacters(); return; }
+  if (tab === 'chronicle') { renderChronicle(); return; }
   if (tab === 'ships') { renderShips(); return; }
   if (tab === 'resources') { renderResources(); return; }
   if (tab === 'reference') { renderReference(); return; }
@@ -2397,9 +2419,11 @@ function setTab(name, fromHistory) {
   $('tab-construction').hidden = tab !== 'construction';
   if (tab !== 'construction') $('buildCards').hidden = true;
   $('buildRow').hidden = tab !== 'construction';
-  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference', 'galaxy', 'diplomacy', 'wars', 'characters'].includes(tab);
+  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference', 'galaxy', 'diplomacy', 'wars', 'characters', 'chronicle'].includes(tab);
   $('tab-wars').hidden = tab !== 'wars';
   $('tab-characters').hidden = tab !== 'characters';
+  $('tab-chronicle').hidden = tab !== 'chronicle';
+  $('crfilters').hidden = tab !== 'chronicle';
   $('chfilters').hidden = tab !== 'characters';
   $('tab-diplomacy').hidden = tab !== 'diplomacy';
   $('tab-reference').hidden = tab !== 'reference';
@@ -2425,7 +2449,7 @@ function setTab(name, fromHistory) {
   $('gfilters').dataset.sig = '';
   $('hint').textContent = hints[tab] || '';
   $('hint').hidden = !hints[tab];   // the Reference has none
-  const pageName = { wars: 'Wars', characters: 'Characters' }[name] || name.charAt(0).toUpperCase() + name.slice(1);
+  const pageName = { wars: 'Wars', characters: 'Characters', chronicle: 'Chronicle' }[name] || name.charAt(0).toUpperCase() + name.slice(1);
   $('ptitle').innerHTML = group ? `<span>${esc(group.querySelector('.tmain').firstChild.textContent.trim())}</span><span class="psep">›</span><span>${esc(pageName)}</span>` : esc(pageName);
   $('tabHelp').hidden = !TAB_HELP[name];
   $('ovCustomize').hidden = name !== 'overview';
@@ -2434,7 +2458,7 @@ function setTab(name, fromHistory) {
   try { localStorage.setItem('overview.tab', tab); } catch (e) { }
   lastSnapshot = null;
   other = { rows: [] };
-  if (tab === 'construction') render(); else if (tab === 'overview') renderOverview(); else if (tab === 'wars') { warSig = ''; renderWars(); } else if (tab === 'characters') { chSig = ''; renderCharacters(); } else renderOther();
+  if (tab === 'construction') render(); else if (tab === 'overview') renderOverview(); else if (tab === 'wars') { warSig = ''; renderWars(); } else if (tab === 'characters') { chSig = ''; renderCharacters(); } else if (tab === 'chronicle') { crSig = ''; renderChronicle(); } else renderOther();
   refresh();
 }
 
@@ -2522,6 +2546,7 @@ async function refresh() {
     if (tab === 'diplomacy') { refreshDiplomacy(info, data); return; }
     if (tab === 'wars') { warData = info.loaded ? data : null; renderWars(); return; }
     if (tab === 'characters') { chData = info.loaded ? data : null; renderCharacters(); return; }
+    if (tab === 'chronicle') { crData = info.loaded ? data : null; renderChronicle(); return; }
     if (tab === 'overview') {
       const snap = 'overview' + JSON.stringify(data.ov) + JSON.stringify(info.economy) + info.loaded;
       if (snap === lastSnapshot) return;
@@ -3629,6 +3654,8 @@ const CATEGORY_ICON = {
   Defend: '<path d="M12 3 19 6v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>',
   Invade: '<path d="M4 20V4l12 4-12 4"/><path d="M4 20h16"/>',
   Manual: '<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v8c0 4-2.5 8-7 8-3 0-4.5-2-6-5l-1-2a1.5 1.5 0 0 1 2.5-1.5L8 15"/>',
+  Character: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',
+  Treaty: '<path d="M3 12l4-4 5 3 5-3 4 4"/><path d="M7 8l5 7 5-7"/>',
   System: '<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 3"/>',
 };
 const icon = (cat, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${CATEGORY_ICON[cat] || CATEGORY_ICON.Other}</svg>`;
@@ -8211,6 +8238,68 @@ function showNoGame(state, info) {
   $('ngTry').textContent = `Checking every 2 seconds · ${new Date().toLocaleTimeString(window.OV_LANG === 'pt' ? 'pt-BR' : undefined)}`;
 }
 
+// ---- Empire > Chronicle: the story of the game as a timeline, by year (newest first, or from the start) ----
+let crData = null, crSig = '', crOldest = lsGet('overview.crOldest', '') === '1';
+const crKinds = new Set();   // the kinds shown; none chosen shows all
+const CR_KINDS = [['colony', 'Colonies', 'Colonization', 'var(--ok)'], ['contact', 'Contacts', 'Exploration', 'var(--acc)'], ['war', 'Wars', 'Attack', 'var(--bad)'],
+  ['battle', 'Battles', 'Military', 'var(--s2)'], ['diplomacy', 'Treaties', 'Treaty', 'var(--s6)'], ['research', 'Research', 'Research', 'var(--s7)'],
+  ['spy', 'Espionage', 'Monitoring', 'var(--s5)'], ['character', 'Characters', 'Character', 'var(--s4)'], ['milestone', 'Milestones', 'Resort', 'var(--warn)'],
+  ['galaxy', 'Galaxy', 'System', 'var(--s1)']];
+const crKind = k => CR_KINDS.find(x => x[0] === k) || [k, k, 'Other', 'var(--mut)'];
+const crYear = date => (date || '').split('.')[0];
+function crText(e) {
+  if (e.kind === 'contact') return `<span>First contact with</span> ${warDot(e)}<b>${esc(e.text || '?')}</b>`;
+  if (e.kind === 'milestone') return e.what === 'colonies' ? `<b>${e.amount} colonies</b>` : `<span>Population reached</span> <b>${fmt.big(e.amount)}</b>`;
+  if (e.kind === 'battle') {
+    const who = (e.who || []).map(esc).join(', ');
+    return `<span>Battle at</span> <b>${esc(e.text || 'deep space')}</b>${who ? ` <span>against</span> ${warDot(e)}<b>${who}</b>` : ''}<span> · </span><span>you lost ${e.lostOurs}</span><span> · </span><span>they lost ${e.lostTheirs}</span>`;
+  }
+  const who = ['character', 'research', 'spy'].includes(e.kind) && e.who?.length ? `<b>${esc(e.who[0])}</b><span>: </span>` : '';
+  return who + esc(plain(e.text || ''));
+}
+function renderChronicle() {
+  if (!crData || !crData.loaded) { $('crfilters').innerHTML = ''; $('chronList').innerHTML = '<div class="empty">No game loaded.</div>'; crSig = ''; return; }
+  const q = $('search').value.trim().toLowerCase();
+  const all = crData.items || [];
+  const counts = new Map();
+  for (const e of all) counts.set(e.kind, (counts.get(e.kind) || 0) + 1);
+  const shown = all.filter(e => (!crKinds.size || crKinds.has(e.kind)) && (!q || [e.text, ...(e.who || [])].some(v => v && v.toLowerCase().includes(q))));
+  const sig = JSON.stringify([crData.items.length, crData.items[crData.items.length - 1]?.d, [...crKinds], crOldest, q]);
+  if (sig === crSig) return;
+  crSig = sig;
+  $('crfilters').innerHTML = `<span class="seg" title="What to show; none chosen shows all">${CR_KINDS.filter(([k]) => counts.get(k)).map(([k, label, ic]) =>
+      `<button type="button" data-crk="${k}" class="${!crKinds.size || crKinds.has(k) ? 'on' : ''}">${icon(ic, 12)}${label}<em>${counts.get(k)}</em></button>`).join('')}</span>`
+    + `<span class="seg"><button type="button" data-crorder="new" class="${crOldest ? '' : 'on'}">Newest first</button><button type="button" data-crorder="old" class="${crOldest ? 'on' : ''}">From the start</button></span>`;
+  $('count').textContent = `${shown.length} of ${all.length}`;
+  if (!all.length) { $('chronList').innerHTML = '<div class="empty">Nothing yet. The chronicle fills in from your characters\' histories, first contacts, battles and the game\'s news.</div>'; return; }
+  const byYear = new Map();
+  for (const e of shown) { const y = crYear(e.date); if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(e); }
+  const yearsInfo = new Map((crData.years || []).map(y => [y.year, y]));
+  let years = [...byYear.keys()].sort();
+  if (!crOldest) years = years.reverse();
+  $('chronList').innerHTML = years.map(y => {
+    const list = byYear.get(y).slice().sort((a, b) => crOldest ? a.d - b.d : b.d - a.d);
+    const info = yearsInfo.get(y);
+    const sum = [
+      info && info.coloniesTo >= 0 ? `<span>Colonies <b>${info.coloniesFrom === info.coloniesTo ? info.coloniesTo : `${info.coloniesFrom} → ${info.coloniesTo}`}</b></span>` : '',
+      info && info.populationTo > 0 ? `<span>Population <b>${fmt.big(info.populationFrom)} → ${fmt.big(info.populationTo)}</b></span>` : '',
+      `<span>${list.length} event${list.length === 1 ? '' : 's'}</span>`,
+    ].filter(Boolean).join('<span> · </span>');
+    return `<section class="cy"><header class="cyh"><b>${esc(y)}</b><span class="cysum">${sum}</span></header><ol class="cyl">${list.map(e => {
+      const [, , ic, color] = crKind(e.kind);
+      const go = e.refId != null && (e.refType === 'orb' || e.refType === 'ship') ? ` data-tt="${e.refType}" data-tid="${e.refId}"` : '';
+      return `<li class="ce${go ? ' cgo' : ''}"${go}><span class="cdot" style="--c:${color}">${icon(ic, 12)}</span><div class="cbody"><div class="ctext">${crText(e)}</div><small>${esc((e.date || '').slice(5))}</small></div></li>`;
+    }).join('')}</ol></section>`;
+  }).join('');
+}
+$('crfilters').addEventListener('click', e => {
+  const k = e.target.closest('[data-crk]');
+  if (k) { const v = k.dataset.crk; if (!crKinds.size) { crKinds.add(v); } else if (crKinds.has(v)) { crKinds.delete(v); } else crKinds.add(v); crSig = ''; renderChronicle(); return; }
+  const o = e.target.closest('[data-crorder]');
+  if (o) { crOldest = o.dataset.crorder === 'old'; lsSet('overview.crOldest', crOldest ? '1' : ''); crSig = ''; renderChronicle(); }
+});
+$('chronList').addEventListener('click', e => { const go = e.target.closest('[data-tt]'); if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); } });
+
 // ---- Empire > Characters: the empire's people, by role; the list on the left, the chosen one in full on the right ----
 let chData = null, chSig = '', chRole = 'all', chSel = null;
 // In the game's order (its character list's filter: Not spies, All, Leader, Ambassador, Admiral, General, Scientist, Spy);
@@ -8774,7 +8863,7 @@ pollFollow();
 setFavicon(false, 0);
 // The tab is in the address (#ships…): Back and Forward move between tabs; a link to a tab opens it.
 // Messages has no button in the menu: the message icon at the top right opens it (Q opens the log on the side).
-const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'wars', 'colonies', 'characters', 'research', 'messages', 'reference'];
+const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'wars', 'colonies', 'characters', 'chronicle', 'research', 'messages', 'reference'];
 let [startTab, ...startRef] = location.hash.slice(1).split('/');
 if (startTab === 'reference' && startRef.length) { try { refSel = decodeURIComponent(startRef.join('/')); } catch (e) { } }
 if (startTab === 'galaxy') galLoc = galParse(startRef.join('/'));

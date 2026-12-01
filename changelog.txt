@@ -28,6 +28,11 @@ Unreleased
   open with no game loaded, it shows which step is missing and connects by
   itself.
 - Follow panel: folding keeps its header in place (it shrinks up to it).
+- Chronicle (Empire): the story of your game as a timeline, by year:
+  colonizations, first contacts, wars and treaties, battles with losses,
+  research breakthroughs, spy missions, your characters' lives, colony and
+  population milestones and the galaxy's news. It starts full, from your
+  characters' own histories, and is kept per game.
 - The top menu groups the pages: Economy holds Resources, Construction and
   Research, Empire holds Colonies and Characters (its name opens the one you used last; its arrow, or a hover,
   lists them). The pages themselves are as they were. On a phone the menu

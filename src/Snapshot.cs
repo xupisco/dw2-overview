@@ -182,6 +182,7 @@ internal static class Snapshot
                 newColonies = null;
                 nextNewColonies = 0;
                 Follow.Reset();
+                Chronicle.Reset();
                 return;
             }
 
@@ -189,6 +190,8 @@ internal static class Snapshot
             History.Tick(galaxy, empire);
             // Battles too: the Wars view's log has the ones fought with no page open.
             Follow.Tick(galaxy, empire);
+            // And the chronicle (the characters' histories, contacts, news), kept per game.
+            Chronicle.Tick(galaxy, empire);
 
             bool wanted = now - Volatile.Read(ref lastRequest) < KeepCollectingSeconds || !dumped;
             if (!wanted)
