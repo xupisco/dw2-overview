@@ -1667,7 +1667,9 @@ window.OV_PT = {
   "Live · no game loaded · click to freeze": "Ao vivo · nenhum jogo carregado · clique para congelar",
   "Game not reachable (is it running with the mod?)": "Jogo inalcançável (está rodando com o mod?)",
   "Running": "Rodando",
-  "Paused by the game · resume · Space": "Pausado pelo jogo · retomar · Espaço"
+  "Paused by the game · resume · Space": "Pausado pelo jogo · retomar · Espaço",
+  "no game loaded": "nenhum jogo carregado",
+  "that message is no longer waiting (answered, closed or expired)": "essa mensagem não está mais esperando (respondida, fechada ou expirada)"
  },
  "patterns": [
   [
@@ -3935,6 +3937,14 @@ window.OV_PT = {
    "$1 · créditos $2 · créditos privados $3 · fadiga de guerra $4"
   ],
   [
+   "(.+): the game did not open that message; nothing done",
+   "$1: o jogo não abriu essa mensagem; nada foi feito"
+  ],
+  [
+   "(.+): the game's button is not available now",
+   "$1: o botão do jogo não está disponível agora"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],
@@ -4597,6 +4607,10 @@ window.OV_PT = {
   [
    "(\\d+) pinned",
    "$1 fixados"
+  ],
+  [
+   "(.+): failed \\((.*)\\)",
+   "$1: falhou ($2)"
   ]
  ]
 };

@@ -2634,7 +2634,9 @@ async function refresh() {
       $('empire').title = `${info.empire} · cash ${money(eco.cash)} · private cash ${money(eco.privateCash)} · war weariness ${eco.warWeariness ?? '?'}`;
       rows = data.items || [];
       if (info.lastAnswer && info.lastAnswer !== lastAnswerSeen) {
-        if (lastAnswerSeen !== undefined) { const t = plain(info.lastAnswer); notice('Done · ' + (t.length > 90 ? t.slice(0, 88) + '…' : t)); }
+        // Only a failure is told (the texts Commands.RunAnswers writes when nothing was done); a success shows in the game.
+        const failed = /no game loaded|no longer waiting|nothing done|not available now|: failed \(/.test(info.lastAnswer);
+        if (lastAnswerSeen !== undefined && failed) { const t = plain(info.lastAnswer); notice(t.length > 90 ? t.slice(0, 88) + '…' : t); }
         lastAnswerSeen = info.lastAnswer;
       } else if (lastAnswerSeen === undefined) lastAnswerSeen = info.lastAnswer || null;
       if (info.counts) {
@@ -3256,7 +3258,7 @@ async function goTo(type, id) {
 /** Runs one of the game's key mappings, as if its key had been pressed (index from /api/commands). */
 /**
  * Accepts or declines an advisor suggestion: the mod opens it in the game's dialog and clicks the game's own
- * button there. The outcome comes back in /api/info (lastAnswer) and shows up as a notice.
+ * button there. The outcome comes back in /api/info (lastAnswer); a failure shows up as a notice.
  */
 async function answerSuggestion(key, accept) {
   if (!token || !key) return;
