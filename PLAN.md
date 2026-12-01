@@ -77,10 +77,12 @@ Ideias de 2026-12-01 (sugeridas pelo Claude antes do beta; o Leandro gostou de 1
 - **Crônica: a evolução dos outros impérios** (ideia do Leandro, 2026-12-01: "acompanhar a evolução de cada império
   como tem na diplomacia").
 - **Crônica: o índice de anos** à direita (o Leandro ficou de pensar se mantém, 2026-12-01).
+- **Visto no jogo (2026-12-01, print do Leandro):** o "Agora" de Guerras com duas batalhas ao vivo (Ita e Tynna), o
+  PiP pegando as duas sozinho, o card de Criaturas AO VIVO, e a força das naves quando `StrengthCached` vem -1
+  (⚡1.5K, barras 59/41 e 46/54). Corrigidos em seguida: criaturas iguais agrupadas ("Vordikar ×2") e os separadores
+  dos lados com espaço.
 - **Falta ver no jogo (0.8.0-beta, testado só com API simulada):** os tipos de evento da Crônica (o log tem "Chronicle
-  scan" e "Chronicle places"), o "Agora" de Guerras, frotas a caminho, colônias atacadas, os números do placar
-  (WarTracking), e a força das naves quando `StrengthCached` vem -1 (barra da batalha ao vivo; o log tem
-  "StrengthCached not set").
+  scan" e "Chronicle places"), frotas a caminho, colônias atacadas e os números do placar (WarTracking).
 
 ## Sequência
 
