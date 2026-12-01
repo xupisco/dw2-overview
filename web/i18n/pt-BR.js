@@ -1656,7 +1656,10 @@ window.OV_PT = {
   "nothing": "nada",
   "Drag to move · double click: fit the height": "Arraste para mover · duplo clique: ajusta a altura",
   "Show its ships": "Mostrar as naves",
-  "Hide its ships": "Esconder as naves"
+  "Hide its ships": "Esconder as naves",
+  "At peace": "Em paz",
+  "never at war": "nunca em guerra",
+  "1 battle now": "1 batalha agora"
  },
  "patterns": [
   [
@@ -3908,6 +3911,14 @@ window.OV_PT = {
    "$1 destruídos"
   ],
   [
+   "(\\d+) battles now",
+   "$1 batalhas agora"
+  ],
+  [
+   "(\\d+) under attack",
+   "$1 sob ataque"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],
@@ -4562,6 +4573,10 @@ window.OV_PT = {
   [
    "(\\d+) damaged",
    "$1 danificados"
+  ],
+  [
+   "(\\d+) coming",
+   "$1 a caminho"
   ]
  ]
 };
