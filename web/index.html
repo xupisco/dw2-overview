@@ -925,6 +925,8 @@
   .wnsides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px; color: var(--mut); }
   .wnsides b { color: var(--tx); text-transform: uppercase; font-size: 11px; letter-spacing: .06em; margin-right: 6px; }
   .wnsides span span { display: inline-flex; align-items: center; gap: 4px; }
+  .wnsides .sep, .wnsides span .sep { display: inline; white-space: pre; }
+  .wnsides small { color: var(--mut); }
   .wnowlist { display: flex; flex-direction: column; gap: 2px; }
   .wnowline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 12px; background: var(--panel); border-left: 3px solid var(--warn); font-size: 13px; }
   .wnowline.bad { border-left-color: var(--bad); }
@@ -8775,7 +8777,13 @@ const sideCounts = d => [
   d.count ? `<span>${d.count} ship${d.count === 1 ? '' : 's'}</span>` : '',
   d.craftCount ? `<span>${d.craftCount} fighter${d.craftCount === 1 ? '' : 's'}</span>` : '',
   d.lost + (d.craftLost || 0) ? `<span class="down">${d.lost + (d.craftLost || 0)} lost</span>` : '',
-].filter(Boolean).join('<span> · </span>');
+].filter(Boolean).join('<span class="sep"> · </span>');
+/** The creatures on a side, each kind once with how many ("Vordikar ×2"), as the finished battles show them. */
+const creatureSpans = ships => {
+  const n = new Map();
+  for (const x of ships || []) if (x.type === 'creature') n.set(x.name || 'Creature', (n.get(x.name || 'Creature') || 0) + 1);
+  return [...n].map(([name, c]) => `<span>${warDot({})}${esc(name)}${c > 1 ? ` <small>×${c}</small>` : ''}</span>`);
+};
 const sysLink = (name, starId) => name ? (starId != null ? `<a href="#" class="go" data-tt="orb" data-tid="${starId}">${esc(name)}</a>` : esc(name)) : 'deep space';
 
 /** Now: battles going on, own colonies under attack, enemy fleets coming. Nothing going on: no block. */
@@ -8783,14 +8791,13 @@ function warNowHtml() {
   const live = warData.active || [], hit = warData.attacked || [], inc = warData.incoming || [];
   if (!live.length && !hit.length && !inc.length) return '';
   const battles = live.map(b => {
-    const them = [...(b.theirs?.empires || []).map(e => `<span>${warDot(e)}${esc(e.name)}</span>`),
-      ...(b.theirs?.ships || []).filter(x => x.type === 'creature').map(x => `<span>${warDot({})}${esc(x.name || 'Creature')}</span>`)].join('');
+    const them = [...(b.theirs?.empires || []).map(e => `<span>${warDot(e)}${esc(e.name)}</span>`), ...creatureSpans(b.theirs?.ships)].join('<span class="sep"> · </span>');
     const hidden = followDismissed.has(battleKey(b));
     return `<div class="wnowcard">
       <div class="wnh">${LIVE_TAG}<b>Battle at ${sysLink(b.system, b.starId)}</b><small><span>since ${esc(b.start || '?')}</span><span> · </span><span>${b.days} day${b.days === 1 ? '' : 's'}</span></small>
         ${hidden || !followUi.battles ? `<button type="button" class="wpip" data-wshow="${esc(battleKey(b))}" title="Show in the PiP">${PIP_SVG}</button>` : ''}</div>
       ${battleBar(b)}
-      <div class="wnsides"><span><b>You</b> ${sideCounts(b.ours)}</span><span><b>Them</b> ${them}${sideCounts(b.theirs) ? ` · ${sideCounts(b.theirs)}` : ''}</span></div>
+      <div class="wnsides"><span><b>You</b> ${sideCounts(b.ours)}</span><span><b>Them</b> ${them}${sideCounts(b.theirs) ? `<span class="sep"> · </span>${sideCounts(b.theirs)}` : ''}</span></div>
     </div>`;
   }).join('');
   const colonies = hit.map(c => `<div class="wnowline bad"><span class="wnk">Under attack</span><b><a href="#" class="go" data-tt="orb" data-tid="${c.orbId}">${esc(c.name)}</a></b>${c.system ? `<small>${esc(c.system)}</small>` : ''}<span>${c.attackers} attacker${c.attackers === 1 ? '' : 's'}${c.by?.length ? `: ${c.by.map(esc).join(', ')}` : ''}</span>${c.invaders ? '<span class="flag">invaded</span>' : ''}</div>`).join('');
@@ -8853,7 +8860,7 @@ function renderWars() {
   // The log: the battles going on first (LIVE), then the finished ones; the bar is who was ahead (at the end, for those).
   const forSel = (ids, creatures) => !sel || (sel.kind === 'creature' ? creatures : ids.includes(sel.id));
   const liveRows = (warData.active || []).filter(b => forSel((b.theirs?.empires || []).map(e => e.id), b.theirs?.creatures)).map(b => {
-    const against = [...(b.theirs?.empires || []).map(e => `<span>${warDot(e)}${esc(e.name)}</span>`), ...(b.theirs?.ships || []).filter(x => x.type === 'creature').map(x => `<span>${warDot({})}${esc(x.name || 'Creature')}</span>`)].join('');
+    const against = [...(b.theirs?.empires || []).map(e => `<span>${warDot(e)}${esc(e.name)}</span>`), ...creatureSpans(b.theirs?.ships)].join('');
     const side = d => ({ lost: d.lost, ships: d.count, craft: d.craftCount, craftLost: d.craftLost });
     return `<tr class="live" data-wgo="${b.starId ?? ''}"><td>${LIVE_TAG} ${esc(b.start || '')}</td><td>${sysLink(b.system, b.starId)}</td><td class="wagainst">${against}</td><td class="num">${b.days}</td><td>${warSideText(side(b.ours))}</td><td>${warSideText(side(b.theirs))}</td><td class="wstr">${battleBar(b)}</td></tr>`;
   });
