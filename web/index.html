@@ -71,12 +71,13 @@
   /* A group of pages: its name opens the last one used, the arrow (or a hover) lists them */
   .tabs { overflow: visible; }
   .tgroup { position: relative; display: flex; flex: none; }
-  /* The group you are in shows its page small under its name, in the height of one line (less padding); the others are like any tab */
-  .tabs .tgroup .tmain { padding-right: 3px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
-  .tabs .tgroup.on .tmain { padding-top: 1px; padding-bottom: 0; }
-  .tlab { display: inline-flex; align-items: center; gap: 6px; line-height: 16px; }
-  .tsub { display: none; height: 12px; font: 500 11px Barlow, sans-serif; text-transform: none; letter-spacing: 0; color: var(--acc); line-height: 12px; }
-  .tgroup.on .tsub { display: block; }
+  /* The group you are in shows its page after its name, on the same line: "EMPIRE / Colonies" */
+  .tlab { display: contents; }
+  .tgroup .tmain .tsub { order: 1; }
+  .tgroup .tmain em { order: 2; }
+  .tsub { display: none; font: 500 13px Barlow, sans-serif; text-transform: none; letter-spacing: 0; color: var(--acc); }
+  .tsub::before { content: "/"; color: var(--mut); margin: 0 6px 0 2px; }
+  .tgroup.on .tsub { display: inline; }
   .tabs .tgroup .tcaret { padding: 7px 8px 6px 2px; font-size: 10px; }
   .tabs .tgroup.on .tmain, .tabs .tgroup.on .tcaret { color: var(--tx); border-bottom-color: var(--acc); }
   .tmenu { display: none; position: absolute; top: 100%; left: 0; z-index: 40; min-width: 200px; flex-direction: column; padding: 4px 0;
@@ -1696,9 +1697,15 @@
         </div>
       </div>
       <button type="button" data-tab="ships">Ships <em></em></button>
-      <button type="button" data-tab="wars">Wars <em></em></button>
+      <div class="tgroup" data-group="relations">
+        <button type="button" class="tmain" data-tab="diplomacy"><span class="tlab">Relations <em></em></span><small class="tsub"></small></button>
+        <button type="button" class="tcaret" data-gopen="relations" title="Relations: its pages" aria-label="Relations: its pages">▾</button>
+        <div class="tmenu">
+          <button type="button" data-tab="diplomacy">Diplomacy <em></em></button>
+          <button type="button" data-tab="wars">Wars <em></em></button>
+        </div>
+      </div>
       <button type="button" data-tab="galaxy">Galaxy <em></em></button>
-      <button type="button" data-tab="diplomacy">Diplomacy <em></em></button>
       <button type="button" data-tab="reference">Reference <em></em></button>
       <div id="menuTools" class="menutools"></div>
     </nav>

@@ -34,7 +34,8 @@ Unreleased
   population milestones and the galaxy's news. It starts full, from your
   characters' own histories, and is kept per game.
 - The top menu groups the pages: Economy holds Resources, Construction and
-  Research, Empire holds Colonies and Characters (its name opens the one you used last; its arrow, or a hover,
+  Research, Empire holds Colonies, Characters and the Chronicle, Relations
+  holds Diplomacy and Wars; the page you are on shows beside its group's name (its name opens the one you used last; its arrow, or a hover,
   lists them). The pages themselves are as they were. On a phone the menu
   lists every page.
 
