@@ -637,7 +637,7 @@
   .flbar .pb { height: 4px; }
   .flbar .pb i { display: block; height: 100%; }
   .flbar em { font-style: normal; text-align: right; color: var(--tx); }
-  .fswords { color: var(--bad); font-weight: 700; font-size: 13px; }
+  .fswords { color: var(--bad); font-weight: 700; font-size: 16px; line-height: 1; }
   .flive { color: var(--bad); font-weight: 700; letter-spacing: .08em; }
   .fev { font-size: 11px; padding: 0 5px; background: var(--acc-d); color: var(--acc); }
   .fev.bad { background: oklch(0.6 0.15 25 / .16); color: var(--bad); }
@@ -654,7 +654,10 @@
   .fgrp:hover { background: var(--hover); }
   .fgrp .fsname > span { font-weight: 500; }
   .fcaret { color: var(--mut); font-size: 11px; margin-right: 4px; }
-  .fgrpships { padding-left: 10px; border-left: 1px solid var(--line); margin: 1px 0 4px 3px; display: flex; flex-direction: column; gap: 2px; }
+  /* A fleet opened: a line down from its dot, its ships without dots (the fleet's), names under the fleet's name, bars under its bar */
+  .fgrpships { margin: 1px 0 4px 9px; padding: 0 6px 0 8px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+  .fgrpships .fship { grid-template-columns: 1fr 44px; }
+  .fgrpships .fship > .fdot { display: none; }
   .fgrp.flash, .fship.flash { animation: fflash 1.2s ease-in-out 5; }
   @keyframes fflash { 0%, 100% { background: transparent; } 50% { background: oklch(0.6 0.16 25 / .28); } }
   .ftrend { font-style: normal; font-size: 11px; margin-right: 4px; } .ftrend.up { color: var(--ok); } .ftrend.down { color: var(--bad); }
