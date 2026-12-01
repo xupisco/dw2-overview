@@ -301,6 +301,7 @@ internal static class Commands
                 {
                     "ship" => galaxy.Ships.GetById(command.id),
                     "orb" => galaxy.Orbs.GetById(command.id),
+                    "creature" => galaxy.Creatures.GetById(command.id),
                     _ => null,
                 };
                 if (target == null)

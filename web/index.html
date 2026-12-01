@@ -595,7 +595,7 @@
   .ficon { border: 0; background: transparent; color: var(--mut); min-width: 22px; height: 22px; padding: 0 5px; cursor: pointer; font-size: 12px; }
   .ficon:hover { background: var(--hover); color: var(--tx); }
   .ficon.ftog.on { color: var(--acc); background: var(--acc-d); }
-  .fpbody { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px; }
+  .fpbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px; }
   .follow.folded .fpbody { display: none; }
   .fcard { background: var(--panel-h); padding: 7px 8px; display: flex; flex-direction: column; gap: 4px; border-left: 2px solid transparent; }
   .fcard.fight { border-left-color: var(--bad); }
@@ -610,7 +610,7 @@
   .fcline b { color: var(--tx); font-weight: 600; }
   .fbars { display: flex; flex-direction: column; gap: 2px; }
   .fbars:empty { display: none; }
-  .flbar { display: grid; grid-template-columns: 58px 1fr 34px; align-items: center; gap: 6px; font-size: 11px; color: var(--mut); }
+  .flbar { display: grid; grid-template-columns: 74px 1fr 34px; align-items: center; gap: 6px; font-size: 11px; color: var(--mut); }
   .flbar .pb { height: 4px; }
   .flbar .pb i { display: block; height: 100%; }
   .flbar em { font-style: normal; text-align: right; color: var(--tx); }
@@ -625,7 +625,19 @@
   .fsh .bad { color: var(--bad); }
   .femp { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11px; color: var(--mut); }
   .femp span { display: inline-flex; align-items: center; gap: 4px; }
-  .fship { display: grid; grid-template-columns: 7px 1fr 38px; align-items: center; gap: 5px; font-size: 12px; }
+  .fship { display: grid; grid-template-columns: 7px 1fr 44px; align-items: center; gap: 5px; font-size: 12px; }
+  .fhp { display: flex; flex-direction: column; gap: 1px; }
+  .fwin { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font-size: 11px; color: var(--mut); }
+  .fwin b { color: var(--tx); }
+  .fwbar { display: flex; height: 8px; background: var(--track); overflow: hidden; }
+  .fwbar i { display: block; height: 100%; }
+  .fwbar i:first-child { background: var(--acc); transition: width .6s; }
+  .fwbar i:last-child { flex: 1; }
+  .fhp em { font-style: normal; font-size: 10px; text-align: right; color: var(--tx); line-height: 1; }
+  .fsh > div { font-weight: normal; }
+  .fpgrip { position: absolute; left: -1px; top: -1px; width: 12px; height: 12px; cursor: nwse-resize; z-index: 1; touch-action: none;
+    background: linear-gradient(135deg, var(--acc) 0 2px, transparent 2px) ; opacity: .5; }
+  .fpgrip:hover { opacity: 1; }
   .fship.dead { opacity: .45; text-decoration: line-through; }
   .fship.idle .fsname { color: var(--mut); }
   .fdot { width: 7px; height: 7px; border-radius: 50%; background: var(--mut); display: inline-block; }
@@ -639,8 +651,9 @@
   .fmore { border: 0; background: transparent; color: var(--acc); font-size: 11px; text-align: left; padding: 2px 0; cursor: pointer; }
   .fnone { font-size: 12px; padding: 4px; }
   /* The pin button on rows and cards */
-  .fpin { border: 0; background: transparent; color: var(--mut); opacity: .35; cursor: pointer; padding: 0 3px; height: 18px; display: inline-flex; align-items: center; vertical-align: middle; }
-  .fpin:hover { opacity: 1; color: var(--acc); }
+  .fpin { position: relative; top: 2px; align-self: center; border: 0; background: transparent; color: var(--mut); opacity: 0; cursor: pointer; padding: 0 3px; height: 18px; display: inline-flex; align-items: center; vertical-align: middle; }
+  .srow:hover .fpin, .shipcard:hover .fpin, .fleetrow:hover .fpin, .colcard:hover .fpin, tr:hover .fpin { opacity: .55; }
+  .fpin:hover, .srow .fpin:hover, tr .fpin:hover { opacity: 1; color: var(--acc); }
   .fpin.on { opacity: 1; color: var(--acc); }
   .fpin.on svg path:first-child { fill: currentColor; }
   @media (min-width: 1100px) { body.log-open .toasts { right: 396px; } }
@@ -1716,6 +1729,7 @@
   <div id="logList" class="loglist"></div>
 </aside>
 <aside id="follow" class="follow" hidden>
+  <div class="fpgrip" id="followGrip" title="Drag to resize"></div>
   <div class="fphead" id="followHead" title="Drag to move"><b>Following</b><em id="followCount"></em>
     <button type="button" class="ficon ftog" id="followAuto" title="Battles: show the battles your ships are in by themselves">⚔ Auto</button>
     <button type="button" class="ficon" id="followFold"></button></div>
@@ -8006,7 +8020,7 @@ function followShipCard(it) {
   const where = [s.system, plain(s.missionText) || missionPhrase(s.mission)].filter(Boolean).map(esc).join(' · ');
   const comp = [s.componentsDestroyed ? `⚙ ${s.componentsDestroyed} destroyed` : '', s.componentsDamaged ? `⚙ ${s.componentsDamaged} damaged` : ''].filter(Boolean).join(' · ');
   return `<div class="fcard${it.inBattle ? ' fight' : ''}">
-    <div class="fchead"><span class="sicon">${icon(shipCategory(s), 14)}</span><span class="fcname">${fgo('ship', s.id, s.name)}<small>${esc(kindText(s))}</small></span>${it.inBattle ? fsword(1) : ''}${funpin(it.key)}</div>
+    <div class="fchead"><span class="sicon">${icon(shipCategory(s), 14)}</span><span class="fcname">${fgo('ship', s.id, s.name)}<small>${esc(kindText(s))}</small></span>${it.inBattle ? fsword(1) : ''}${fgoBtn('ship', s.id)}${funpin(it.key)}</div>
     ${where ? `<div class="fcline">${where}</div>` : ''}
     <div class="fbars">${s.progress != null ? fbar('Built', s.progress) : fbar('Hull', s.damage != null ? 1 - s.damage : null, 'hull')}${fbar('Shields', s.shields)}${s.isBase ? '' : fbar('Fuel', s.fuel, 'fuel')}</div>
     ${comp ? `<div class="fcline warn">${comp}</div>` : ''}
@@ -8020,7 +8034,7 @@ function followFleetCard(it) {
   const damaged = ships.filter(s => s.damage > 0 || s.componentsDamaged || s.componentsDestroyed).length;
   const sys = f.system ? ' · ' + fgo('orb', f.systemStarId, f.system) : '';
   return `<div class="fcard${it.inBattle ? ' fight' : ''}">
-    <div class="fchead"><span class="sicon">${icon(f.roleKey && CATEGORY_ICON[f.roleKey] ? f.roleKey : 'Military', 14)}</span><span class="fcname">${fgo('fleet', f.id, f.name, 'Select the fleet in the game')}<small><span>${ships.length} ship${ships.length === 1 ? '' : 's'}</span>${f.strength ? `<span> · </span><span>strength ${fmt.big(f.strength)}</span>` : ''}${sys}</small></span>${it.inBattle ? fsword(it.inBattle) : ''}${funpin(it.key)}</div>
+    <div class="fchead"><span class="sicon">${icon(f.roleKey && CATEGORY_ICON[f.roleKey] ? f.roleKey : 'Military', 14)}</span><span class="fcname">${fgo('fleet', f.id, f.name, 'Select the fleet in the game')}<small><span>${ships.length} ship${ships.length === 1 ? '' : 's'}</span>${f.strength ? `<span> · </span><span>strength ${fmt.big(f.strength)}</span>` : ''}${sys}</small></span>${it.inBattle ? fsword(it.inBattle) : ''}${fgoBtn('fleet', f.id, 'Select the fleet in the game')}${funpin(it.key)}</div>
     <div class="fcline">${esc(plain(f.missionText) || 'No mission')}</div>
     <div class="fbars">${fbar('Hull', hull, 'hull')}${fbar('Shields', avg(ships, s => s.shields))}${fbar('Fuel', fuels.length ? Math.min(...fuels) : null, 'fuel')}</div>
     ${damaged ? `<div class="fcline warn">✚ ${damaged} damaged</div>` : ''}
@@ -8032,7 +8046,7 @@ function followColonyCard(it) {
   const flags = [c.rebelling ? '<span class="flag">REBELLING</span>' : '', attacked ? `<span class="flag">UNDER ATTACK${c.invaders ? ' · invaded' : ''}</span>` : ''].join('');
   const events = (c.events || []).map(e => `<span class="fev${e.bad ? ' bad' : ''}" title="${esc(e.description || '')}">${esc(e.name)}</span>`).join('');
   return `<div class="fcard${attacked || c.rebelling ? ' fight' : ''}">
-    <div class="fchead"><span class="sicon">${icon('Colonization', 14)}</span><span class="fcname">${fgo('orb', c.orbId, c.name)}<small>${esc(c.system || '')}</small></span>${funpin(it.key)}</div>
+    <div class="fchead"><span class="sicon">${icon('Colonization', 14)}</span><span class="fcname">${fgo('orb', c.orbId, c.name)}<small>${esc(c.system || '')}</small></span>${fgoBtn('orb', c.orbId)}${funpin(it.key)}</div>
     ${flags ? `<div class="fcline">${flags}</div>` : ''}
     <div class="fcline fnums"><span>Population <b>${fmt.big(c.population) ?? '–'}</b>${c.maxPopulation ? ` of ${fmt.big(c.maxPopulation)}` : ''}</span><span>Approval <b>${fmt.int(c.approval)}</b></span><span>Development <b>${fmt.pct(c.development)}</b></span></div>
     ${events ? `<div class="fcline">${events}</div>` : ''}
@@ -8042,7 +8056,7 @@ function followResearchCard(it) {
   const r = it.research;
   const state = r.state === 'latest' ? 'Researched' : r.state === 'active' ? 'Researching' : r.state === 'queued' ? `Queued${r.order ? ' #' + r.order : ''}` : 'Not queued';
   return `<div class="fcard">
-    <div class="fchead"><span class="sicon">${icon('Research', 14)}</span><span class="fcname"><a href="#" class="go" data-fres="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</a><small>${state}</small></span>${funpin(it.key)}</div>
+    <div class="fchead"><span class="sicon">${icon('Research', 14)}</span><span class="fcname"><a href="#" class="go" data-fres="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</a><small>${state}</small></span><button type="button" class="ficon" data-fres="${r.id}" title="Open it in the game's research screen">${GO_SVG}</button>${funpin(it.key)}</div>
     <div class="fbars">${r.state === 'latest' ? '' : fbar('Progress', r.progress)}</div>
   </div>`;
 }
@@ -8055,20 +8069,63 @@ function battleSide(b, side, label) {
   const key = b.id + ':' + side;
   const all = d.ships || [];
   const list = followMore.has(key) ? all : all.slice(0, 8);
-  const rows = list.map(s => `<div class="fship${s.destroyed ? ' dead' : ''}${s.fighting ? '' : ' idle'}">
-      ${s.color ? `<i class="fdot" style="background:${esc(s.color)}"></i>` : '<i class="fdot"></i>'}
-      <span class="fsname">${s.type === 'ship' && !s.destroyed ? fgo('ship', s.id, s.name || '?') : esc(s.name || '?')}<small>${esc(s.destroyed ? 'destroyed' : s.role || (s.type === 'creature' ? 'creature' : ''))}</small></span>
-      <span class="fmini" title="Hull ${fpct(s.hull)}${s.shields != null ? ' · shields ' + fpct(s.shields) : ''}"><i class="h" style="width:${(s.hull ?? 0) * 100}%"></i>${s.shields != null ? `<i class="s" style="width:${s.shields * 100}%"></i>` : ''}</span>
-    </div>`).join('');
+  const dot = color => color ? `<i class="fdot" style="background:${esc(color)}"></i>` : '<i class="fdot"></i>';
+  const hp = (hull, shields) => `<span class="fhp" title="Hull ${fpct(hull)}${shields != null ? ' · shields ' + fpct(shields) : ''}"><em>${fpct(hull)}</em><span class="fmini"><i class="h" style="width:${(hull ?? 0) * 100}%;background:${hull < 0.5 ? 'var(--bad)' : hull < 0.85 ? 'var(--warn)' : 'var(--ok)'}"></i>${shields != null ? `<i class="s" style="width:${shields * 100}%"></i>` : ''}</span></span>`;
+  const power = v => v ? `<span title="The game's strength">⚡${fmt.big(v)}</span>` : '';
+  const rows = list.map(s => {
+    const name = s.destroyed ? esc(s.name || '?') : s.type === 'ship' ? fgo('ship', s.id, s.name || '?') : s.type === 'creature' ? fgo('creature', s.id, s.name || '?') : esc(s.name || '?');
+    const sub = s.destroyed ? '<span>destroyed</span>' : [s.role ? `<span>${esc(s.role)}</span>` : s.type === 'creature' ? '<span>creature</span>' : '', power(s.strength)].filter(Boolean).join('<span> · </span>');
+    return `<div class="fship${s.destroyed ? ' dead' : ''}${s.fighting ? '' : ' idle'}">${dot(s.color)}<span class="fsname">${name}<small>${sub}</small></span>${s.destroyed ? '' : hp(s.hull, s.shields)}</div>`;
+  }).join('');
+  // Fighters and bombers: one line per kind, as the game counts them apart from the ships.
+  const CRAFT = { interceptor: ['Interceptor', 'Interceptors'], bomber: ['Bomber', 'Bombers'] };
+  const craft = (d.craft || []).map(c => {
+    const alive = c.count - c.lost;
+    const label = (CRAFT[c.kind] || [c.role, c.role])[c.count === 1 ? 0 : 1];
+    const sub = [c.lost ? `<span class="bad">${c.lost} lost</span>` : '', power(c.strength)].filter(Boolean).join('<span> · </span>');
+    return `<div class="fship craft${alive ? '' : ' dead'}${c.fighting ? '' : ' idle'}">${dot(c.color)}<span class="fsname"><span>${esc(label)} ×${c.count}</span><small>${sub}</small></span>${alive ? hp(c.hull, null) : ''}</div>`;
+  }).join('');
   const more = all.length > 8 ? `<button type="button" class="fmore" data-fmore="${key}">${followMore.has(key) ? 'Show fewer' : `+${all.length - 8} more`}</button>` : '';
   const emp = side === 'theirs' && d.empires?.length ? `<div class="femp">${d.empires.map(e => `<span><i class="fdot" style="background:${esc(e.color || 'var(--mut)')}"></i>${esc(e.name)} ${e.count}</span>`).join('')}</div>` : '';
-  return `<div class="fside"><div class="fsh"><b>${label}</b> <span>${d.count}</span>${d.lost ? `<span> · </span><span class="bad">${d.lost} lost</span>` : ''}${d.strength ? `<span> · </span><span title="The game's strength of the ones still fighting">strength ${fmt.big(d.strength)}</span>` : ''}</div>${emp}${rows || '<div class="mut fnone">No one seen yet</div>'}${more}</div>`;
+  const counts = [
+    d.count ? `<span>${d.count} ship${d.count === 1 ? '' : 's'}</span>` : '',
+    d.craftCount ? `<span>${d.craftCount} fighter${d.craftCount === 1 ? '' : 's'}</span>` : '',
+    d.lost + (d.craftLost || 0) ? `<span class="bad">${d.lost + (d.craftLost || 0)} lost</span>` : '',
+    d.strength ? `<span title="The game's strength of the ones still fighting">⚡${fmt.big(d.strength)}</span>` : '',
+  ].filter(Boolean).join('<span> · </span>');
+  return `<div class="fside"><div class="fsh"><b>${label}</b><div>${counts}</div></div>${emp}${rows}${more}${craft}${rows || craft ? '' : '<div class="mut fnone">No one seen yet</div>'}</div>`;
 }
+/**
+ * Who is ahead, as a tug of war (the idea of Crusader Kings' battle bar): each side's strength, as the game counts
+ * it, times the hull it has left, for the ones not destroyed. It moves as ships take damage and die.
+ */
+function battleBar(b) {
+  const eff = d => (d.ships || []).filter(s => !s.destroyed).reduce((n, s) => n + (s.strength || 0) * (s.hull ?? 1), 0)
+    + (d.craft || []).reduce((n, c) => n + (c.strength || 0) * (c.hull ?? 1), 0);
+  const ours = eff(b.ours) || b.ours.strength || 0, theirs = eff(b.theirs) || b.theirs.strength || 0;
+  if (!(ours > 0 && theirs > 0)) return '';   // one side unknown (a creature before the mod read its strength): no bar
+  const share = ours / (ours + theirs), pct = Math.round(share * 100);
+  const color = (b.theirs.empires || [])[0]?.color;
+  return `<div class="fwin" title="Each side's strength (the game's) times the hull it has left, for the ones not destroyed">
+    <span class="fwl">You <b>${pct}%</b></span>
+    <span class="fwbar"><i style="width:${share * 100}%"></i><i style="background:${esc(color || 'var(--bad)')}"></i></span>
+    <span class="fwr"><b>${100 - pct}%</b> Them</span></div>`;
+}
+/** The ship to center the game on for a battle: one of ours still fighting, or any of ours still there. */
+function battleFocus(b) {
+  const ours = b.ours.ships || [];
+  const s = ours.find(x => x.fighting && !x.destroyed) || ours.find(x => !x.destroyed);
+  return s ? ['ship', s.id] : b.starId ? ['orb', b.starId] : null;
+}
+const GO_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+const fgoBtn = (type, id, title = 'Go to it in the game') => id != null ? `<button type="button" class="ficon" data-tt="${esc(type)}" data-tid="${id}" title="${esc(title)}">${GO_SVG}</button>` : '';
 function followBattleCard(b) {
   const where = b.system ? fgo('orb', b.starId, b.system) : 'deep space';
   const state = b.active ? '<span class="flive">LIVE</span>' : '<span class="mut">ended</span>';
+  const focus = battleFocus(b);
   return `<div class="fcard fbattle${b.active ? ' fight' : ''}">
-    <div class="fchead"><span class="fswords">⚔</span><span class="fcname"><b>Battle at ${where}</b><small>${state}<span> · </span><span>since ${esc(b.start || '?')}</span><span> · </span><span>${b.days} day${b.days === 1 ? '' : 's'}</span></small></span><button type="button" class="ficon" data-fdismiss="${b.id}" title="Hide this battle">✕</button></div>
+    <div class="fchead"><span class="fswords">⚔</span><span class="fcname"><b>Battle at ${where}</b><small>${state}<span> · </span><span>since ${esc(b.start || '?')}</span><span> · </span><span>${b.days} day${b.days === 1 ? '' : 's'}</span></small></span>${focus ? fgoBtn(focus[0], focus[1], 'Go to the battle in the game') : ''}<button type="button" class="ficon" data-fdismiss="${b.id}" title="Hide this battle">✕</button></div>
+    ${battleBar(b)}
     <div class="fsides">${battleSide(b, 'ours', 'You')}${battleSide(b, 'theirs', 'Them')}</div>
   </div>`;
 }
@@ -8083,6 +8140,7 @@ function renderFollow() {
   for (const b of battles) followSeenBattles.add(b.id);
   panel.hidden = !follows.length && !battles.length;
   if (panel.hidden) return;
+  followSize();
   panel.style.right = followUi.right + 'px';
   panel.style.bottom = followUi.bottom + 'px';
   panel.classList.toggle('folded', !!followUi.folded);
@@ -8138,6 +8196,34 @@ $('followHead').addEventListener('pointerdown', e => {
   head.addEventListener('pointermove', move);
   head.addEventListener('pointerup', up);
 });
+/** The size chosen with the grip (none chosen: 340 wide, as tall as its cards up to 72% of the window). */
+function followSize() {
+  const panel = $('follow');
+  panel.style.width = followUi.width ? followUi.width + 'px' : '';
+  const tall = followUi.height && !followUi.folded;
+  panel.style.height = tall ? followUi.height + 'px' : '';
+  panel.style.maxHeight = tall ? 'none' : '';
+}
+// The grip at the top left corner resizes it (the bottom right corner stays where it is).
+$('followGrip').addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  const rect = $('follow').getBoundingClientRect();
+  const start = { x: e.clientX, y: e.clientY, w: rect.width, h: rect.height };
+  const grip = $('followGrip');
+  grip.setPointerCapture(e.pointerId);
+  const move = ev => {
+    followUi.width = Math.round(Math.max(260, Math.min(innerWidth - followUi.right, start.w - (ev.clientX - start.x))));
+    followUi.height = Math.round(Math.max(120, Math.min(innerHeight - followUi.bottom, start.h - (ev.clientY - start.y))));
+    if (followUi.folded) { followUi.folded = false; followSig = ''; renderFollow(); }
+    followSize();
+  };
+  const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); saveFollowUi(); };
+  grip.addEventListener('pointermove', move);
+  grip.addEventListener('pointerup', up);
+});
+// A double click on the grip goes back to the panel's own size.
+$('followGrip').addEventListener('dblclick', () => { delete followUi.width; delete followUi.height; saveFollowUi(); followSize(); });
 window.addEventListener('resize', () => {
   followUi.right = Math.min(followUi.right, Math.max(0, innerWidth - 120));
   followUi.bottom = Math.min(followUi.bottom, Math.max(0, innerHeight - 40));

@@ -1517,7 +1517,12 @@ window.OV_PT = {
   "Battle at": "Batalha em",
   "deep space": "espaço profundo",
   "The game's strength of the ones still fighting": "A força do jogo de quem ainda luta",
-  "Pin a ship, fleet, colony or research project to follow it here.": "Fixe uma nave, frota, colônia ou pesquisa para segui-la aqui."
+  "Pin a ship, fleet, colony or research project to follow it here.": "Fixe uma nave, frota, colônia ou pesquisa para segui-la aqui.",
+  "Go to it in the game": "Ir até ele no jogo",
+  "Go to the battle in the game": "Ir até a batalha no jogo",
+  "Drag to resize": "Arraste para redimensionar",
+  "The game's strength": "A força, como o jogo conta",
+  "Each side's strength (the game's) times the hull it has left, for the ones not destroyed": "A força de cada lado (a do jogo) vezes o casco que resta, só de quem não foi destruído"
  },
  "patterns": [
   [
@@ -3593,6 +3598,18 @@ window.OV_PT = {
    "$1 · ShadowNet$2"
   ],
   [
+   "Interceptor ×(\\d+)",
+   "Interceptador ×$1"
+  ],
+  [
+   "Interceptors ×(\\d+)",
+   "Interceptadores ×$1"
+  ],
+  [
+   "(\\d+) fighters",
+   "$1 caças"
+  ],
+  [
    "Hull (\\S+) · shields (\\S+)",
    "Casco $1 · escudos $2"
   ],
@@ -4227,6 +4244,18 @@ window.OV_PT = {
   [
    "([^·]+) · Story( ·)?",
    "$1 · História$2"
+  ],
+  [
+   "Bomber ×(\\d+)",
+   "Bombardeiro ×$1"
+  ],
+  [
+   "Bombers ×(\\d+)",
+   "Bombardeiros ×$1"
+  ],
+  [
+   "1 fighter",
+   "1 caça"
   ],
   [
    "1 lost",

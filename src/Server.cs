@@ -296,7 +296,7 @@ internal static class Server
             Send(response, 202, contentTypes[".json"], "{\"queued\":true}");
             return;
         }
-        if (body == null || (body.Type != "ship" && body.Type != "orb" && body.Type != "fleet") || body.Id <= 0)
+        if (body == null || (body.Type != "ship" && body.Type != "orb" && body.Type != "fleet" && body.Type != "creature") || body.Id <= 0)
         {
             Send(response, 400, contentTypes[".json"], "{\"error\":\"expected {type: ship|orb|fleet, id}\"}");
             return;

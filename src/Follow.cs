@@ -151,6 +151,8 @@ internal static class Follow
         public double Strength;
         public bool Destroyed;
         public bool Fighting;
+        /// <summary>Fighters and bombers: the game counts them apart ("5 naves, 6 caças"), and so does the card.</summary>
+        public string Craft;
     }
 
     private sealed class Battle
@@ -186,12 +188,26 @@ internal static class Follow
 
         private static object Side(Dictionary<string, Fighter> side) => new
         {
-            count = side.Count,
-            lost = side.Values.Count(f => f.Destroyed),
+            count = side.Values.Count(f => f.Craft == null),
+            lost = side.Values.Count(f => f.Craft == null && f.Destroyed),
+            craftCount = side.Values.Count(f => f.Craft != null),
+            craftLost = side.Values.Count(f => f.Craft != null && f.Destroyed),
             strength = Math.Round(side.Values.Where(f => !f.Destroyed).Sum(f => f.Strength)),
             empires = side.Values.Where(f => f.Empire != null).GroupBy(f => f.Empire)
                 .Select(g => new { name = g.Key, color = g.First().Color, count = g.Count() }).ToList(),
-            ships = side.Values
+            // Fighters and bombers in one line per kind: how many, how many lost, their hull on average.
+            craft = side.Values.Where(f => f.Craft != null).GroupBy(f => f.Craft).Select(g => new
+            {
+                kind = g.Key,
+                role = g.First().Role,
+                count = g.Count(),
+                lost = g.Count(f => f.Destroyed),
+                hull = g.Any(f => !f.Destroyed) ? Math.Round(g.Where(f => !f.Destroyed).Average(f => f.Hull ?? 0), 3) : 0,
+                strength = Math.Round(g.Where(f => !f.Destroyed).Sum(f => f.Strength)),
+                fighting = g.Any(f => f.Fighting),
+                color = g.First().Color,
+            }).ToList(),
+            ships = side.Values.Where(f => f.Craft == null)
                 .OrderBy(f => f.Destroyed).ThenByDescending(f => f.Fighting).ThenByDescending(f => f.Strength)
                 .Take(MaxSide)
                 .Select(f => new
@@ -204,6 +220,7 @@ internal static class Follow
                     color = f.Color,
                     hull = f.Hull,
                     shields = f.Shields,
+                    strength = Math.Round(f.Strength),
                     destroyed = f.Destroyed,
                     fighting = f.Fighting,
                 }).ToList(),
@@ -331,6 +348,12 @@ internal static class Follow
                 f.Type = "ship";
                 f.Id = ship.ShipId;
                 f.Role = Safe(() => TextHelper.ResolveDescription(ship.Role));
+                f.Craft = ship.Role switch
+                {
+                    ShipRole.FighterInterceptor => "interceptor",
+                    ShipRole.FighterBomber => "bomber",
+                    _ => null,
+                };
                 f.Empire = Safe(() => owner?.Name);
                 f.Color = Safe(() => owner == null ? null : Hex(owner.PrimaryColor));
             }
@@ -369,9 +392,21 @@ internal static class Follow
                 f.Name = Safe(() => creature.Name) ?? f.Name;
                 f.Destroyed = Safe(() => creature.IsDestroyed);
                 f.Hull = f.Destroyed ? 0 : Level(Safe(() => creature.HealthLevel));
+                // The game's FORÇA for a creature (its selection panel: Vordikar 5,041, 2026-12-01).
+                float power = Safe(() => creature.CalculateStrength(creature.Weapons));
+                if (!f.Destroyed && float.IsFinite(power) && power > 0)
+                {
+                    f.Strength = power;
+                }
+                if (probedCreatures.Add(creature.CreatureId) && probedCreatures.Count <= 10)
+                {
+                    Log.Info($"Creature {f.Name}: HealthLevel {Safe(() => creature.HealthLevel)} Health {Safe(() => creature.Health)} FullHealth {Safe(() => creature.FullHealth)} strength {power}");
+                }
                 break;
         }
     }
+
+    private static readonly HashSet<int> probedCreatures = new();
 
     private static double? Level(float value) => float.IsFinite(value) ? Math.Round(Math.Clamp(value, 0f, 1f), 3) : null;
 
