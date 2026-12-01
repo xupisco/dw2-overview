@@ -1659,7 +1659,8 @@ window.OV_PT = {
   "Hide its ships": "Esconder as naves",
   "At peace": "Em paz",
   "never at war": "nunca em guerra",
-  "1 battle now": "1 batalha agora"
+  "1 battle now": "1 batalha agora",
+  "1 pinned": "1 fixado"
  },
  "patterns": [
   [
@@ -4577,6 +4578,10 @@ window.OV_PT = {
   [
    "(\\d+) coming",
    "$1 a caminho"
+  ],
+  [
+   "(\\d+) pinned",
+   "$1 fixados"
   ]
  ]
 };

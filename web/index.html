@@ -2032,7 +2032,7 @@
 </aside>
 <aside id="follow" class="follow" hidden>
   <div class="fpgrip br" id="followGrip2" title="Drag to resize"></div>
-  <div class="fphead" id="followHead" title="Drag to move · double click: fit the height"><b>Following</b><em id="followCount"></em>
+  <div class="fphead" id="followHead" title="Drag to move · double click: fit the height"><b data-no-i18n>PiP</b><em id="followCount"></em>
     <button type="button" class="ficon ftog" id="followAuto" title="Battles: show the battles your ships are in by themselves">⚔ Auto</button>
     <button type="button" class="ficon" id="followFold"></button>
     <button type="button" class="ficon" id="followClose" title="Stop following everything and close">✕</button></div>
@@ -9072,7 +9072,10 @@ function renderFollow() {
   panel.style.right = followUi.right + 'px';
   followSize();
   panel.classList.toggle('folded', !!followUi.folded);
-  $('followCount').textContent = `${follows.length}${live ? ` · ⚔ ${live}` : ''}`;
+  // Only what is there: the things pinned, the battles going on (each told in the tooltip)
+  const tr = window.OV_TRANSLATE || (x => x);
+  $('followCount').textContent = [follows.length ? String(follows.length) : '', live ? `⚔ ${live}` : ''].filter(Boolean).join(' · ');
+  $('followCount').title = [follows.length ? tr(`${follows.length} pinned`) : '', live ? tr(`${live} battle${live === 1 ? '' : 's'} now`) : ''].filter(Boolean).join(' · ');
   $('followFold').textContent = followUi.folded ? '▸' : '▾';
   $('followFold').title = followUi.folded ? 'Open the panel' : 'Fold the panel';
   $('followAuto').classList.toggle('on', !!followUi.battles);
