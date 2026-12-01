@@ -57,7 +57,7 @@
 
   /* Header: brand, tabs with counts, tools; then the status line */
   body > header { position: sticky; top: 0; z-index: 5; background: var(--hdr); backdrop-filter: blur(6px); }
-  .hrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 16px; }
+  .hrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px 6px; }
   .brand { display: flex; align-items: center; gap: 10px; flex: none; border: 0; background: transparent; color: inherit; padding: 0; cursor: pointer; font: inherit; }
   .brand i { width: 16px; height: 16px; border: 1px solid var(--mut); transform: rotate(45deg); display: grid; place-items: center; transition: border-color .3s, box-shadow .3s; }
   .brand i::after { content: ''; width: 6px; height: 6px; background: var(--mut); transition: background .3s; }
