@@ -594,6 +594,8 @@
   .fphead em { font-style: normal; color: var(--mut); font-size: 12px; margin-right: auto; }
   .ficon { border: 0; background: transparent; color: var(--mut); min-width: 22px; height: 22px; padding: 0 5px; cursor: pointer; font-size: 12px; }
   .ficon:hover { background: var(--hover); color: var(--tx); }
+  .ficon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; flex: none; }
+  .ficon svg { display: block; }
   .ficon.ftog.on { color: var(--acc); background: var(--acc-d); }
   .fpbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px; }
   .follow.folded .fpbody { display: none; }
