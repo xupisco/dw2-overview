@@ -369,6 +369,14 @@ internal static class Chronicle
             loaded = true,
             empire = Safe(() => empire.Name),
             color = Safe(() => Hex(empire.PrimaryColor)),
+            // The header: who the empire is, since when, under whom.
+            race = Safe(() => galaxy.Races.GetById(empire.DominantRaceId)?.Name),
+            leader = Copy(Safe(() => empire.Characters)).Where(c => c != null && Safe(() => c.Active) && c.PrimaryRole == CharacterRole.Leader).Select(c => Safe(() => c.Name)).FirstOrDefault(),
+            leaderRole = Safe(() => TextHelper.ResolveDescription(CharacterRole.Leader, empire)),
+            since = items.Count > 0 ? Date(items.Min(i => i.D)) : null,
+            now = Date(Safe(() => galaxy.StarDate)),
+            colonies = Copy(empire.Colonies).Count,
+            population = Copy(empire.Colonies).Sum(o => Safe(() => (long?)o.Colony?.Population?.TotalAmount) ?? 0),
             items = items.OrderBy(i => i.D).ToList(),
             years,
         };

@@ -222,9 +222,21 @@
   "Relations: its pages": "Relações: as páginas dele",
   "Relations": "Relações",
   "Pages": "Páginas",
-  "page": "página"
+  "page": "página",
+  "Chronicle of": "Crônica de",
+  "Across": "Na horizontal",
+  "Down": "Na vertical",
+  "nothing": "nada"
  },
  "patterns": [
+  [
+   "(\\d+) years",
+   "$1 anos"
+  ],
+  [
+   "1 year",
+   "1 ano"
+  ],
   [
    "(\\d+) colonies",
    "$1 colônias"

@@ -1649,7 +1649,11 @@ window.OV_PT = {
   "Battles": "Batalhas",
   "Relations: its pages": "Relações: as páginas dele",
   "Pages": "Páginas",
-  "page": "página"
+  "page": "página",
+  "Chronicle of": "Crônica de",
+  "Across": "Na horizontal",
+  "Down": "Na vertical",
+  "nothing": "nada"
  },
  "patterns": [
   [
@@ -4443,6 +4447,14 @@ window.OV_PT = {
   [
    "([^·]+) · Story( ·)?",
    "$1 · História$2"
+  ],
+  [
+   "(\\d+) years",
+   "$1 anos"
+  ],
+  [
+   "1 year",
+   "1 ano"
   ],
   [
    "(\\d+) events",

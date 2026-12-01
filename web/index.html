@@ -711,6 +711,40 @@
   @keyframes ngspin { to { transform: rotate(360deg); } }
   .ngfoot { display: flex; flex-direction: column; gap: 4px; font-size: 12px !important; }
   .ngfoot kbd { font: 11px Barlow, sans-serif; background: var(--track); padding: 1px 5px; color: var(--tx); }
+  /* Empire > Chronicle: who, the filters, the strip of years, the timeline across or down */
+  .crhead { margin: 0 0 10px; }
+  .crhead h3 { margin: 0; font: 700 30px var(--cond); letter-spacing: .03em; }
+  .crhead h3 small { font: 600 14px var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--mut); margin-right: 6px; }
+  .crhead p { margin: 2px 0 0; color: var(--mut); font-size: 13px; } .crhead p b { color: var(--tx); font-weight: 500; }
+  .crbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .crbar .seg button svg { margin-right: 4px; vertical-align: -1px; }
+  .crbar .seg button em { margin-left: 5px; font-style: normal; color: var(--mut); }
+  .crcol header .cysum b { color: var(--tx); font-weight: 500; }
+  .crmap { display: flex; gap: 2px; align-items: flex-end; margin-bottom: 14px; padding: 8px 6px 4px; background: var(--panel); overflow-x: auto; }
+  .crm { flex: 1 0 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: transparent; cursor: pointer; padding: 2px 0; color: var(--mut); }
+  .crm:hover { background: var(--hover); color: var(--tx); }
+  .crm.quiet { opacity: .45; }
+  .crdots { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; min-height: 12px; }
+  .crdots i { width: 7px; height: 7px; border-radius: 50%; opacity: .85; }
+  .crdots em { font-style: normal; font-size: 9px; }
+  .crm small { font-size: 10px; font-variant-numeric: tabular-nums; }
+  .crh { display: flex; overflow-x: auto; padding-bottom: 8px; cursor: grab; user-select: none; scrollbar-width: thin; }
+  .crh:active { cursor: grabbing; }
+  .crcol { flex: 0 0 290px; display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+  .crcol header { position: relative; padding: 0 12px 8px; border-bottom: 2px solid var(--line); }
+  .crcol header::before { content: ''; position: absolute; left: -5px; bottom: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
+  .crcol header > b { display: block; font: 700 26px var(--cond); color: var(--acc); letter-spacing: .04em; }
+  .crcol header .cysum { font-size: 11px; }
+  .crcol.quiet { flex-basis: 70px; } .crcol.quiet header > b { font-size: 16px; color: var(--mut); } .crcol.quiet header .cysum { display: none; }
+  .crcol.quiet header::before { background: var(--track); }
+  .crcol ol { list-style: none; margin: 0; padding: 8px 8px 0 10px; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - var(--hdrh, 90px) - 320px); overflow-y: auto; scrollbar-width: thin; }
+  .crcard { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; background: var(--panel); border-left: 2px solid transparent; }
+  .crcard:hover { background: var(--hover); }
+  .crcard.cgo { cursor: pointer; }
+  .crcard .cdot { position: static; flex: none; width: 20px; height: 20px; }
+  .crcard .ctext { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .crflash { animation: crflash 1.2s ease-out; }
+  @keyframes crflash { from { background: var(--acc-d); } to { background: transparent; } }
   /* Empire > Chronicle: a timeline */
   #tab-chronicle[hidden] { display: none; }
   .chron { display: flex; flex-direction: column; gap: 18px; max-width: 980px; }
@@ -1899,7 +1933,7 @@
     <div id="galEmpires" class="galempires"></div>
   </div>
 </div>
-<div id="tab-chronicle" hidden><div id="chronList" class="chron"></div></div>
+<div id="tab-chronicle" hidden><div id="chronList"></div></div>
 <div id="tab-characters" hidden>
   <div class="dipmain"><div id="chList" class="diplist"></div><div class="dipside"><article id="chDetail" class="dipdetail chdetail"></article></div></div>
 </div>
@@ -8290,8 +8324,10 @@ function showNoGame(state, info) {
   $('ngTry').textContent = `Checking every 2 seconds · ${new Date().toLocaleTimeString(window.OV_LANG === 'pt' ? 'pt-BR' : undefined)}`;
 }
 
-// ---- Empire > Chronicle: the story of the game as a timeline, by year (newest first, or from the start) ----
-let crData = null, crSig = '', crOldest = lsGet('overview.crOldest', '') === '1';
+// ---- Empire > Chronicle: the story of the game. On top who the empire is; then a strip of the years with a dot per
+// event (hover: the year and what happened; click: go there); then the timeline, across (a column per year, the
+// newest at the right) or down (by year, newest first or from the start).
+let crData = null, crSig = '', crOldest = lsGet('overview.crOldest', '') === '1', crView = lsGet('overview.crView', 'across');
 const crKinds = new Set();   // the kinds shown; none chosen shows all
 const CR_KINDS = [['colony', 'Colonies', 'Colonization', 'var(--ok)'], ['contact', 'Contacts', 'Exploration', 'var(--acc)'], ['war', 'Wars', 'Attack', 'var(--bad)'],
   ['battle', 'Battles', 'Military', 'var(--s2)'], ['diplomacy', 'Treaties', 'Treaty', 'var(--s6)'], ['research', 'Research', 'Research', 'var(--s7)'],
@@ -8309,48 +8345,130 @@ function crText(e) {
   const who = ['character', 'research', 'spy'].includes(e.kind) && e.who?.length ? `<b>${esc(e.who[0])}</b><span>: </span>` : '';
   return who + esc(plain(e.text || ''));
 }
+const crPlain = e => e.kind === 'contact' ? `First contact with ${e.text}` : e.kind === 'milestone' ? (e.what === 'colonies' ? `${e.amount} colonies` : `Population ${fmt.big(e.amount)}`)
+  : e.kind === 'battle' ? `Battle at ${e.text || 'deep space'}` : plain(e.text || '');
+const crGo = e => e.refId != null && (e.refType === 'orb' || e.refType === 'ship') ? ` data-tt="${e.refType}" data-tid="${e.refId}"` : '';
+function crEntry(e, card) {
+  const [, , ic, color] = crKind(e.kind);
+  const go = crGo(e);
+  return `<li class="${card ? 'crcard' : 'ce'}${go ? ' cgo' : ''}"${go} title="${esc(crPlain(e))}"><span class="cdot" style="--c:${color}">${icon(ic, 12)}</span><div class="cbody"><div class="ctext">${crText(e)}</div><small>${esc((e.date || '').slice(5))}</small></div></li>`;
+}
 function renderChronicle() {
-  if (!crData || !crData.loaded) { $('crfilters').innerHTML = ''; $('chronList').innerHTML = '<div class="empty">No game loaded.</div>'; crSig = ''; return; }
+  const box = $('chronList');
+  if (!crData || !crData.loaded) { $('crfilters').innerHTML = ''; box.innerHTML = '<div class="empty">No game loaded.</div>'; crSig = ''; return; }
   const q = $('search').value.trim().toLowerCase();
   const all = crData.items || [];
   const counts = new Map();
   for (const e of all) counts.set(e.kind, (counts.get(e.kind) || 0) + 1);
   const shown = all.filter(e => (!crKinds.size || crKinds.has(e.kind)) && (!q || [e.text, ...(e.who || [])].some(v => v && v.toLowerCase().includes(q))));
-  const sig = JSON.stringify([crData.items.length, crData.items[crData.items.length - 1]?.d, [...crKinds], crOldest, q]);
+  const sig = JSON.stringify([all.length, all[all.length - 1]?.d, [...crKinds], crOldest, crView, q, crData.leader, crData.colonies]);
   if (sig === crSig) return;
   crSig = sig;
-  $('crfilters').innerHTML = `<span class="seg" title="What to show; none chosen shows all">${CR_KINDS.filter(([k]) => counts.get(k)).map(([k, label, ic]) =>
-      `<button type="button" data-crk="${k}" class="${!crKinds.size || crKinds.has(k) ? 'on' : ''}">${icon(ic, 12)}${label}<em>${counts.get(k)}</em></button>`).join('')}</span>`
-    + `<span class="seg"><button type="button" data-crorder="new" class="${crOldest ? '' : 'on'}">Newest first</button><button type="button" data-crorder="old" class="${crOldest ? 'on' : ''}">From the start</button></span>`;
+  $('crfilters').innerHTML = '';
   $('count').textContent = `${shown.length} of ${all.length}`;
-  if (!all.length) { $('chronList').innerHTML = '<div class="empty">Nothing yet. The chronicle fills in from your characters\' histories, first contacts, battles and the game\'s news.</div>'; return; }
+  // Who: the empire's name in its color, its race, since when, under whom, today's size.
+  const years = crData.since && crData.now ? Math.max(0, (+crYear(crData.now)) - (+crYear(crData.since))) : null;
+  const who = [crData.race ? esc(crData.race) : '', crData.since ? `since ${esc(crYear(crData.since))}` : '', years ? `${years} year${years === 1 ? '' : 's'}` : '',
+    crData.leader ? `<span>${esc(crData.leaderRole || 'Leader')}</span> <b>${esc(crData.leader)}</b>` : '',
+    `<span>${crData.colonies} colon${crData.colonies === 1 ? 'y' : 'ies'}</span>`, crData.population ? `<span>${fmt.big(crData.population)}</span>` : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('<span> · </span>');
+  const head = `<div class="crhead"><h3 style="color:${esc(crData.color || 'var(--acc)')}"><small>Chronicle of</small> ${esc(crData.empire || '')}</h3><p>${who}</p></div>`;
+  const bar = `<div class="crbar"><span class="seg crkinds" title="What to show; none chosen shows all">${CR_KINDS.filter(([k]) => counts.get(k)).map(([k, label, ic]) =>
+      `<button type="button" data-crk="${k}" class="${!crKinds.size || crKinds.has(k) ? 'on' : ''}">${icon(ic, 12)}${label}<em>${counts.get(k)}</em></button>`).join('')}</span>
+    <span class="seg"><button type="button" data-crview="across" class="${crView === 'across' ? 'on' : ''}">Across</button><button type="button" data-crview="down" class="${crView === 'down' ? 'on' : ''}">Down</button></span>
+    ${crView === 'down' ? `<span class="seg"><button type="button" data-crorder="new" class="${crOldest ? '' : 'on'}">Newest first</button><button type="button" data-crorder="old" class="${crOldest ? 'on' : ''}">From the start</button></span>` : ''}</div>`;
+  if (!all.length) { box.innerHTML = head + '<div class="empty">Nothing yet. The chronicle fills in from your characters\' histories, first contacts, battles and the game\'s news.</div>'; return; }
   const byYear = new Map();
   for (const e of shown) { const y = crYear(e.date); if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(e); }
   const yearsInfo = new Map((crData.years || []).map(y => [y.year, y]));
-  let years = [...byYear.keys()].sort();
-  if (!crOldest) years = years.reverse();
-  $('chronList').innerHTML = years.map(y => {
-    const list = byYear.get(y).slice().sort((a, b) => crOldest ? a.d - b.d : b.d - a.d);
-    const info = yearsInfo.get(y);
-    const sum = [
+  // Every year from the first to the last, quiet ones too: the strip and the columns show the time as it passed.
+  const known = [...byYear.keys()].map(Number).filter(n => !isNaN(n));
+  const first = known.length ? Math.min(...known) : null, last = known.length ? Math.max(+crYear(crData.now) || 0, ...known) : null;
+  const allYears = first == null ? [] : Array.from({ length: last - first + 1 }, (_, i) => String(first + i));
+  // The strip: a column per year, a dot per event (by kind), the year below; hover tells, click goes.
+  const MAXDOTS = 8;
+  const strip = `<div class="crmap">${allYears.map(y => {
+    const list = (byYear.get(y) || []).slice().sort((a, b) => a.d - b.d);
+    const tr = window.OV_TRANSLATE || (x => x);   // a tooltip built from parts: each part in the language on screen
+    const tip = list.length ? `${y}: ${CR_KINDS.map(([k, label]) => { const n = list.filter(e => e.kind === k).length; return n ? `${n} ${tr(label).toLowerCase()}` : ''; }).filter(Boolean).join(', ')}` : `${y}: ${tr('nothing')}`;
+    const dots = list.slice(0, MAXDOTS).map(e => `<i style="background:${crKind(e.kind)[3]}"></i>`).join('') + (list.length > MAXDOTS ? `<em>+${list.length - MAXDOTS}</em>` : '');
+    return `<button type="button" class="crm${list.length ? '' : ' quiet'}" data-cry="${y}" title="${esc(tip)}"><span class="crdots">${dots}</span><small>${y}</small></button>`;
+  }).join('')}</div>`;
+  const sum = y => {
+    const info = yearsInfo.get(y), n = (byYear.get(y) || []).length;
+    return [
       info && info.coloniesTo >= 0 ? `<span>Colonies <b>${info.coloniesFrom === info.coloniesTo ? info.coloniesTo : `${info.coloniesFrom} → ${info.coloniesTo}`}</b></span>` : '',
       info && info.populationTo > 0 ? `<span>Population <b>${fmt.big(info.populationFrom)} → ${fmt.big(info.populationTo)}</b></span>` : '',
-      `<span>${list.length} event${list.length === 1 ? '' : 's'}</span>`,
+      `<span>${n} event${n === 1 ? '' : 's'}</span>`,
     ].filter(Boolean).join('<span> · </span>');
-    return `<section class="cy"><header class="cyh"><b>${esc(y)}</b><span class="cysum">${sum}</span></header><ol class="cyl">${list.map(e => {
-      const [, , ic, color] = crKind(e.kind);
-      const go = e.refId != null && (e.refType === 'orb' || e.refType === 'ship') ? ` data-tt="${e.refType}" data-tid="${e.refId}"` : '';
-      return `<li class="ce${go ? ' cgo' : ''}"${go}><span class="cdot" style="--c:${color}">${icon(ic, 12)}</span><div class="cbody"><div class="ctext">${crText(e)}</div><small>${esc((e.date || '').slice(5))}</small></div></li>`;
-    }).join('')}</ol></section>`;
-  }).join('');
+  };
+  let body;
+  if (crView === 'across') {
+    body = `<div class="crh" id="crh">${allYears.map(y => {
+      const list = (byYear.get(y) || []).slice().sort((a, b) => a.d - b.d);
+      return `<section class="crcol${list.length ? '' : ' quiet'}" data-cryear="${y}"><header><b>${y}</b><span class="cysum">${sum(y)}</span></header>${list.length ? `<ol>${list.map(e => crEntry(e, true)).join('')}</ol>` : ''}</section>`;
+    }).join('')}</div>`;
+  } else {
+    let ys = [...byYear.keys()].sort();
+    if (!crOldest) ys = ys.reverse();
+    body = `<div class="chron">${ys.map(y => {
+      const list = byYear.get(y).slice().sort((a, b) => crOldest ? a.d - b.d : b.d - a.d);
+      return `<section class="cy" data-cryear="${y}"><header class="cyh"><b>${esc(y)}</b><span class="cysum">${sum(y)}</span></header><ol class="cyl">${list.map(e => crEntry(e, false)).join('')}</ol></section>`;
+    }).join('')}</div>`;
+  }
+  const keepLeft = $('crh')?.scrollLeft;
+  box.innerHTML = head + bar + strip + body;
+  const crh = $('crh');
+  if (crh) crh.scrollLeft = keepLeft != null && !crJumpEnd ? keepLeft : crh.scrollWidth;
+  crJumpEnd = false;
 }
-$('crfilters').addEventListener('click', e => {
+let crJumpEnd = true;   // the first time across: the newest year in view
+/** The strip's click: the year in view (across: scrolled to its column; down: scrolled to its chapter). */
+function crJump(y) {
+  const target = $('chronList').querySelector(`[data-cryear="${y}"]`);
+  if (!target) return;
+  const crh = $('crh');
+  if (crh) crh.scrollTo({ left: target.offsetLeft - crh.offsetLeft - 8, behavior: 'smooth' });
+  else target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  target.classList.add('crflash');
+  setTimeout(() => target.classList.remove('crflash'), 1200);
+}
+$('chronList').addEventListener('click', e => {
   const k = e.target.closest('[data-crk]');
   if (k) { const v = k.dataset.crk; if (!crKinds.size) { crKinds.add(v); } else if (crKinds.has(v)) { crKinds.delete(v); } else crKinds.add(v); crSig = ''; renderChronicle(); return; }
   const o = e.target.closest('[data-crorder]');
-  if (o) { crOldest = o.dataset.crorder === 'old'; lsSet('overview.crOldest', crOldest ? '1' : ''); crSig = ''; renderChronicle(); }
+  if (o) { crOldest = o.dataset.crorder === 'old'; lsSet('overview.crOldest', crOldest ? '1' : ''); crSig = ''; renderChronicle(); return; }
+  const v = e.target.closest('[data-crview]');
+  if (v) { crView = v.dataset.crview; lsSet('overview.crView', crView); crSig = ''; crJumpEnd = true; renderChronicle(); return; }
+  const y = e.target.closest('[data-cry]');
+  if (y) { crJump(y.dataset.cry); return; }
+  if (crDragged) return;
+  const go = e.target.closest('[data-tt]');
+  if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); }
 });
-$('chronList').addEventListener('click', e => { const go = e.target.closest('[data-tt]'); if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); } });
+// Across: drag to move along the years, and the mouse wheel moves along them too.
+let crDrag = null, crDragged = false;
+$('chronList').addEventListener('pointerdown', e => {
+  const crh = e.target.closest('#crh');
+  if (!crh || e.button !== 0) return;
+  crDrag = { x: e.clientX, left: crh.scrollLeft, crh };
+  crDragged = false;
+});
+window.addEventListener('pointermove', e => {
+  if (!crDrag) return;
+  const dx = e.clientX - crDrag.x;
+  if (Math.abs(dx) > 4) crDragged = true;
+  if (crDragged) crDrag.crh.scrollLeft = crDrag.left - dx;
+});
+window.addEventListener('pointerup', () => { crDrag = null; setTimeout(() => { crDragged = false; }, 0); });
+$('chronList').addEventListener('wheel', e => {
+  const crh = e.target.closest('#crh');
+  if (!crh || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  // A column taller than its box scrolls itself first.
+  const col = e.target.closest('.crcol ol');
+  if (col && col.scrollHeight > col.clientHeight + 2) return;
+  e.preventDefault();
+  crh.scrollLeft += e.deltaY;
+}, { passive: false });
 
 // ---- Empire > Characters: the empire's people, by role; the list on the left, the chosen one in full on the right ----
 let chData = null, chSig = '', chRole = 'all', chSel = null;
