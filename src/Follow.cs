@@ -436,8 +436,18 @@ internal static class Follow
                 f.Hull = f.Destroyed ? 0 : Level(Safe(() => ship.HullHealthLevel));
                 float capacity = Safe(() => ship.Summary?.ShieldCapacity ?? 0f);
                 f.Shields = f.Destroyed ? 0 : capacity > 0 ? Level(Safe(() => (float)ship.Shields) / capacity) : null;
+                // The cached value is -1 until the game works it out (an escort or a frigate in a 1-on-1 kept it so a
+                // whole battle, 2026-12-01): then it is asked for.
                 float strength = Safe(() => ship.StrengthCached);
-                if (!f.Destroyed && float.IsFinite(strength))
+                if (!(strength > 0) && !f.Destroyed)
+                {
+                    strength = Safe(() => ship.CalculateStrength());
+                    if (probedStrength.Add(Safe(() => ship.ShipId)) && probedStrength.Count <= 10)
+                    {
+                        Log.Info($"Ship {f.Name}: StrengthCached not set; CalculateStrength {strength}");
+                    }
+                }
+                if (!f.Destroyed && float.IsFinite(strength) && strength > 0)
                 {
                     f.Strength = strength;
                     f.MaxStrength = Math.Max(f.MaxStrength, strength);
@@ -620,6 +630,7 @@ internal static class Follow
     public static List<object> Active(long date) => battles.Where(b => !b.Ended).Select(b => b.ToJson(date)).ToList();
 
     private static readonly HashSet<int> probedCreatures = new();
+    private static readonly HashSet<int> probedStrength = new();
 
     private static double? Level(float value) => float.IsFinite(value) ? Math.Round(Math.Clamp(value, 0f, 1f), 3) : null;
 
