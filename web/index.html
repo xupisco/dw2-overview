@@ -1139,7 +1139,7 @@
   .dvic.lead { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); } .dvic.lead b { color: var(--ok); } .dvic.lead .vb > i { background: var(--ok); }
   .dipme b { font-weight: 600; font-size: inherit; font-variant-numeric: tabular-nums; margin-left: 4px; }
   .dwear { padding: 2px 8px; background: var(--track); color: var(--mut); white-space: nowrap; }
-  .dwear b { color: var(--tx); }
+  .dwear b { color: var(--tx); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 4px; }
   .dwear.hot { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); } .dwear.hot b { color: var(--bad); }
   .dipme em { font-style: normal; }
   .dstat small { font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
@@ -8846,7 +8846,9 @@ function renderWars() {
   }
   const wars = listed.sort((a, b) => rank(a) - rank(b) || ((b.battles?.count || 0) - (a.battles?.count || 0)) || warName(a).localeCompare(warName(b)));
   const sel = wars.find(w => w.id === warSel);
-  const head = `<div class="whead"><button type="button" class="tool" data-warmap title="The Galaxy map in its War mode">See on the map</button>${warData.weariness > 0 ? `<span>Your war weariness <b class="down">${Math.round(warData.weariness)}</b> <em>${esc(warData.wearinessText || '')}</em></span>` : ''}<span>${wars.some(w => w.atWar) ? `${wars.filter(w => w.atWar).length} at war` : 'At peace'}</span></div>`;
+  const head = `<div class="whead"><button type="button" class="tool" data-warmap title="The Galaxy map in its War mode">See on the map</button><span>${wars.some(w => w.atWar) ? `${wars.filter(w => w.atWar).length} at war` : 'At peace'}</span></div>`;
+  // At the right of the line under the title, as on Diplomacy: your war weariness, always (grey at 0, red above).
+  const wear = warData.weariness == null ? '' : `<span class="dwear${warData.weariness > 0 ? ' hot' : ''}" title="War weariness grows while at war, and fast with losses; high, colonies grow unhappy${warData.wearinessText ? ' · ' + esc(warData.wearinessText) : ''}">War weariness <b>${Math.round(warData.weariness)}</b></span>`;
   const warsHtml = `<section class="wsec"><h4 class="wlogh" title="Who you are at war with, or have fought">Adversaries <em>${wars.length}</em></h4>${wars.length ? `<div class="wcards">${wars.map(warCardHtml).join('')}</div>${warDetailHtml(sel)}` : '<div class="empty">No one has fought you yet.</div>'}</section>`;
   // The log: the battles going on first (LIVE), then the finished ones; the bar is who was ahead (at the end, for those).
   const forSel = (ids, creatures) => !sel || (sel.kind === 'creature' ? creatures : ids.includes(sel.id));
@@ -8868,7 +8870,7 @@ function renderWars() {
   box.innerHTML = warNowHtml() + warsHtml + table;
   // Beside the title ("Relations › Wars"): the map button and where things stand; Diplomacy's line under it goes.
   if ($('psub').innerHTML !== head) $('psub').innerHTML = head;
-  $('count').innerHTML = '';
+  $('count').innerHTML = wear;
 }
 $('dipWars').addEventListener('click', e => {
   const show = e.target.closest('[data-wshow]');
