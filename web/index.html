@@ -717,10 +717,12 @@
   .chbar i { position: absolute; inset: 0 auto 0 0; background: var(--acc-d); border-right: 1px solid var(--acc); }
   .chbar em { position: relative; display: block; text-align: center; font-style: normal; font-size: 12px; line-height: 16px; }
   .chfrom { color: var(--mut); font-size: 12px; text-align: center; }
-  .chevents { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 13px; max-height: 260px; overflow-y: auto; }
+  .chevents { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; font-size: 13px; max-height: 260px; overflow-y: auto; }
   .chevents li small { color: var(--mut); margin-right: 8px; font-variant-numeric: tabular-nums; }
   .chevents li.major { color: var(--tx); font-weight: 500; }
   .chevents li:not(.major) { color: var(--mut); }
+  .chevents li { padding: 3px 6px; }
+  .chevents li:hover { background: var(--hover); color: var(--tx); }
   .chtraits { display: flex; flex-wrap: wrap; gap: 5px; }
   .chtraits .tag { cursor: help; }
   /* Diplomacy > Wars */
