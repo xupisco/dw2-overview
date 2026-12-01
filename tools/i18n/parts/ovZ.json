@@ -164,9 +164,25 @@
   "Go to where they are, in the game": "Ir até onde está, no jogo",
   "By role, as the game keeps them": "Por função, como o jogo separa",
   "automated": "automático",
-  "No characters.": "Nenhum personagem."
+  "No characters.": "Nenhum personagem.",
+  "Waiting for Distant Worlds 2": "Esperando o Distant Worlds 2",
+  "Start the game with the Empire Overview mod on (through the DW2 Mod Launcher). This page connects by itself as soon as the game is up.": "Abra o jogo com o mod Empire Overview ligado (pelo DW2 Mod Launcher). A página conecta sozinha assim que o jogo estiver aberto.",
+  "Not answering yet": "Ainda não respondeu",
+  "Then load a save or start a new game": "Depois, carregue um save ou comece um jogo novo",
+  "No game loaded": "Nenhuma partida carregada",
+  "The game is open. Load a save or start a new game: the page fills in by itself.": "O jogo está aberto. Carregue um save ou comece um jogo novo: a página se preenche sozinha.",
+  "Connected": "Conectado",
+  "Waiting for a game to load": "Esperando uma partida carregar",
+  "Distant Worlds 2 open, with this mod": "Distant Worlds 2 aberto, com este mod",
+  "A game loaded": "Uma partida carregada",
+  "In the game,": "No jogo,",
+  "opens this page.": "abre esta página."
  },
  "patterns": [
+  [
+   "Checking every 2 seconds · (.+)",
+   "Verificando a cada 2 segundos · $1"
+  ],
   [
    "([\\d.]+) years in service",
    "$1 anos de serviço"

@@ -20,6 +20,10 @@ Unreleased
   scientists, spies and ambassadors, by role: where each one is (a link to
   it in the game), skills, traits (once the game shows them), a spy's
   mission and their latest events. A fleet's admiral opens it.
+- A waiting screen instead of an empty page: while the game is closed, or
+  open with no game loaded, it shows which step is missing and connects by
+  itself.
+- Follow panel: folding keeps its header in place (it shrinks up to it).
 - The top menu groups the pages: Economy holds Resources, Construction and
   Research, Empire holds Colonies and Characters (its name opens the one you used last; its arrow, or a hover,
   lists them). The pages themselves are as they were. On a phone the menu

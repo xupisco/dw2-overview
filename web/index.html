@@ -668,6 +668,32 @@
   .fmini i.s { background: var(--acc); }
   .fmore { border: 0; background: transparent; color: var(--acc); font-size: 11px; text-align: left; padding: 2px 0; cursor: pointer; }
   .fnone { font-size: 12px; padding: 4px; }
+  /* Waiting for the game: the game closed, or open with no game loaded */
+  .nogame { display: grid; place-items: center; min-height: calc(100vh - var(--hdrh, 90px)); padding: 24px 16px; }
+  .nogame[hidden] { display: none; }
+  body.nogame-on main, body.nogame-on .follow, body.nogame-on .toasts { display: none !important; }
+  .ngbox { width: min(520px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .ngmark { width: 64px; height: 64px; display: grid; place-items: center; margin-bottom: 6px; }
+  .ngmark i { width: 34px; height: 34px; border: 2px solid var(--acc); transform: rotate(45deg); display: grid; place-items: center; animation: ngpulse 2.4s ease-in-out infinite; }
+  .ngmark i::after { content: ''; width: 12px; height: 12px; background: var(--acc); animation: ngcore 2.4s ease-in-out infinite; }
+  .nogame.closed .ngmark i { border-color: var(--mut); } .nogame.closed .ngmark i::after { background: var(--mut); }
+  @keyframes ngpulse { 0%, 100% { box-shadow: 0 0 0 0 var(--acc-d); opacity: .75; } 50% { box-shadow: 0 0 0 14px transparent; opacity: 1; } }
+  @keyframes ngcore { 0%, 100% { transform: scale(.7); } 50% { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .ngmark i, .ngmark i::after { animation: none; } }
+  .ngbox h2 { margin: 0; font: 600 26px var(--cond); letter-spacing: .04em; text-transform: uppercase; }
+  .ngbox > p { margin: 0; color: var(--mut); font-size: 14px; line-height: 1.5; }
+  .ngsteps { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; }
+  .ngsteps li { display: flex; gap: 12px; align-items: center; padding: 10px 14px; background: var(--panel); }
+  .ngsteps li > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+  .ngsteps small { color: var(--mut); font-size: 12px; }
+  .ngdot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--track); display: grid; place-items: center; }
+  .ngsteps li.done .ngdot { border-color: var(--ok); background: var(--ok); }
+  .ngsteps li.done .ngdot::after { content: ''; width: 5px; height: 9px; border: solid var(--bg); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+  .ngsteps li.wait .ngdot { border-color: var(--acc); border-top-color: transparent; animation: ngspin 1s linear infinite; }
+  .ngsteps li.todo { opacity: .5; }
+  @keyframes ngspin { to { transform: rotate(360deg); } }
+  .ngfoot { display: flex; flex-direction: column; gap: 4px; font-size: 12px !important; }
+  .ngfoot kbd { font: 11px Barlow, sans-serif; background: var(--track); padding: 1px 5px; color: var(--tx); }
   /* Empire > Characters */
   #tab-characters[hidden] { display: none; }
   .chrow { grid-template-columns: 1fr auto; }
@@ -1633,6 +1659,18 @@
     </div>
   </div>
 </header>
+<section id="noGame" class="nogame" hidden aria-live="polite">
+  <div class="ngbox">
+    <div class="ngmark"><i></i></div>
+    <h2 id="ngTitle"></h2>
+    <p id="ngText"></p>
+    <ol class="ngsteps">
+      <li id="ngStepGame"><span class="ngdot"></span><span><b>Distant Worlds 2 open, with this mod</b><small id="ngGameNote"></small></span></li>
+      <li id="ngStepSave"><span class="ngdot"></span><span><b>A game loaded</b><small id="ngSaveNote"></small></span></li>
+    </ol>
+    <p class="ngfoot"><span id="ngTry"></span><span>In the game, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>9</kbd> opens this page.</span></p>
+  </div>
+</section>
 
 <main>
 <div class="filters">
@@ -2355,9 +2393,12 @@ async function refresh() {
     let rows = [];
     if (!info.loaded) {
       $('status').textContent = 'Live · no game loaded';
+      showNoGame('menu', info);
+      for (const k of Object.keys(tabCounts)) delete tabCounts[k];
       $('empire').innerHTML = '';
       $('clock').innerHTML = '';
     } else {
+      showNoGame('ok');
       $('status').textContent = `Live · ${info.collectedAt}`;
       $('status').title = `updated ${info.collectedAt}, collected in ${info.collectMs} ms`;
       const eco = info.economy || {};
@@ -2442,6 +2483,9 @@ async function refresh() {
   } catch (e) {
     $('dot').classList.remove('on');
     $('status').textContent = 'game not reachable (is it running with the mod?)';
+    showNoGame('closed');
+    for (const k of Object.keys(tabCounts)) delete tabCounts[k];
+    showTabCounts();
     setFavicon(false, 0);
     document.body.classList.remove('game-paused');
     $('gamectl').hidden = true;
@@ -8078,6 +8122,31 @@ $('dipTrends').addEventListener('click', e => {
   renderDipChart();
 });
 
+// ---- Waiting for the game: shown instead of the page while the game is closed, or open with no game loaded ----
+let ngTries = 0;
+function showNoGame(state, info) {
+  const box = $('noGame');
+  const on = state !== 'ok';
+  document.body.classList.toggle('nogame-on', on);
+  box.hidden = !on;
+  if (!on) { ngTries = 0; return; }
+  ngTries++;
+  box.classList.toggle('closed', state === 'closed');
+  const step = (id, cls, note, noteId) => { $(id).className = cls; $(noteId).textContent = note; };
+  if (state === 'closed') {
+    $('ngTitle').textContent = 'Waiting for Distant Worlds 2';
+    $('ngText').textContent = 'Start the game with the Empire Overview mod on (through the DW2 Mod Launcher). This page connects by itself as soon as the game is up.';
+    step('ngStepGame', 'wait', 'Not answering yet', 'ngGameNote');
+    step('ngStepSave', 'todo', 'Then load a save or start a new game', 'ngSaveNote');
+  } else {
+    $('ngTitle').textContent = 'No game loaded';
+    $('ngText').textContent = 'The game is open. Load a save or start a new game: the page fills in by itself.';
+    step('ngStepGame', 'done', info?.mod ? `Empire Overview ${info.mod}` : 'Connected', 'ngGameNote');
+    step('ngStepSave', 'wait', 'Waiting for a game to load', 'ngSaveNote');
+  }
+  $('ngTry').textContent = `Checking every 2 seconds · ${new Date().toLocaleTimeString()}`;
+}
+
 // ---- Empire > Characters: the empire's people, by role; the list on the left, the chosen one in full on the right ----
 let chData = null, chSig = '', chRole = 'all', chSel = null;
 const CH_ROLES = [['Leader', 'Leader'], ['ColonyGovernor', 'Governors'], ['FleetAdmiral', 'Admirals'], ['TroopGeneral', 'Generals'],
@@ -8459,7 +8528,19 @@ function renderFollow() {
 
 $('follow').addEventListener('click', e => {
   const t = e.target;
-  if (t.closest('#followFold')) { followUi.folded = !followUi.folded; saveFollowUi(); followSig = ''; renderFollow(); return; }
+  if (t.closest('#followFold')) {
+    // Folding keeps the header where it is (the panel shrinks up to it, and opens down from it), though the
+    // panel is anchored at the bottom right: the anchor moves by what the top would have moved.
+    const before = $('follow').getBoundingClientRect().top;
+    followUi.folded = !followUi.folded;
+    followSig = '';
+    renderFollow();
+    const r = $('follow').getBoundingClientRect();
+    followUi.bottom = Math.round(Math.max(0, Math.min(innerHeight - r.height, followUi.bottom + (r.top - before))));
+    $('follow').style.bottom = followUi.bottom + 'px';
+    saveFollowUi();
+    return;
+  }
   if (t.closest('#followAuto')) { followUi.battles = !followUi.battles; saveFollowUi(); followSig = ''; renderFollow(); return; }
   const un = t.closest('[data-funpin]');
   if (un) { toggleFollow(un.dataset.funpin); return; }
