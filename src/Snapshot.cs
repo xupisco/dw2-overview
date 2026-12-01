@@ -310,6 +310,7 @@ internal static class Snapshot
                     pending = messages.Count(m => m.Pending),
                     // The Wars page: empires and pirates at war with us (as the game's diplomacy screen counts them).
                     wars = Safe(() => empire.Relations.CountEmpiresAtWarWith(galaxy, true)),
+                    characters = Copy(Safe(() => empire.Characters)).Count(c => c != null && Safe(() => c.Active)),
                 },
                 lastAnswer = Commands.LastAnswer,
                 audio = new { muted = Audio.Muted, music = Audio.Music, musicRestore = Audio.MusicRestore },

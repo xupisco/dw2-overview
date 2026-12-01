@@ -1572,7 +1572,28 @@ window.OV_PT = {
   "Show the ships": "Mostrar as naves",
   "Hide the ships: only the totals": "Esconder as naves: só os totais",
   "Economy: the page you used last; the arrow lists them": "Economia: a página que você usou por último; a seta lista todas",
-  "Economy: its pages": "Economia: as páginas dela"
+  "Economy: its pages": "Economia: as páginas dela",
+  "Empire: its pages": "Império: as páginas dele",
+  "Governors": "Governadores",
+  "Admirals": "Almirantes",
+  "Generals": "Generais",
+  "Scientists": "Cientistas",
+  "Spies": "Espiões",
+  "Ambassadors": "Embaixadores",
+  "Captains": "Capitães",
+  "No post": "Sem cargo",
+  "on a mission": "em missão",
+  "on the way to": "a caminho de",
+  "Skills": "Habilidades",
+  "Traits": "Traços",
+  "Latest events": "Últimos eventos",
+  "None known yet.": "Nenhuma conhecida ainda.",
+  "Not known yet: the game shows them after a while.": "Ainda não conhecidos: o jogo mostra depois de um tempo.",
+  "None.": "Nenhum.",
+  "Go to where they are, in the game": "Ir até onde está, no jogo",
+  "By role, as the game keeps them": "Por função, como o jogo separa",
+  "automated": "automático",
+  "No characters.": "Nenhum personagem."
  },
  "patterns": [
   [
@@ -3646,6 +3667,10 @@ window.OV_PT = {
   [
    "([^·]+) · Shadow Net( ·)?",
    "$1 · ShadowNet$2"
+  ],
+  [
+   "([\\d.]+) years in service",
+   "$1 anos de serviço"
   ],
   [
    "1 enemy fleet coming from (.+)",

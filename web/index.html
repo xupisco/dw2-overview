@@ -668,6 +668,17 @@
   .fmini i.s { background: var(--acc); }
   .fmore { border: 0; background: transparent; color: var(--acc); font-size: 11px; text-align: left; padding: 2px 0; cursor: pointer; }
   .fnone { font-size: 12px; padding: 4px; }
+  /* Empire > Characters */
+  #tab-characters[hidden] { display: none; }
+  .chrow { grid-template-columns: 1fr auto; }
+  .chrow .chrole { font-size: 12px; color: var(--mut); text-align: right; align-self: center; }
+  .chdetail .chsec h4 { margin: 0 0 6px; font: 600 12px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+  .chskills, .chevents { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+  .chevents li small { color: var(--mut); margin-right: 8px; font-variant-numeric: tabular-nums; }
+  .chevents li.major { color: var(--tx); font-weight: 500; }
+  .chevents li:not(.major) { color: var(--mut); }
+  .chtraits { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chtraits .tag { cursor: help; }
   /* Diplomacy > Wars */
   #dipWars { display: flex; flex-direction: column; gap: 12px; }
   #tab-wars[hidden] { display: none; }
@@ -1553,7 +1564,14 @@
           <button type="button" data-tab="research">Research <em></em></button>
         </div>
       </div>
-      <button type="button" data-tab="colonies">Colonies <em></em></button>
+      <div class="tgroup" data-group="empire">
+        <button type="button" class="tmain" data-tab="colonies">Empire <em></em></button>
+        <button type="button" class="tcaret" data-gopen="empire" title="Empire: its pages" aria-label="Empire: its pages">▾</button>
+        <div class="tmenu">
+          <button type="button" data-tab="colonies">Colonies <em></em></button>
+          <button type="button" data-tab="characters">Characters <em></em></button>
+        </div>
+      </div>
       <button type="button" data-tab="ships">Ships <em></em></button>
       <button type="button" data-tab="wars">Wars <em></em></button>
       <button type="button" data-tab="galaxy">Galaxy <em></em></button>
@@ -1663,6 +1681,7 @@
     <span id="resViews" class="seg" title="What to list"><button type="button" data-view="resources">Resources</button><button type="button" data-view="mined">Mined locations <em></em></button><button type="button" data-view="new">New locations <em></em></button></span>
   </span>
   <span id="dipfilters" class="group" hidden></span>
+  <span id="chfilters" class="group" hidden></span>
   <span id="colfilters" class="group" hidden>
     <span id="colViews" class="seg" title="What to list"><button type="button" data-colv="colonies">Colonies</button><button type="button" data-colv="new" title="The game's New Colonies: planets and moons to colonize, in the game's priority">New colonies <em></em></button></span>
     <span id="colSort" class="seg" title="Order; click the chosen one again to reverse it"></span>
@@ -1736,6 +1755,9 @@
     <div class="galtools"><button type="button" data-galzoom="in" title="Zoom in (or the mouse wheel)">+</button><button type="button" data-galzoom="out" title="Zoom out">−</button><button type="button" data-galzoom="fit" title="Fit the map: your known systems, then the whole galaxy">⤢</button><button type="button" id="galFx" title="Map effects: pulsing rings (on or off)">✦</button><button type="button" id="galFollow" class="galfollow" title="Follow the game: what you select in the game opens here (a planet, a system, or a ship's system)">⌖ Follow the game</button></div>
     <div id="galEmpires" class="galempires"></div>
   </div>
+</div>
+<div id="tab-characters" hidden>
+  <div class="dipmain"><div id="chList" class="diplist"></div><div class="dipside"><article id="chDetail" class="dipdetail chdetail"></article></div></div>
 </div>
 <div id="tab-wars" hidden><div id="dipWars"></div></div>
 <div id="tab-diplomacy" hidden>
@@ -1988,6 +2010,7 @@ const hints = {
 function renderOther() {
   setTimeout(syncFilters, 0);   // after this render has built the tab's own filters
   if (tab === 'wars') { renderWars(); return; }
+  if (tab === 'characters') { renderCharacters(); return; }
   if (tab === 'ships') { renderShips(); return; }
   if (tab === 'resources') { renderResources(); return; }
   if (tab === 'reference') { renderReference(); return; }
@@ -2272,8 +2295,10 @@ function setTab(name, fromHistory) {
   $('tab-construction').hidden = tab !== 'construction';
   if (tab !== 'construction') $('buildCards').hidden = true;
   $('buildRow').hidden = tab !== 'construction';
-  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference', 'galaxy', 'diplomacy', 'wars'].includes(tab);
+  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference', 'galaxy', 'diplomacy', 'wars', 'characters'].includes(tab);
   $('tab-wars').hidden = tab !== 'wars';
+  $('tab-characters').hidden = tab !== 'characters';
+  $('chfilters').hidden = tab !== 'characters';
   $('tab-diplomacy').hidden = tab !== 'diplomacy';
   $('tab-reference').hidden = tab !== 'reference';
   $('tab-galaxy').hidden = tab !== 'galaxy';
@@ -2298,7 +2323,7 @@ function setTab(name, fromHistory) {
   $('gfilters').dataset.sig = '';
   $('hint').textContent = hints[tab] || '';
   $('hint').hidden = !hints[tab];   // the Reference has none
-  const pageName = { wars: 'Wars' }[name] || name.charAt(0).toUpperCase() + name.slice(1);
+  const pageName = { wars: 'Wars', characters: 'Characters' }[name] || name.charAt(0).toUpperCase() + name.slice(1);
   $('ptitle').innerHTML = group ? `<span>${esc(group.querySelector('.tmain').firstChild.textContent.trim())}</span><span class="psep">›</span><span>${esc(pageName)}</span>` : esc(pageName);
   $('tabHelp').hidden = !TAB_HELP[name];
   $('ovCustomize').hidden = name !== 'overview';
@@ -2307,7 +2332,7 @@ function setTab(name, fromHistory) {
   try { localStorage.setItem('overview.tab', tab); } catch (e) { }
   lastSnapshot = null;
   other = { rows: [] };
-  if (tab === 'construction') render(); else if (tab === 'overview') renderOverview(); else if (tab === 'wars') { warSig = ''; renderWars(); } else renderOther();
+  if (tab === 'construction') render(); else if (tab === 'overview') renderOverview(); else if (tab === 'wars') { warSig = ''; renderWars(); } else if (tab === 'characters') { chSig = ''; renderCharacters(); } else renderOther();
   refresh();
 }
 
@@ -2391,6 +2416,7 @@ async function refresh() {
     if (tab === 'galaxy') { refreshGalaxy(info, data); return; }
     if (tab === 'diplomacy') { refreshDiplomacy(info, data); return; }
     if (tab === 'wars') { warData = info.loaded ? data : null; renderWars(); return; }
+    if (tab === 'characters') { chData = info.loaded ? data : null; renderCharacters(); return; }
     if (tab === 'overview') {
       const snap = 'overview' + JSON.stringify(data.ov) + JSON.stringify(info.economy) + info.loaded;
       if (snap === lastSnapshot) return;
@@ -3842,7 +3868,7 @@ function renderFleetView() {
     const warn = [damaged ? `<span class="flag" title="Ships with hull damage or damaged components">✚ ${damaged} damaged</span>` : '',
       lowFuel ? `<span class="flag" title="Ships with under a quarter of their fuel">${lowFuel} low on fuel</span>` : '',
       yard ? `<span class="mut" title="Ships being built, repaired or refitted">${yard} in yard</span>` : ''].filter(Boolean).join('');
-    const adm = f.admiral ? `<span class="fadm" title="${esc(plainLines(f.admiral.bonuses) || 'No known bonuses')}">Admiral <b>${esc(f.admiral.name)}</b></span>` : '';
+    const adm = f.admiral ? `<span class="fadm" title="${esc(plainLines(f.admiral.bonuses) || 'No known bonuses')}">Admiral <a href="#" class="go" data-chgo="${f.admiral.id}">${esc(f.admiral.name)}</a></span>` : '';
     html += `<div class="sgroup fleetrow" data-group="${esc(key)}">
       <span class="caret2">${folded ? '▸' : '▾'}</span><span class="sicon">${icon('Military')}</span>
       <div class="fbody">
@@ -8052,6 +8078,67 @@ $('dipTrends').addEventListener('click', e => {
   renderDipChart();
 });
 
+// ---- Empire > Characters: the empire's people, by role; the list on the left, the chosen one in full on the right ----
+let chData = null, chSig = '', chRole = 'all', chSel = null;
+const CH_ROLES = [['Leader', 'Leader'], ['ColonyGovernor', 'Governors'], ['FleetAdmiral', 'Admirals'], ['TroopGeneral', 'Generals'],
+  ['Scientist', 'Scientists'], ['Spy', 'Spies'], ['Ambassador', 'Ambassadors'], ['ShipCaptain', 'Captains'], ['Pirate', 'Pirates']];
+const CH_COLOR = { Leader: 'var(--s4)', ColonyGovernor: 'var(--s3)', FleetAdmiral: 'var(--s1)', TroopGeneral: 'var(--s2)', Scientist: 'var(--s7)',
+  Spy: 'var(--s5)', Ambassador: 'var(--s6)', ShipCaptain: 'var(--s8)' };
+const chOrder = r => { const i = CH_ROLES.findIndex(([k]) => k === r); return i < 0 ? 99 : i; };
+const chFree = c => !c.place && !c.destination;
+const chWhere = c => c.destination
+  ? `<span>on the way to ${c.destinationId != null ? `<a href="#" class="go" data-tt="${esc(c.destinationType)}" data-tid="${c.destinationId}">${esc(c.destination)}</a>` : esc(c.destination)}</span>${c.transferDays ? `<span> · </span><span>${c.transferDays} days</span>` : ''}`
+  : c.place ? (c.placeId != null ? `<a href="#" class="go" data-tt="${esc(c.placeType)}" data-tid="${c.placeId}">${esc(c.place)}</a>` : esc(c.place)) : '<span class="mk-warn">No post</span>';
+function renderCharacters() {
+  if (!chData || !chData.loaded) { $('chfilters').innerHTML = ''; $('chList').innerHTML = '<div class="empty">No game loaded.</div>'; $('chDetail').innerHTML = ''; chSig = ''; return; }
+  const all = chData.items || [];
+  const q = $('search').value.trim().toLowerCase();
+  const count = k => k === 'all' ? all.length : k === 'free' ? all.filter(chFree).length : all.filter(c => c.role === k).length;
+  if (chRole !== 'all' && !count(chRole)) chRole = 'all';
+  const hit = c => !q || [c.name, c.roleText, c.race, c.place, c.destination, ...(c.skills || []).map(x => x.text), ...(c.traits || []).map(x => x.name)].some(v => v && v.toLowerCase().includes(q));
+  const list = all.filter(c => (chRole === 'all' || (chRole === 'free' ? chFree(c) : c.role === chRole)) && hit(c))
+    .sort((a, b) => chOrder(a.role) - chOrder(b.role) || (a.name || '').localeCompare(b.name || ''));
+  const sel = list.find(c => c.id === chSel) || list[0];
+  const sig = JSON.stringify([chData.items, chRole, q, sel?.id]);
+  if (sig === chSig) return;
+  chSig = sig;
+  $('chfilters').innerHTML = `<span class="seg" title="By role, as the game keeps them">${[['all', 'All'], ...CH_ROLES, ['free', 'No post']].filter(([k]) => k === 'all' || count(k))
+    .map(([k, label]) => `<button type="button" data-chr="${k}" class="${k === chRole ? 'on' : ''}">${label}<em>${count(k)}</em></button>`).join('')}</span>`;
+  $('count').textContent = `${list.length} of ${all.length}`;
+  $('chList').innerHTML = list.length ? list.map(c => `<div class="diprow chrow${c === sel ? ' on' : ''}" data-ch="${c.id}" style="--c:${CH_COLOR[c.role] || 'var(--mut)'}">
+      <b class="n">${esc(c.name)}</b><span class="chrole">${esc(c.roleText || c.role)}</span>
+      <span class="dsub">${chFree(c) ? '<span class="mk-warn">No post</span>' : `<span>${esc(c.destination ? '→ ' + c.destination : c.place)}</span>`}${c.mission ? '<span> · </span><span>on a mission</span>' : ''}</span>
+    </div>`).join('') : `<div class="empty">${all.length ? 'Nothing matches the filter.' : 'No characters.'}</div>`;
+  $('chDetail').innerHTML = sel ? chDetailHtml(sel) : '';
+}
+function chDetailHtml(c) {
+  const sub = [esc(c.roleText || c.role), ...(c.otherRoles || []).map(esc), c.race ? refNameLink('race', c.race) : '', c.years != null ? `${c.years} years in service` : '', c.automated ? 'automated' : '']
+    .filter(Boolean).map(x => `<span>${x}</span>`).join('<span> · </span>');
+  const skills = (c.skills || []).filter(x => x.text);
+  const traits = c.traitsKnown ? (c.traits || []) : null;
+  return `<div class="dh"><div><h3 style="color:${CH_COLOR[c.role] || 'inherit'}">${esc(c.name)}</h3><p>${sub}</p></div>${c.placeId != null ? `<button type="button" class="tool" data-tt="${esc(c.placeType)}" data-tid="${c.placeId}" title="Go to where they are, in the game">Go to</button>` : ''}</div>
+    <div class="chsec"><h4>Where</h4><div>${chWhere(c)}</div></div>
+    ${c.mission ? `<div class="chsec"><h4>Mission</h4><div>${esc(plain(c.mission.text))}${c.mission.where ? `<small class="mut"> · ${esc(plain(c.mission.where))}</small>` : ''}</div></div>` : ''}
+    <div class="chsec"><h4>Skills</h4>${skills.length ? `<ul class="chskills">${skills.map(x => `<li>${esc(plain(x.text))}</li>`).join('')}</ul>` : '<div class="mut">None known yet.</div>'}</div>
+    <div class="chsec"><h4>Traits</h4>${traits == null ? '<div class="mut">Not known yet: the game shows them after a while.</div>' : traits.length ? `<div class="chtraits">${traits.map(t => `<span class="tag" title="${esc(plainLines(t.explain || ''))}">${esc(t.name)}</span>`).join('')}</div>` : '<div class="mut">None.</div>'}</div>
+    ${(c.events || []).length ? `<div class="chsec"><h4>Latest events</h4><ul class="chevents">${c.events.map(e => `<li${e.major ? ' class="major"' : ''}><small>${esc(e.date || '')}</small>${esc(plain(e.text))}</li>`).join('')}</ul></div>` : ''}`;
+}
+$('chfilters').addEventListener('click', e => { const b = e.target.closest('[data-chr]'); if (b) { chRole = b.dataset.chr; chSig = ''; renderCharacters(); } });
+$('chList').addEventListener('click', e => {
+  const go = e.target.closest('[data-tt]');
+  if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); return; }
+  const r = e.target.closest('[data-ch]');
+  if (r) { chSel = +r.dataset.ch; chSig = ''; renderCharacters(); }
+});
+$('chDetail').addEventListener('click', e => { const go = e.target.closest('[data-tt]'); if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); } });
+// A character's name elsewhere (the admiral of a fleet) opens them here.
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-chgo]');
+  if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  chSel = +a.dataset.chgo; chRole = 'all'; chSig = ''; setTab('characters');
+}, true);
+
 // ---- Diplomacy > Wars: a score per war (the game's own WarTracking) and the battle log (the mod's) ----
 let warData = null, warSig = '', warSel = null;
 async function loadWars() {
@@ -8460,7 +8547,7 @@ pollFollow();
 setFavicon(false, 0);
 // The tab is in the address (#ships…): Back and Forward move between tabs; a link to a tab opens it.
 // Messages has no button in the menu: the message icon at the top right opens it (Q opens the log on the side).
-const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'wars', 'colonies', 'research', 'messages', 'reference'];
+const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'wars', 'colonies', 'characters', 'research', 'messages', 'reference'];
 let [startTab, ...startRef] = location.hash.slice(1).split('/');
 if (startTab === 'reference' && startRef.length) { try { refSel = decodeURIComponent(startRef.join('/')); } catch (e) { } }
 if (startTab === 'galaxy') galLoc = galParse(startRef.join('/'));

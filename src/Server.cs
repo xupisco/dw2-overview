@@ -183,6 +183,10 @@ internal static class Server
                     Snapshot.Touch();
                     Send(response, 200, contentTypes[".json"], DiplomacyView.Json(request.QueryString["probe"] == "1"));
                     return;
+                case "/api/characters":
+                    Snapshot.Touch();
+                    Send(response, 200, contentTypes[".json"], CharactersView.Json());
+                    return;
                 case "/api/wars":
                     Snapshot.Touch();
                     Send(response, 200, contentTypes[".json"], WarsView.Json());

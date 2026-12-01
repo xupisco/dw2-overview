@@ -16,8 +16,12 @@ Unreleased
   (pulsing red), enemy fleets your empire knows are coming (amber, with
   their strength and empire), and where battles were fought before. The Wars
   view has a "See on the map" button that opens it.
+- Characters: a page with your leader, governors, admirals, generals,
+  scientists, spies and ambassadors, by role: where each one is (a link to
+  it in the game), skills, traits (once the game shows them), a spy's
+  mission and their latest events. A fleet's admiral opens it.
 - The top menu groups the pages: Economy holds Resources, Construction and
-  Research (its name opens the one you used last; its arrow, or a hover,
+  Research, Empire holds Colonies and Characters (its name opens the one you used last; its arrow, or a hover,
   lists them). The pages themselves are as they were. On a phone the menu
   lists every page.
 

@@ -136,9 +136,41 @@
   "Hide the ships: only the totals": "Esconder as naves: só os totais",
   "Economy": "Economia",
   "Economy: the page you used last; the arrow lists them": "Economia: a página que você usou por último; a seta lista todas",
-  "Economy: its pages": "Economia: as páginas dela"
+  "Economy: its pages": "Economia: as páginas dela",
+  "Empire": "Império",
+  "Characters": "Personagens",
+  "Empire: its pages": "Império: as páginas dele",
+  "Leader": "Líder",
+  "Governors": "Governadores",
+  "Admirals": "Almirantes",
+  "Generals": "Generais",
+  "Scientists": "Cientistas",
+  "Spies": "Espiões",
+  "Ambassadors": "Embaixadores",
+  "Captains": "Capitães",
+  "Pirates": "Piratas",
+  "All": "Todos",
+  "No post": "Sem cargo",
+  "on a mission": "em missão",
+  "on the way to": "a caminho de",
+  "Mission": "Missão",
+  "Skills": "Habilidades",
+  "Traits": "Traços",
+  "Latest events": "Últimos eventos",
+  "None known yet.": "Nenhuma conhecida ainda.",
+  "Not known yet: the game shows them after a while.": "Ainda não conhecidos: o jogo mostra depois de um tempo.",
+  "None.": "Nenhum.",
+  "Go to": "Ir até",
+  "Go to where they are, in the game": "Ir até onde está, no jogo",
+  "By role, as the game keeps them": "Por função, como o jogo separa",
+  "automated": "automático",
+  "No characters.": "Nenhum personagem."
  },
  "patterns": [
+  [
+   "([\\d.]+) years in service",
+   "$1 anos de serviço"
+  ],
   [
    "1 enemy fleet coming from (.+)",
    "1 frota inimiga chegando, de $1"
