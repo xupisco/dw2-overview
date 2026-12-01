@@ -680,7 +680,9 @@
   .fwbar i:first-child { background: var(--acc); transition: width .6s; }
   .fwbar i:last-child { flex: 1; }
   .fhp em { font-style: normal; font-size: 11px; text-align: right; color: var(--tx); line-height: 1; }
-  .fsh > div { font-weight: normal; }
+  .fsh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  .fshc { font-weight: normal; }
+  .bolt { color: var(--warn); vertical-align: -1px; margin-right: 2px; }
   .fpgrip { position: absolute; left: -1px; top: -1px; width: 12px; height: 12px; cursor: nwse-resize; z-index: 1; touch-action: none;
     background: linear-gradient(135deg, var(--acc) 0 2px, transparent 2px) ; opacity: .5; }
   .fpgrip:hover { opacity: 1; }
@@ -8598,6 +8600,8 @@ function warScore(w) {
 }
 const warName = w => w.kind === 'creature' ? 'Creatures' : w.name || '?';
 const warDot = w => `<i class="edot" style="background:${esc(w.color || 'var(--mut)')}"></i>`;
+/** Strength: a small drawn bolt (the emoji looked out of place). */
+const BOLT = '<svg class="bolt" width="10" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
 const LIVE_TAG = '<span class="flive">LIVE</span>';
 /** A war with a battle of ours going on now (its empire, or any creature for the creatures' row). */
 const warLiveBattles = w => (warData?.active || []).filter(b => w.kind === 'creature' ? b.theirs?.creatures : (b.theirs?.empires || []).some(e => e.id === w.id));
@@ -8625,7 +8629,7 @@ function warNowHtml() {
     </div>`;
   }).join('');
   const colonies = hit.map(c => `<div class="wnowline bad"><span class="wnk">Under attack</span><b><a href="#" class="go" data-tt="orb" data-tid="${c.orbId}">${esc(c.name)}</a></b>${c.system ? `<small>${esc(c.system)}</small>` : ''}<span>${c.attackers} attacker${c.attackers === 1 ? '' : 's'}${c.by?.length ? `: ${c.by.map(esc).join(', ')}` : ''}</span>${c.invaders ? '<span class="flag">invaded</span>' : ''}</div>`).join('');
-  const fleets = inc.map(f => `<div class="wnowline warn"><span class="wnk">Coming</span>${warDot(f)}<b>${esc(f.fleet || 'A fleet')}</b><small>${esc(f.empire || '')}</small><span>→ ${f.targetId != null ? `<a href="#" class="go" data-tt="${esc(f.targetType)}" data-tid="${f.targetId}">${esc(f.target || '?')}</a>` : esc(f.target || '?')}${f.system && f.system !== f.target ? ` (${esc(f.system)})` : ''}</span>${f.strength ? `<span>⚡${fmt.big(f.strength)}</span>` : ''}</div>`).join('');
+  const fleets = inc.map(f => `<div class="wnowline warn"><span class="wnk">Coming</span>${warDot(f)}<b>${esc(f.fleet || 'A fleet')}</b><small>${esc(f.empire || '')}</small><span>→ ${f.targetId != null ? `<a href="#" class="go" data-tt="${esc(f.targetType)}" data-tid="${f.targetId}">${esc(f.target || '?')}</a>` : esc(f.target || '?')}${f.system && f.system !== f.target ? ` (${esc(f.system)})` : ''}</span>${f.strength ? `<span>${BOLT}${fmt.big(f.strength)}</span>` : ''}</div>`).join('');
   return `<section class="wsec"><h4 class="wlogh">Now</h4>${battles ? `<div class="wnowcards">${battles}</div>` : ''}${colonies || fleets ? `<div class="wnowlist">${colonies}${fleets}</div>` : ''}</section>`;
 }
 
@@ -8862,7 +8866,7 @@ function battleSide(b, side, label) {
   // A dot in the owner's color, on their side only (on yours every ship has your color: it told nothing).
   const dot = color => side === 'ours' ? '' : color ? `<i class="fdot" style="background:${esc(color)}"></i>` : '<i class="fdot"></i>';
   const hp = (hull, shields) => `<span class="fhp" title="Hull ${fpct(hull)}${shields != null ? ' · shields ' + fpct(shields) : ''}"><em>${fpct(hull)}</em><span class="fmini"><i class="h" style="width:${(hull ?? 0) * 100}%;background:${hull < 0.5 ? 'var(--bad)' : hull < 0.85 ? 'var(--warn)' : 'var(--ok)'}"></i>${shields != null ? `<i class="s" style="width:${shields * 100}%"></i>` : ''}</span></span>`;
-  const power = v => v ? `<span title="Strength">⚡${fmt.big(v)}</span>` : '';
+  const power = v => v ? `<span title="Strength">${BOLT}${fmt.big(v)}</span>` : '';
   const shipRow = s => {
     const name = s.destroyed ? esc(s.name || '?') : s.type === 'ship' ? fgo('ship', s.id, s.name || '?') : s.type === 'creature' ? fgo('creature', s.id, s.name || '?') : esc(s.name || '?');
     const sub = s.destroyed ? '<span>destroyed</span>' : [s.role ? `<span>${esc(s.role)}</span>` : s.type === 'creature' ? '<span>creature</span>' : '', power(s.strength)].filter(Boolean).join('<span> · </span>');
@@ -8899,10 +8903,10 @@ function battleSide(b, side, label) {
     d.count ? `<span>${d.count} ship${d.count === 1 ? '' : 's'}</span>` : '',
     d.craftCount ? `<span>${d.craftCount} fighter${d.craftCount === 1 ? '' : 's'}</span>` : '',
     d.lost + (d.craftLost || 0) ? `<span class="bad">${d.lost + (d.craftLost || 0)} lost</span>` : '',
-    d.strength ? `<span title="Strength of the ones still fighting">⚡${fmt.big(d.strength)}</span>` : '',
+    d.strength ? `<span title="Strength of the ones still fighting">${BOLT}${fmt.big(d.strength)}</span>` : '',
   ].filter(Boolean).join('<span> · </span>');
-  if (followBattleFolded.has(b.id)) return `<div class="fside ${side}"><div class="fsh"><b>${label}</b><div>${counts}</div></div></div>`;
-  return `<div class="fside ${side}"><div class="fsh"><b>${label}</b><div>${counts}</div></div>${emp}${rows}${more}${craft}${rows || craft ? '' : '<div class="mut fnone">No one seen yet</div>'}</div>`;
+  if (followBattleFolded.has(b.id)) return `<div class="fside ${side}"><div class="fsh"><b>${label}</b><span class="fshc">${counts}</span></div></div>`;
+  return `<div class="fside ${side}"><div class="fsh"><b>${label}</b><span class="fshc">${counts}</span></div>${emp}${rows}${more}${craft}${rows || craft ? '' : '<div class="mut fnone">No one seen yet</div>'}</div>`;
 }
 /**
  * Who is ahead, as a tug of war (the idea of Crusader Kings' battle bar): each side's strength, as the game counts
