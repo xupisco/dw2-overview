@@ -153,6 +153,7 @@
   /* The empire on the right: its name in its colour, the cash and its flow */
   .gstate { display: inline-flex; align-items: baseline; gap: 8px; padding: 0 4px; font-size: 12px; color: var(--mut); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .gstate b { color: var(--tx); font-weight: 500; }
+  .gstate .gflag { align-self: center; height: 18px; width: auto; max-width: 32px; object-fit: contain; }
   .gstate .gname { font: 700 13px var(--cond); letter-spacing: .04em; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
   .gstate .up { color: var(--ok); } .gstate .down { color: var(--bad); }
   .clockbtn .cdate { color: var(--tx); font-variant-numeric: tabular-nums; }
@@ -2587,6 +2588,12 @@ async function getJson(url) {
   return r.json();
 }
 
+/** The empire's flag beside its name; one that cannot be read is not asked again. */
+const flagBad = new Set();
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img?.dataset?.flag) { flagBad.add(img.dataset.flag); img.remove(); }
+}, true);
 /** The brand's tooltip tells the page's state (the diamond shows it). */
 const setLive = text => { $('liveBtn').title = text; };
 async function refresh() {
@@ -2620,7 +2627,8 @@ async function refresh() {
         ? `<button type="button" class="tool clockbtn paused" data-clock title="Resume the game · Space">${date}<span>▶ Paused${info.autoPaused ? ' by the game' : ''}</span></button>`
         : `<button type="button" class="tool clockbtn" data-clock title="Pause the game · Space">${date}<span>❚❚ ${info.speed != null ? `<b>×${+info.speed.toFixed(2)}</b>` : 'Running'}</span></button>`;
       if ($('clock').innerHTML !== clock) $('clock').innerHTML = clock;
-      const empireHtml = `<b class="gname" style="color:${esc(info.empireColor || 'var(--tx)')}">${esc(info.empire)}</b><span><b>${money(eco.cash)}</b>${flow == null ? '' : ` <span class="${flow >= 0 ? 'up' : 'down'}">${flow >= 0 ? '+' : ''}${money(flow)}/yr</span>`}</span>`;
+      const flagUrl = `/api/flag?g=${encodeURIComponent(info.empire || '')}`;
+      const empireHtml = `${flagBad.has(flagUrl) ? '' : `<img class="gflag" src="${esc(flagUrl)}" alt="" data-flag="${esc(flagUrl)}">`}<b class="gname" style="color:${esc(info.empireColor || 'var(--tx)')}">${esc(info.empire)}</b><span><b>${money(eco.cash)}</b>${flow == null ? '' : ` <span class="${flow >= 0 ? 'up' : 'down'}">${flow >= 0 ? '+' : ''}${money(flow)}/yr</span>`}</span>`;
       if ($('empire').innerHTML !== empireHtml) $('empire').innerHTML = empireHtml;
       $('empire').title = `${info.empire} · cash ${money(eco.cash)} · private cash ${money(eco.privateCash)} · war weariness ${eco.warWeariness ?? '?'}`;
       rows = data.items || [];

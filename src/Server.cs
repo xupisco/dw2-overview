@@ -200,6 +200,18 @@ internal static class Server
                     Follow.Touch(request.QueryString["keys"]);
                     Send(response, 200, contentTypes[".json"], Follow.Json);
                     return;
+                case "/api/flag":
+                    // ?empire=<id>, ours when missing: the flag as a PNG (404 when it cannot be read)
+                    byte[] flag = Flags.Png(request.QueryString["empire"]);
+                    if (flag == null)
+                    {
+                        Send(response, 404, "text/plain; charset=utf-8", "No flag.");
+                    }
+                    else
+                    {
+                        Send(response, 200, "image/png", flag);
+                    }
+                    return;
                 case "/api/index":
                     Snapshot.TouchIndex();
                     Send(response, 200, contentTypes[".json"], Snapshot.IndexJson);
