@@ -1821,10 +1821,9 @@
       </div>
       <button type="button" class="tool" id="searchBtn" title="Go to anything, or run a game command (Ctrl K)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-        <kbd>Ctrl K</kbd>
       </button>
       <button type="button" class="tool" id="logBtn" title="Messages (Q opens the log on the side, with the page still in view)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg><kbd>Q</kbd>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>
       </button>
       <span class="bellwrap">
         <button type="button" class="tool" id="bellBtn" title="Alerts for new game messages">
@@ -5742,9 +5741,12 @@ $('resList').addEventListener('keydown', e => {
 const palette = { open: false, index: [], remote: [], commands: [], rows: [], sel: 0, timer: null, seq: 0, scope: null };
 
 
+/** Lowercase without accents ("Crônica" → "crônica" → "cronica"): one letter stays one letter, so hits keep their places. */
+const fold = v => (v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function fuzzy(text, q) {
   // Score a subsequence match: contiguous runs and word starts score higher. Returns null when no match.
-  const t = (text || '').toLowerCase();
+  const t = fold(text);
+  q = fold(q);
   let ti = 0, score = 0, run = 0;
   const hits = [];
   for (const ch of q) {
@@ -5903,11 +5905,11 @@ function paletteResults() {
   else {
     const groupsFirst = !q || (g.length && (!f.length || g[0].score >= f[0].score));
     // The Reference by name (every word in the name), when there is a search and no group chosen.
-    const words = q.split(/\s+/).filter(Boolean);
-    const refs = q && !scope ? refEntries.filter(e => { const t = e.title.toLowerCase(); return words.every(w => t.includes(w)); })
-      .map(e => { const t = e.title.toLowerCase(); return { ref: e, label: e.title, score: t === q ? 3 : t.startsWith(q) ? 2 : 1, hits: [] }; })
+    const fq = fold(q), words = fq.split(/\s+/).filter(Boolean);
+    const refs = q && !scope ? refEntries.filter(e => { const t = fold(e.title); return words.every(w => t.includes(w)); })
+      .map(e => { const t = fold(e.title); return { ref: e, label: e.title, score: t === fq ? 3 : t.startsWith(fq) ? 2 : 1, hits: [] }; })
       .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label)).slice(0, 6) : [];
-    for (const r of refs) { const i = r.label.toLowerCase().indexOf(q); if (i >= 0) r.hits = [...Array(q.length).keys()].map(k => i + k); }
+    for (const r of refs) { const i = fold(r.label).indexOf(fq); if (i >= 0) r.hits = [...Array(fq.length).keys()].map(k => i + k); }
     section('Pages', pages.slice(0, 4));
     if (groupsFirst) { section('Groups', g); section(!q ? (scope ? 'All' : 'Own') : 'Results', f); section('Reference', refs); }
     else { section('Results', f); section('Reference', refs); section('Groups', g); }
