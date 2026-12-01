@@ -181,6 +181,7 @@ internal static class Snapshot
                 nextIndex = 0;
                 newColonies = null;
                 nextNewColonies = 0;
+                Follow.Reset();
                 return;
             }
 
@@ -206,6 +207,11 @@ internal static class Snapshot
             double coloniesMs = sw.Elapsed.TotalMilliseconds - constructionMs;
             var (research, concurrent) = Views.Research(empire);
             double researchMs = sw.Elapsed.TotalMilliseconds - constructionMs - coloniesMs;
+            // The Follow panel: what it pins and the battles ours are in, while a page asks.
+            if (Follow.Wanted)
+            {
+                Follow.Collect(galaxy, empire, colonies, research);
+            }
             double mark = sw.Elapsed.TotalMilliseconds;
             var msgSettings = MessageFilter.Settings(__instance);
             var messages = Views.Messages(galaxy, empire, MessageLimit, msgSettings);

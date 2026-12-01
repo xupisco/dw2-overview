@@ -91,6 +91,7 @@ The page is one client of a small JSON API, so other front ends could use it too
 | `/api/info` | mod and API version, empire, date, economy, counts, game paused / speed, sound, session token |
 | `/api/construction`, `/api/ships`, `/api/colonies`, `/api/research`, `/api/messages`, `/api/resources` | the lists behind each tab |
 | `/api/index`, `/api/search?q=` | everything the palette can find; the game's own "search known items" |
+| `/api/follow?keys=ship:12,fleet:3,colony:45,research:7` | the Follow panel: live cards for what is pinned, and the battles your ships are in (both sides, hull and shields, losses) |
 | `/api/commands` | the game's key mappings, as commands |
 | `/api/galaxy`, `/api/system?id=` (or `?orb=`) | the systems the empire knows; one system as it knows it |
 | `/api/reference` | the game's definitions (resources, planet types, races, governments, components, research projects, hulls, planetary facilities) and Galactopedia articles, for the loaded game |

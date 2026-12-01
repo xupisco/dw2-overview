@@ -183,6 +183,11 @@ internal static class Server
                     Snapshot.Touch();
                     Send(response, 200, contentTypes[".json"], DiplomacyView.Json(request.QueryString["probe"] == "1"));
                     return;
+                case "/api/follow":
+                    // ?keys=ship:12,fleet:3,colony:45,research:7 (what the Follow panel pins); battles always come too
+                    Follow.Touch(request.QueryString["keys"]);
+                    Send(response, 200, contentTypes[".json"], Follow.Json);
+                    return;
                 case "/api/index":
                     Snapshot.TouchIndex();
                     Send(response, 200, contentTypes[".json"], Snapshot.IndexJson);

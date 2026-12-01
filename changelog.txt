@@ -1,5 +1,13 @@
 Empire Overview - changelog
 
+Unreleased
+- Follow: pin a ship, fleet, colony or research project and it stays in a
+  floating panel, live (hull, shields, fuel, mission, progress). Drag it
+  anywhere, fold it.
+- Battles: when your ships fight, a battle card shows up in the panel by
+  itself, with both sides (empire colors, hull and shields), losses and
+  strength; when it ends, its summary stays until you hide it.
+
 0.7.0-beta (2026-12-01)
 - Beta: every screen is in place. The name on the Workshop is now
   "Empire Overview (Beta)".

@@ -1488,7 +1488,36 @@ window.OV_PT = {
   "⚙ 1 destroyed": "⚙ 1 destruído",
   "⚙ 1 damaged": "⚙ 1 danificado",
   "1 destroyed": "1 destruído",
-  "1 damaged": "1 danificado"
+  "1 damaged": "1 danificado",
+  "Following": "Seguindo",
+  "⚔ Auto": "⚔ Auto",
+  "Battles: show the battles your ships are in by themselves": "Batalhas: mostrar sozinho as batalhas em que suas naves estão",
+  "Open the panel": "Abrir o painel",
+  "Fold the panel": "Recolher o painel",
+  "Following · click to stop": "Seguindo · clique para parar",
+  "Follow: keep it in the floating panel, live": "Seguir: manter no painel flutuante, ao vivo",
+  "Stop following": "Parar de seguir",
+  "In battle": "Em batalha",
+  "Hull": "Casco",
+  "Shields": "Escudos",
+  "Built": "Construída",
+  "Not found: destroyed, lost or finished": "Não encontrado: destruído, perdido ou concluído",
+  "Loading…": "Carregando…",
+  "Researching": "Pesquisando",
+  "Not queued": "Fora da fila",
+  "Open it in the game's research screen": "Abrir na tela de pesquisa do jogo",
+  "Hide this battle": "Esconder esta batalha",
+  "Them": "Eles",
+  "LIVE": "AO VIVO",
+  "ended": "terminou",
+  "destroyed": "destruída",
+  "creature": "criatura",
+  "No one seen yet": "Ninguém visto ainda",
+  "Show fewer": "Mostrar menos",
+  "Battle at": "Batalha em",
+  "deep space": "espaço profundo",
+  "The game's strength of the ones still fighting": "A força do jogo de quem ainda luta",
+  "Pin a ship, fleet, colony or research project to follow it here.": "Fixe uma nave, frota, colônia ou pesquisa para segui-la aqui."
  },
  "patterns": [
   [
@@ -3564,6 +3593,14 @@ window.OV_PT = {
    "$1 · ShadowNet$2"
   ],
   [
+   "Hull (\\S+) · shields (\\S+)",
+   "Casco $1 · escudos $2"
+  ],
+  [
+   "strength (\\S+)",
+   "força $1"
+  ],
+  [
    "Typically lasts (\\d+(?:-\\d+)?) years",
    "Dura normalmente $1 anos"
   ],
@@ -4190,6 +4227,38 @@ window.OV_PT = {
   [
    "([^·]+) · Story( ·)?",
    "$1 · História$2"
+  ],
+  [
+   "1 lost",
+   "1 perdida"
+  ],
+  [
+   "Hull (\\S+)",
+   "Casco $1"
+  ],
+  [
+   "Queued #(\\d+)",
+   "Na fila #$1"
+  ],
+  [
+   "\\+(\\d+) more",
+   "+$1 mais"
+  ],
+  [
+   "(\\d+) lost",
+   "$1 perdidas"
+  ],
+  [
+   "([\\d.]+) days",
+   "$1 dias"
+  ],
+  [
+   "1 day",
+   "1 dia"
+  ],
+  [
+   "since (.+)",
+   "desde $1"
   ],
   [
    "(\\d+) fleets",

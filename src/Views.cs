@@ -706,6 +706,16 @@ internal static class Views
         var rows = new List<ShipRow>();
         foreach (var ship in Copy(empire.Ships))
         {
+            rows.Add(ShipRowOf(galaxy, empire, ship));
+        }
+        return rows;
+    }
+
+    /// <summary>One ship as the Ships tab shows it; the Follow panel uses the same row.</summary>
+    public static ShipRow ShipRowOf(Galaxy galaxy, Empire empire, Ship ship)
+    {
+        var rows = new List<ShipRow>(1);
+        {
             var mission = Safe(() => ship.Mission);
             bool idle = mission == null || mission.Type == ShipMissionType.Undefined;
             var target = idle ? null : Safe(() => mission.PrimaryTarget.Resolve(galaxy)) ?? Safe(() => (IDw2Item)ship.CurrentTarget);
@@ -809,7 +819,7 @@ internal static class Views
                 }
             }
         }
-        return rows;
+        return rows[0];
     }
 
     /// <summary>
@@ -1222,6 +1232,16 @@ internal static class Views
         var rows = new List<object>();
         foreach (var fleet in Copy(Safe(() => empire.Fleets)))
         {
+            rows.Add(FleetRowOf(galaxy, empire, fleet));
+        }
+        return rows;
+    }
+
+    /// <summary>One fleet as the Military view's header shows it; the Follow panel uses the same.</summary>
+    public static object FleetRowOf(Galaxy galaxy, Empire empire, Fleet fleet)
+    {
+        var rows = new List<object>(1);
+        {
             var mission = Safe(() => fleet.Mission);
             bool none = mission == null || mission.Type == ShipMissionType.Undefined;
             var lead = Safe(() => fleet.LeadShip);
@@ -1257,7 +1277,7 @@ internal static class Views
                 targetId,
             });
         }
-        return rows;
+        return rows[0];
     }
 
     public static object Economy(Empire empire) => new

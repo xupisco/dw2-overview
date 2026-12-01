@@ -585,6 +585,64 @@
   .logdrawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 7; width: 380px; max-width: 100%; background: var(--panel);
     box-shadow: -14px 0 36px rgba(0,0,0,.5); display: flex; flex-direction: column; }
   .logdrawer[hidden] { display: none; }
+  /* Follow: the floating panel (pins and battles) */
+  .follow { position: fixed; z-index: 6; width: 340px; max-width: calc(100vw - 16px); max-height: 72vh; display: flex; flex-direction: column;
+    background: var(--panel); box-shadow: 0 14px 40px rgba(0,0,0,.55); border: 1px solid var(--line); }
+  .follow[hidden] { display: none; }
+  .fphead { display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; background: var(--panel-h); cursor: move; user-select: none; touch-action: none; }
+  .fphead b { font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
+  .fphead em { font-style: normal; color: var(--mut); font-size: 12px; margin-right: auto; }
+  .ficon { border: 0; background: transparent; color: var(--mut); min-width: 22px; height: 22px; padding: 0 5px; cursor: pointer; font-size: 12px; }
+  .ficon:hover { background: var(--hover); color: var(--tx); }
+  .ficon.ftog.on { color: var(--acc); background: var(--acc-d); }
+  .fpbody { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px; }
+  .follow.folded .fpbody { display: none; }
+  .fcard { background: var(--panel-h); padding: 7px 8px; display: flex; flex-direction: column; gap: 4px; border-left: 2px solid transparent; }
+  .fcard.fight { border-left-color: var(--bad); }
+  .fcard.gone { opacity: .6; }
+  .fchead { display: flex; align-items: center; gap: 7px; }
+  .fchead .sicon { color: var(--mut); display: inline-flex; }
+  .fcname { display: flex; flex-direction: column; min-width: 0; margin-right: auto; line-height: 1.2; }
+  .fcname > a, .fcname > b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fcname small { color: var(--mut); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fcline { font-size: 12px; color: var(--mut); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .fcline.warn { color: var(--warn); }
+  .fcline b { color: var(--tx); font-weight: 600; }
+  .fbars { display: flex; flex-direction: column; gap: 2px; }
+  .fbars:empty { display: none; }
+  .flbar { display: grid; grid-template-columns: 58px 1fr 34px; align-items: center; gap: 6px; font-size: 11px; color: var(--mut); }
+  .flbar .pb { height: 4px; }
+  .flbar .pb i { display: block; height: 100%; }
+  .flbar em { font-style: normal; text-align: right; color: var(--tx); }
+  .fswords { color: var(--bad); font-weight: 700; font-size: 13px; }
+  .flive { color: var(--bad); font-weight: 700; letter-spacing: .08em; }
+  .fev { font-size: 11px; padding: 0 5px; background: var(--acc-d); color: var(--acc); }
+  .fev.bad { background: oklch(0.6 0.15 25 / .16); color: var(--bad); }
+  .fsides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .fside { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .fsh { font-size: 11px; color: var(--mut); padding-bottom: 2px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+  .fsh b { color: var(--tx); text-transform: uppercase; letter-spacing: .06em; }
+  .fsh .bad { color: var(--bad); }
+  .femp { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11px; color: var(--mut); }
+  .femp span { display: inline-flex; align-items: center; gap: 4px; }
+  .fship { display: grid; grid-template-columns: 7px 1fr 38px; align-items: center; gap: 5px; font-size: 12px; }
+  .fship.dead { opacity: .45; text-decoration: line-through; }
+  .fship.idle .fsname { color: var(--mut); }
+  .fdot { width: 7px; height: 7px; border-radius: 50%; background: var(--mut); display: inline-block; }
+  .fsname { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+  .fsname > a, .fsname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fsname small { color: var(--mut); font-size: 10px; overflow: hidden; text-overflow: ellipsis; }
+  .fmini { display: flex; flex-direction: column; gap: 1px; height: 8px; justify-content: center; background: var(--track); }
+  .fmini i { display: block; height: 3px; }
+  .fmini i.h { background: var(--ok); }
+  .fmini i.s { background: var(--acc); }
+  .fmore { border: 0; background: transparent; color: var(--acc); font-size: 11px; text-align: left; padding: 2px 0; cursor: pointer; }
+  .fnone { font-size: 12px; padding: 4px; }
+  /* The pin button on rows and cards */
+  .fpin { border: 0; background: transparent; color: var(--mut); opacity: .35; cursor: pointer; padding: 0 3px; height: 18px; display: inline-flex; align-items: center; vertical-align: middle; }
+  .fpin:hover { opacity: 1; color: var(--acc); }
+  .fpin.on { opacity: 1; color: var(--acc); }
+  .fpin.on svg path:first-child { fill: currentColor; }
   @media (min-width: 1100px) { body.log-open .toasts { right: 396px; } }
   .ldhead { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--panel-h); }
   .ldhead b { font: 600 14px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); margin-right: auto; white-space: nowrap; }
@@ -1657,6 +1715,12 @@
   <div class="ldfilters"><input id="logSearch" type="search" placeholder="Search the messages…" title="Title and text"><select id="logPreset" class="gpreset" title="The game's message filter preset: changes it in the game too"></select><button type="button" id="logGame" class="tool" title="Show only the messages the game's filter shows (its preset)">Game filter</button></div>
   <div id="logList" class="loglist"></div>
 </aside>
+<aside id="follow" class="follow" hidden>
+  <div class="fphead" id="followHead" title="Drag to move"><b>Following</b><em id="followCount"></em>
+    <button type="button" class="ficon ftog" id="followAuto" title="Battles: show the battles your ships are in by themselves">⚔ Auto</button>
+    <button type="button" class="ficon" id="followFold"></button></div>
+  <div id="followBody" class="fpbody"></div>
+</aside>
 <div id="msgModal" class="modal" hidden>
   <div class="mbox" role="dialog" aria-label="Message">
     <div class="mhead"><span id="msgMeta"></span><button type="button" class="ovlink" id="msgClose">Close ✕</button></div>
@@ -1710,7 +1774,7 @@ const fmt = {
 };
 const columns = {
   colonies: [
-    { key: 'name', label: 'Colony' },
+    { key: 'name', label: 'Colony', f: (v, r) => esc(v) + pinBtn('colony', r.orbId, v), html: true },
     { key: 'system', label: 'System' },
     { key: 'race', label: 'Race', f: v => refNameLink('race', v), html: true },
     { key: 'population', label: 'Population', f: fmt.big, num: true },
@@ -1730,7 +1794,7 @@ const columns = {
   research: [
     { key: 'state', label: 'State', f: v => `<span class="tag ${esc(v)}">${esc(v)}</span>`, html: true, order: researchOrder },
     { key: 'order', label: 'Queue', num: true },
-    { key: 'name', label: 'Project', f: (v, r) => `${esc(v)} <button type="button" class="refopen" data-refopen="research:${r.id}" title="What it gives, its hulls and components, what it leads to">About ›</button>`, html: true },
+    { key: 'name', label: 'Project', f: (v, r) => `${esc(v)}${r.state === 'active' || r.state === 'queued' || isFollowed('research:' + r.id) ? pinBtn('research', r.id, v) : ''} <button type="button" class="refopen" data-refopen="research:${r.id}" title="What it gives, its hulls and components, what it leads to">About ›</button>`, html: true },
     // Researched projects keep whatever progress they had (0 for the ones the empire started with), so no bar.
     { key: 'progress', label: 'Progress', f: (v, r) => r.state === 'latest' ? '<span class="none">researched</span>' : progressCell(v), html: true },
     { key: 'size', label: 'Size', f: fmt.num, num: true },
@@ -1995,7 +2059,7 @@ function colonyCard(c, n) {
   ].filter(Boolean).join(' · ');
   return `<div class="colcard ${trouble}" data-n="${n}" title="Go to ${esc(c.name)}">
     <div class="cchead">${planetSvg(c)}<span class="cname"><b>${esc(c.name)}</b><small>${place}</small></span>
-      <span class="cflags">${c.rebelling ? '<span class="flag">REBELLING</span>' : ''}${attacked ? `<span class="flag">UNDER ATTACK${c.invaders ? ' · invaded' : ''}</span>` : ''}</span></div>
+      <span class="cflags">${pinBtn('colony', c.orbId, c.name)}${c.rebelling ? '<span class="flag">REBELLING</span>' : ''}${attacked ? `<span class="flag">UNDER ATTACK${c.invaders ? ' · invaded' : ''}</span>` : ''}</span></div>
     <div class="ccpop"><span><b>${fmt.big(c.population) ?? '–'}</b>${c.maxPopulation ? `<em>of ${fmt.big(c.maxPopulation)}</em>` : ''}${growth != null ? `<em class="grow${growth < 0 ? ' neg' : ''}">${growth >= 0 ? '+' : ''}${(growth * 100).toFixed(1)}%/yr</em>` : ''}<em class="races">${races}</em></span><i class="pb"><i style="width:${popPct}%"></i></i></div>
     <div class="cckpis">${kpi('Development', fmt.pct(c.development))}${kpi('Corruption', fmt.pct(c.corruption), c.corruption > 0.3 ? 'var(--warn)' : '')}${kpi('Tax', c.revenue != null ? `${fmt.big(Math.round(c.revenue))} @ ${fmt.pct(c.taxRate)}` : fmt.pct(c.taxRate))}${kpi('Approval', fmt.int(c.approval), apColor)}</div>
     ${(c.events || []).length ? `<div class="ccevents">${c.events.map(e => colEventChip(e, c.name)).join('')}</div>` : ''}
@@ -3553,7 +3617,7 @@ function shipItemHtml(s, { inFleet = false, fleetChipRow = !!s.fleet, indent = i
   if (shipView === 'cards') {
     return `<div class="shipcard" data-n="${n}">
     <div class="schead"><span class="sicon">${icon(shipCategory(s), 15)}</span>
-      <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small></span>
+      <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small>${pinBtn('ship', s.id, s.name)}</span>
       ${flags}</div>
     <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
     ${manual || (s.fleet && !inFleet) ? `<span class="scmeta">${[manual ? '✋ Manual' : '', s.fleet && !inFleet ? fleetChip(s, '') : ''].filter(Boolean).join(' · ')}</span>` : ''}
@@ -3562,7 +3626,7 @@ function shipItemHtml(s, { inFleet = false, fleetChipRow = !!s.fleet, indent = i
   }
   return `<div class="srow${indent ? ' infleet' : ''}" data-n="${n}">
     <span class="sicon">${icon(shipCategory(s), 15)}</span>
-    <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small>${manual ? '<span class="chip man" title="Under manual orders">✋</span>' : ''}${fleetChipRow ? fleetChip(s, 'chip') : ''}</span>
+    <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small>${manual ? '<span class="chip man" title="Under manual orders">✋</span>' : ''}${fleetChipRow ? fleetChip(s, 'chip') : ''}${pinBtn('ship', s.id, s.name)}</span>
     <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
     <span class="sfuel">${home}${st.cargo}</span><span class="swarncol">${st.warn}</span>
     ${flags}
@@ -3683,7 +3747,7 @@ function renderFleetView() {
     html += `<div class="sgroup fleetrow" data-group="${esc(key)}">
       <span class="caret2">${folded ? '▸' : '▾'}</span><span class="sicon">${icon('Military')}</span>
       <div class="fbody">
-        <div class="fl1"><a href="#" class="fleetname fleetgo" data-tt="fleet" data-tid="${f.id}" title="Select the fleet in the game">${esc(f.name)}</a>${f.system ? (f.systemStarId ? `<a class="go fsys" href="#" data-tt="orb" data-tid="${f.systemStarId}" title="Go to ${esc(f.system)}">${esc(f.system)}</a>` : `<span class="fsys mut">${esc(f.system)}</span>`) : ''}${f.role ? `<span class="chip">${esc(f.role)}</span>` : ''}<em>${ships.length} ship${ships.length === 1 ? '' : 's'}</em>${f.strength ? `<span class="fstr" title="The fleet's strength, as the game counts it">strength ${fmt.big(f.strength)}</span>` : ''}${fleetMissionHtml(f.id, fleets)}</div>
+        <div class="fl1"><a href="#" class="fleetname fleetgo" data-tt="fleet" data-tid="${f.id}" title="Select the fleet in the game">${esc(f.name)}</a>${pinBtn('fleet', f.id, f.name)}${f.system ? (f.systemStarId ? `<a class="go fsys" href="#" data-tt="orb" data-tid="${f.systemStarId}" title="Go to ${esc(f.system)}">${esc(f.system)}</a>` : `<span class="fsys mut">${esc(f.system)}</span>`) : ''}${f.role ? `<span class="chip">${esc(f.role)}</span>` : ''}<em>${ships.length} ship${ships.length === 1 ? '' : 's'}</em>${f.strength ? `<span class="fstr" title="The fleet's strength, as the game counts it">strength ${fmt.big(f.strength)}</span>` : ''}${fleetMissionHtml(f.id, fleets)}</div>
         ${warn || adm || f.posture ? `<div class="fl2">${f.posture ? `<span class="fpost">${esc(plain(f.posture))}</span>` : ''}${warn ? `<span class="swarn">${warn}</span>` : ''}${adm}</div>` : ''}
       </div>${compText}</div>`;
     if (folded) continue;
@@ -3852,7 +3916,7 @@ function renderBaseView() {
       const state = [arms, hangar, warn].filter(Boolean).join('');
       html += `<div class="srow base" data-n="${n}">
         <span class="sicon">${icon('Bases', 15)}</span>
-        <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small></span>
+        <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small>${pinBtn('ship', s.id, s.name)}</span>
         <span class="smission">${where}${doing}${bonus}</span>
         <span class="sfuel">${built != null ? `<span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : shipState(s).cargo}</span>
         <span class="swarncol">${state ? `<span class="swarn">${state}</span>` : ''}</span>
@@ -7870,6 +7934,217 @@ $('dipTrends').addEventListener('click', e => {
   dipChartSig = '';
   renderDipChart();
 });
+
+// ---- Follow: a floating panel with live cards for what the player pins, and the battles our ships are in ----
+// Pins (the pin button on a ship, fleet, colony or research project) are kept in the browser. The panel asks
+// /api/follow every second on its own, apart from the tab's refresh, and redraws only when the data changed.
+// Battles show up by themselves (Auto); a finished one keeps its summary until dismissed (the mod keeps it 10 min).
+let follows = [];
+try { follows = JSON.parse(localStorage.getItem('overview.follow') || '[]').filter(f => f && typeof f.key === 'string'); } catch (e) { follows = []; }
+let followUi = { right: 16, bottom: 16, folded: false, battles: true };
+try { Object.assign(followUi, JSON.parse(localStorage.getItem('overview.followUi') || '{}')); } catch (e) { }
+let followData = null, followSig = '', followBusy = false;
+const followDismissed = new Set(), followMore = new Set(), followSeenBattles = new Set();
+const saveFollows = () => lsSet('overview.follow', JSON.stringify(follows));
+const saveFollowUi = () => lsSet('overview.followUi', JSON.stringify(followUi));
+const isFollowed = key => follows.some(f => f.key === key);
+const PIN_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg>';
+const pinTitle = on => on ? 'Following · click to stop' : 'Follow: keep it in the floating panel, live';
+/** The pin button for something the panel can follow (kind: ship, fleet, colony, research). */
+function pinBtn(kind, id, name) {
+  if (id == null) return '';
+  const key = kind + ':' + id, on = isFollowed(key);
+  return `<button type="button" class="fpin${on ? ' on' : ''}" data-pin="${esc(key)}" data-pname="${esc(name || '')}" title="${pinTitle(on)}">${PIN_SVG}</button>`;
+}
+function toggleFollow(key, name) {
+  if (isFollowed(key)) follows = follows.filter(f => f.key !== key);
+  else { follows.push({ key, name: name || key }); followUi.folded = false; saveFollowUi(); }
+  saveFollows();
+  const on = isFollowed(key);
+  for (const b of document.querySelectorAll(`[data-pin="${CSS.escape(key)}"]`)) { b.classList.toggle('on', on); b.title = pinTitle(on); }
+  followSig = '';
+  renderFollow();
+  pollFollow();
+}
+// Capture: a pin inside a clickable row or card does not also go to the thing in the game.
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pin]');
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  toggleFollow(b.dataset.pin, b.dataset.pname);
+}, true);
+
+async function pollFollow() {
+  if (followBusy || paused) return;
+  followBusy = true;
+  try {
+    followData = await getJson('/api/follow?keys=' + encodeURIComponent(follows.map(f => f.key).join(',')));
+  } catch (e) {
+    followData = null;
+  } finally {
+    followBusy = false;
+  }
+  renderFollow();
+}
+
+const fpct = v => v == null ? '–' : Math.round(v * 100) + '%';
+/** A labelled bar (0..1): hull, shields, fuel, progress. */
+function fbar(label, v, tone) {
+  if (v == null) return '';
+  const w = Math.max(0, Math.min(1, v)) * 100;
+  const color = tone === 'hull' ? (v < 0.5 ? 'var(--bad)' : v < 0.85 ? 'var(--warn)' : 'var(--ok)')
+    : tone === 'fuel' ? (v < 0.25 ? 'var(--warn)' : 'var(--acc)') : 'var(--acc)';
+  return `<span class="flbar"><small>${label}</small><span class="pb"><i style="width:${w}%;background:${color}"></i></span><em>${fpct(v)}</em></span>`;
+}
+const fgo = (type, id, text, title) => id != null ? `<a href="#" class="go" data-tt="${esc(type)}" data-tid="${id}" title="${esc(title || 'Go to ' + text)}">${esc(text)}</a>` : esc(text);
+const funpin = key => `<button type="button" class="ficon" data-funpin="${esc(key)}" title="Stop following">✕</button>`;
+const fsword = n => `<span class="fswords" title="In battle">⚔${n > 1 ? ' ' + n : ''}</span>`;
+
+function followShipCard(it) {
+  const s = it.ship;
+  const where = [s.system, plain(s.missionText) || missionPhrase(s.mission)].filter(Boolean).map(esc).join(' · ');
+  const comp = [s.componentsDestroyed ? `⚙ ${s.componentsDestroyed} destroyed` : '', s.componentsDamaged ? `⚙ ${s.componentsDamaged} damaged` : ''].filter(Boolean).join(' · ');
+  return `<div class="fcard${it.inBattle ? ' fight' : ''}">
+    <div class="fchead"><span class="sicon">${icon(shipCategory(s), 14)}</span><span class="fcname">${fgo('ship', s.id, s.name)}<small>${esc(kindText(s))}</small></span>${it.inBattle ? fsword(1) : ''}${funpin(it.key)}</div>
+    ${where ? `<div class="fcline">${where}</div>` : ''}
+    <div class="fbars">${s.progress != null ? fbar('Built', s.progress) : fbar('Hull', s.damage != null ? 1 - s.damage : null, 'hull')}${fbar('Shields', s.shields)}${s.isBase ? '' : fbar('Fuel', s.fuel, 'fuel')}</div>
+    ${comp ? `<div class="fcline warn">${comp}</div>` : ''}
+  </div>`;
+}
+function followFleetCard(it) {
+  const f = it.fleet, ships = it.ships || [];
+  const avg = (list, get) => { const v = list.map(get).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const hull = avg(ships, s => s.damage != null ? 1 - s.damage : null);
+  const fuels = ships.map(s => s.fuel).filter(x => x != null);
+  const damaged = ships.filter(s => s.damage > 0 || s.componentsDamaged || s.componentsDestroyed).length;
+  const sys = f.system ? ' · ' + fgo('orb', f.systemStarId, f.system) : '';
+  return `<div class="fcard${it.inBattle ? ' fight' : ''}">
+    <div class="fchead"><span class="sicon">${icon(f.roleKey && CATEGORY_ICON[f.roleKey] ? f.roleKey : 'Military', 14)}</span><span class="fcname">${fgo('fleet', f.id, f.name, 'Select the fleet in the game')}<small><span>${ships.length} ship${ships.length === 1 ? '' : 's'}</span>${f.strength ? `<span> · </span><span>strength ${fmt.big(f.strength)}</span>` : ''}${sys}</small></span>${it.inBattle ? fsword(it.inBattle) : ''}${funpin(it.key)}</div>
+    <div class="fcline">${esc(plain(f.missionText) || 'No mission')}</div>
+    <div class="fbars">${fbar('Hull', hull, 'hull')}${fbar('Shields', avg(ships, s => s.shields))}${fbar('Fuel', fuels.length ? Math.min(...fuels) : null, 'fuel')}</div>
+    ${damaged ? `<div class="fcline warn">✚ ${damaged} damaged</div>` : ''}
+  </div>`;
+}
+function followColonyCard(it) {
+  const c = it.colony;
+  const attacked = (c.attackers || 0) > 0 || (c.invaders || 0) > 0;
+  const flags = [c.rebelling ? '<span class="flag">REBELLING</span>' : '', attacked ? `<span class="flag">UNDER ATTACK${c.invaders ? ' · invaded' : ''}</span>` : ''].join('');
+  const events = (c.events || []).map(e => `<span class="fev${e.bad ? ' bad' : ''}" title="${esc(e.description || '')}">${esc(e.name)}</span>`).join('');
+  return `<div class="fcard${attacked || c.rebelling ? ' fight' : ''}">
+    <div class="fchead"><span class="sicon">${icon('Colonization', 14)}</span><span class="fcname">${fgo('orb', c.orbId, c.name)}<small>${esc(c.system || '')}</small></span>${funpin(it.key)}</div>
+    ${flags ? `<div class="fcline">${flags}</div>` : ''}
+    <div class="fcline fnums"><span>Population <b>${fmt.big(c.population) ?? '–'}</b>${c.maxPopulation ? ` of ${fmt.big(c.maxPopulation)}` : ''}</span><span>Approval <b>${fmt.int(c.approval)}</b></span><span>Development <b>${fmt.pct(c.development)}</b></span></div>
+    ${events ? `<div class="fcline">${events}</div>` : ''}
+  </div>`;
+}
+function followResearchCard(it) {
+  const r = it.research;
+  const state = r.state === 'latest' ? 'Researched' : r.state === 'active' ? 'Researching' : r.state === 'queued' ? `Queued${r.order ? ' #' + r.order : ''}` : 'Not queued';
+  return `<div class="fcard">
+    <div class="fchead"><span class="sicon">${icon('Research', 14)}</span><span class="fcname"><a href="#" class="go" data-fres="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</a><small>${state}</small></span>${funpin(it.key)}</div>
+    <div class="fbars">${r.state === 'latest' ? '' : fbar('Progress', r.progress)}</div>
+  </div>`;
+}
+function followGoneCard(f) {
+  return `<div class="fcard gone"><div class="fchead"><span class="fcname"><b>${esc(f.name)}</b><small>Not found: destroyed, lost or finished</small></span>${funpin(f.key)}</div></div>`;
+}
+
+function battleSide(b, side, label) {
+  const d = b[side];
+  const key = b.id + ':' + side;
+  const all = d.ships || [];
+  const list = followMore.has(key) ? all : all.slice(0, 8);
+  const rows = list.map(s => `<div class="fship${s.destroyed ? ' dead' : ''}${s.fighting ? '' : ' idle'}">
+      ${s.color ? `<i class="fdot" style="background:${esc(s.color)}"></i>` : '<i class="fdot"></i>'}
+      <span class="fsname">${s.type === 'ship' && !s.destroyed ? fgo('ship', s.id, s.name || '?') : esc(s.name || '?')}<small>${esc(s.destroyed ? 'destroyed' : s.role || (s.type === 'creature' ? 'creature' : ''))}</small></span>
+      <span class="fmini" title="Hull ${fpct(s.hull)}${s.shields != null ? ' · shields ' + fpct(s.shields) : ''}"><i class="h" style="width:${(s.hull ?? 0) * 100}%"></i>${s.shields != null ? `<i class="s" style="width:${s.shields * 100}%"></i>` : ''}</span>
+    </div>`).join('');
+  const more = all.length > 8 ? `<button type="button" class="fmore" data-fmore="${key}">${followMore.has(key) ? 'Show fewer' : `+${all.length - 8} more`}</button>` : '';
+  const emp = side === 'theirs' && d.empires?.length ? `<div class="femp">${d.empires.map(e => `<span><i class="fdot" style="background:${esc(e.color || 'var(--mut)')}"></i>${esc(e.name)} ${e.count}</span>`).join('')}</div>` : '';
+  return `<div class="fside"><div class="fsh"><b>${label}</b> <span>${d.count}</span>${d.lost ? `<span> · </span><span class="bad">${d.lost} lost</span>` : ''}${d.strength ? `<span> · </span><span title="The game's strength of the ones still fighting">strength ${fmt.big(d.strength)}</span>` : ''}</div>${emp}${rows || '<div class="mut fnone">No one seen yet</div>'}${more}</div>`;
+}
+function followBattleCard(b) {
+  const where = b.system ? fgo('orb', b.starId, b.system) : 'deep space';
+  const state = b.active ? '<span class="flive">LIVE</span>' : '<span class="mut">ended</span>';
+  return `<div class="fcard fbattle${b.active ? ' fight' : ''}">
+    <div class="fchead"><span class="fswords">⚔</span><span class="fcname"><b>Battle at ${where}</b><small>${state}<span> · </span><span>since ${esc(b.start || '?')}</span><span> · </span><span>${b.days} day${b.days === 1 ? '' : 's'}</span></small></span><button type="button" class="ficon" data-fdismiss="${b.id}" title="Hide this battle">✕</button></div>
+    <div class="fsides">${battleSide(b, 'ours', 'You')}${battleSide(b, 'theirs', 'Them')}</div>
+  </div>`;
+}
+
+function renderFollow() {
+  const panel = $('follow');
+  const data = followData && followData.loaded ? followData : null;
+  const battles = followUi.battles && data ? (data.battles || []).filter(b => !followDismissed.has(b.id)) : [];
+  const live = battles.filter(b => b.active).length;
+  // A battle that just started opens a folded panel.
+  if (followUi.folded && battles.some(b => b.active && !followSeenBattles.has(b.id))) { followUi.folded = false; saveFollowUi(); }
+  for (const b of battles) followSeenBattles.add(b.id);
+  panel.hidden = !follows.length && !battles.length;
+  if (panel.hidden) return;
+  panel.style.right = followUi.right + 'px';
+  panel.style.bottom = followUi.bottom + 'px';
+  panel.classList.toggle('folded', !!followUi.folded);
+  $('followCount').textContent = `${follows.length}${live ? ` · ⚔ ${live}` : ''}`;
+  $('followFold').textContent = followUi.folded ? '▸' : '▾';
+  $('followFold').title = followUi.folded ? 'Open the panel' : 'Fold the panel';
+  $('followAuto').classList.toggle('on', !!followUi.battles);
+  const byKey = new Map((data?.items || []).map(it => [it.key, it]));
+  const sig = JSON.stringify([battles, follows, data?.items, [...followMore], followUi.folded, !!data]);
+  if (sig === followSig) return;
+  followSig = sig;
+  if (followUi.folded) { $('followBody').innerHTML = ''; return; }
+  const cards = follows.map(f => {
+    const it = byKey.get(f.key);
+    if (!data) return `<div class="fcard gone"><div class="fchead"><span class="fcname"><b>${esc(f.name)}</b><small>Waiting for the game…</small></span>${funpin(f.key)}</div></div>`;
+    if (!it) return `<div class="fcard gone"><div class="fchead"><span class="fcname"><b>${esc(f.name)}</b><small>Loading…</small></span>${funpin(f.key)}</div></div>`;
+    if (!it.found) return followGoneCard(f);
+    return it.kind === 'ship' ? followShipCard(it) : it.kind === 'fleet' ? followFleetCard(it) : it.kind === 'colony' ? followColonyCard(it) : it.kind === 'research' ? followResearchCard(it) : followGoneCard(f);
+  });
+  $('followBody').innerHTML = battles.map(followBattleCard).join('') + cards.join('')
+    || '<div class="mut fnone">Pin a ship, fleet, colony or research project to follow it here.</div>';
+}
+
+$('follow').addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('#followFold')) { followUi.folded = !followUi.folded; saveFollowUi(); followSig = ''; renderFollow(); return; }
+  if (t.closest('#followAuto')) { followUi.battles = !followUi.battles; saveFollowUi(); followSig = ''; renderFollow(); return; }
+  const un = t.closest('[data-funpin]');
+  if (un) { toggleFollow(un.dataset.funpin); return; }
+  const dis = t.closest('[data-fdismiss]');
+  if (dis) { followDismissed.add(+dis.dataset.fdismiss); followSig = ''; renderFollow(); return; }
+  const more = t.closest('[data-fmore]');
+  if (more) { const k = more.dataset.fmore; followMore.has(k) ? followMore.delete(k) : followMore.add(k); followSig = ''; renderFollow(); return; }
+  const res = t.closest('[data-fres]');
+  if (res) { e.preventDefault(); openResearch(+res.dataset.fres); return; }
+  const go = t.closest('[data-tt]');
+  if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); }
+});
+// Drag by the header to place it anywhere; it stays anchored to the bottom right corner it was moved from.
+$('followHead').addEventListener('pointerdown', e => {
+  if (e.button !== 0 || e.target.closest('button')) return;
+  const start = { x: e.clientX, y: e.clientY, right: followUi.right, bottom: followUi.bottom };
+  const head = $('followHead');
+  head.setPointerCapture(e.pointerId);
+  const move = ev => {
+    const panel = $('follow').getBoundingClientRect();
+    followUi.right = Math.round(Math.max(0, Math.min(innerWidth - panel.width, start.right - (ev.clientX - start.x))));
+    followUi.bottom = Math.round(Math.max(0, Math.min(innerHeight - panel.height, start.bottom - (ev.clientY - start.y))));
+    $('follow').style.right = followUi.right + 'px';
+    $('follow').style.bottom = followUi.bottom + 'px';
+  };
+  const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); saveFollowUi(); };
+  head.addEventListener('pointermove', move);
+  head.addEventListener('pointerup', up);
+});
+window.addEventListener('resize', () => {
+  followUi.right = Math.min(followUi.right, Math.max(0, innerWidth - 120));
+  followUi.bottom = Math.min(followUi.bottom, Math.max(0, innerHeight - 40));
+  if (!$('follow').hidden) { $('follow').style.right = followUi.right + 'px'; $('follow').style.bottom = followUi.bottom + 'px'; }
+});
+setInterval(pollFollow, 1000);
+pollFollow();
 
 // ---- Start (last, so every declaration above exists before the first render) ----
 setFavicon(false, 0);
