@@ -749,15 +749,18 @@
   .crbar .seg button:hover { color: var(--tx); }
   .crbar .seg button.on { background: var(--acc-d); color: var(--acc); }
   .crcol header .cysum b { color: var(--tx); font-weight: 500; }
-  .crmap { display: flex; gap: 2px; align-items: flex-end; margin-bottom: 14px; padding: 8px 6px 4px; background: var(--panel); overflow-x: auto; }
-  .crm { flex: 1 0 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: transparent; cursor: pointer; padding: 2px 0; color: var(--mut); }
+  .crbody { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 14px; align-items: start; }
+  .crbody:not(.across) .crmap { position: sticky; top: calc(var(--hdrh, 90px) + 8px); }
+  .crmap { display: flex; flex-direction: column; gap: 1px; padding: 6px; background: var(--panel); overflow-y: auto; scrollbar-width: thin; }
+  .crm { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; cursor: pointer; padding: 3px 8px; color: var(--mut); text-align: left; border-left: 2px solid transparent; }
   .crm:hover { background: var(--hover); color: var(--tx); }
+  .crm.inview { border-left-color: var(--acc); color: var(--tx); }
   .crm.quiet { opacity: .45; }
-  .crdots { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; min-height: 12px; }
+  .crm small { flex: none; width: 34px; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .crdots { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
   .crdots i { width: 7px; height: 7px; border-radius: 50%; opacity: .85; }
-  .crdots em { font-style: normal; font-size: 9px; }
-  .crm small { font-size: 10px; font-variant-numeric: tabular-nums; }
-  .crh { display: flex; overflow-x: auto; padding-bottom: 8px; cursor: grab; user-select: none; scrollbar-width: thin; }
+  .crdots em { font-style: normal; font-size: 11px; margin-left: 2px; }
+  .crh { display: flex; overflow-x: auto; padding: 0 0 8px 8px; cursor: grab; user-select: none; scrollbar-width: thin; }
   .crh:active { cursor: grabbing; }
   .crcol { flex: 0 0 290px; display: flex; flex-direction: column; }
   .crcol header { position: relative; padding: 0 12px 8px; border-bottom: 2px solid var(--line); }
@@ -766,7 +769,7 @@
   .crcol header .cysum { font-size: 11px; }
   .crcol.quiet { flex-basis: 70px; } .crcol.quiet header > b { font-size: 16px; color: var(--mut); } .crcol.quiet header .cysum { display: none; }
   .crcol.quiet header::before { background: var(--track); }
-  .crcol ol { list-style: none; margin: 0; padding: 8px 8px 0 10px; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - var(--hdrh, 90px) - 320px); overflow-y: auto; scrollbar-width: thin; }
+  .crcol ol { list-style: none; margin: 0; padding: 8px 8px 0 10px; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .crcard { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; background: var(--panel); border-left: 2px solid transparent; }
   .crcard:hover { background: var(--hover); }
   .crcard.cgo { cursor: pointer; }
@@ -8414,13 +8417,13 @@ function renderChronicle() {
   const first = known.length ? Math.min(...known) : null, last = known.length ? Math.max(+crYear(crData.now) || 0, ...known) : null;
   const allYears = first == null ? [] : Array.from({ length: last - first + 1 }, (_, i) => String(first + i));
   // The strip: a column per year, a dot per event (by kind), the year below; hover tells, click goes.
-  const MAXDOTS = 8;
-  const strip = `<div class="crmap">${allYears.map(y => {
+  const MAXDOTS = 12;
+  const strip = `<div class="crmap" id="crmap">${allYears.slice().reverse().map(y => {
     const list = (byYear.get(y) || []).slice().sort((a, b) => a.d - b.d);
     const tr = window.OV_TRANSLATE || (x => x);   // a tooltip built from parts: each part in the language on screen
     const tip = list.length ? `${y}: ${CR_KINDS.map(([k, label]) => { const n = list.filter(e => e.kind === k).length; return n ? `${n} ${tr(label).toLowerCase()}` : ''; }).filter(Boolean).join(', ')}` : `${y}: ${tr('nothing')}`;
     const dots = list.slice(0, MAXDOTS).map(e => `<i style="background:${crKind(e.kind)[3]}"></i>`).join('') + (list.length > MAXDOTS ? `<em>+${list.length - MAXDOTS}</em>` : '');
-    return `<button type="button" class="crm${list.length ? '' : ' quiet'}" data-cry="${y}" title="${esc(tip)}"><span class="crdots">${dots}</span><small>${y}</small></button>`;
+    return `<button type="button" class="crm${list.length ? '' : ' quiet'}" data-cry="${y}" title="${esc(tip)}"><small>${y}</small><span class="crdots">${dots}</span></button>`;
   }).join('')}</div>`;
   const sum = y => {
     const info = yearsInfo.get(y), n = (byYear.get(y) || []).length;
@@ -8445,12 +8448,44 @@ function renderChronicle() {
     }).join('')}</div>`;
   }
   const keepLeft = $('crh')?.scrollLeft;
-  box.innerHTML = head + bar + strip + body;
+  box.innerHTML = head + bar + `<div class="crbody${crView === 'across' ? ' across' : ''}">${body}${strip}</div>`;
+  crFit();
   const crh = $('crh');
   if (crh) crh.scrollLeft = keepLeft != null && !crJumpEnd ? keepLeft : crh.scrollWidth;
   crJumpEnd = false;
+  crMarkInView();
 }
-let crJumpEnd = true;   // the first time across: the newest year in view
+let crJumpEnd = true;
+/** The timeline (across) and the index take the room left in the window, so the page itself does not scroll. */
+function crFit() {
+  const body = document.querySelector('#chronList .crbody');
+  if (!body) return;
+  const room = Math.max(240, innerHeight - body.getBoundingClientRect().top - 12);
+  const crh = $('crh'), map = $('crmap');
+  if (crh) crh.style.height = room + 'px';
+  if (map) map.style.maxHeight = (crh ? room : innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdrh')) || 90) - 24) + 'px';
+}
+window.addEventListener('resize', () => { if (tab === 'chronicle') crFit(); });
+/** Across: the years in view are lit in the index ("you are here"). */
+function crMarkInView() {
+  const crh = $('crh'), map = $('crmap');
+  if (!crh || !map) return;
+  const left = crh.scrollLeft, right = left + crh.clientWidth;
+  const seen = new Set();
+  for (const col of crh.querySelectorAll('.crcol')) {
+    const a = col.offsetLeft - crh.offsetLeft, b = a + col.offsetWidth;
+    if (b > left + 20 && a < right - 20) seen.add(col.dataset.cryear);
+  }
+  for (const m of map.querySelectorAll('.crm')) m.classList.toggle('inview', seen.has(m.dataset.cry));
+  // The index follows: the lit years kept in its view.
+  const lit = [...map.querySelectorAll('.crm.inview')];
+  if (lit.length) {
+    const top = lit[0].offsetTop - map.offsetTop, bottom = lit[lit.length - 1].offsetTop - map.offsetTop + lit[lit.length - 1].offsetHeight;
+    if (top < map.scrollTop) map.scrollTop = top - 4;
+    else if (bottom > map.scrollTop + map.clientHeight) map.scrollTop = bottom - map.clientHeight + 4;
+  }
+}
+document.addEventListener('scroll', e => { if (e.target?.id === 'crh') crMarkInView(); }, true);   // the first time across: the newest year in view
 /** The strip's click: the year in view (across: scrolled to its column; down: scrolled to its chapter). */
 function crJump(y) {
   const target = $('chronList').querySelector(`[data-cryear="${y}"]`);
