@@ -293,6 +293,8 @@ internal static class Snapshot
                 mod = Core.Version,
                 loaded = true,
                 empire = Safe(() => empire.Name),
+                // The header shows the name in it.
+                empireColor = Safe(() => empire.PrimaryColor is { A: > 0 } c ? $"#{c.R:x2}{c.G:x2}{c.B:x2}" : null),
                 starDate = Safe(() => galaxy.StarDate),
                 starDateText = Safe(() => TextHelper.ResolveStarDateDescription(galaxy.StarDate)),
                 token = Commands.Token,

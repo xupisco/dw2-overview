@@ -1660,7 +1660,13 @@ window.OV_PT = {
   "At peace": "Em paz",
   "never at war": "nunca em guerra",
   "1 battle now": "1 batalha agora",
-  "1 pinned": "1 fixado"
+  "1 pinned": "1 fixado",
+  "Frozen": "Congelada",
+  "Language": "Idioma",
+  "Menu: music, theme, language": "Menu: música, tema, idioma",
+  "Live · no game loaded · click to freeze": "Ao vivo · nenhum jogo carregado · clique para congelar",
+  "Game not reachable (is it running with the mod?)": "Jogo inalcançável (está rodando com o mod?)",
+  "Running": "Rodando"
  },
  "patterns": [
   [
@@ -3736,6 +3742,10 @@ window.OV_PT = {
    "$1 · ShadowNet$2"
   ],
   [
+   "Live · updated (\\S+) \\(collected in ([\\d.]+) ms\\) · click to freeze",
+   "Ao vivo · atualizado às $1 (coletado em $2 ms) · clique para congelar"
+  ],
+  [
    "they lost (\\d+)",
    "eles perderam $1"
   ],
@@ -3918,6 +3928,10 @@ window.OV_PT = {
   [
    "(\\d+) under attack",
    "$1 sob ataque"
+  ],
+  [
+   "(.+) · cash (\\S+) · private cash (\\S+) · war weariness (\\S+)",
+   "$1 · créditos $2 · créditos privados $3 · fadiga de guerra $4"
   ],
   [
    "Live · (.+)",
