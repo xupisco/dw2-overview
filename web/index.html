@@ -653,6 +653,8 @@
   .fgrp { display: grid; grid-template-columns: 7px 1fr 44px; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; padding: 3px 6px; border-radius: 3px; }
   .fgrp:hover { background: var(--hover); }
   .fgrp .fsname > span { font-weight: 500; }
+  /* A long fleet name ends in … (in full on hover) */
+  .fgrp .fgname { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fcaret { color: var(--mut); font-size: 11px; margin-right: 4px; }
   /* A fleet opened: a line down from its dot, its ships without dots (the fleet's), names under the fleet's name, bars under its bar */
   .fgrpships { margin: 1px 0 4px 9px; padding: 0 6px 0 8px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
@@ -8879,7 +8881,7 @@ function battleSide(b, side, label) {
     const gk = `${battleKey(b)}|${side}|${g.k}`, open = followGroupOpen.has(gk);
     const alive = g.ships.filter(x => !x.destroyed), lost = g.ships.length - alive.length;
     const flash = followFlash(gk, lost) ? ' flash' : '';
-    return `<div class="fgrp${flash}" data-fgrp="${esc(gk)}" title="${open ? 'Hide its ships' : 'Show its ships'}">${dot(g.color)}<span class="fsname"><span><span class="fcaret">${open ? '▾' : '▸'}</span>${esc(g.name)}</span><small><span>${alive.length}/${g.ships.length}</span>${lost ? `<span> · </span><span class="bad">${lost} lost</span>` : ''}${power(alive.reduce((n, x) => n + (x.strength || 0), 0))  ? `<span> · </span>${power(alive.reduce((n, x) => n + (x.strength || 0), 0))}` : ''}</small></span>${alive.length ? hp(avg(alive, x => x.hull), avg(alive, x => x.shields)) : ''}</div>`
+    return `<div class="fgrp${flash}" data-fgrp="${esc(gk)}" title="${open ? 'Hide its ships' : 'Show its ships'}">${dot(g.color)}<span class="fsname"><span class="fgname" title="${esc(g.name)}"><span class="fcaret">${open ? '▾' : '▸'}</span>${esc(g.name)}</span><small><span>${alive.length}/${g.ships.length}</span>${lost ? `<span> · </span><span class="bad">${lost} lost</span>` : ''}${power(alive.reduce((n, x) => n + (x.strength || 0), 0))  ? `<span> · </span>${power(alive.reduce((n, x) => n + (x.strength || 0), 0))}` : ''}</small></span>${alive.length ? hp(avg(alive, x => x.hull), avg(alive, x => x.shields)) : ''}</div>`
       + (open ? `<div class="fgrpships">${g.ships.map(shipRow).join('')}</div>` : '');
   }).join('');
   // Fighters and bombers: one line per kind, as the game counts them apart from the ships.
