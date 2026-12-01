@@ -57,7 +57,7 @@
 
   /* Header: brand, tabs with counts, tools; then the status line */
   header { position: sticky; top: 0; z-index: 5; background: var(--hdr); backdrop-filter: blur(6px); }
-  .hrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 12px; }
+  .hrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 16px; }
   .brand { display: flex; align-items: center; gap: 10px; flex: none; }
   .brand i { width: 16px; height: 16px; border: 1px solid var(--acc); transform: rotate(45deg); display: grid; place-items: center; }
   .brand i::after { content: ''; width: 6px; height: 6px; background: var(--acc); }
@@ -190,13 +190,13 @@
   .mutelist label { white-space: nowrap; cursor: pointer; }
 
   /* Page title row and filters */
-  main { width: 100%; max-width: 1600px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  main { width: 100%; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
   .filters { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
   /* On the Reference the bar with the kinds stays under the header while scrolling (the sidebar sticks under it) */
   /* Sticky things sit where they stick from the start (nothing moves up before sticking): the bar right under the
      header, the grid right under the bar, the space between them inside the bar */
   body[data-tab="reference"] main { padding-top: 0; gap: 0; }
-  body[data-tab="reference"] main > .filters { position: sticky; top: var(--hdrh, 90px); z-index: 4; background: var(--bg); margin: 0 -12px; padding: 10px 12px; }
+  body[data-tab="reference"] main > .filters { position: sticky; top: var(--hdrh, 90px); z-index: 4; background: var(--bg); margin: 0 -16px; padding: 10px 16px; }
   .filters h2 { margin: 0 6px 0 0; font: 600 20px var(--cond); letter-spacing: .06em; text-transform: uppercase; }
   .filters input, .filters select, .filters button { height: 28px; background: var(--panel); border: 0; padding: 0 8px; }
   .filters input { min-width: 200px; flex: 0 1 280px; }
@@ -778,6 +778,7 @@
   .crcard { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; background: var(--panel); border-left: 2px solid transparent; }
   .crcard:hover { background: var(--hover); }
   .crcard.cgo { cursor: pointer; }
+  .crcard.cgo:hover .ctext { color: var(--acc); }
   .crcard .cdot { position: static; flex: none; width: 20px; height: 20px; }
   .crcard .ctext { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .crflash { animation: crflash 1.2s ease-out; }
@@ -785,7 +786,7 @@
   @keyframes crflash { from { background: var(--acc-d); } to { background: transparent; } }
   /* Empire > Chronicle: a timeline */
   #tab-chronicle[hidden] { display: none; }
-  .chron { display: flex; flex-direction: column; gap: 18px; max-width: 980px; }
+  .chron { display: flex; flex-direction: column; gap: 18px; }
   .cyh { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; position: sticky; top: var(--hdrh, 90px); z-index: 2; background: var(--bg); padding: 6px 0; }
   .cyh > b { font: 700 30px var(--cond); letter-spacing: .04em; color: var(--acc); }
   .cysum { color: var(--mut); font-size: 13px; } .cysum b { color: var(--tx); font-weight: 500; }
@@ -1111,7 +1112,7 @@
   .dipmain { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 8px; align-items: start; }
   .dipmain[hidden] { display: none; }
   /* The list stays in view under the header while the detail scrolls, with a scroll of its own when long (late game) */
-  .diplist { display: flex; flex-direction: column; gap: 2px; position: sticky; top: calc(var(--hdrh, 90px) + 8px); max-height: calc(100vh - var(--hdrh, 90px) - 16px); overflow-y: auto; scrollbar-width: thin; }
+  .diplist { display: flex; flex-direction: column; gap: 2px; position: sticky; top: calc(var(--hdrh, 90px) + 16px); max-height: calc(100vh - var(--hdrh, 90px) - 32px); overflow-y: auto; scrollbar-width: thin; }
   .dipside { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .dipvs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 32px; }   /* under the detail, outside its background: three columns */
   .dipvs > div { padding: 10px 0 0; display: flex; flex-direction: column; gap: 6px; }
@@ -6070,7 +6071,7 @@ function fitRefSide() {
   const side = document.querySelector('.refside');
   setHdrH();
   if (tab !== 'reference' || !side || !side.offsetParent || window.innerWidth <= 760) return;
-  document.documentElement.style.setProperty('--refsideh', Math.max(200, window.innerHeight - side.getBoundingClientRect().top - 20) + 'px');   // 20: the page's bottom padding and a little air, or the grid's end would push it up
+  document.documentElement.style.setProperty('--refsideh', Math.max(200, window.innerHeight - side.getBoundingClientRect().top - 24) + 'px');   // 20: the page's bottom padding and a little air, or the grid's end would push it up
 }
 window.addEventListener('scroll', fitRefSide, { passive: true });
 window.addEventListener('resize', fitRefSide);
@@ -8385,7 +8386,8 @@ function crText(e) {
 }
 const crPlain = e => e.kind === 'contact' ? `First contact with ${e.text}` : e.kind === 'milestone' ? (e.what === 'colonies' ? `${e.amount} colonies` : `Population ${fmt.big(e.amount)}`)
   : e.kind === 'battle' && e.lostOurs != null ? `Battle at ${e.text || 'deep space'}` : plain(e.text || '');
-const crGo = e => e.refId != null && (e.refType === 'orb' || e.refType === 'ship') ? ` data-tt="${e.refType}" data-tid="${e.refId}"` : '';
+// Where it happened: a planet or ship goes there in the game; an empire opens on the Diplomacy tab.
+const crGo = e => e.refId == null ? '' : e.refType === 'orb' || e.refType === 'ship' ? ` data-tt="${e.refType}" data-tid="${e.refId}"` : e.refType === 'empire' ? ` data-dipemp="${e.refId}"` : '';
 function crEntry(e, card) {
   const [, , ic, color] = crKind(e.kind);
   const go = crGo(e);
@@ -8475,7 +8477,7 @@ let crJumpEnd = true;
 function crFit() {
   const body = document.querySelector('#chronList .crbody');
   if (!body) return;
-  const room = Math.max(240, innerHeight - body.getBoundingClientRect().top - 12);
+  const room = Math.max(240, innerHeight - body.getBoundingClientRect().top - 16);
   const crh = $('crh'), map = $('crmap');
   if (crh) crh.style.height = room + 'px';
   if (map) map.style.maxHeight = (crh ? room : innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdrh')) || 90) - 24) + 'px';

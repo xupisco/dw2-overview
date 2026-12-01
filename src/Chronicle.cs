@@ -44,7 +44,7 @@ internal static class Chronicle
     private static double nextScan;
     private static long lastDate = long.MinValue;
     private static int errors;
-    private static bool logged;
+    private static bool logged, placeLogged;
 
     private static readonly Dictionary<CharacterEventType, string> kinds = new()
     {
@@ -178,6 +178,9 @@ internal static class Chronicle
     {
         var sw = Stopwatch.StartNew();
         var lines = new List<string>();
+        bool rewrite = false;
+        int unplaced = 0;
+        var probe = new List<string>();
         // The characters' histories: the same event can be in several (the leader and the governor of a new colony),
         // so it is kept once, with everyone who had it.
         foreach (var c in Copy(Safe(() => empire.Characters)))
@@ -200,11 +203,19 @@ internal static class Chronicle
                 {
                     k += ":" + c.CharacterId;
                 }
+                var (refType, refId) = Place(ev);
                 if (entries.TryGetValue(k, out var had))
                 {
                     if (name != null && had.Who != null && !had.Who.Contains(name) && had.Who.Count < 4)
                     {
                         had.Who.Add(name);
+                    }
+                    // Kept before the place was looked for elsewhere: it gets one now.
+                    if (had.RefId == null && refId != null)
+                    {
+                        had.RefType = refType;
+                        had.RefId = refId;
+                        rewrite = true;
                     }
                     continue;
                 }
@@ -215,9 +226,13 @@ internal static class Chronicle
                     K = kind,
                     T = Safe(() => TextHelper.ResolveDescriptionCharacterEvent(galaxy, ev.Type, ev.StellarObject, ev.Index, ev.SkillType, ev.TraitType, ev.Mission)),
                     Who = name == null ? null : new List<string> { name },
-                    RefType = where is Ship ? "ship" : where is Orb ? "orb" : null,
-                    RefId = whereId >= 0 ? whereId : null,
+                    RefType = refType,
+                    RefId = refId,
                 });
+                if (refId == null && !placeLogged && unplaced++ < 12)
+                {
+                    probe.Add($"{ev.Type} index {ev.Index} mission {Safe(() => ev.Mission?.MissionType.ToString())}");
+                }
             }
         }
         // First contacts.
@@ -246,20 +261,49 @@ internal static class Chronicle
             {
                 continue;
             }
-            var rel = m.RelatedObject;
+            var (refType, refId) = Ref(m.RelatedObject);
+            if (refId == null && m.LocationId > 0 && Safe(() => galaxy.Orbs.GetById(m.LocationId)) != null)
+            {
+                (refType, refId) = ("orb", m.LocationId);
+            }
+            if (refId == null && !placeLogged && unplaced++ < 12)
+            {
+                probe.Add($"message {m.SubType} location {m.LocationId} sender {m.SenderEmpireId} extra {m.ExtraValue}");
+            }
+            string mk = $"msg:{m.StarDate}:{m.Title}";
+            if (entries.TryGetValue(mk, out var hadMsg))
+            {
+                if (hadMsg.RefId == null && refId != null)
+                {
+                    hadMsg.RefType = refType;
+                    hadMsg.RefId = refId;
+                    rewrite = true;
+                }
+                continue;
+            }
             Add(lines, new Entry
             {
-                Key = $"msg:{m.StarDate}:{m.Title}",
+                Key = mk,
                 D = m.StarDate,
                 K = "galaxy",
                 T = string.IsNullOrWhiteSpace(m.Title) ? m.Text : m.Title,
-                RefType = rel is Ship ? "ship" : rel is Orb ? "orb" : null,
-                RefId = rel is Ship rs ? rs.ShipId : rel is Orb ro ? ro.OrbId : null,
+                RefType = refType,
+                RefId = refId,
             });
         }
-        if (lines.Count > 0 && path != null)
+        if (rewrite && path != null)
+        {
+            File.WriteAllLines(path, entries.Values.OrderBy(e => e.D).Select(e => JsonSerializer.Serialize(e, json)));
+        }
+        else if (lines.Count > 0 && path != null)
         {
             File.AppendAllLines(path, lines);
+        }
+        if (!placeLogged)
+        {
+            placeLogged = true;
+            Log.Info($"Chronicle places: {entries.Values.Count(e => e.RefId != null)} of {entries.Count} with a place"
+                + (probe.Count > 0 ? "; without: " + string.Join(" | ", probe) : ""));
         }
         if (!logged)
         {
@@ -267,6 +311,28 @@ internal static class Chronicle
             Log.Info($"Chronicle scan: {entries.Count} entries ({lines.Count} new) in {sw.Elapsed.TotalMilliseconds:0.0} ms; kinds "
                 + string.Join(", ", entries.Values.GroupBy(e => e.K).Select(g => $"{g.Key}={g.Count()}")));
         }
+    }
+
+    private static (string, int?) Ref(StellarObject o) => o is Ship s ? ("ship", s.ShipId) : o is Orb b ? ("orb", b.OrbId) : (null, null);
+
+    /// <summary>Where an event happened: its object, else the mission's target, else the nearest orb, else the
+    /// empire the mission was against (opened on the Diplomacy tab).</summary>
+    private static (string, int?) Place(CharacterEvent ev)
+    {
+        var r = Ref(ev.StellarObject);
+        if (r.Item2 == null)
+        {
+            r = Ref(Safe(() => ev.Mission?.TargetStellarObject));
+        }
+        if (r.Item2 == null)
+        {
+            r = Ref(ev.NearestOrb);
+        }
+        if (r.Item2 == null && Safe(() => ev.Mission?.TargetEmpire) is { } target)
+        {
+            r = ("empire", target.EmpireId);
+        }
+        return r;
     }
 
     // ---- The page ----
