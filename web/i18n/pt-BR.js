@@ -1654,7 +1654,9 @@ window.OV_PT = {
   "Across": "Na horizontal",
   "Down": "Na vertical",
   "nothing": "nada",
-  "Drag to move · double click: fit the height": "Arraste para mover · duplo clique: ajusta a altura"
+  "Drag to move · double click: fit the height": "Arraste para mover · duplo clique: ajusta a altura",
+  "Show its ships": "Mostrar as naves",
+  "Hide its ships": "Esconder as naves"
  },
  "patterns": [
   [
