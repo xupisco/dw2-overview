@@ -644,6 +644,15 @@
   .femp span { display: inline-flex; align-items: center; gap: 4px; }
   .fship { display: grid; grid-template-columns: 7px 1fr 44px; align-items: center; gap: 5px; font-size: 12px; }
   .fhp { display: flex; flex-direction: column; gap: 1px; }
+  .fgrp { display: grid; grid-template-columns: 7px 1fr 44px; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; padding: 2px 0; }
+  .fgrp:hover { background: var(--hover); }
+  .fgrp .fsname > span { font-weight: 500; }
+  .fcaret { color: var(--mut); font-size: 9px; margin-right: 4px; }
+  .fgrpships { padding-left: 10px; border-left: 1px solid var(--line); margin: 1px 0 4px 3px; display: flex; flex-direction: column; gap: 2px; }
+  .fgrp.flash, .fship.flash { animation: fflash 1.2s ease-in-out 5; }
+  @keyframes fflash { 0%, 100% { background: transparent; } 50% { background: oklch(0.6 0.16 25 / .28); } }
+  .ftrend { font-style: normal; font-size: 9px; margin-right: 4px; } .ftrend.up { color: var(--ok); } .ftrend.down { color: var(--bad); }
+  .fmini i, .fwbar i { opacity: .62; }
   .fwin { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font-size: 11px; color: var(--mut); }
   .fwin b { color: var(--tx); }
   .fwbar { display: flex; height: 8px; background: var(--track); overflow: hidden; }
@@ -8538,7 +8547,16 @@ try { Object.assign(followUi, JSON.parse(localStorage.getItem('overview.followUi
 if (typeof followUi.top !== 'number') followUi.top = 96;
 delete followUi.bottom;
 let followData = null, followSig = '', followBusy = false;
-const followMore = new Set(), followSeenBattles = new Set(), followBattleFolded = new Set();
+const followMore = new Set(), followSeenBattles = new Set(), followBattleFolded = new Set(), followGroupOpen = new Set();
+const followLost = new Map(), followShare = new Map(), followEndedSeen = new Map();
+/** True for a few seconds after a group's losses went up (first sight: no flash). */
+function followFlash(key, lost) {
+  const now = Date.now(), had = followLost.get(key);
+  if (!had) { followLost.set(key, { lost, until: 0 }); return false; }
+  if (lost > had.lost) { had.until = now + 6000; setTimeout(() => { followSig = ''; renderFollow(); }, 6100); }
+  had.lost = lost;
+  return now < had.until;
+}
 const battleKey = b => `${b.systemId}|${b.start}`;
 const followDismissed = new Set();
 try { for (const k of JSON.parse(localStorage.getItem('overview.followHidden') || '[]')) followDismissed.add(k); } catch (e) { }
@@ -8666,14 +8684,29 @@ function battleSide(b, side, label) {
   const d = b[side];
   const key = b.id + ':' + side;
   const all = d.ships || [];
-  const list = followMore.has(key) ? all : all.slice(0, 8);
   const dot = color => color ? `<i class="fdot" style="background:${esc(color)}"></i>` : '<i class="fdot"></i>';
   const hp = (hull, shields) => `<span class="fhp" title="Hull ${fpct(hull)}${shields != null ? ' · shields ' + fpct(shields) : ''}"><em>${fpct(hull)}</em><span class="fmini"><i class="h" style="width:${(hull ?? 0) * 100}%;background:${hull < 0.5 ? 'var(--bad)' : hull < 0.85 ? 'var(--warn)' : 'var(--ok)'}"></i>${shields != null ? `<i class="s" style="width:${shields * 100}%"></i>` : ''}</span></span>`;
   const power = v => v ? `<span title="Strength">⚡${fmt.big(v)}</span>` : '';
-  const rows = list.map(s => {
+  const shipRow = s => {
     const name = s.destroyed ? esc(s.name || '?') : s.type === 'ship' ? fgo('ship', s.id, s.name || '?') : s.type === 'creature' ? fgo('creature', s.id, s.name || '?') : esc(s.name || '?');
     const sub = s.destroyed ? '<span>destroyed</span>' : [s.role ? `<span>${esc(s.role)}</span>` : s.type === 'creature' ? '<span>creature</span>' : '', power(s.strength)].filter(Boolean).join('<span> · </span>');
     return `<div class="fship${s.destroyed ? ' dead' : ''}${s.fighting ? '' : ' idle'}">${dot(s.color)}<span class="fsname">${name}<small>${sub}</small></span>${s.destroyed ? '' : hp(s.hull, s.shields)}</div>`;
+  };
+  const groups = new Map();
+  for (const s of all) {
+    const k = side === 'ours' ? (s.fleetId != null ? 'f' + s.fleetId : 'none') : s.type === 'creature' ? 'creatures' : 'e:' + (s.empire || '?');
+    const name = side === 'ours' ? (s.fleet || 'No fleet') : s.type === 'creature' ? 'Creatures' : (s.empire || '?');
+    if (!groups.has(k)) groups.set(k, { k, name, color: side === 'ours' ? null : s.color, ships: [] });
+    groups.get(k).ships.push(s);
+  }
+  const avg = (list, get) => { const v = list.map(get).filter(x => x != null); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
+  const rows = [...groups.values()].sort((a, b) => b.ships.length - a.ships.length).map(g => {
+    if (g.ships.length === 1) return shipRow(g.ships[0]);
+    const gk = `${battleKey(b)}|${side}|${g.k}`, open = followGroupOpen.has(gk);
+    const alive = g.ships.filter(x => !x.destroyed), lost = g.ships.length - alive.length;
+    const flash = followFlash(gk, lost) ? ' flash' : '';
+    return `<div class="fgrp${flash}" data-fgrp="${esc(gk)}" title="${open ? 'Hide its ships' : 'Show its ships'}">${dot(g.color)}<span class="fsname"><span><span class="fcaret">${open ? '▾' : '▸'}</span>${esc(g.name)}</span><small><span>${alive.length}/${g.ships.length}</span>${lost ? `<span> · </span><span class="bad">${lost} lost</span>` : ''}${power(alive.reduce((n, x) => n + (x.strength || 0), 0))  ? `<span> · </span>${power(alive.reduce((n, x) => n + (x.strength || 0), 0))}` : ''}</small></span>${alive.length ? hp(avg(alive, x => x.hull), avg(alive, x => x.shields)) : ''}</div>`
+      + (open ? `<div class="fgrpships">${g.ships.map(shipRow).join('')}</div>` : '');
   }).join('');
   // Fighters and bombers: one line per kind, as the game counts them apart from the ships.
   const CRAFT = { interceptor: ['Interceptor', 'Interceptors'], bomber: ['Bomber', 'Bombers'] };
@@ -8681,9 +8714,10 @@ function battleSide(b, side, label) {
     const alive = c.count - c.lost;
     const label = (CRAFT[c.kind] || [c.role, c.role])[c.count === 1 ? 0 : 1];
     const sub = [c.lost ? `<span class="bad">${c.lost} lost</span>` : '', power(c.strength)].filter(Boolean).join('<span> · </span>');
-    return `<div class="fship craft${alive ? '' : ' dead'}${c.fighting ? '' : ' idle'}">${dot(c.color)}<span class="fsname"><span>${esc(label)} ×${c.count}</span><small>${sub}</small></span>${alive ? hp(c.hull, null) : ''}</div>`;
+    const flash = followFlash(`${battleKey(b)}|${side}|craft:${c.kind}`, c.lost) ? ' flash' : '';
+    return `<div class="fship craft${flash}${alive ? '' : ' dead'}${c.fighting ? '' : ' idle'}">${dot(c.color)}<span class="fsname"><span>${esc(label)} ×${c.count}</span><small>${sub}</small></span>${alive ? hp(c.hull, null) : ''}</div>`;
   }).join('');
-  const more = all.length > 8 ? `<button type="button" class="fmore" data-fmore="${key}">${followMore.has(key) ? 'Show fewer' : `+${all.length - 8} more`}</button>` : '';
+  const more = '';
   const emp = side === 'theirs' && d.empires?.length ? `<div class="femp">${d.empires.map(e => `<span><i class="fdot" style="background:${esc(e.color || 'var(--mut)')}"></i>${esc(e.name)} ${e.count}</span>`).join('')}</div>` : '';
   const counts = [
     d.count ? `<span>${d.count} ship${d.count === 1 ? '' : 's'}</span>` : '',
@@ -8698,15 +8732,25 @@ function battleSide(b, side, label) {
  * Who is ahead, as a tug of war (the idea of Crusader Kings' battle bar): each side's strength, as the game counts
  * it, times the hull it has left, for the ones not destroyed. It moves as ships take damage and die.
  */
-function battleBar(b) {
+function battleBar(b, trend) {
   const eff = d => (d.ships || []).filter(s => !s.destroyed).reduce((n, s) => n + (s.strength || 0) * (s.hull ?? 1), 0)
     + (d.craft || []).reduce((n, c) => n + (c.strength || 0) * (c.hull ?? 1), 0);
   const ours = eff(b.ours) || b.ours.strength || 0, theirs = eff(b.theirs) || b.theirs.strength || 0;
   if (!(ours > 0 && theirs > 0)) return '';   // one side unknown (a creature before the mod read its strength): no bar
   const share = ours / (ours + theirs), pct = Math.round(share * 100);
   const color = (b.theirs.empires || [])[0]?.color;
+  // The arrow: which way the share moved over the last half minute (2 points or more), in the panel only.
+  let arrow = '';
+  if (trend) {
+    const k = battleKey(b), now = Date.now(), h = followShare.get(k) || [];
+    h.push([now, share]);
+    while (h.length > 1 && now - h[0][0] > 30000) h.shift();
+    followShare.set(k, h);
+    const d = share - h[0][1];
+    if (Math.abs(d) >= 0.02) arrow = d > 0 ? '<i class="ftrend up" title="Moving your way">▲</i>' : '<i class="ftrend down" title="Moving their way">▼</i>';
+  }
   return `<div class="fwin" title="Strength times the hull left, of who is still fighting">
-    <span class="fwl">You <b>${pct}%</b></span>
+    <span class="fwl">${arrow}You <b>${pct}%</b></span>
     <span class="fwbar"><i style="width:${share * 100}%"></i><i style="background:${esc(color || 'var(--bad)')}"></i></span>
     <span class="fwr"><b>${100 - pct}%</b> Them</span></div>`;
 }
@@ -8725,7 +8769,7 @@ function followBattleCard(b) {
   const folded = followBattleFolded.has(b.id);
   return `<div class="fcard fbattle${b.active ? ' fight' : ''}${folded ? ' bfolded' : ''}">
     <div class="fchead" data-fbfold="${b.id}" title="${folded ? 'Show the ships' : 'Hide the ships: only the totals'}"><span class="fswords">⚔</span><span class="fcname"><b>Battle at ${where}</b><small>${state}<span> · </span><span>since ${esc(b.start || '?')}</span><span> · </span><span>${b.days} day${b.days === 1 ? '' : 's'}</span></small></span>${focus ? fgoBtn(focus[0], focus[1], 'Go to the battle in the game') : ''}<button type="button" class="ficon" data-fdismiss="${esc(battleKey(b))}" title="Hide this battle">✕</button></div>
-    ${battleBar(b)}
+    ${battleBar(b, true)}
     <div class="fsides">${battleSide(b, 'ours', 'You')}${battleSide(b, 'theirs', 'Them')}</div>
   </div>`;
 }
@@ -8733,7 +8777,9 @@ function followBattleCard(b) {
 function renderFollow() {
   const panel = $('follow');
   const data = followData && followData.loaded ? followData : null;
-  const battles = followUi.battles && data ? (data.battles || []).filter(b => !followDismissed.has(battleKey(b))) : [];
+  const nowMs = Date.now();
+  for (const b of data?.battles || []) if (!b.active && !followEndedSeen.has(battleKey(b))) followEndedSeen.set(battleKey(b), nowMs);
+  const battles = followUi.battles && data ? (data.battles || []).filter(b => !followDismissed.has(battleKey(b)) && (b.active || nowMs - (followEndedSeen.get(battleKey(b)) || nowMs) < 60000)) : [];
   const live = battles.filter(b => b.active).length;
   // A battle that just started opens a folded panel.
   if (followUi.folded && battles.some(b => b.active && !followSeenBattles.has(b.id))) { followUi.folded = false; saveFollowUi(); }
@@ -8748,7 +8794,7 @@ function renderFollow() {
   $('followFold').title = followUi.folded ? 'Open the panel' : 'Fold the panel';
   $('followAuto').classList.toggle('on', !!followUi.battles);
   const byKey = new Map((data?.items || []).map(it => [it.key, it]));
-  const sig = JSON.stringify([battles, follows, data?.items, [...followMore], [...followBattleFolded], followUi.folded, !!data]);
+  const sig = JSON.stringify([battles, follows, data?.items, [...followMore], [...followBattleFolded], [...followGroupOpen], followUi.folded, !!data]);
   if (sig === followSig) return;
   followSig = sig;
   if (followUi.folded) { $('followBody').innerHTML = ''; return; }
@@ -8787,6 +8833,8 @@ $('follow').addEventListener('click', e => {
   const go = t.closest('[data-tt]');
   if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); return; }
   // A click on a battle's header (not on its links or buttons) folds it to its totals, or opens it again.
+  const grp = t.closest('[data-fgrp]');
+  if (grp && !t.closest('[data-tt]')) { const k = grp.dataset.fgrp; followGroupOpen.has(k) ? followGroupOpen.delete(k) : followGroupOpen.add(k); followSig = ''; renderFollow(); return; }
   const bf = t.closest('[data-fbfold]');
   if (bf) { const id = +bf.dataset.fbfold; followBattleFolded.has(id) ? followBattleFolded.delete(id) : followBattleFolded.add(id); followSig = ''; renderFollow(); }
 });

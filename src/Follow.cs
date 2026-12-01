@@ -192,6 +192,9 @@ internal static class Follow
         /// <summary>The most it had in this battle: what the side put in, and what a loss cost.</summary>
         public double MaxStrength;
         public int EmpireId = -1;
+        /// <summary>Ours: the fleet it is in (the panel groups a side by fleet).</summary>
+        public string Fleet;
+        public int? FleetId;
         public bool Destroyed;
         public bool Fighting;
         /// <summary>Fighters and bombers: the game counts them apart ("5 naves, 6 caças"), and so does the card.</summary>
@@ -266,6 +269,8 @@ internal static class Follow
                     hull = f.Hull,
                     shields = f.Shields,
                     strength = Math.Round(f.Strength),
+                    fleet = f.Fleet,
+                    fleetId = f.FleetId,
                     destroyed = f.Destroyed,
                     fighting = f.Fighting,
                 }).ToList(),
@@ -402,6 +407,8 @@ internal static class Follow
                 };
                 f.Empire = Safe(() => owner?.Name);
                 f.EmpireId = Safe(() => owner?.EmpireId ?? -1);
+                f.Fleet = Safe(() => ship.Fleet?.Name);
+                f.FleetId = Safe(() => ship.Fleet?.FleetId);
                 f.Color = Safe(() => owner == null ? null : Hex(owner.PrimaryColor));
             }
             else if (obj is Creature creature)
