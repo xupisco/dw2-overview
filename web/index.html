@@ -766,11 +766,11 @@
   .crh { display: flex; overflow-x: auto; padding: 0 0 8px 8px; cursor: grab; user-select: none; scrollbar-width: thin; }
   .crh:active { cursor: grabbing; }
   .crcol { flex: 0 0 290px; display: flex; flex-direction: column; }
-  .crcol header { position: relative; padding: 0 12px 8px; border-bottom: 2px solid var(--line); }
+  .crcol header { position: relative; padding: 0 12px 8px; border-bottom: 2px solid var(--line); height: 58px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; }
   .crcol header::before { content: ''; position: absolute; left: -5px; bottom: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
   .crcol header > b { display: block; font: 700 26px var(--cond); color: var(--acc); letter-spacing: .04em; }
   .crcol header .cysum { font-size: 11px; }
-  .crcol.quiet { flex-basis: 70px; } .crcol.quiet header > b { font-size: 16px; color: var(--mut); } .crcol.quiet header .cysum { display: none; }
+  .crcol.quiet { flex-basis: 84px; } .crcol.quiet header > b { font-size: 15px; color: var(--mut); white-space: nowrap; } .crcol.quiet header .cysum { display: none; }
   .crcol.quiet header::before { background: var(--track); }
   .crcol ol { list-style: none; margin: 0; padding: 8px 8px 0 10px; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .crcard { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; background: var(--panel); border-left: 2px solid transparent; }
@@ -8440,9 +8440,17 @@ function renderChronicle() {
   };
   let body;
   if (crView === 'across') {
-    body = `<div class="crh" id="crh">${allYears.map(y => {
+    const cols = [];
+    for (const y of allYears) {
       const list = (byYear.get(y) || []).slice().sort((a, b) => a.d - b.d);
-      return `<section class="crcol${list.length ? '' : ' quiet'}" data-cryear="${y}"><header><b>${y}</b><span class="cysum">${sum(y)}</span></header>${list.length ? `<ol>${list.map(e => crEntry(e, true)).join('')}</ol>` : ''}</section>`;
+      const prev = cols[cols.length - 1];
+      if (!list.length && prev && prev.quiet) { prev.to = y; continue; }
+      cols.push({ from: y, to: y, list, quiet: !list.length });
+    }
+    body = `<div class="crh" id="crh">${cols.map(c => {
+      const label = c.from === c.to ? c.from : `${c.from}–${c.to.slice(-2)}`;
+      const years = c.from === c.to ? [c.from] : allYears.filter(y => y >= c.from && y <= c.to);
+      return `<section class="crcol${c.quiet ? ' quiet' : ''}" data-cryear="${c.from}" data-cryears="${years.join(' ')}"><header><b>${label}</b><span class="cysum">${c.quiet ? '' : sum(c.from)}</span></header>${c.list.length ? `<ol>${c.list.map(e => crEntry(e, true)).join('')}</ol>` : ''}</section>`;
     }).join('')}</div>`;
   } else {
     let ys = [...byYear.keys()].sort();
@@ -8479,7 +8487,7 @@ function crMarkInView() {
   const seen = new Set();
   for (const col of crh.querySelectorAll('.crcol')) {
     const a = col.offsetLeft - crh.offsetLeft, b = a + col.offsetWidth;
-    if (b > left + 20 && a < right - 20) seen.add(col.dataset.cryear);
+    if (b > left + 20 && a < right - 20) for (const y of (col.dataset.cryears || col.dataset.cryear).split(' ')) seen.add(y);
   }
   for (const m of map.querySelectorAll('.crm')) m.classList.toggle('inview', seen.has(m.dataset.cry));
   // The index follows: the lit years kept in its view.
@@ -8493,7 +8501,7 @@ function crMarkInView() {
 document.addEventListener('scroll', e => { if (e.target?.id === 'crh') crMarkInView(); }, true);   // the first time across: the newest year in view
 /** The strip's click: the year in view (across: scrolled to its column; down: scrolled to its chapter). */
 function crJump(y) {
-  const target = $('chronList').querySelector(`[data-cryear="${y}"]`);
+  const target = $('chronList').querySelector(`[data-cryear="${y}"]`) || [...$('chronList').querySelectorAll('[data-cryears]')].find(c => c.dataset.cryears.split(' ').includes(y));
   if (!target) return;
   const crh = $('crh');
   if (crh) crh.scrollTo({ left: target.offsetLeft - crh.offsetLeft - 8, behavior: 'smooth' });
@@ -8518,7 +8526,7 @@ $('chronList').addEventListener('click', e => {
 $('chronList').addEventListener('mouseover', e => {
   const m = e.target.closest('.crm');
   for (const x of document.querySelectorAll('#chronList .crhover')) if (!m || x.dataset.cryear !== m.dataset.cry) x.classList.remove('crhover');
-  if (m) document.querySelector(`#chronList [data-cryear="${m.dataset.cry}"]`)?.classList.add('crhover');
+  if (m) (document.querySelector(`#chronList [data-cryear="${m.dataset.cry}"]`) || [...document.querySelectorAll('#chronList [data-cryears]')].find(c => c.dataset.cryears.split(' ').includes(m.dataset.cry)))?.classList.add('crhover');
 });
 $('chronList').addEventListener('mouseleave', () => { for (const x of document.querySelectorAll('#chronList .crhover')) x.classList.remove('crhover'); });
 // Across: drag to move along the years, and the mouse wheel moves along them too.
