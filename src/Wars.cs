@@ -78,6 +78,8 @@ internal static class WarsView
             wearinessText = Safe(() => TextHelper.ResolveDescriptionWarWeariness(empire.WarWeariness)),
             wars,
             active = Follow.Active(now),
+            attacked = Attacked(galaxy, empire),
+            incoming = Incoming(galaxy, empire),
             battles = records.AsEnumerable().Reverse().Take(300).Select(r => new
             {
                 r.Id,
@@ -91,6 +93,63 @@ internal static class WarsView
                 r.Theirs,
             }).ToList(),
         };
+    }
+
+    /// <summary>The page's "Now": own colonies with attackers (Colony.Attackers), and by whom.</summary>
+    private static List<object> Attacked(Galaxy galaxy, Empire empire)
+    {
+        var rows = new List<object>();
+        foreach (var orb in Copy(empire.Colonies))
+        {
+            var attackers = Copy(Safe(() => orb.Colony?.Attackers));
+            if (attackers.Count == 0)
+            {
+                continue;
+            }
+            var by = attackers.Select(a => a is Ship s ? Safe(() => s.GetEmpire()?.Name) : a is Creature c ? Safe(() => c.Name) : null)
+                .Where(n => n != null).Distinct().Take(4).ToList();
+            rows.Add(new
+            {
+                name = Safe(() => orb.Name),
+                orbId = orb.OrbId,
+                system = Snapshot.SystemName(galaxy, orb),
+                attackers = attackers.Count,
+                by,
+                invaders = Copy(Safe(() => orb.Colony?.TroopsInvading)).Count is int inv && inv > 0 ? inv : (int?)null,
+            });
+        }
+        return rows;
+    }
+
+    /// <summary>The page's "Now": enemy fleets the empire knows are coming (Empire.IncomingEnemyFleets).</summary>
+    private static List<object> Incoming(Galaxy galaxy, Empire empire)
+    {
+        var rows = new List<object>();
+        foreach (var x in Copy(Safe(() => empire.IncomingEnemyFleets)))
+        {
+            var fleet = x?.Fleet;
+            if (fleet == null)
+            {
+                continue;
+            }
+            var owner = Safe(() => fleet.Empire.Resolve(galaxy));
+            var target = x.Target;
+            float str = Safe(() => fleet.StrengthCached);
+            rows.Add(new
+            {
+                fleet = Safe(() => fleet.Name),
+                empire = Safe(() => owner?.Name),
+                empireId = owner == null ? (int?)null : owner.EmpireId,
+                color = Safe(() => owner == null ? null : Hex(owner.PrimaryColor)),
+                strength = float.IsFinite(str) ? Math.Round(str) : (double?)null,
+                target = Safe(() => (target as INamed)?.Name),
+                targetType = target is Ship ? "ship" : target is Orb ? "orb" : null,
+                targetId = target is Ship ts ? ts.ShipId : target is Orb to ? to.OrbId : (int?)null,
+                system = Safe(() => galaxy.Systems.TryGetValue(x.TargetSystemId, out var s) ? s.Name : null),
+                since = Safe(() => TextHelper.ResolveStarDateDescription(x.StarDate)),
+            });
+        }
+        return rows;
     }
 
     /// <summary>One war for the Follow panel (id -1: the creatures); null when there is nothing about it.</summary>

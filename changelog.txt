@@ -7,7 +7,11 @@ Unreleased
 - Battles: when your ships fight, a battle card shows up in the panel by
   itself, with both sides (empire colors, hull and shields), losses and
   strength; when it ends, its summary stays until you hide it.
-- Wars: a page of its own, with a card per war with the game's own war score (what each
+- Wars: a page of its own, as a feed: Now (battles going on, your colonies
+  under attack, enemy fleets coming), the wars as lines (live ones first, a
+  click opens the game's numbers for each side), and the battle log (the ones
+  going on first; the same "who is ahead" bar as the floating panel). Before,
+  a card per war with the game's own war score (what each
   side captured and destroyed) as a bar, both sides' numbers and war
   weariness; and a battle log of every battle your ships fought (where,
   when, against whom, losses on each side), recorded per game whether or not

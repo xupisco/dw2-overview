@@ -237,7 +237,9 @@ internal static class Follow
             craftLost = side.Values.Count(f => f.Craft != null && f.Destroyed),
             strength = Math.Round(side.Values.Where(f => !f.Destroyed).Sum(f => f.Strength)),
             empires = side.Values.Where(f => f.Empire != null).GroupBy(f => f.Empire)
-                .Select(g => new { name = g.Key, color = g.First().Color, count = g.Count() }).ToList(),
+                .Select(g => new { id = g.First().EmpireId, name = g.Key, color = g.First().Color, count = g.Count() }).ToList(),
+            // Any creature on this side (the Wars page marks the creatures' row live).
+            creatures = side.Values.Any(f => f.Type == "creature") ? true : (bool?)null,
             // Fighters and bombers in one line per kind: how many, how many lost, their hull on average.
             craft = side.Values.Where(f => f.Craft != null).GroupBy(f => f.Craft).Select(g => new
             {
@@ -466,6 +468,8 @@ internal static class Follow
         /// <summary>The strength the side brought (each one's most in the battle) and what it lost of it.</summary>
         public double Strength { get; set; }
         public double LostStrength { get; set; }
+        /// <summary>At the end: the strength of the ones still there times their hull (the panel's "who is ahead").</summary>
+        public double? Alive { get; set; }
         public List<string> LostNames { get; set; }
         /// <summary>The other side: who, by empire (-1 for creatures).</summary>
         public List<WhoRecord> By { get; set; }
@@ -562,6 +566,7 @@ internal static class Follow
             Strength = Math.Round(side.Values.Sum(f => f.MaxStrength)),
             LostStrength = Math.Round(side.Values.Where(f => f.Destroyed).Sum(f => f.MaxStrength)),
             LostNames = names ? side.Values.Where(f => f.Destroyed && f.Craft == null).Select(f => f.Name).Take(12).ToList() : null,
+            Alive = Math.Round(side.Values.Where(f => !f.Destroyed).Sum(f => f.Strength * (f.Hull ?? 1))),
         };
         var record = new BattleRecord
         {

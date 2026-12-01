@@ -187,9 +187,29 @@
   "Strength times the hull left, of who is still fighting": "Força vezes o casco que resta, de quem ainda luta",
   "Kind": "Tipo",
   "Stop following everything and close": "Parar de seguir tudo e fechar",
-  "Show it in the floating panel": "Mostrar no painel flutuante"
+  "Show it in the floating panel": "Mostrar no painel flutuante",
+  "Now": "Agora",
+  "Under attack": "Sob ataque",
+  "Coming": "Chegando",
+  "Show in the panel": "Mostrar no painel",
+  "monsters": "monstros",
+  "War score": "Placar da guerra",
+  "Who was ahead at the end": "Quem estava na frente no fim",
+  "Who is ahead": "Quem está na frente",
+  "The Galaxy map in its War mode": "O mapa da Galáxia no modo Guerra",
+  "invaded": "invadida",
+  "A fleet": "Uma frota",
+  "Creature": "Criatura"
  },
  "patterns": [
+  [
+   "(\\d+) attackers(: .+)?",
+   "$1 atacantes$2"
+  ],
+  [
+   "1 attacker(: .+)?",
+   "1 atacante$1"
+  ],
   [
    "Stop following all (\\d+)\\?",
    "Parar de seguir todos os $1?"
