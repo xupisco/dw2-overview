@@ -36,6 +36,8 @@ window.OV_PT = {
   "bombard prepare refuel": "preparar bombardeio e reabastecer",
   "invade prepare refuel": "preparar invasão e reabastecer",
   "explore location": "explorar local",
+  "Message log": "Mensagens",
+  "Search the messages…": "Buscar…",
   "Overview": "Visão Geral",
   "Construction": "Construção",
   "Ships": "Naves",
@@ -172,12 +174,10 @@ window.OV_PT = {
   "Progress": "Progresso",
   "The yard, or the construction ship, doing the work": "O estaleiro, ou a nave de construção, que faz o trabalho",
   "Queue": "Fila",
-  "Message log": "Registro de mensagens",
   "Normal+": "Normal+",
   "High+": "Alta+",
   "The messages as a page of their own (the message icon at the top)": "As mensagens numa página própria (o ícone de mensagem no topo)",
   "Open as page": "Abrir como página",
-  "Search the messages…": "Buscar nas mensagens…",
   "Title and text": "Título e texto",
   "The game's message filter preset: changes it in the game too": "Predefinição do filtro de mensagens do jogo: muda no jogo também",
   "Show only the messages the game's filter shows (its preset)": "Mostrar só as mensagens que o filtro do jogo mostra (a predefinição dele)",
@@ -1476,7 +1476,9 @@ window.OV_PT = {
   "Fighters and bombers": "Caças e bombardeiros",
   "Show only these; click more to add": "Mostrar só estes; clique em outros para somar",
   "No exploration ships (or no game loaded).": "Nenhuma nave de exploração (ou nenhum jogo carregado).",
-  "Built so far, on average": "Construído até agora, em média"
+  "Built so far, on average": "Construído até agora, em média",
+  "Close": "Fechar",
+  "Open as page: the messages as a page of their own (the message icon at the top)": "Abrir como página: as mensagens numa página só delas (o ícone de mensagens no topo)"
  },
  "patterns": [
   [

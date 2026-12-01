@@ -34,7 +34,10 @@
   "Show only these; click more to add": "Mostrar só estes; clique em outros para somar",
   "In yard": "No estaleiro",
   "No exploration ships (or no game loaded).": "Nenhuma nave de exploração (ou nenhum jogo carregado).",
-  "Built so far, on average": "Construído até agora, em média"
+  "Built so far, on average": "Construído até agora, em média",
+  "Close": "Fechar",
+  "Open as page": "Abrir como página",
+  "Open as page: the messages as a page of their own (the message icon at the top)": "Abrir como página: as mensagens numa página só delas (o ícone de mensagens no topo)"
  },
  "patterns": [
   [
