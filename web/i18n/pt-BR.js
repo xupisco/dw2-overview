@@ -3703,6 +3703,10 @@ window.OV_PT = {
    "$1 · ShadowNet$2"
   ],
   [
+   "battle now at (.+)",
+   "batalha agora em $1"
+  ],
+  [
    "(\\d+) attackers(: .+)?",
    "$1 atacantes$2"
   ],

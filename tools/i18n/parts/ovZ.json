@@ -203,6 +203,10 @@
  },
  "patterns": [
   [
+   "battle now at (.+)",
+   "batalha agora em $1"
+  ],
+  [
    "(\\d+) attackers(: .+)?",
    "$1 atacantes$2"
   ],

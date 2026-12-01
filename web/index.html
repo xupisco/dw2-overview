@@ -8327,7 +8327,8 @@ const warName = w => w.kind === 'creature' ? 'Creatures' : w.name || '?';
 const warDot = w => `<i class="edot" style="background:${esc(w.color || 'var(--mut)')}"></i>`;
 const LIVE_TAG = '<span class="flive">LIVE</span>';
 /** A war with a battle of ours going on now (its empire, or any creature for the creatures' row). */
-const warLive = w => (warData?.active || []).some(b => w.kind === 'creature' ? b.theirs?.creatures : (b.theirs?.empires || []).some(e => e.id === w.id));
+const warLiveBattles = w => (warData?.active || []).filter(b => w.kind === 'creature' ? b.theirs?.creatures : (b.theirs?.empires || []).some(e => e.id === w.id));
+const warLive = w => warLiveBattles(w).length > 0;
 const sideCounts = d => [
   d.count ? `<span>${d.count} ship${d.count === 1 ? '' : 's'}</span>` : '',
   d.craftCount ? `<span>${d.craftCount} fighter${d.craftCount === 1 ? '' : 's'}</span>` : '',
@@ -8360,7 +8361,9 @@ function warRowHtml(w) {
   const live = warLive(w), open = warSel === w.id, b = w.battles, active = live || w.atWar;
   const status = live ? LIVE_TAG : w.atWar ? '<span class="flag">AT WAR</span>'
     : w.kind === 'creature' ? '<span class="mut">monsters</span>' : w.lastWarEnd ? `<span class="mut">at peace since ${esc(w.lastWarEnd)}</span>` : '<span class="mut">not at war</span>';
-  const sum = b ? `<span>${b.count} battle${b.count === 1 ? '' : 's'}</span><span> · </span><span>last at ${esc(b.lastSystem || 'deep space')}, ${esc(b.last || '')}</span>` : '';
+  const lives = warLiveBattles(w);
+  const sum = [lives.length ? `<span>battle now at ${lives.map(x => esc(x.system || 'deep space')).join(', ')}</span>` : '',
+    b ? `<span>${b.count} battle${b.count === 1 ? '' : 's'}</span><span> · </span><span>last at ${esc(b.lastSystem || 'deep space')}, ${esc(b.last || '')}</span>` : ''].filter(Boolean).join('<span> · </span>');
   let html = `<div class="wrow${active ? '' : ' past'}${open ? ' open' : ''}" data-war="${w.id}">
     <span class="wcaret">${open ? '▾' : '▸'}</span><span class="wname">${warDot(w)}<b>${esc(warName(w))}</b>${status}</span>
     <span class="wscore">${warScore(w)}</span><span class="wsum">${sum}</span>${pinBtn('war', w.id, warName(w))}</div>`;
@@ -8375,7 +8378,9 @@ function warRowHtml(w) {
     <div class="wdside">
       ${w.weariness != null && w.kind !== 'creature' ? `<div class="wmeta">Their war weariness <b>${Math.round(w.weariness)}</b> <em>${esc(w.wearinessText || '')}</em></div>` : ''}
       ${b ? `<div class="wlosses"><span><span>You lost</span> ${lostOf(b.oursLost, b.oursCraftLost)}</span><span><span>They lost</span> ${lostOf(b.theirsLost, b.theirsCraftLost)}</span></div>` : ''}
-      ${!facts && !b ? '<div class="wmeta mut">Nothing recorded yet.</div>' : ''}
+      ${lives.map(x => `<div class="wmeta">${LIVE_TAG} <span>Battle at ${sysLink(x.system, x.starId)}</span><span> · </span><span>since ${esc(x.start || '?')}</span>`
+        + `<div class="wlosses"><span><span>You lost</span> ${lostOf(x.ours.lost, x.ours.craftLost)}</span><span><span>They lost</span> ${lostOf(x.theirs.lost, x.theirs.craftLost)}</span></div></div>`).join('')}
+      ${!facts && !b && !lives.length ? '<div class="wmeta mut">Nothing recorded yet.</div>' : ''}
     </div></div>`;
   return html;
 }
