@@ -744,6 +744,10 @@
   .crbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
   .crbar .seg button svg { margin-right: 4px; vertical-align: -1px; }
   .crbar .seg button em { margin-left: 5px; font-style: normal; color: var(--mut); }
+  .crbar .seg { background: var(--track); }
+  .crbar .seg button { height: 26px; border: 0; background: transparent; color: var(--mut); padding: 0 10px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; }
+  .crbar .seg button:hover { color: var(--tx); }
+  .crbar .seg button.on { background: var(--acc-d); color: var(--acc); }
   .crcol header .cysum b { color: var(--tx); font-weight: 500; }
   .crmap { display: flex; gap: 2px; align-items: flex-end; margin-bottom: 14px; padding: 8px 6px 4px; background: var(--panel); overflow-x: auto; }
   .crm { flex: 1 0 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: transparent; cursor: pointer; padding: 2px 0; color: var(--mut); }
@@ -755,7 +759,7 @@
   .crm small { font-size: 10px; font-variant-numeric: tabular-nums; }
   .crh { display: flex; overflow-x: auto; padding-bottom: 8px; cursor: grab; user-select: none; scrollbar-width: thin; }
   .crh:active { cursor: grabbing; }
-  .crcol { flex: 0 0 290px; display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+  .crcol { flex: 0 0 290px; display: flex; flex-direction: column; }
   .crcol header { position: relative; padding: 0 12px 8px; border-bottom: 2px solid var(--line); }
   .crcol header::before { content: ''; position: absolute; left: -5px; bottom: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
   .crcol header > b { display: block; font: 700 26px var(--cond); color: var(--acc); letter-spacing: .04em; }
@@ -8363,7 +8367,7 @@ const crYear = date => (date || '').split('.')[0];
 function crText(e) {
   if (e.kind === 'contact') return `<span>First contact with</span> ${warDot(e)}<b>${esc(e.text || '?')}</b>`;
   if (e.kind === 'milestone') return e.what === 'colonies' ? `<b>${e.amount} colonies</b>` : `<span>Population reached</span> <b>${fmt.big(e.amount)}</b>`;
-  if (e.kind === 'battle') {
+  if (e.kind === 'battle' && e.lostOurs != null) {
     const who = (e.who || []).map(esc).join(', ');
     return `<span>Battle at</span> <b>${esc(e.text || 'deep space')}</b>${who ? ` <span>against</span> ${warDot(e)}<b>${who}</b>` : ''}<span> · </span><span>you lost ${e.lostOurs}</span><span> · </span><span>they lost ${e.lostTheirs}</span>`;
   }
@@ -8371,7 +8375,7 @@ function crText(e) {
   return who + esc(plain(e.text || ''));
 }
 const crPlain = e => e.kind === 'contact' ? `First contact with ${e.text}` : e.kind === 'milestone' ? (e.what === 'colonies' ? `${e.amount} colonies` : `Population ${fmt.big(e.amount)}`)
-  : e.kind === 'battle' ? `Battle at ${e.text || 'deep space'}` : plain(e.text || '');
+  : e.kind === 'battle' && e.lostOurs != null ? `Battle at ${e.text || 'deep space'}` : plain(e.text || '');
 const crGo = e => e.refId != null && (e.refType === 'orb' || e.refType === 'ship') ? ` data-tt="${e.refType}" data-tid="${e.refId}"` : '';
 function crEntry(e, card) {
   const [, , ic, color] = crKind(e.kind);
