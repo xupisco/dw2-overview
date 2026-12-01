@@ -1599,7 +1599,6 @@ window.OV_PT = {
   "Not answering yet": "Ainda não respondeu",
   "Then load a save or start a new game": "Depois, carregue um save ou comece um jogo novo",
   "No game loaded": "Nenhuma partida carregada",
-  "The game is open. Load a save or start a new game: the page fills in by itself.": "O jogo está aberto. Carregue um save ou comece um jogo novo: a página se preenche sozinha.",
   "Connected": "Conectado",
   "Waiting for a game to load": "Esperando uma partida carregar",
   "Distant Worlds 2 open, with this mod": "Distant Worlds 2 aberto, com este mod",
@@ -1608,7 +1607,8 @@ window.OV_PT = {
   "opens this page.": "abre esta página.",
   "(from trait)": "(da característica)",
   "Toward the next level": "Rumo ao próximo nível",
-  "Events": "Eventos"
+  "Events": "Eventos",
+  "The game is open. Load a save or start a new game.": "O jogo está aberto. Carregue um save ou comece um jogo novo."
  },
  "patterns": [
   [

@@ -8162,7 +8162,7 @@ function showNoGame(state, info) {
     step('ngStepSave', 'todo', 'Then load a save or start a new game', 'ngSaveNote');
   } else {
     $('ngTitle').textContent = 'No game loaded';
-    $('ngText').textContent = 'The game is open. Load a save or start a new game: the page fills in by itself.';
+    $('ngText').textContent = 'The game is open. Load a save or start a new game.';
     step('ngStepGame', 'done', info?.mod ? `Empire Overview ${info.mod}` : 'Connected', 'ngGameNote');
     step('ngStepSave', 'wait', 'Waiting for a game to load', 'ngSaveNote');
   }
