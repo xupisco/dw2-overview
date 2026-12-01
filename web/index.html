@@ -660,9 +660,13 @@
   .fgrpships .fship > .fdot { display: none; }
   /* Your side has no dots: names start at the edge, an opened fleet's line under the start of its name */
   .fside.ours .fship, .fside.ours .fgrp { grid-template-columns: 1fr 44px; }
-  .fside.ours .fgrpships { margin-left: 6px; }
-  /* A ship or fighters line on its own sits like a fleet line (the same room on both sides) */
+  /* Your side: every name (fleet, its count line, its ships, a line on its own) starts at 16px; a fleet's arrow hangs
+     to the left of its name, and an opened fleet's line comes down from the arrow */
   .fside > .fship { padding: 0 6px; }
+  .fside.ours > .fship { padding-left: 16px; }
+  .fside.ours .fgrp { position: relative; padding-left: 16px; }
+  .fside.ours .fgrp .fcaret { position: absolute; left: 4px; top: 4px; margin: 0; }
+  .fside.ours .fgrpships { margin-left: 8px; padding-left: 7px; }
   .fgrp.flash, .fship.flash { animation: fflash 1.2s ease-in-out 5; }
   @keyframes fflash { 0%, 100% { background: transparent; } 50% { background: oklch(0.6 0.16 25 / .28); } }
   .ftrend { font-style: normal; font-size: 11px; margin-right: 4px; } .ftrend.up { color: var(--ok); } .ftrend.down { color: var(--bad); }
