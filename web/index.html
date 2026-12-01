@@ -779,6 +779,8 @@
   .crcard .cdot { position: static; flex: none; width: 20px; height: 20px; }
   .crcard .ctext { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .crflash { animation: crflash 1.2s ease-out; }
+  .crcol.crhover, .cy.crhover { background: var(--hover); }
+  .crcol.crhover header > b, .cy.crhover .cyh > b { color: var(--tx); }
   @keyframes crflash { from { background: var(--acc-d); } to { background: transparent; } }
   /* Empire > Chronicle: a timeline */
   #tab-chronicle[hidden] { display: none; }
@@ -8404,7 +8406,7 @@ function renderChronicle() {
   const years = crData.since && crData.now ? Math.max(0, (+crYear(crData.now)) - (+crYear(crData.since))) : null;
   const who = [crData.race ? esc(crData.race) : '', crData.since ? `since ${esc(crYear(crData.since))}` : '', years ? `${years} year${years === 1 ? '' : 's'}` : '',
     crData.leader ? `<span>${esc(crData.leaderRole || 'Leader')}</span> <b>${esc(crData.leader)}</b>` : '',
-    `<span>${crData.colonies} colon${crData.colonies === 1 ? 'y' : 'ies'}</span>`, crData.population ? `<span>${fmt.big(crData.population)}</span>` : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('<span> · </span>');
+    crData.colonies != null ? `<span>${crData.colonies} colon${crData.colonies === 1 ? 'y' : 'ies'}</span>` : '', crData.population ? `<span>${fmt.big(crData.population)}</span>` : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('<span> · </span>');
   // Who, beside the search on the title line: the name in its color, then race, since, years, leader, size.
   $('crfilters').innerHTML = `<span class="crwho"><b style="color:${esc(crData.color || 'var(--acc)')}">${esc(crData.empire || '')}</b><span class="crmeta">${who}</span></span>`;
   const head = '';
@@ -8513,6 +8515,13 @@ $('chronList').addEventListener('click', e => {
   const go = e.target.closest('[data-tt]');
   if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); }
 });
+// A year in the index, hovered: its column (or chapter) lights up.
+$('chronList').addEventListener('mouseover', e => {
+  const m = e.target.closest('.crm');
+  for (const x of document.querySelectorAll('#chronList .crhover')) if (!m || x.dataset.cryear !== m.dataset.cry) x.classList.remove('crhover');
+  if (m) document.querySelector(`#chronList [data-cryear="${m.dataset.cry}"]`)?.classList.add('crhover');
+});
+$('chronList').addEventListener('mouseleave', () => { for (const x of document.querySelectorAll('#chronList .crhover')) x.classList.remove('crhover'); });
 // Across: drag to move along the years, and the mouse wheel moves along them too.
 let crDrag = null, crDragged = false;
 $('chronList').addEventListener('pointerdown', e => {
