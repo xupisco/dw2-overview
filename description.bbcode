@@ -1,12 +1,12 @@
 [h1]Empire Overview (BETA)[/h1]
 
-[h1]Your empire as a web page for a second screen: what needs you, what is being built and why, and the supply table as the game counts it. Click anything to go to it in the game.[/h1]
+[h1]Your empire as a web page for a second screen: what needs you, what is being built and why, your wars and your story. Click anything to go to it in the game.[/h1]
 
 [h2]/========== BETA ==========\[/h2]
 Every screen is in place and it is played with every day, but there may still be rough edges, and numbers that do not match the game in every case.
 
 [h2]/========== FEEDBACK WELCOME ==========\[/h2]
-I'm fairly new to Distant Worlds 2 and built this while learning it, so some things may not make sense to a seasoned player. If something looks off, or you miss something you check all the time, tell me in the comments or open an issue: [url=https://github.com/xupisco/dw2-overview/issues]github.com/xupisco/dw2-overview[/url]. A screenshot of the page next to the game's own screen helps the most.
+I'm fairly new to Distant Worlds 2 and built this while learning it. If something looks off, or you miss something you check all the time, tell me in the comments or open an issue: [url=https://github.com/xupisco/dw2-overview/issues]github.com/xupisco/dw2-overview[/url]. A screenshot next to the game's own screen helps the most.
 
 [h2]/========== REQUIREMENTS ==========\[/h2]
 [list]
@@ -21,67 +21,55 @@ The mod runs a small web server inside the game. Open [b]http://localhost:4722[/
 It is a helper, not a second game: each screen answers "what needs me?" or "what is happening?", and anything you click selects and centers it in the game.
 
 [h2]/========== WHAT IT SHOWS ==========\[/h2]
-[h3]Overview[/h3]
+[h3]Dash[/h3]
 [list]
-[*][b]At a glance:[/b] cash, population, yards, the research in progress, idle ships.
-[*][b]Needs attention:[/b] advisor suggestions (accept or decline them right there), idle yards, an empty research queue, critical resources and whether anyone is already on them, unhappy colonies, ships low on fuel.
-[*][b]Supply:[/b] the game's own Adequate / Low / Critical table.
-[*][b]Construction:[/b] what the yards are building, by role, and for which short resource.
+[*][b]At a glance:[/b] cash, population, yards, research, idle ships, wars.
+[*][b]Needs attention:[/b] advisor suggestions (accept or decline them right there), idle yards, an empty research queue, critical resources, unhappy colonies, ships low on fuel.
+[*][b]Supply[/b] as the game counts it, and what the yards are building.
 [/list]
 
-[h3]Construction[/h3]
-Everything built or queued in your yards or in place, construction ships on their way, bases waiting for a ship, and idle yards. A mining station shows what its site holds, coloured by how short you are of it.
+[h3]Ships[/h3]
+In views: [i]Military[/i] (each fleet's strength, admiral and make-up), [i]Work[/i], [i]Exploration[/i], [i]Bases[/i] and [i]All[/i].
 
-[h3]Resources[/h3]
+[h3]Economy[/h3]
 [list]
-[*]Each resource with its stock, how long it lasts at the current pace and the [b]next step[/b]: where it is mined, a station being built or ordered, the best known deposit.
-[*][b]Trends,[/b] recorded every game month: each resource's stock, a chart comparing up to 8, and how many were low or critical.
-[*][b]Mined and new mining locations[/b], new ones in the game's own priority, with who is already going there.
+[*][b]Resources:[/b] stock, how long it lasts and the [b]next step[/b] (where it is mined, a station on its way, the best known deposit); trends month by month; new mining locations.
+[*][b]Construction:[/b] everything built or queued, construction ships on their way, idle yards.
+[*][b]Research:[/b] the queue, opening the game's research screen.
+[/list]
+
+[h3]Empire[/h3]
+[list]
+[*][b]Colonies:[/b] population, development, approval, resources and events; new colonies as the game lists them.
+[*][b]Characters:[/b] leader, governors, admirals, generals, scientists and spies: where each one is, skills, traits, missions, their latest events.
+[*][b]Chronicle:[/b] the story of your game as a timeline: colonizations, first contacts, wars, treaties, battles, research, spies, characters, milestones and the galaxy's news.
+[/list]
+
+[h3]Relations[/h3]
+[list]
+[*][b]Diplomacy:[/b] each faction as the game's diplomacy screen shows it, with every reason and its trend, treaties, who is ahead, and trade (what each side can supply of the other's shortages).
+[*][b]Wars:[/b] what is happening now (battles, colonies under attack, fleets coming), each adversary with the war's score, and a log of every battle your ships fought.
 [/list]
 
 [h3]Galaxy[/h3]
-The systems your empire knows on a map, beside an explorer where each system and place is a folder; only what you have found shows, as in the game.
-[list]
-[*][b]Map modes:[/b] Owners, Resources (where what you lack is), Activity (your ships, idle ones, supply routes), Colonize, Danger.
-[*][b]Close in[/b] on a system for its own map: planets, asteroids, bases, your ships moving to where they go.
-[*]A place shows everything at it: colony, bases, ships, resources, ruins.
-[*][b]Follow the game:[/b] what you select in the game opens here.
-[/list]
+The systems you know on a map, beside an explorer. Map modes: Owners, Resources, Activity, Colonize, Danger and War. Close in on a system for its own map; what you select in the game opens here.
 
-[h3]Diplomacy[/h3]
-The factions you have met, as the game's diplomacy screen shows them: empires, pirates, independent colonies and threats apart.
-[list]
-[*]How each feels about you and where it is heading, every reason with its trend, treaties, your strategy, what you know of them.
-[*][b]Who is ahead:[/b] the game's victory progress, the race to victory and each empire against you.
-[*][b]Trade:[/b] what they can supply of your shortages and what you can supply of theirs, also in a resource's details.
-[*]Who likes whom, and everyone's numbers month by month.
-[/list]
-
-[h3]Ships, colonies, research, messages[/h3]
-[list]
-[*][b]Ships,[/b] in views: [i]Military[/i] (each fleet's strength, admiral, posture and make-up), [i]Work[/i] and [i]Exploration[/i] (what each ship does and carries), [i]Bases[/i] (where, cargo, bonuses, weapons) and [i]All[/i].
-[*][b]Colonies:[/b] cards with the planet, population and growth, development, corruption, tax, approval, resources and events such as plagues; [b]New colonies[/b] as the game lists them, with suitability, quality and resources.
-[*][b]Research:[/b] the queue; a click opens the project in the game's research screen, [i]About[/i] its Reference entry.
-[*][b]Messages[/b] (the message icon): the game's message log with its own buttons (Accept, Dismiss, "Take me to..."), a search, and the game's filter preset, which you can change from the page.
-[/list]
-
-[h3]Reference[/h3]
-A searchable manual of the game, read from what it has loaded (other mods included): resources, planet types, races, governments, components, research projects (hulls side by side) and the Galactopedia, with your empire's side of each.
+[h3]Codex[/h3]
+A searchable manual of the game, read from what it has loaded (other mods included): resources, planet types, races, governments, components, research and the Galactopedia, with your empire's side of each.
 
 [h2]/========== WHILE YOU PLAY ==========\[/h2]
 [list]
-[*][b]Alerts:[/b] new game messages as toasts (or Windows notifications when the page is hidden), with mute per type, or only what the game's filter shows; Accept and Decline on trade offers.
-[*][b]Watch:[/b] alerts when the game paused itself, research stopped, a yard or ship went idle, a colony became unhappy, a resource became critical or cashflow turned negative.
-[*][b]Command palette (Ctrl+K):[/b] find any ship, base, colony, fleet or resource, and any Reference entry; type [b]>[/b] to run the game's own commands.
+[*][b]PiP:[/b] a floating panel with what you pin (a ship, fleet, colony, research or war), live. Your battles show up in it by themselves: both sides, hull and shields, losses, and who is ahead.
+[*][b]Alerts:[/b] new game messages as toasts (or Windows notifications), and watches for when the game paused, research stopped, a yard or ship went idle, a colony became unhappy or a resource critical.
+[*][b]Command palette (Ctrl+K):[/b] find any ship, base, colony, fleet, resource, page or Codex entry; type [b]>[/b] to run the game's own commands.
 [*][b]Game controls:[/b] play / pause (the edges glow while paused), mute, music volume.
-[*][b]From the game:[/b] Ctrl+Alt+9 opens the page in your default browser.
-[*][b]Keys on the page:[/b] Space play / pause, Q message log, / search, Esc clear filters.
-[*][b]Português:[/b] the EN/PT button at the top shows the page in Brazilian Portuguese.
+[*][b]Ctrl+Alt+9[/b] in the game opens the page.
+[*][b]Português:[/b] the menu at the top shows the page in Brazilian Portuguese.
 [/list]
 
 [h2]/========== PRIVACY AND PERFORMANCE ==========\[/h2]
 [list]
-[*][b]Nothing leaves your computer.[/b] The server answers only on this machine (localhost), so other machines cannot reach it, and the page loads nothing from the internet. No telemetry, no accounts.
+[*][b]Nothing leaves your computer.[/b] The server answers only on this machine (localhost), and the page loads nothing from the internet. No telemetry, no accounts.
 [*][b]Other websites can't use it:[/b] they cannot read its answers, and commands need a per-session token.
 [*][b]Light on the game:[/b] it reads the game at most once a second, only while a page is open.
 [/list]
@@ -89,8 +77,7 @@ A searchable manual of the game, read from what it has loaded (other mods includ
 [h2]/========== GOOD TO KNOW ==========\[/h2]
 [list]
 [*][b]Port:[/b] 4722. If another program already uses it, change [i]Web page port[/i] in the mod's settings in the DW2 Mod Launcher.
-[*][b]Log:[/b] data\Logs\DW2Overview\DW2Overview.log, in the game folder.
-[*][b]Trends history:[/b] data\Logs\DW2Overview\history, one small file per game. Delete it to start over (saves are not touched); an earlier save drops the months after it.
+[*][b]Log and history:[/b] data\Logs\DW2Overview, in the game folder: the log, and small files per game for the trends, battles and chronicle. Delete them to start over (saves are not touched); an earlier save drops what came after it.
 [/list]
 
 [h2]/========== COMPATIBILITY ==========\[/h2]

@@ -1,43 +1,42 @@
 Empire Overview - changelog
 
-Unreleased
-- Follow: pin a ship, fleet, colony or research project and it stays in a
-  floating panel, live (hull, shields, fuel, mission, progress). Drag it
-  anywhere, fold it.
-- Battles: when your ships fight, a battle card shows up in the panel by
-  itself, with both sides (empire colors, hull and shields), losses and
-  strength; when it ends, its summary stays until you hide it.
-- Wars: a page of its own, as a feed: Now (battles going on, your colonies
-  under attack, enemy fleets coming), the wars as lines (live ones first, a
-  click opens the game's numbers for each side), and the battle log (the ones
-  going on first; the same "who is ahead" bar as the floating panel). Before,
-  a card per war with the game's own war score (what each
-  side captured and destroyed) as a bar, both sides' numbers and war
-  weariness; and a battle log of every battle your ships fought (where,
-  when, against whom, losses on each side), recorded per game whether or not
-  the page is open. Click a war to see only its battles.
-- Galaxy map, War mode: battles going on and your colonies under attack
-  (pulsing red), enemy fleets your empire knows are coming (amber, with
-  their strength and empire), and where battles were fought before. The Wars
-  view has a "See on the map" button that opens it.
-- Characters: a page with your leader, governors, admirals, generals,
-  scientists, spies and ambassadors, by role: where each one is (a link to
-  it in the game), skills, traits (once the game shows them), a spy's
-  mission and their latest events. A fleet's admiral opens it.
-- A waiting screen instead of an empty page: while the game is closed, or
-  open with no game loaded, it shows which step is missing and connects by
-  itself.
-- Follow panel: folding keeps its header in place (it shrinks up to it).
-- Chronicle (Empire): the story of your game as a timeline, by year:
+0.8.0-beta (2026-12-01)
+- PiP: pin a ship, fleet, colony, research project or war and it stays in a
+  floating panel, live. Drag it, resize it, fold it; a double click on its
+  title fits its height.
+- Battles: when your ships fight, a battle card shows up in the PiP by itself
+  (Auto): both sides by fleet, hull and shields, losses, and a bar of who is
+  ahead; when it ends its summary stays until you hide it.
+- Wars (Relations): what is happening now (battles, your colonies under
+  attack, enemy fleets coming), each adversary as a card (where things
+  stand, the game's war score, battles and losses; a click shows only its
+  battles, and the war's numbers for an empire), and a log of every battle
+  your ships fought, recorded per game whether the page is open or not.
+- Galaxy map, War mode: battles going on and before, your colonies under
+  attack, enemy fleets known to be coming.
+- Characters (Empire): leader, governors, admirals, generals, scientists,
+  spies and ambassadors: where each one is, skills, traits, a spy's mission,
+  their latest events.
+- Chronicle (Empire): the story of your game as a timeline, across or down:
   colonizations, first contacts, wars and treaties, battles with losses,
-  research breakthroughs, spy missions, your characters' lives, colony and
-  population milestones and the galaxy's news. It starts full, from your
-  characters' own histories, and is kept per game.
-- The top menu groups the pages: Economy holds Resources, Construction and
-  Research, Empire holds Colonies, Characters and the Chronicle, Relations
-  holds Diplomacy and Wars; the page you are on shows beside its group's name (its name opens the one you used last; its arrow, or a hover,
-  lists them). The pages themselves are as they were. On a phone the menu
-  lists every page.
+  research breakthroughs, spy missions, your characters' lives, milestones
+  and the galaxy's news, each with a link to where it happened. It starts
+  full, from your characters' own histories, and is kept per game.
+- The menu groups the pages: Dash, Ships, Economy (Resources, Construction,
+  Research), Empire (Colonies, Characters, Chronicle), Relations (Diplomacy,
+  Wars), Galaxy and Codex (the Reference, renamed). Overview is now Dash.
+- Header in one row: the brand's diamond is the live light (a click freezes
+  the page); your empire's flag, name in its colour and cash, the date with
+  play / pause, then search, messages, alerts, mute and a menu with music,
+  theme and language.
+- Dash: a Wars card (who is at war with you and what happens now).
+- A waiting screen instead of an empty page while the game is closed or no
+  game is loaded; it connects by itself.
+- Palette: opens pages too, and its search ignores accents.
+- Pages fill the window, with 16px sides.
+- Game dialogs answered from the page tell only when nothing was done.
+- Battles: a ship whose strength the game had not worked out yet (-1) no
+  longer leaves its side at 0%.
 
 0.7.0-beta (2026-12-01)
 - Beta: every screen is in place. The name on the Workshop is now
