@@ -76,6 +76,8 @@
   .tabs button:hover { color: var(--tx); }
   .tabs button.on { color: var(--tx); border-bottom-color: var(--acc); }
   .tabs button em { font: 500 12px Barlow, sans-serif; letter-spacing: 0; color: var(--mut); font-style: normal; font-variant-numeric: tabular-nums; }
+  /* The top row shows no counts (for room): they stay in the group menus, and in the list on phones */
+  @media (min-width: 761px) { .tabs > button > em, .tabs .tmain em { display: none; } }
   /* A group of pages: its name opens the last one used, the arrow (or a hover) lists them */
   .tabs { overflow: visible; }
   .tgroup { position: relative; display: flex; flex: none; }
