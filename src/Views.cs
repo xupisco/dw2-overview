@@ -284,7 +284,11 @@ internal sealed class ShipRow
     public bool Building { get; set; }
     /// <summary>How much of the ship is built, 0..1, while it is under construction (the Construction tab's progress).</summary>
     public double? Progress { get; set; }
+    /// <summary>Hull damage, 0..1: 1 - the hull's health as the ship panel shows it (CASCO 100%).</summary>
     public double? Damage { get; set; }
+    /// <summary>Components damaged and destroyed (the ship panel's Danificadas / Destruídas); null when none.</summary>
+    public int? ComponentsDamaged { get; set; }
+    public int? ComponentsDestroyed { get; set; }
     public double? Fuel { get; set; }
     /// <summary>Reactor energy left, 0..1 of the storage capacity.</summary>
     public double? Energy { get; set; }
@@ -503,6 +507,58 @@ internal static class Views
     }
 
     private static string lastAbandoned;
+    private static readonly HashSet<int> probedHull = new();
+
+    /// <summary>
+    /// Hull damage from the hull's health (Ship.HullHealthLevel, the ship panel's CASCO %). HullDamageLevel, read until
+    /// 0.6.1, is not a 0..1 ratio for every ship: a ship being repaired showed 23.18 ("✚ 2318%", 2026-11-30). The raw
+    /// values of a damaged ship are logged once, to check the reading.
+    /// </summary>
+    private static double? HullDamage(Ship ship)
+    {
+        float health = Safe(() => ship.HullHealthLevel);
+        float oldDamage = Safe(() => ship.HullDamageLevel);
+        if ((health < 0.999f || oldDamage != 0f) && probedHull.Count < 12 && probedHull.Add(ship.ShipId))
+        {
+            Log.Info($"Hull {ship.Name}: HullHealthLevel {health} HullHealth {Safe(() => ship.HullHealth)} Health {Safe(() => ship.Health)} DamageLevel {Safe(() => ship.DamageLevel)} HullDamageLevel {oldDamage}");
+        }
+        if (!float.IsFinite(health) || health < 0f || health > 1.001f)
+        {
+            return null;
+        }
+        double damage = Math.Round(1 - Math.Min(1f, health), 3);
+        return damage > 0.0005 ? damage : 0;
+    }
+
+    /// <summary>Components damaged (health between none and full) and destroyed, as the ship panel counts them.</summary>
+    private static void CountComponents(Ship ship, ShipRow row)
+    {
+        int damaged = 0, destroyed = 0;
+        var list = Safe(() => ship.Components);
+        if (list == null)
+        {
+            return;
+        }
+        foreach (var c in Copy(list))
+        {
+            if (c.IsEmpty)
+            {
+                continue;
+            }
+            if (c.Status == ShipComponent.StatusDestroyed)
+            {
+                destroyed++;
+                continue;
+            }
+            float ratio = Safe(() => c.GetHealthStatusRatio());
+            if (float.IsFinite(ratio) && ratio > 0f && ratio < 0.999f)
+            {
+                damaged++;
+            }
+        }
+        row.ComponentsDamaged = damaged > 0 ? damaged : null;
+        row.ComponentsDestroyed = destroyed > 0 ? destroyed : null;
+    }
     private static readonly HashSet<string> probedBases = new();
 
     /// <summary>A base's weapons, fighters and bonuses (the ship panel's ARMAS and BÔNUS lines).</summary>
@@ -662,12 +718,16 @@ internal static class Views
                 Docked = Safe(() => ship.IsDocked),
                 Building = Safe(() => ship.IsUnderConstructionOrRepair),
                 Progress = Safe(() => ship.IsUnderConstructionOrRepair) && Safe(() => ship.ConstructionLevel) < 1f ? Num(Safe(() => ship.ConstructionLevel)) : null,
-                Damage = Num(ship.HullDamageLevel),
+                Damage = HullDamage(ship),
                 Fuel = maxRange > 0 ? Num(range / maxRange) : null,
                 Energy = Ratio(Safe(() => (float)ship.Energy), Safe(() => ship.Summary.ReactorEnergyStorageCapacity)),
                 Shields = Ratio(Safe(() => (float)ship.Shields), Safe(() => ship.Summary.ShieldCapacity)),
             });
             var row = rows[^1];
+            if (!row.Building)
+            {
+                CountComponents(ship, row);
+            }
             if (ship.IsBase && Safe(() => ship.Parent.Resolve(galaxy)) is Orb parent)
             {
                 row.Place = Safe(() => parent.Name);

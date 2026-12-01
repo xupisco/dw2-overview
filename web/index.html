@@ -3368,6 +3368,9 @@ function shipState(s) {
   if (!inYard && s.fuel != null && s.fuel < 0.5) warn.push(`<span class="${s.fuel < 0.25 ? 'flag' : 'mk-warn'}" title="Fuel: how much of the ship's full range is left">Fuel ${fuelPct(s)}%</span>`);
   if (!inYard && s.energy != null && s.energy < 0.5) warn.push(`<span class="${s.energy < 0.25 ? 'flag' : 'mk-warn'}" title="Energy: the reactor's storage">Energy ${Math.round(s.energy * 100)}%</span>`);
   if (s.damage) warn.push(`<span class="flag" title="Hull damage">✚ ${Math.round(s.damage * 100)}%</span>`);
+  // Components damaged or destroyed (the ship panel's table): the ship needs a repair even with a whole hull.
+  const parts = [s.componentsDestroyed ? `${s.componentsDestroyed} destroyed` : '', s.componentsDamaged ? `${s.componentsDamaged} damaged` : ''].filter(Boolean);
+  if (parts.length) warn.push(`<span class="${s.componentsDestroyed ? 'flag' : 'mk-warn'}" title="Components damaged or destroyed: a repair at a shipyard fixes them">⚙ ${parts.join(' · ')}</span>`);
   return { cargo: cargo ? `<span class="scargo">${cargo}</span>` : '', warn: warn.length ? `<span class="swarn">${warn.join('')}</span>` : '' };
 }
 
@@ -3670,10 +3673,10 @@ function renderFleetView() {
     const folded = isFolded(key);
     const ships = shipsOf.get(f.id) || [];
     const compText = ships.length ? typePills(key, ships) : '';
-    const damaged = ships.filter(s => s.damage > 0).length;
+    const damaged = ships.filter(s => s.damage > 0 || s.componentsDamaged || s.componentsDestroyed).length;
     const lowFuel = ships.filter(s => shipBucket(s) !== 'yard' && s.fuel != null && s.fuel < 0.25).length;
     const yard = ships.filter(s => shipBucket(s) === 'yard').length;
-    const warn = [damaged ? `<span class="flag" title="Ships with hull damage">✚ ${damaged} damaged</span>` : '',
+    const warn = [damaged ? `<span class="flag" title="Ships with hull damage or damaged components">✚ ${damaged} damaged</span>` : '',
       lowFuel ? `<span class="flag" title="Ships with under a quarter of their fuel">${lowFuel} low on fuel</span>` : '',
       yard ? `<span class="mut" title="Ships being built, repaired or refitted">${yard} in yard</span>` : ''].filter(Boolean).join('');
     const adm = f.admiral ? `<span class="fadm" title="${esc(plainLines(f.admiral.bonuses) || 'No known bonuses')}">Admiral <b>${esc(f.admiral.name)}</b></span>` : '';

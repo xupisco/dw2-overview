@@ -1482,7 +1482,13 @@ window.OV_PT = {
   "All Types": "Todos os tipos",
   "(colony)": "(colônia)",
   "(ship)": "(nave)",
-  "· station": "· estação"
+  "· station": "· estação",
+  "Components damaged or destroyed: a repair at a shipyard fixes them": "Componentes danificados ou destruídos: um reparo no estaleiro resolve",
+  "Ships with hull damage or damaged components": "Naves com dano no casco ou componentes danificados",
+  "⚙ 1 destroyed": "⚙ 1 destruído",
+  "⚙ 1 damaged": "⚙ 1 danificado",
+  "1 destroyed": "1 destruído",
+  "1 damaged": "1 danificado"
  },
  "patterns": [
   [
@@ -3634,6 +3640,14 @@ window.OV_PT = {
    "Abrir  na aba Galáxia: o que tem, as bases, o sistema"
   ],
   [
+   "⚙ (\\d+) destroyed",
+   "⚙ $1 destruídos"
+  ],
+  [
+   "(\\d+) destroyed",
+   "$1 destruídos"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],
@@ -4196,6 +4210,14 @@ window.OV_PT = {
   [
    "(.+) toward (.+): (.+)",
    "$1 em relação a $2: $3"
+  ],
+  [
+   "⚙ (\\d+) damaged",
+   "⚙ $1 danificados"
+  ],
+  [
+   "(\\d+) damaged",
+   "$1 danificados"
   ]
  ]
 };
