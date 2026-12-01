@@ -71,7 +71,10 @@
   /* A group of pages: its name opens the last one used, the arrow (or a hover) lists them */
   .tabs { overflow: visible; }
   .tgroup { position: relative; display: flex; flex: none; }
-  .tabs .tgroup .tmain { padding-right: 3px; }
+  .tabs .tgroup .tmain { padding-right: 3px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+  .tlab { display: inline-flex; align-items: center; gap: 6px; }
+  .tsub { font: 500 11px Barlow, sans-serif; text-transform: none; letter-spacing: 0; color: var(--acc); line-height: 1; margin-top: 1px; }
+  .tsub:empty { display: none; }
   .tabs .tgroup .tcaret { padding: 7px 8px 6px 2px; font-size: 10px; }
   .tabs .tgroup.on .tmain, .tabs .tgroup.on .tcaret { color: var(--tx); border-bottom-color: var(--acc); }
   .tmenu { display: none; position: absolute; top: 100%; left: 0; z-index: 40; min-width: 200px; flex-direction: column; padding: 4px 0;
@@ -1673,7 +1676,7 @@
     <nav class="tabs">
       <button type="button" data-tab="overview">Overview <em></em></button>
       <div class="tgroup" data-group="economy">
-        <button type="button" class="tmain" data-tab="construction">Economy <em></em></button>
+        <button type="button" class="tmain" data-tab="construction"><span class="tlab">Economy <em></em></span><small class="tsub"></small></button>
         <button type="button" class="tcaret" data-gopen="economy" title="Economy: its pages" aria-label="Economy: its pages">▾</button>
         <div class="tmenu">
           <button type="button" data-tab="resources">Resources <em></em></button>
@@ -1682,7 +1685,7 @@
         </div>
       </div>
       <div class="tgroup" data-group="empire">
-        <button type="button" class="tmain" data-tab="colonies">Empire <em></em></button>
+        <button type="button" class="tmain" data-tab="colonies"><span class="tlab">Empire <em></em></span><small class="tsub"></small></button>
         <button type="button" class="tcaret" data-gopen="empire" title="Empire: its pages" aria-label="Empire: its pages">▾</button>
         <div class="tmenu">
           <button type="button" data-tab="colonies">Colonies <em></em></button>
@@ -2421,6 +2424,11 @@ function setTab(name, fromHistory) {
   document.body.dataset.tab = name;
   const group = document.querySelector(`.tmenu [data-tab="${tab}"]`)?.closest('.tgroup');
   if (group) { group.querySelector('.tmain').dataset.tab = tab; lsSet('overview.group.' + group.dataset.group, tab); }
+  // The page you are on, small under its group's name (only the group you are in).
+  for (const g of document.querySelectorAll('.tgroup')) {
+    const item = g === group ? g.querySelector(`.tmenu [data-tab="${tab}"]`) : null;
+    g.querySelector('.tsub').textContent = item ? item.firstChild.textContent.trim() : '';
+  }
   document.querySelectorAll('.tgroup').forEach(g => g.classList.toggle('on', g === group));
   document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   showTabCounts();
@@ -2459,7 +2467,7 @@ function setTab(name, fromHistory) {
   $('hint').textContent = hints[tab] || '';
   $('hint').hidden = !hints[tab];   // the Reference has none
   const pageName = { wars: 'Wars', characters: 'Characters', chronicle: 'Chronicle' }[name] || name.charAt(0).toUpperCase() + name.slice(1);
-  $('ptitle').innerHTML = group ? `<span>${esc(group.querySelector('.tmain').firstChild.textContent.trim())}</span><span class="psep">›</span><span>${esc(pageName)}</span>` : esc(pageName);
+  $('ptitle').innerHTML = group ? `<span>${esc(group.querySelector('.tlab').firstChild.textContent.trim())}</span><span class="psep">›</span><span>${esc(pageName)}</span>` : esc(pageName);
   $('tabHelp').hidden = !TAB_HELP[name];
   $('ovCustomize').hidden = name !== 'overview';
   if (TAB_HELP[name]) { $('tabHelp').dataset.refname = 'article|' + TAB_HELP[name]; $('tabHelp').title = `The Galactopedia on this: "${TAB_HELP[name]}"`; }
