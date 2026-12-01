@@ -187,6 +187,8 @@ internal static class Snapshot
 
             // The charts' history is recorded with or without a page open.
             History.Tick(galaxy, empire);
+            // Battles too: the Wars view's log has the ones fought with no page open.
+            Follow.Tick(galaxy, empire);
 
             bool wanted = now - Volatile.Read(ref lastRequest) < KeepCollectingSeconds || !dumped;
             if (!wanted)

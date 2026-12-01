@@ -39,6 +39,11 @@ internal static class History
     private static long lastDate = long.MinValue;
     private static int errors;
 
+    /// <summary>The game being played ("RandomSeed_EmpireId"), for other per-game files (the battle log); null before one loads.</summary>
+    public static string GameKey => key;
+
+    public static string Folder => Path.Combine(Core.OutDir, "history");
+
     /// <summary>On the game thread, every collection tick (about once a second) while a game is loaded.</summary>
     public static void Tick(Galaxy galaxy, Empire empire)
     {

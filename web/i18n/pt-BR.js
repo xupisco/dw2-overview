@@ -1522,7 +1522,42 @@ window.OV_PT = {
   "Go to the battle in the game": "Ir até a batalha no jogo",
   "Drag to resize": "Arraste para redimensionar",
   "The game's strength": "A força, como o jogo conta",
-  "Each side's strength (the game's) times the hull it has left, for the ones not destroyed": "A força de cada lado (a do jogo) vezes o casco que resta, só de quem não foi destruído"
+  "Each side's strength (the game's) times the hull it has left, for the ones not destroyed": "A força de cada lado (a do jogo) vezes o casco que resta, só de quem não foi destruído",
+  "Wars": "Guerras",
+  "AT WAR": "EM GUERRA",
+  "Monsters": "Monstros",
+  "not at war": "sem guerra",
+  "Creatures": "Criaturas",
+  "Your war weariness": "Sua fadiga de guerra",
+  "Colonies captured": "Colônias tomadas",
+  "Colonies destroyed": "Colônias destruídas",
+  "Bases captured": "Bases tomadas",
+  "Bases destroyed": "Bases destruídas",
+  "Ships captured": "Naves capturadas",
+  "Warships destroyed": "Naves de guerra destruídas",
+  "Other ships destroyed": "Outras naves destruídas",
+  "Troops destroyed": "Tropas destruídas",
+  "Resources captured": "Recursos capturados",
+  "Money captured": "Dinheiro capturado",
+  "Bonus score": "Pontos de bônus",
+  "You lost": "Você perdeu",
+  "They lost": "Eles perderam",
+  "ship": "nave",
+  "ships": "naves",
+  "Battle log": "Diário de batalhas",
+  "Show all": "Mostrar todas",
+  "Where": "Onde",
+  "Against": "Contra",
+  "Days": "Dias",
+  "Strength destroyed": "Força destruída",
+  "Ships lost of the ones that fought": "Naves perdidas das que lutaram",
+  "Show its battles in the log below": "Mostrar as batalhas dela no diário abaixo",
+  "Nothing recorded yet.": "Nada registrado ainda.",
+  "No wars and no battles yet.": "Nenhuma guerra e nenhuma batalha ainda.",
+  "No battles recorded yet. The mod records each battle of your ships when it ends, page open or not.": "Nenhuma batalha registrada ainda. O mod registra cada batalha das suas naves quando ela termina, com a página aberta ou não.",
+  "The game's war score: the value of what each side captured and destroyed (WarTracking)": "O placar de guerra do jogo: o valor do que cada lado tomou e destruiu (WarTracking)",
+  "Strength destroyed in the battles the mod saw: what you took from them against what they took from you": "Força destruída nas batalhas que o mod viu: o que você tirou deles contra o que eles tiraram de você",
+  "Strength destroyed: what you took from them against what they took from you": "Força destruída: o que você tirou deles contra o que eles tiraram de você"
  },
  "patterns": [
   [
@@ -3598,6 +3633,18 @@ window.OV_PT = {
    "$1 · ShadowNet$2"
   ],
   [
+   "\\+ (\\d+)/(\\d+) fighters",
+   "+ $1/$2 caças"
+  ],
+  [
+   "\\+ (\\d+) fighters",
+   "+ $1 caças"
+  ],
+  [
+   "at peace since (.+)",
+   "em paz desde $1"
+  ],
+  [
    "Interceptor ×(\\d+)",
    "Interceptador ×$1"
   ],
@@ -4244,6 +4291,26 @@ window.OV_PT = {
   [
    "([^·]+) · Story( ·)?",
    "$1 · História$2"
+  ],
+  [
+   "\\+ 1 fighter",
+   "+ 1 caça"
+  ],
+  [
+   "(\\d+) at war",
+   "$1 em guerra"
+  ],
+  [
+   "(\\d+) battles",
+   "$1 batalhas"
+  ],
+  [
+   "1 battle",
+   "1 batalha"
+  ],
+  [
+   "last at (.+), (.+)",
+   "a última em $1, $2"
   ],
   [
    "Bomber ×(\\d+)",

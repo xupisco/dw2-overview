@@ -53,7 +53,41 @@ internal static class Follow
     {
         Json = "{\"loaded\":false,\"items\":[],\"battles\":[]}";
         battles.Clear();
+        logKey = null;
+        lastDate = long.MinValue;
     }
+
+    /// <summary>
+    /// Every collection tick while a game is loaded, page open or not: battles are tracked all the time, so the
+    /// battle log (the Wars view) has the ones fought while no page was open.
+    /// </summary>
+    public static void Tick(Galaxy galaxy, Empire empire)
+    {
+        try
+        {
+            long date = Safe(() => galaxy.StarDate);
+            string game = History.GameKey;
+            if (game != null && game != logKey)
+            {
+                OpenLog(game);
+            }
+            if (lastDate != long.MinValue && date < lastDate)
+            {
+                RewindLog(date);
+            }
+            lastDate = date;
+            TrackBattles(galaxy, empire, date);
+        }
+        catch (Exception e)
+        {
+            if (tickErrors++ < 10)
+            {
+                Log.Error("Battles: " + e);
+            }
+        }
+    }
+
+    private static int tickErrors;
 
     public static void Collect(Galaxy galaxy, Empire empire, List<ColonyRow> colonies, List<ResearchRow> research)
     {
@@ -72,7 +106,6 @@ internal static class Follow
             }
         }
         long date = Safe(() => galaxy.StarDate);
-        TrackBattles(galaxy, empire, date);
         Json = JsonSerializer.Serialize(new
         {
             loaded = true,
@@ -149,6 +182,9 @@ internal static class Follow
         public double? Hull;
         public double? Shields;
         public double Strength;
+        /// <summary>The most it had in this battle: what the side put in, and what a loss cost.</summary>
+        public double MaxStrength;
+        public int EmpireId = -1;
         public bool Destroyed;
         public bool Fighting;
         /// <summary>Fighters and bombers: the game counts them apart ("5 naves, 6 caças"), and so does the card.</summary>
@@ -301,6 +337,7 @@ internal static class Follow
                 b.Ended = true;
                 b.EndedAt = now;
                 Log.Info($"Battle {b.Id} at {b.System ?? "deep space"} ended: ours {b.Ours.Count} ({b.Ours.Values.Count(f => f.Destroyed)} lost), theirs {b.Theirs.Count} ({b.Theirs.Values.Count(f => f.Destroyed)} lost).");
+                SaveRecord(b);
             }
         }
         battles.RemoveAll(b => b.Ended && now - b.EndedAt > KeepEndedSeconds);
@@ -355,6 +392,7 @@ internal static class Follow
                     _ => null,
                 };
                 f.Empire = Safe(() => owner?.Name);
+                f.EmpireId = Safe(() => owner?.EmpireId ?? -1);
                 f.Color = Safe(() => owner == null ? null : Hex(owner.PrimaryColor));
             }
             else if (obj is Creature creature)
@@ -386,6 +424,7 @@ internal static class Follow
                 if (!f.Destroyed && float.IsFinite(strength))
                 {
                     f.Strength = strength;
+                    f.MaxStrength = Math.Max(f.MaxStrength, strength);
                 }
                 break;
             case Creature creature:
@@ -397,6 +436,7 @@ internal static class Follow
                 if (!f.Destroyed && float.IsFinite(power) && power > 0)
                 {
                     f.Strength = power;
+                    f.MaxStrength = Math.Max(f.MaxStrength, power);
                 }
                 if (probedCreatures.Add(creature.CreatureId) && probedCreatures.Count <= 10)
                 {
@@ -405,6 +445,148 @@ internal static class Follow
                 break;
         }
     }
+
+    // ---- The battle log: every finished battle of this game, for the Wars view ----
+    // One JSON line per battle in history\<game>.battles.jsonl (beside the charts' file). Loading an earlier save
+    // drops the battles that started after its date, as the charts do.
+
+    internal sealed class SideRecord
+    {
+        public int Ships { get; set; }
+        public int Lost { get; set; }
+        public int Craft { get; set; }
+        public int CraftLost { get; set; }
+        /// <summary>The strength the side brought (each one's most in the battle) and what it lost of it.</summary>
+        public double Strength { get; set; }
+        public double LostStrength { get; set; }
+        public List<string> LostNames { get; set; }
+        /// <summary>The other side: who, by empire (-1 for creatures).</summary>
+        public List<WhoRecord> By { get; set; }
+    }
+
+    internal sealed class WhoRecord
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Color { get; set; }
+        public int Count { get; set; }
+        public int Lost { get; set; }
+    }
+
+    internal sealed class BattleRecord
+    {
+        public string Id { get; set; }
+        public string System { get; set; }
+        public int SystemId { get; set; }
+        public int? StarId { get; set; }
+        public long Start { get; set; }
+        public long End { get; set; }
+        public SideRecord Ours { get; set; }
+        public SideRecord Theirs { get; set; }
+    }
+
+    private static readonly JsonSerializerOptions lineJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+    private static readonly List<BattleRecord> records = new();
+    private static string logKey;
+    private static string logPath;
+    private static long lastDate = long.MinValue;
+
+    /// <summary>The finished battles of the game being played, oldest first (game thread only).</summary>
+    public static IReadOnlyList<BattleRecord> Records => records;
+
+    private static void OpenLog(string game)
+    {
+        logKey = game;
+        Directory.CreateDirectory(History.Folder);
+        logPath = Path.Combine(History.Folder, game + ".battles.jsonl");
+        records.Clear();
+        battles.Clear();
+        if (File.Exists(logPath))
+        {
+            foreach (string line in File.ReadLines(logPath))
+            {
+                try
+                {
+                    var r = JsonSerializer.Deserialize<BattleRecord>(line, lineJson);
+                    if (r != null)
+                    {
+                        records.Add(r);
+                    }
+                }
+                catch (JsonException)
+                {
+                }
+            }
+        }
+        records.Sort((a, b) => a.Start.CompareTo(b.Start));
+        Log.Info($"Battle log: {records.Count} battles in {logPath}");
+    }
+
+    private static void RewindLog(long date)
+    {
+        int before = records.Count;
+        records.RemoveAll(r => r.Start > date);
+        battles.Clear();
+        if (logPath != null && before != records.Count)
+        {
+            File.WriteAllLines(logPath, records.Select(r => JsonSerializer.Serialize(r, lineJson)));
+            Log.Info($"Battle log: back to {date} (an earlier save), {before - records.Count} later battles dropped");
+        }
+    }
+
+    private static void SaveRecord(Battle b)
+    {
+        if (b.Theirs.Count == 0 || logPath == null)
+        {
+            return;
+        }
+        SideRecord Side(Dictionary<string, Fighter> side, bool names) => new()
+        {
+            Ships = side.Values.Count(f => f.Craft == null),
+            Lost = side.Values.Count(f => f.Craft == null && f.Destroyed),
+            Craft = side.Values.Count(f => f.Craft != null),
+            CraftLost = side.Values.Count(f => f.Craft != null && f.Destroyed),
+            Strength = Math.Round(side.Values.Sum(f => f.MaxStrength)),
+            LostStrength = Math.Round(side.Values.Where(f => f.Destroyed).Sum(f => f.MaxStrength)),
+            LostNames = names ? side.Values.Where(f => f.Destroyed && f.Craft == null).Select(f => f.Name).Take(12).ToList() : null,
+        };
+        var record = new BattleRecord
+        {
+            Id = $"{b.StartDate}_{b.SystemId}",
+            System = b.System,
+            SystemId = b.SystemId,
+            StarId = b.StarId,
+            Start = b.StartDate,
+            End = b.LastDate,
+            Ours = Side(b.Ours, true),
+            Theirs = Side(b.Theirs, false),
+        };
+        record.Theirs.By = b.Theirs.Values.GroupBy(f => f.Type == "creature" ? -1 : f.EmpireId)
+            .Select(g => new WhoRecord
+            {
+                Id = g.Key,
+                Name = g.Key == -1 ? string.Join(", ", g.Select(f => f.Name).Distinct().Take(3)) : g.First().Empire,
+                Color = g.First().Color,
+                Count = g.Count(),
+                Lost = g.Count(f => f.Destroyed),
+            }).ToList();
+        records.Add(record);
+        try
+        {
+            File.AppendAllText(logPath, JsonSerializer.Serialize(record, lineJson) + "\n");
+        }
+        catch (Exception e)
+        {
+            Log.Warn("Battle log: " + e.Message);
+        }
+    }
+
+    /// <summary>The battles going on now, for the Wars view (game thread).</summary>
+    public static List<object> Active(long date) => battles.Where(b => !b.Ended).Select(b => b.ToJson(date)).ToList();
 
     private static readonly HashSet<int> probedCreatures = new();
 
