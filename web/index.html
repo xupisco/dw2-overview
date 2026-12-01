@@ -734,11 +734,14 @@
   .fmore { border: 0; background: transparent; color: var(--acc); font-size: 11px; text-align: left; padding: 2px 0; cursor: pointer; }
   .fnone { font-size: 12px; padding: 4px; }
   /* Waiting for the game: the game closed, or open with no game loaded */
-  .nogame { display: grid; place-items: center; min-height: calc(100vh - var(--hdrh, 90px)); padding: 24px 16px; }
+  /* The content centred on the window, not on the room below the header: as much space is taken off below */
+  .nogame { display: grid; place-items: center; min-height: calc(100vh - 2 * var(--hdrh, 90px)); padding: 24px 16px; }
   .nogame[hidden] { display: none; }
   body.nogame-on main, body.nogame-on .follow, body.nogame-on .toasts { display: none !important; }
-  /* and the top bar keeps only the brand, theme and language: no menu, status, search, messages or alerts to use yet */
+  /* and the top bar keeps only its menu (theme, language): nothing else to use yet */
   body.nogame-on .brand, body.nogame-on .tabs, body.nogame-on #searchBtn, body.nogame-on .bellwrap, body.nogame-on #logBtn, body.nogame-on .gamectl { display: none !important; }
+  /* Alone in its corner, the menu button sits as far from the top as from the side */
+  body.nogame-on .hrow { padding-top: 16px; }
   .ngbox { width: min(520px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
   .ngmark { width: 64px; height: 64px; display: grid; place-items: center; margin-bottom: 6px; }
   .ngmark i { width: 34px; height: 34px; border: 2px solid var(--acc); transform: rotate(45deg); display: grid; place-items: center; animation: ngpulse 2.4s ease-in-out infinite; }
