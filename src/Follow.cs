@@ -585,6 +585,9 @@ internal static class Follow
         }
     }
 
+    /// <summary>The systems with a battle of ours going on now, for the map's War mode (game thread).</summary>
+    public static IEnumerable<int> ActiveSystems => battles.Where(b => !b.Ended).Select(b => b.SystemId).Distinct().ToList();
+
     /// <summary>The battles going on now, for the Wars view (game thread).</summary>
     public static List<object> Active(long date) => battles.Where(b => !b.Ended).Select(b => b.ToJson(date)).ToList();
 

@@ -87,6 +87,62 @@ internal static class GalaxyView
         }
         var dangerous = new HashSet<int>(Copy(Safe(() => empire.DangerousSystems)).Select(s => s.SystemId));
 
+        // The War mode: battles of the mod's log and the ones going on, own colonies under attack, and enemy fleets
+        // the empire knows are coming (Empire.IncomingEnemyFleets: fleet, target, target system).
+        long nowDate = Safe(() => galaxy.StarDate);
+        var war = new Dictionary<int, WarRow>();
+        WarRow WarAt(int sid) => war.TryGetValue(sid, out var w) ? w : war[sid] = new WarRow();
+        foreach (var r in Follow.Records)
+        {
+            var w = WarAt(r.SystemId);
+            w.Battles++;
+            if (r.End >= (w.LastDate ?? long.MinValue))
+            {
+                w.LastDate = r.End;
+                w.Last = Safe(() => TextHelper.ResolveStarDateDescription(r.Start));
+            }
+            w.OursLost += r.Ours.Lost;
+            w.TheirsLost += r.Theirs.Lost;
+        }
+        foreach (int sid in Follow.ActiveSystems)
+        {
+            WarAt(sid).Live = true;
+        }
+        foreach (var orb in Copy(empire.Colonies))
+        {
+            int attackers = Safe(() => orb.Colony?.Attackers?.Count ?? 0);
+            if (attackers > 0)
+            {
+                WarAt(Safe(() => orb.GetSystemId(galaxy))).Attacked++;
+            }
+        }
+        foreach (var incoming in Copy(Safe(() => empire.IncomingEnemyFleets)))
+        {
+            if (incoming?.Fleet == null)
+            {
+                continue;
+            }
+            int sid = incoming.TargetSystemId >= 0 ? incoming.TargetSystemId : Safe(() => incoming.Target?.GetSystemId(galaxy) ?? -1);
+            if (sid < 0)
+            {
+                continue;
+            }
+            var w = WarAt(sid);
+            w.Incoming++;
+            float str = Safe(() => incoming.Fleet.StrengthCached);
+            w.IncomingStrength += float.IsFinite(str) ? Math.Round(str) : 0;
+            string who = Safe(() => incoming.Fleet.Empire.Resolve(galaxy)?.Name);
+            if (who != null && (w.From == null || !w.From.Contains(who)))
+            {
+                (w.From ??= new List<string>()).Add(who);
+            }
+        }
+        if (!warLogged && war.Count > 0)
+        {
+            warLogged = true;
+            Log.Info($"Galaxy war: {war.Count} systems; incoming fleets {war.Values.Sum(w => w.Incoming)}, colonies attacked {war.Values.Sum(w => w.Attacked)}, battle systems {war.Values.Count(w => w.Battles > 0)}, live {war.Values.Count(w => w.Live)}");
+        }
+
         // For the map's modes. Where the empire mines (its colonies, finished mining stations, mining ships' targets);
         // the colonies it knows of (a planet with one is not free to colonize); its own ships per system by what they
         // do, and how many are damaged.
@@ -227,6 +283,7 @@ internal static class GalaxyView
                 Ships = shipStats.GetValueOrDefault(system.SystemId),
                 FreeQ = freeQuality.TryGetValue(system.SystemId, out var fq) ? fq.q : null,
                 FreeAt = freeQuality.TryGetValue(system.SystemId, out var fa) ? fa.name : null,
+                War = war.GetValueOrDefault(system.SystemId),
             });
         }
         sw.Stop();
@@ -624,7 +681,29 @@ internal static class GalaxyView
         /// <summary>The best quality of a planet or moon here with no colony the empire knows of, and which.</summary>
         public double? FreeQ { get; set; }
         public string FreeAt { get; set; }
+        /// <summary>The War mode's: battles here, colonies under attack, enemy fleets coming; null when none.</summary>
+        public WarRow War { get; set; }
     }
+
+    internal sealed class WarRow
+    {
+        /// <summary>Battles of the mod's log fought here, the last one's date, and the ships each side lost here.</summary>
+        public int Battles { get; set; }
+        public string Last { get; set; }
+        public long? LastDate { get; set; }
+        public int OursLost { get; set; }
+        public int TheirsLost { get; set; }
+        /// <summary>A battle of ours going on here now.</summary>
+        public bool Live { get; set; }
+        /// <summary>Own colonies here with attackers (Colony.Attackers).</summary>
+        public int Attacked { get; set; }
+        /// <summary>Enemy fleets the empire knows are coming here (Empire.IncomingEnemyFleets), their strength and empires.</summary>
+        public int Incoming { get; set; }
+        public double IncomingStrength { get; set; }
+        public List<string> From { get; set; }
+    }
+
+    private static bool warLogged;
 
     internal sealed class OrbRow
     {

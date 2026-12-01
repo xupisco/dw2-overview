@@ -1703,7 +1703,7 @@
     <div id="galBody" class="galbody"></div>
   </div>
   <div class="galmapwrap">
-    <div id="galModes" class="seg galmodes" title="What the map shows"><button type="button" data-galmode="owners" title="Who holds each system, as far as your empire knows">Owners</button><button type="button" data-galmode="resources" title="Where a resource is known, and whether you mine it there">Resources</button><button type="button" data-galmode="activity" title="Where your ships are and what they are doing">Activity</button><button type="button" data-galmode="colonize" title="The best planet or moon with no colony you know of">Colonize</button><button type="button" data-galmode="danger" title="Dangerous systems, and where your ships are damaged">Danger</button></div>
+    <div id="galModes" class="seg galmodes" title="What the map shows"><button type="button" data-galmode="owners" title="Who holds each system, as far as your empire knows">Owners</button><button type="button" data-galmode="resources" title="Where a resource is known, and whether you mine it there">Resources</button><button type="button" data-galmode="activity" title="Where your ships are and what they are doing">Activity</button><button type="button" data-galmode="colonize" title="The best planet or moon with no colony you know of">Colonize</button><button type="button" data-galmode="danger" title="Dangerous systems, and where your ships are damaged">Danger</button><button type="button" data-galmode="war" title="Where your wars are: battles now and before, your colonies under attack, enemy fleets coming">War</button></div>
     <svg id="galSvg" aria-label="Galaxy map"><g id="galWorld"><g id="galConst"></g><g id="galRoutes"></g><g id="galDots"></g></g><g id="galDetail"></g><g id="galMoving"></g></svg>
     <div id="galDetailKey" class="galdetailkey" hidden></div>
     <div class="galtools"><button type="button" data-galzoom="in" title="Zoom in (or the mouse wheel)">+</button><button type="button" data-galzoom="out" title="Zoom out">−</button><button type="button" data-galzoom="fit" title="Fit the map: your known systems, then the whole galaxy">⤢</button><button type="button" id="galFx" title="Map effects: pulsing rings (on or off)">✦</button><button type="button" id="galFollow" class="galfollow" title="Follow the game: what you select in the game opens here (a planet, a system, or a ship's system)">⌖ Follow the game</button></div>
@@ -6856,7 +6856,8 @@ function renderGalMap() {
     const size = st && !st.dim && st.k ? `;r:calc(var(--r) * ${st.k.toFixed(2)})` : '';
     // Effects (when on): a ring pulsing out of the open system, and out of the ones the mode flags (idle ships in
     // Activity, danger in Danger). (Twinkling the ~650 unknown stars was tried and dropped: it made the page heavy.)
-    const alert = (galMode === 'activity' && s.ships?.idle) ? 'var(--warn)' : (galMode === 'danger' && s.danger) ? 'var(--bad)' : null;
+    const alert = (galMode === 'activity' && s.ships?.idle) ? 'var(--warn)' : (galMode === 'danger' && s.danger) ? 'var(--bad)'
+      : (galMode === 'war' && (s.war?.live || s.war?.attacked)) ? 'var(--bad)' : (galMode === 'war' && s.war?.incoming) ? 'var(--warn)' : null;
     const pulse = s.id === sel ? 'var(--acc)' : alert;
     const ring = pulse ? `<circle class="pulse" cx="${pos.x}" cy="${pos.y}" style="stroke:${pulse}${size}"/>` : '';
     return `<g class="${cls}" data-sys="${s.id}" title="${esc(tip)}">${ring}<circle cx="${pos.x}" cy="${pos.y}" style="fill:${esc(fill)}${e || st ? '' : ';fill-opacity:.55'}${size}"/><text x="${pos.x}" y="${pos.y}" dy="-1.1em" text-anchor="middle">${esc(s.name)}</text></g>`;
@@ -6986,6 +6987,22 @@ function galModeStyle(s) {
     const q = s.freeQ;
     return { fill: q >= 0.6 ? 'var(--ok)' : q >= 0.35 ? 'var(--acc)' : 'var(--mut)', k: 0.8 + q * 1.8, tip: `best free planet ${s.freeAt} (quality ${Math.round(q * 100)}%)` };
   }
+  if (galMode === 'war') {
+    const w = s.war;
+    if (!w) return { dim: true };
+    const tip = [
+      w.live ? 'battle going on now' : '',
+      w.attacked ? `${w.attacked} of your colonies under attack` : '',
+      w.incoming ? `${w.incoming} enemy fleet${w.incoming === 1 ? '' : 's'} coming${w.from?.length ? ' from ' + w.from.join(', ') : ''}` : '',
+      w.incoming && w.incomingStrength ? `strength ${fmt.big(w.incomingStrength)}` : '',
+      w.battles ? `${w.battles} battle${w.battles === 1 ? '' : 's'} here, last ${w.last || '?'}` : '',
+      w.battles ? `lost here: you ${w.oursLost}, them ${w.theirsLost}` : '',
+    ].filter(Boolean).join(' · ');
+    if (w.live || w.attacked) return { fill: 'var(--bad)', k: 2.4, tip };
+    if (w.incoming) return { fill: 'var(--warn)', k: Math.min(2.6, 1.2 + Math.sqrt(w.incoming) * 0.5), tip };
+    if (w.battles) return { fill: 'var(--s7)', k: Math.min(2.2, 0.9 + Math.sqrt(w.battles) * 0.45), tip };
+    return { dim: true };
+  }
   if (galMode === 'danger') {
     const dmg = s.ships?.damaged || 0;
     if (s.danger) return { fill: 'var(--bad)', k: 2, tip: 'dangerous: threats were seen here' + (dmg ? ` · ${dmg} of your ships damaged` : '') };
@@ -7012,6 +7029,7 @@ function galModeLegend() {
   if (galMode === 'activity') return GAL_ACT.map(([, label, color]) => key(color, label)).join('') + ((gal.routes || []).length ? '<span class="galkey"><i class="kline"></i>supply routes</span>' : '') + '<span class="galkeynote">your ships; bigger: more of them; any idle shows amber</span>';
   if (galMode === 'colonize') return key('var(--ok)', 'quality 60%+') + key('var(--acc)', '35%+') + key('var(--mut)', 'lower') + '<span class="galkeynote">best planet or moon with no colony you know of; other empires\' systems left out</span>';
   if (galMode === 'danger') return key('var(--bad)', 'dangerous') + key('var(--warn)', 'your ships damaged') ;
+  if (galMode === 'war') return key('var(--bad)', 'battle now, or your colony under attack') + key('var(--warn)', 'enemy fleets coming') + key('var(--s7)', 'battles before') + '<span class="galkeynote">bigger: more of them; battles from the log the mod keeps</span>';
   return '';
 }
 $('galModes').addEventListener('click', e => {
@@ -8050,7 +8068,7 @@ function renderWars() {
   const sel = wars.find(w => w.id === warSel);
   const log = (warData.battles || []).filter(r => !sel || (r.theirs?.by || []).some(x => x.id === sel.id));
   const live = (warData.active || []).map(b => `<span class="wlive"><span class="flive">LIVE</span> Battle at ${b.system ? `<a href="#" class="go" data-tt="orb" data-tid="${b.starId}">${esc(b.system)}</a>` : 'deep space'}</span>`).join('');
-  const head = `<div class="whead"><span>Your war weariness <b class="${warData.weariness > 0 ? 'down' : ''}">${warData.weariness == null ? '?' : Math.round(warData.weariness)}</b> <em>${esc(warData.wearinessText || '')}</em></span><span>${wars.filter(w => w.atWar).length} at war</span>${live}</div>`;
+  const head = `<div class="whead"><button type="button" class="tool" data-warmap title="Open the Galaxy tab's map in its War mode: battles, colonies under attack, enemy fleets coming">See on the map</button><span>Your war weariness <b class="${warData.weariness > 0 ? 'down' : ''}">${warData.weariness == null ? '?' : Math.round(warData.weariness)}</b> <em>${esc(warData.wearinessText || '')}</em></span><span>${wars.filter(w => w.atWar).length} at war</span>${live}</div>`;
   const cards = wars.length ? `<div class="warcards">${wars.map(warCard).join('')}</div>` : '<div class="empty">No wars and no battles yet.</div>';
   const rows = log.map(r => {
     const against = (r.theirs?.by || []).map(x => `<span>${warDot(x)}${esc(x.id === -1 ? x.name || 'Creatures' : x.name || '?')}${x.count > 1 ? ` <small>×${x.count}</small>` : ''}</span>`).join('');
@@ -8063,6 +8081,7 @@ function renderWars() {
   box.innerHTML = head + cards + table;
 }
 $('dipWars').addEventListener('click', e => {
+  if (e.target.closest('[data-warmap]')) { galMode = 'war'; try { localStorage.setItem('overview.galMode', 'war'); } catch (er) { } galBodySig = ''; setTab('galaxy'); return; }
   const go = e.target.closest('[data-tt]');
   if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); return; }
   const card = e.target.closest('[data-war]');

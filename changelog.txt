@@ -12,6 +12,10 @@ Unreleased
   weariness; and a battle log of every battle your ships fought (where,
   when, against whom, losses on each side), recorded per game whether or not
   the page is open. Click a war to see only its battles.
+- Galaxy map, War mode: battles going on and your colonies under attack
+  (pulsing red), enemy fleets your empire knows are coming (amber, with
+  their strength and empire), and where battles were fought before. The Wars
+  view has a "See on the map" button that opens it.
 
 0.7.0-beta (2026-12-01)
 - Beta: every screen is in place. The name on the Workshop is now

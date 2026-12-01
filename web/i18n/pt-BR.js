@@ -1557,7 +1557,16 @@ window.OV_PT = {
   "No battles recorded yet. The mod records each battle of your ships when it ends, page open or not.": "Nenhuma batalha registrada ainda. O mod registra cada batalha das suas naves quando ela termina, com a página aberta ou não.",
   "The game's war score: the value of what each side captured and destroyed (WarTracking)": "O placar de guerra do jogo: o valor do que cada lado tomou e destruiu (WarTracking)",
   "Strength destroyed in the battles the mod saw: what you took from them against what they took from you": "Força destruída nas batalhas que o mod viu: o que você tirou deles contra o que eles tiraram de você",
-  "Strength destroyed: what you took from them against what they took from you": "Força destruída: o que você tirou deles contra o que eles tiraram de você"
+  "Strength destroyed: what you took from them against what they took from you": "Força destruída: o que você tirou deles contra o que eles tiraram de você",
+  "War": "Guerra",
+  "Where your wars are: battles now and before, your colonies under attack, enemy fleets coming": "Onde estão suas guerras: batalhas agora e antes, suas colônias sob ataque, frotas inimigas chegando",
+  "battle now, or your colony under attack": "batalha agora, ou colônia sua sob ataque",
+  "enemy fleets coming": "frotas inimigas chegando",
+  "battles before": "batalhas anteriores",
+  "bigger: more of them; battles from the log the mod keeps": "maior: mais delas; batalhas do diário que o mod guarda",
+  "See on the map": "Ver no mapa",
+  "Open the Galaxy tab's map in its War mode: battles, colonies under attack, enemy fleets coming": "Abrir o mapa da aba Galáxia no modo Guerra: batalhas, colônias sob ataque, frotas inimigas chegando",
+  "battle going on now": "batalha acontecendo agora"
  },
  "patterns": [
   [
@@ -3631,6 +3640,38 @@ window.OV_PT = {
   [
    "([^·]+) · Shadow Net( ·)?",
    "$1 · ShadowNet$2"
+  ],
+  [
+   "1 enemy fleet coming from (.+)",
+   "1 frota inimiga chegando, de $1"
+  ],
+  [
+   "(\\d+) enemy fleets coming from (.+)",
+   "$1 frotas inimigas chegando, de $2"
+  ],
+  [
+   "lost here: you (\\d+), them (\\d+)",
+   "perdas aqui: você $1, eles $2"
+  ],
+  [
+   "(\\d+) battles here, last (.+)",
+   "$1 batalhas aqui, a última em $2"
+  ],
+  [
+   "1 battle here, last (.+)",
+   "1 batalha aqui, a última em $1"
+  ],
+  [
+   "(\\d+) enemy fleets coming",
+   "$1 frotas inimigas chegando"
+  ],
+  [
+   "1 enemy fleet coming",
+   "1 frota inimiga chegando"
+  ],
+  [
+   "(\\d+) of your colonies under attack",
+   "$1 colônia(s) sua(s) sob ataque"
   ],
   [
    "\\+ (\\d+)/(\\d+) fighters",
