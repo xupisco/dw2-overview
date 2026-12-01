@@ -1567,7 +1567,10 @@ window.OV_PT = {
   "Open the Galaxy tab's map in its War mode: battles, colonies under attack, enemy fleets coming": "Abrir o mapa da aba Galáxia no modo Guerra: batalhas, colônias sob ataque, frotas inimigas chegando",
   "battle going on now": "batalha acontecendo agora",
   "Strength": "Força",
-  "Strength of the ones still fighting": "Força de quem ainda luta"
+  "Strength of the ones still fighting": "Força de quem ainda luta",
+  "Open it in Diplomacy, Wars": "Abrir em Diplomacia, Guerras",
+  "Show the ships": "Mostrar as naves",
+  "Hide the ships: only the totals": "Esconder as naves: só os totais"
  },
  "patterns": [
   [

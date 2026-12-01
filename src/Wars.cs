@@ -61,51 +61,15 @@ internal static class WarsView
         var wars = new List<object>();
         foreach (var (ours, other) in DiplomacyView.Met(galaxy, empire))
         {
-            var theirs = Safe(() => ours.GetOtherRelation(galaxy));
-            var us = Track(galaxy, empire, Safe(() => ours.WarTracking));
-            var them = Track(galaxy, other, Safe(() => theirs?.WarTracking));
-            bool atWar = Safe(() => ours.AtWar);
-            if (!atWar && us == null && them == null && !fought.Contains(other.EmpireId))
+            var entry = Entry(galaxy, empire, ours, other, fought.Contains(other.EmpireId));
+            if (entry != null)
             {
-                continue;
-            }
-            long lastEnd = Safe(() => ours.LastWarEndDate);
-            wars.Add(new
-            {
-                id = other.EmpireId,
-                name = Safe(() => other.Name),
-                color = Safe(() => Hex(other.PrimaryColor)),
-                kind = Safe(() => other.IsPirate) ? "pirate" : "empire",
-                atWar,
-                lastWarEnd = !atWar && lastEnd > 0 ? Safe(() => TextHelper.ResolveStarDateDescription(lastEnd)) : null,
-                weariness = Num(Safe(() => other.WarWeariness)),
-                wearinessText = Safe(() => TextHelper.ResolveDescriptionWarWeariness(other.WarWeariness)),
-                us,
-                them,
-                battles = Summary(records.Where(r => r.Theirs?.By?.Any(w => w.Id == other.EmpireId) == true).ToList()),
-            });
-            if (!logged && (us != null || them != null))
-            {
-                logged = true;
-                Log.Info($"War tracking with {Safe(() => other.Name)} (at war {atWar}): us {JsonSerializer.Serialize(us, json)}; them {JsonSerializer.Serialize(them, json)}");
+                wars.Add(entry);
             }
         }
         if (fought.Contains(-1))
         {
-            wars.Add(new
-            {
-                id = -1,
-                name = (string)null,
-                color = (string)null,
-                kind = "creature",
-                atWar = false,
-                lastWarEnd = (string)null,
-                weariness = (double?)null,
-                wearinessText = (string)null,
-                us = (object)null,
-                them = (object)null,
-                battles = Summary(records.Where(r => r.Theirs?.By?.Any(w => w.Id == -1) == true).ToList()),
-            });
+            wars.Add(Creatures());
         }
         return new
         {
@@ -128,6 +92,72 @@ internal static class WarsView
             }).ToList(),
         };
     }
+
+    /// <summary>One war for the Follow panel (id -1: the creatures); null when there is nothing about it.</summary>
+    public static object One(Galaxy galaxy, Empire empire, int id)
+    {
+        if (id == -1)
+        {
+            return Follow.Records.Any(r => r.Theirs?.By?.Any(w => w.Id == -1) == true) ? Creatures() : null;
+        }
+        foreach (var (ours, other) in DiplomacyView.Met(galaxy, empire))
+        {
+            if (other.EmpireId == id)
+            {
+                return Entry(galaxy, empire, ours, other, true);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>A war with one faction: the game's tracking of each side and the battles of the log; null when there is none.</summary>
+    private static object Entry(Galaxy galaxy, Empire empire, EmpireRelation ours, Empire other, bool keep)
+    {
+        var records = Follow.Records;
+        var theirs = Safe(() => ours.GetOtherRelation(galaxy));
+        var us = Track(galaxy, empire, Safe(() => ours.WarTracking));
+        var them = Track(galaxy, other, Safe(() => theirs?.WarTracking));
+        bool atWar = Safe(() => ours.AtWar);
+        if (!atWar && us == null && them == null && !keep)
+        {
+            return null;
+        }
+        long lastEnd = Safe(() => ours.LastWarEndDate);
+        if (!logged && (us != null || them != null))
+        {
+            logged = true;
+            Log.Info($"War tracking with {Safe(() => other.Name)} (at war {atWar}): us {JsonSerializer.Serialize(us, json)}; them {JsonSerializer.Serialize(them, json)}");
+        }
+        return new
+        {
+            id = (int)other.EmpireId,
+            name = Safe(() => other.Name),
+            color = Safe(() => Hex(other.PrimaryColor)),
+            kind = Safe(() => other.IsPirate) ? "pirate" : "empire",
+            atWar,
+            lastWarEnd = !atWar && lastEnd > 0 ? Safe(() => TextHelper.ResolveStarDateDescription(lastEnd)) : null,
+            weariness = Num(Safe(() => other.WarWeariness)),
+            wearinessText = Safe(() => TextHelper.ResolveDescriptionWarWeariness(other.WarWeariness)),
+            us,
+            them,
+            battles = Summary(records.Where(r => r.Theirs?.By?.Any(w => w.Id == other.EmpireId) == true).ToList()),
+        };
+    }
+
+    private static object Creatures() => new
+    {
+        id = -1,
+        name = (string)null,
+        color = (string)null,
+        kind = "creature",
+        atWar = false,
+        lastWarEnd = (string)null,
+        weariness = (double?)null,
+        wearinessText = (string)null,
+        us = (object)null,
+        them = (object)null,
+        battles = Summary(Follow.Records.Where(r => r.Theirs?.By?.Any(w => w.Id == -1) == true).ToList()),
+    };
 
     /// <summary>The battles against one faction, added up.</summary>
     private static object Summary(List<Follow.BattleRecord> list) => list.Count == 0 ? null : new

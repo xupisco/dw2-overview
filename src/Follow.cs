@@ -159,6 +159,11 @@ internal static class Follow
                 var colony = colonies.FirstOrDefault(c => c.OrbId == id);
                 return colony == null ? new { key, kind, found = false } : new { key, kind, found = true, colony };
             }
+            case "war":
+            {
+                var war = WarsView.One(galaxy, empire, id);
+                return war == null ? new { key, kind, found = false } : new { key, kind, found = true, war };
+            }
             case "research":
             {
                 var project = research.FirstOrDefault(r => r.Id == id);
