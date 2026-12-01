@@ -527,10 +527,21 @@ internal static class Views
         // A base gives the bonuses of where it is (the panel's BÔNUS line, Rioss Station: +10% Alta Tecnologia):
         // the game's Ship.GetOrbBonusesForBase. Not the planet's own list (Iglode has none) nor the ship's complete
         // bonuses (those add the hull's weapon range and shield recharge, and more research than the panel shows).
-        string orbBase = Safe(() => TextHelper.ResolveDescription(ship.GetOrbBonusesForBase(empire, false), "\n", false));
-        string orbBaseComplete = ship.Role == ShipRole.ResearchStation
-            ? Safe(() => TextHelper.ResolveDescription(ship.GetOrbBonusesForBase(empire, true), "\n", false)) : null;
-        row.Bonuses = new[] { own, orbBase }.FirstOrDefault(b => !string.IsNullOrWhiteSpace(b));
+        // That list is the place's, whatever the base (Rioss Station also gets +15% Paisagem, a mining station the
+        // place's research): only the kinds that base uses, research for a research station, scenery and tourism
+        // for a resort, as the panel shows (Perec 2 Mining Station shows no BÔNUS line).
+        var orbAll = Safe(() => ship.GetOrbBonusesForBase(empire, false));
+        Func<Bonus, bool> uses = ship.Role switch
+        {
+            ShipRole.ResearchStation => b => b.Type.ToString().StartsWith("Research"),
+            ShipRole.ResortBase => b => b.Type == BonusType.Scenery || b.Type == BonusType.TourismIncome,
+            _ => _ => false,
+        };
+        var orbUsed = new BonusList();
+        foreach (var b in Copy(orbAll)) if (b != null && uses(b)) orbUsed.Add(b);
+        string orbBase = Safe(() => TextHelper.ResolveDescription(orbAll, "\n", false));
+        string orbBaseUsed = Safe(() => TextHelper.ResolveDescription(orbUsed, "\n", false));
+        row.Bonuses = new[] { own, orbBaseUsed }.FirstOrDefault(b => !string.IsNullOrWhiteSpace(b));
         // The raw values next to what the panel shows, to check the choices above: once per base kind, and every
         // research station.
         string kind = ship.Role.ToString();
@@ -538,7 +549,7 @@ internal static class Views
         if (ship.Role == ShipRole.ResearchStation ? probedBases.Add("id" + ship.ShipId) : first)
         {
             static string One(string s) => s?.Replace("\n", " | ");
-            Log.Info($"Base probe {ship.Name} ({kind}): strength {strength} dps0 {zero} dpsLong {longest} range {range} fighters {fighters.Count} research {Safe(() => ship.Summary.Research)} own [{One(own)}] orbForBase [{One(orbBase)}] orbForBaseComplete [{One(orbBaseComplete)}]");
+            Log.Info($"Base probe {ship.Name} ({kind}): strength {strength} dps0 {zero} dpsLong {longest} range {range} fighters {fighters.Count} research {Safe(() => ship.Summary.Research)} own [{One(own)}] orbForBase [{One(orbBase)}] used [{One(orbBaseUsed)}]");
         }
     }
 

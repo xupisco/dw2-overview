@@ -107,3 +107,8 @@ Notas internas, em português. Achados sobre o jogo em [FINDINGS.md](FINDINGS.md
       dano e escudos abaixo de 50%. "Sob ataque" ficou de fora: não achei um campo simples na `Ship` (há
       `Threats`, não investigado). Servidor: `fleets[]` ganhou `posture`, `system`, `strength`, `admiral`
       {id, name, bonuses}; a linha da base ganhou `place`/`placeId`.
+    - Depois (2026-11-30, conferido no jogo): Trabalho e Exploração feitos; seletor Militar · Trabalho · Exploração ·
+      Bases · Todos (Militar é o padrão). Militar: pílulas de tipo que filtram, caças e bombardeiros num bloco à
+      parte (com a base de cada um), sistema com link. Bases: carga, força com caças, DPS, alcance, caças, bônus do
+      lugar (`Ship.GetOrbBonusesForBase`, filtrado pelo tipo da base). Estaleiro vira uma linha dobrada por grupo.
+      Cabeçalhos dos grupos grudam no scroll.

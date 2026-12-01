@@ -1474,7 +1474,9 @@ window.OV_PT = {
   "✚ 1 damaged": "✚ 1 danificada",
   "strength": "força",
   "Fighters and bombers": "Caças e bombardeiros",
-  "Show only these; click more to add": "Mostrar só estes; clique em outros para somar"
+  "Show only these; click more to add": "Mostrar só estes; clique em outros para somar",
+  "No exploration ships (or no game loaded).": "Nenhuma nave de exploração (ou nenhum jogo carregado).",
+  "Built so far, on average": "Construído até agora, em média"
  },
  "patterns": [
   [

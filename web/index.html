@@ -921,7 +921,7 @@
   .sgroup:first-child { margin-top: 0; }
   /* Each group's header stays under the page header while its rows scroll (the next one takes its place). The
      fleet headers inside a group in the All view scroll as before. */
-  .slist > .sgroup:not(.sfleethead) { position: sticky; top: var(--hdrh, 90px); z-index: 3; box-shadow: 0 -2px 0 var(--bg); }
+  .slist > .sgroup:not(.sfleethead):not(.yardrow) { position: sticky; top: var(--hdrh, 90px); z-index: 3; box-shadow: 0 -2px 0 var(--bg); }
   .sgroup b { font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; }
   .sgroup em { font-style: normal; color: var(--mut); font-size: 12px; }
   .sgroup .sicon { color: var(--acc); }
@@ -946,6 +946,8 @@
   .fleetrow .fstr { color: var(--acc); font-variant-numeric: tabular-nums; }
   .fleetrow .fleetmission { margin-left: 0; }
   .fleetrow .fsys { font-size: 12.5px; }
+  .sgroup.yardrow { background: var(--panel); margin-top: 0; padding-left: 30px; font-size: 12.5px; gap: 12px; }
+  .sgroup.yardrow .sprog { margin-left: auto; }
   .sgroup > .tpills { margin-left: auto; justify-content: flex-end; align-self: center; }
   .tpills { display: inline-flex; flex-wrap: wrap; gap: 4px; }
   .tpill { border: 0; background: var(--track); color: var(--tx); font: inherit; font-size: 12px; padding: 1px 7px; cursor: pointer; text-transform: none; letter-spacing: 0; }
@@ -1534,7 +1536,7 @@
     <span id="colview" class="seg" title="Table or cards"><button type="button" data-view="cards">Cards</button><button type="button" data-view="rows">Table</button></span>
   </span>
   <span id="sfilters" class="group" hidden>
-    <span id="smode" class="seg" title="What to look at"><span class="seglbl">View</span><button type="button" data-mode="all">All</button><button type="button" data-mode="fleets">Military</button><button type="button" data-mode="bases">Bases</button></span>
+    <span id="smode" class="seg" title="What to look at"><span class="seglbl">View</span><button type="button" data-mode="fleets">Military</button><button type="button" data-mode="work">Work</button><button type="button" data-mode="explore">Exploration</button><button type="button" data-mode="bases">Bases</button><button type="button" data-mode="all">All</button></span>
     <span id="sgroupby" class="seg" title="Group the ships by"><span class="seglbl">Group</span>
       <button type="button" data-by="role">Role</button><button type="button" data-by="mission">Mission</button><button type="button" data-by="system">System</button><button type="button" data-by="fleet">Fleet</button><button type="button" data-by="flat">Flat</button>
     </span>
@@ -3427,11 +3429,15 @@ try { shipSort = JSON.parse(localStorage.getItem('overview.shipSort') || 'null')
 function renderShips() {
   refreshResKnow();   // cargo pills colour their names by the production mark
   setTimeout(syncFilters, 0);
-  $('sgroupby').hidden = $('ssort').hidden = shipMode !== 'all';
+  $('sgroupby').hidden = shipMode !== 'all';
+  $('ssort').hidden = shipMode === 'bases';
   $('sview').hidden = shipMode === 'bases';
   document.querySelectorAll('#smode button').forEach(b => b.classList.toggle('on', b.dataset.mode === shipMode));
   document.querySelectorAll('#sview button').forEach(b => b.classList.toggle('on', b.dataset.view === shipView));
+  $('ssort').innerHTML = orderButtons(SHIP_ORDERS, shipSort);
   if (shipMode === 'fleets') { renderFleetView(); return; }
+  if (shipMode === 'work') { renderWorkView(); return; }
+  if (shipMode === 'explore') { renderExploreView(); return; }
   if (shipMode === 'bases') { renderBaseView(); return; }
   const all = other.rows;
   const q = $('search').value.trim().toLowerCase();
@@ -3572,12 +3578,12 @@ const fleetChip = (s, cls) => s.fleetId
 const fleetGo = (id, title) => id ? `<a href="#" class="go fleetsel" data-tt="fleet" data-tid="${id}" title="${title}">Select fleet</a>` : '';
 
 // ---- Ships: the Fleets and Bases views (the View choice; "All" is the list above) ----
-let shipMode = 'all';
-try { shipMode = localStorage.getItem('overview.shipMode') || 'all'; } catch (e) { }
-if (!['all', 'fleets', 'bases'].includes(shipMode)) shipMode = 'all';
+let shipMode = 'fleets';
+try { shipMode = localStorage.getItem('overview.shipMode') || 'fleets'; } catch (e) { }
+if (!['fleets', 'work', 'explore', 'bases', 'all'].includes(shipMode)) shipMode = 'fleets';
 // Groups folded unless opened: a fleet shows its summary and opens to its ships.
 const shipOpen = new Set();
-const foldedByDefault = k => k.startsWith('fleetv:') || k === 'fleets:craft';
+const foldedByDefault = k => k.startsWith('fleetv:') || k.startsWith('yard:') || k === 'fleets:craft';
 const isFolded = k => foldedByDefault(k) ? !shipOpen.has(k) : shipCollapsed.has(k);
 function setFolded(k, fold) {
   if (foldedByDefault(k)) { if (fold) shipOpen.delete(k); else shipOpen.add(k); }
@@ -3687,6 +3693,96 @@ function renderFleetView() {
   syncFoldAll();
 }
 
+// Work and Exploration: civilian ships by what they do. Each group: its idle ones first (the order chosen), the
+// ones being built or repaired folded into one line ("12 in yard") that opens to them.
+const WORK_CATS = ['Logistics', 'Mining', 'Construction', 'Colonization', 'Other'];
+const workCatFilter = new Set();
+
+/** One group of ships: header (icon, name, count, idle, type pills), rows, and its yard ships in one folded line. */
+function shipBlockHtml(key, label, cat, list) {
+  const folded = isFolded(key);
+  const idle = list.filter(s => shipBucket(s) === 'idle').length;
+  let html = `<div class="sgroup" data-group="${esc(key)}"><span class="caret2">${folded ? '▸' : '▾'}</span><span class="sicon">${icon(cat)}</span><b>${esc(label)}</b><em>${list.length}</em>${idle ? `<span class="mut sghint">${idle} idle ship${idle === 1 ? '' : 's'}</span>` : ''}${typePills(key, list)}</div>`;
+  if (folded) return html;
+  const shown = sortedBy(SHIP_ORDERS, shipSort, byType(key, list));
+  const busy = shown.filter(s => shipBucket(s) !== 'yard'), yard = shown.filter(s => shipBucket(s) === 'yard');
+  const wrap = items => shipView === 'cards' ? `<div class="shipcards">${items}</div>` : items;
+  html += wrap(busy.map(s => shipItemHtml(s)).join(''));
+  if (yard.length) {
+    const ykey = 'yard:' + key;
+    const yfolded = isFolded(ykey);
+    const comp = new Map();
+    for (const s of yard) comp.set(kindText(s), (comp.get(kindText(s)) || 0) + 1);
+    const what = [...comp].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(' · ');
+    const built = yard.filter(s => s.progress != null);
+    const avg = built.length ? Math.round(built.reduce((n, s) => n + Math.max(0, Math.min(1, s.progress)), 0) / built.length * 100) : null;
+    html += `<div class="sgroup yardrow" data-group="${esc(ykey)}"><span class="caret2">${yfolded ? '▸' : '▾'}</span><span>${yard.length} in yard</span><span class="mut">${esc(what)}</span>${avg != null ? `<span class="sprog" title="Built so far, on average"><span class="pb"><i style="width:${avg}%"></i></span><em>${avg}%</em></span>` : ''}</div>`;
+    if (!yfolded) html += wrap(yard.map(s => shipItemHtml(s)).join(''));
+  }
+  return html;
+}
+
+/** Work: logistics, mining, construction, colonization: what each ship does and carries. */
+function renderWorkView() {
+  const all = other.rows.filter(s => !s.isBase && WORK_CATS.includes(shipCategory(s)));
+  const q = $('search').value.trim().toLowerCase();
+  const lit = k => !workCatFilter.size || workCatFilter.has(k);
+  const cats = WORK_CATS.filter(c => all.some(s => shipCategory(s) === c));
+  const idle = all.filter(s => shipBucket(s) === 'idle').length, yard = all.filter(s => shipBucket(s) === 'yard').length;
+  $('shipStatus').innerHTML = `<div class="slegend sline"><span class="fsum"><span>${all.length} ship${all.length === 1 ? '' : 's'}</span>${idle ? ` · <span>${idle} idle ship${idle === 1 ? '' : 's'}</span>` : ''}${yard ? ` · <span>${yard} in yard</span>` : ''}</span><span class="lsep"></span>${cats.map(c => {
+    const n = all.filter(s => shipCategory(s) === c).length;
+    return `<button type="button" data-wcat="${esc(c)}" class="${lit(c) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${icon(c, 12)}${esc(c)} <em>${n}</em></button>`;
+  }).join('')}<span class="lsep"></span><button type="button" class="foldall" data-foldall></button></div>`;
+  shipRowsShown = [];
+  shipFoldKeys = [];
+  let html = '', shownN = 0;
+  for (const c of cats) {
+    if (!lit(c)) continue;
+    const list = all.filter(s => shipCategory(s) === c && shipMatches(s, q));
+    if (!list.length) continue;
+    shownN += list.length;
+    const key = 'work:' + c;
+    shipFoldKeys.push(key);
+    if (list.some(s => shipBucket(s) === 'yard')) shipFoldKeys.push('yard:' + key);
+    html += shipBlockHtml(key, c, c, list);
+  }
+  $('shipList').innerHTML = html || `<div class="empty">${all.length ? 'Nothing matches the filters.' : 'No ships (or no game loaded).'}</div>`;
+  $('count').textContent = `${shownN} of ${all.length}`;
+  syncFoldAll();
+}
+
+/** Exploration: the idle ones first (they wait for a target), then the ones exploring, then the yard. */
+function renderExploreView() {
+  const all = other.rows.filter(s => !s.isBase && shipCategory(s) === 'Exploration');
+  const q = $('search').value.trim().toLowerCase();
+  const rows = all.filter(s => shipMatches(s, q));
+  const groups = [['explore:idle', 'Idle ships', rows.filter(s => shipBucket(s) === 'idle')],
+    ['explore:busy', 'Exploring', rows.filter(s => !['idle', 'yard'].includes(shipBucket(s)))]];
+  const yard = rows.filter(s => shipBucket(s) === 'yard');
+  const lowFuel = all.filter(s => shipBucket(s) !== 'yard' && s.fuel != null && s.fuel < 0.25).length;
+  $('shipStatus').innerHTML = `<div class="slegend sline"><span class="fsum"><span>${all.length} ship${all.length === 1 ? '' : 's'}</span>${lowFuel ? ` · <span class="flag">${lowFuel} low on fuel</span>` : ''}</span><span class="lsep"></span><button type="button" class="foldall" data-foldall></button></div>`;
+  shipRowsShown = [];
+  shipFoldKeys = [];
+  let html = '';
+  for (const [key, label, list] of groups) {
+    if (!list.length) continue;
+    shipFoldKeys.push(key);
+    html += shipBlockHtml(key, label, 'Exploration', list);
+  }
+  // The yard on its own line, folded (as inside the Work groups).
+  if (yard.length) {
+    shipFoldKeys.push('yard:explore');
+    const ykey = 'yard:explore';
+    const yfolded = isFolded(ykey);
+    const comp = [...yard.reduce((m, s) => m.set(kindText(s), (m.get(kindText(s)) || 0) + 1), new Map())].map(([k, n]) => `${n} ${k}`).join(' · ');
+    html += `<div class="sgroup yardrow" data-group="${ykey}"><span class="caret2">${yfolded ? '▸' : '▾'}</span><span>${yard.length} in yard</span><span class="mut">${esc(comp)}</span></div>`;
+    if (!yfolded) { const items = sortedBy(SHIP_ORDERS, shipSort, yard).map(s => shipItemHtml(s)).join(''); html += shipView === 'cards' ? `<div class="shipcards">${items}</div>` : items; }
+  }
+  $('shipList').innerHTML = html || `<div class="empty">${all.length ? 'Nothing matches the filters.' : 'No exploration ships (or no game loaded).'}</div>`;
+  $('count').textContent = `${rows.length} of ${all.length}`;
+  syncFoldAll();
+}
+
 // Bases by what they are for (the game's base roles).
 const BASE_TYPES = [
   { k: 'spaceport', label: 'Spaceports', re: /Spaceport/ },
@@ -3792,6 +3888,8 @@ $('shipStatus').addEventListener('click', e => {
   }
   const fr = e.target.closest('[data-frole]');
   if (fr) { const k = fr.dataset.frole; if (shipFleetRoleFilter.has(k)) shipFleetRoleFilter.delete(k); else shipFleetRoleFilter.add(k); renderShips(); return; }
+  const wc = e.target.closest('[data-wcat]');
+  if (wc) { const k = wc.dataset.wcat; if (workCatFilter.has(k)) workCatFilter.delete(k); else workCatFilter.add(k); renderShips(); return; }
   const bt = e.target.closest('[data-btype]');
   if (bt) { const k = bt.dataset.btype; if (baseTypeFilter.has(k)) baseTypeFilter.delete(k); else baseTypeFilter.add(k); renderShips(); return; }
   const r = e.target.closest('[data-role]');
