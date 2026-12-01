@@ -1,6 +1,8 @@
 Empire Overview - changelog
 
-0.6.2-alpha (2026-11-30)
+0.7.0-beta (2026-12-01)
+- Beta: every screen is in place. The name on the Workshop is now
+  "Empire Overview (Beta)".
 - Ships: hull damage read from the hull's health, as the ship panel shows it
   (a ship being repaired no longer shows "2318%"); damaged and destroyed
   components shown as a warning ("⚙ 2 danificados").

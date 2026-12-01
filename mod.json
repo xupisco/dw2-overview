@@ -4,10 +4,10 @@
   "mainClass": "DW2Overview.Mod",
   "dependencies": [],
   "workshopId": 3846464373,
-  "displayName": "Empire Overview (Alpha)",
+  "displayName": "Empire Overview (Beta)",
   "descriptionFile": "description.bbcode",
-  "shortDescription": "ALPHA. Your empire as a web page for a second screen: what needs you, what is being built and why, supply that matches the game, a map of the galaxy you know, diplomacy and who is ahead, ships, colonies, alerts, a command palette and a searchable reference of the game. Click anything to go to it in the game.",
+  "shortDescription": "BETA. Your empire as a web page for a second screen: what needs you, what is being built and why, supply that matches the game, a map of the galaxy you know, diplomacy and who is ahead, ships, colonies, alerts, a command palette and a searchable reference of the game. Click anything to go to it in the game.",
   "previewImage": "preview.jpg",
-  "version": "0.6.2-alpha",
+  "version": "0.7.0-beta",
   "bundles": []
 }

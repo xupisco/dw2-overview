@@ -4,7 +4,7 @@ A Distant Worlds 2 mod that shows your empire as a web page you can keep open ne
 
 The idea is a helper, not a second game: each screen answers "what needs me?" or "what is happening?", and anything you click takes you to it in the game.
 
-> **ALPHA.** This is an early version: it works and is played with every day, but expect rough edges, screens that change between versions, and numbers that may not match the game in every case.
+> **BETA.** Every screen is in place and it is played with every day, but there may still be rough edges, and numbers that do not match the game in every case.
 >
 > A confession: I'm fairly new to Distant Worlds 2. I built this while learning the game (and learned more about it building this than in my first 40 hours of playing), so some things here may not make much sense to a seasoned player: a number read the wrong way, a screen that misses what really matters, an alert nobody needs. If something looks off, or you miss something you check all the time in the game, please [open an issue](https://github.com/xupisco/dw2-overview/issues) or comment on the [Steam Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3846464373). Feedback and suggestions are very welcome; a screenshot of the page next to the game's own screen helps the most.
 
