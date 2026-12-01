@@ -70,6 +70,8 @@ internal static class Follow
             if (game != null && game != logKey)
             {
                 OpenLog(game);
+                // The save loaded may be earlier than battles the log kept from another session.
+                RewindLog(date);
             }
             if (lastDate != long.MinValue && date < lastDate)
             {
