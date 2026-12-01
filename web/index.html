@@ -3591,7 +3591,8 @@ function setFolded(k, fold) {
   else if (fold) shipCollapsed.add(k); else shipCollapsed.delete(k);
 }
 const shipFleetRoleFilter = new Set();
-// Inside a fleet or block: the ship types chosen in its pills (group key -> Set of types); none chosen shows all.
+// Inside a fleet or block: the ship types chosen in its pills (group key -> Set of types); none chosen shows all,
+// and then every pill is lit (what is shown is lit; a click on one shows only it).
 const shipTypeFilter = new Map();
 /** A group's ships by type as pills ("Fragata × 12"), largest first; a click shows only those types. */
 function typePills(key, ships) {
@@ -3599,7 +3600,7 @@ function typePills(key, ships) {
   for (const s of ships) comp.set(kindText(s), (comp.get(kindText(s)) || 0) + 1);
   const chosen = shipTypeFilter.get(key);
   return `<span class="tpills">${[...comp].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) =>
-    `<button type="button" class="tpill${chosen?.size ? (chosen.has(k) ? ' on' : ' off') : ''}" data-tkey="${esc(key)}" data-tkind="${esc(k)}" title="Show only these; click more to add">${esc(k)} <em>× ${n}</em></button>`).join('')}</span>`;
+    `<button type="button" class="tpill${!chosen?.size || chosen.has(k) ? ' on' : ' off'}" data-tkey="${esc(key)}" data-tkind="${esc(k)}" title="Show only these; click more to add">${esc(k)} <em>× ${n}</em></button>`).join('')}</span>`;
 }
 const byType = (key, list) => { const chosen = shipTypeFilter.get(key); return chosen?.size ? list.filter(s => chosen.has(kindText(s))) : list; };
 const baseTypeFilter = new Set();
