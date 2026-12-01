@@ -1,5 +1,29 @@
 Empire Overview - changelog
 
+0.6.0-alpha (2026-11-30)
+- Ships in views: Military, Work, Exploration, Bases and All (the old list,
+  now last).
+- Military: one block per fleet with its system (a link), role, ships,
+  strength, mission, the game's posture line, damaged and low-fuel ships, and
+  the admiral with the bonuses on hover. Type pills ("Frigate x 10") filter its
+  ships. Warships in no fleet, and fighters and bombers (with the base or
+  carrier each belongs to), in blocks of their own.
+- Work: logistics, mining, construction and colonization ships by activity,
+  with what they do and carry; the ones in a yard fold into one line.
+- Exploration: idle explorers first, then the ones exploring.
+- Bases: by system, with a type filter, the planet or moon each orbits, build
+  progress, cargo, the bonuses it gives (a research station: the place's
+  research bonus, as the game's panel shows it), strength, DPS, range and
+  fighters.
+- Group headers stay at the top while their rows scroll; icons on every group
+  and filter; collapse / expand all.
+- The page in Brazilian Portuguese: the EN/PT button at the top. Text from the
+  game comes in the game's language (with the Português do Brasil mod).
+- Works with the game translated: the mod no longer reads the game's English
+  text (build sites, treaties, civilian ships).
+- Message tooltips without the game's markup; the message drawer's header on
+  one line.
+
 0.5.1-alpha (2026-11-30)
 - Offers that wait for your answer, such as "Accept Trade", get Accept and
   Decline in the toast and in the message, until they expire: the mod opens
