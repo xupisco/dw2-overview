@@ -3711,7 +3711,7 @@ function renderFleetView() {
 
 // Work and Exploration: civilian ships by what they do. Each group: its idle ones first (the order chosen), the
 // ones being built or repaired folded into one line ("12 in yard") that opens to them.
-const WORK_CATS = ['Logistics', 'Mining', 'Construction', 'Colonization', 'Other'];
+const WORK_CATS = ['Mining', 'Construction', 'Colonization', 'Other', 'Logistics'];   // logistics last: the biggest group, mostly freighters on their own
 const workCatFilter = new Set();
 
 /** One group of ships: header (icon, name, count, idle, type pills), rows, and its yard ships in one folded line. */

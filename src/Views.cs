@@ -718,7 +718,9 @@ internal static class Views
                 Docked = Safe(() => ship.IsDocked),
                 Building = Safe(() => ship.IsUnderConstructionOrRepair),
                 Progress = Safe(() => ship.IsUnderConstructionOrRepair) && Safe(() => ship.ConstructionLevel) < 1f ? Num(Safe(() => ship.ConstructionLevel)) : null,
-                Damage = HullDamage(ship),
+                // Not while it is being built: the hull's health is then the build's progress (a base half built
+                // read as "64% damaged", 2026-11-30). A ship in for repair keeps its damage.
+                Damage = Safe(() => ship.IsUnderConstructionOrRepair) && Safe(() => ship.ConstructionLevel) < 1f ? null : HullDamage(ship),
                 Fuel = maxRange > 0 ? Num(range / maxRange) : null,
                 Energy = Ratio(Safe(() => (float)ship.Energy), Safe(() => ship.Summary.ReactorEnergyStorageCapacity)),
                 Shields = Ratio(Safe(() => (float)ship.Shields), Safe(() => ship.Summary.ShieldCapacity)),
