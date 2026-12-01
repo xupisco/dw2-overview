@@ -1030,7 +1030,7 @@ window.OV_PT = {
   "their race's own victory conditions": "as condições de vitória próprias da raça deles",
   "led by you": "liderado por você",
   "they lead it": "eles lideram",
-  "They can supply your shortages": "Eles podem suprir suas escassezes",
+  "They can supply your shortages": "Eles podem suprir os recursos em falta",
   "with a trade agreement": "com um acordo comercial",
   "You can supply theirs": "Você pode suprir as deles",
   "they use more than they make, you have to spare": "eles usam mais do que produzem, você tem de sobra",
