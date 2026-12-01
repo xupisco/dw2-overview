@@ -638,6 +638,7 @@
   .fpgrip { position: absolute; left: -1px; top: -1px; width: 12px; height: 12px; cursor: nwse-resize; z-index: 1; touch-action: none;
     background: linear-gradient(135deg, var(--acc) 0 2px, transparent 2px) ; opacity: .5; }
   .fpgrip:hover { opacity: 1; }
+  .fpgrip.br { left: auto; top: auto; right: -1px; bottom: -1px; background: linear-gradient(315deg, var(--acc) 0 2px, transparent 2px); }
   .fship.dead { opacity: .45; text-decoration: line-through; }
   .fship.idle .fsname { color: var(--mut); }
   .fdot { width: 7px; height: 7px; border-radius: 50%; background: var(--mut); display: inline-block; }
@@ -1764,6 +1765,7 @@
 </aside>
 <aside id="follow" class="follow" hidden>
   <div class="fpgrip" id="followGrip" title="Drag to resize"></div>
+  <div class="fpgrip br" id="followGrip2" title="Drag to resize"></div>
   <div class="fphead" id="followHead" title="Drag to move"><b>Following</b><em id="followCount"></em>
     <button type="button" class="ficon ftog" id="followAuto" title="Battles: show the battles your ships are in by themselves">⚔ Auto</button>
     <button type="button" class="ficon" id="followFold"></button></div>
@@ -8345,26 +8347,39 @@ function followSize() {
   panel.style.height = tall ? followUi.height + 'px' : '';
   panel.style.maxHeight = tall ? 'none' : '';
 }
-// The grip at the top left corner resizes it (the bottom right corner stays where it is).
-$('followGrip').addEventListener('pointerdown', e => {
-  if (e.button !== 0) return;
-  e.preventDefault();
-  const rect = $('follow').getBoundingClientRect();
-  const start = { x: e.clientX, y: e.clientY, w: rect.width, h: rect.height };
-  const grip = $('followGrip');
-  grip.setPointerCapture(e.pointerId);
-  const move = ev => {
-    followUi.width = Math.round(Math.max(260, Math.min(innerWidth - followUi.right, start.w - (ev.clientX - start.x))));
-    followUi.height = Math.round(Math.max(120, Math.min(innerHeight - followUi.bottom, start.h - (ev.clientY - start.y))));
-    if (followUi.folded) { followUi.folded = false; followSig = ''; renderFollow(); }
-    followSize();
-  };
-  const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); saveFollowUi(); };
-  grip.addEventListener('pointermove', move);
-  grip.addEventListener('pointerup', up);
-});
-// A double click on the grip goes back to the panel's own size.
-$('followGrip').addEventListener('dblclick', () => { delete followUi.width; delete followUi.height; saveFollowUi(); followSize(); });
+// Two grips resize it: the top left one keeps the bottom right corner where it is; the bottom right one keeps the
+// top left corner (the panel's anchor, right and bottom, moves with it).
+for (const [id, corner] of [['followGrip', 'tl'], ['followGrip2', 'br']]) {
+  const grip = $(id);
+  grip.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const rect = $('follow').getBoundingClientRect();
+    const start = { x: e.clientX, y: e.clientY, w: rect.width, h: rect.height, right: followUi.right, bottom: followUi.bottom };
+    grip.setPointerCapture(e.pointerId);
+    const move = ev => {
+      const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+      if (corner === 'tl') {
+        followUi.width = Math.round(Math.max(260, Math.min(innerWidth - followUi.right, start.w - dx)));
+        followUi.height = Math.round(Math.max(120, Math.min(innerHeight - followUi.bottom, start.h - dy)));
+      } else {
+        followUi.width = Math.round(Math.max(260, Math.min(start.w + start.right, start.w + dx)));
+        followUi.height = Math.round(Math.max(120, Math.min(start.h + start.bottom, start.h + dy)));
+        followUi.right = Math.round(start.right - (followUi.width - start.w));
+        followUi.bottom = Math.round(start.bottom - (followUi.height - start.h));
+        $('follow').style.right = followUi.right + 'px';
+        $('follow').style.bottom = followUi.bottom + 'px';
+      }
+      if (followUi.folded) { followUi.folded = false; followSig = ''; renderFollow(); }
+      followSize();
+    };
+    const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); saveFollowUi(); };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+  });
+  // A double click on a grip goes back to the panel's own size.
+  grip.addEventListener('dblclick', () => { delete followUi.width; delete followUi.height; saveFollowUi(); followSize(); });
+}
 window.addEventListener('resize', () => {
   followUi.right = Math.min(followUi.right, Math.max(0, innerWidth - 120));
   followUi.bottom = Math.min(followUi.bottom, Math.max(0, innerHeight - 40));
