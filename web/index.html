@@ -1784,7 +1784,7 @@
   <div class="hrow">
     <button type="button" class="brand" id="liveBtn" title="Freeze this page (the game keeps running)"><i id="dot"></i><b>Empire Overview</b><em class="frozentag">Frozen</em></button>
     <nav class="tabs">
-      <button type="button" data-tab="overview">Overview <em></em></button>
+      <button type="button" data-tab="overview" title="Overview">Dash <em></em></button>
       <button type="button" data-tab="ships">Ships <em></em></button>
       <div class="tgroup" data-group="economy">
         <button type="button" class="tmain" data-tab="construction"><span class="tlab">Economy <em></em></span><small class="tsub"></small></button>
@@ -2578,7 +2578,7 @@ function setTab(name, fromHistory) {
   $('gfilters').dataset.sig = '';
   $('hint').textContent = hints[tab] || '';
   $('hint').hidden = !hints[tab];   // the Reference has none
-  const pageName = { wars: 'Wars', characters: 'Characters', chronicle: 'Chronicle' }[name] || name.charAt(0).toUpperCase() + name.slice(1);
+  const pageName = { wars: 'Wars', characters: 'Characters', chronicle: 'Chronicle', reference: 'Codex' }[name] || name.charAt(0).toUpperCase() + name.slice(1);
   $('ptitle').innerHTML = group ? `<span>${esc(group.querySelector('.tlab').firstChild.textContent.trim())}</span><span class="psep">›</span><span>${esc(pageName)}</span>` : esc(pageName);
   $('tabHelp').hidden = !TAB_HELP[name];
   $('ovCustomize').hidden = name !== 'overview';
@@ -5829,7 +5829,7 @@ function paletteResults() {
       const label = (b.firstChild?.textContent || '').trim();
       const grp = b.closest('.tgroup')?.querySelector('.tlab')?.firstChild?.textContent.trim();
       const full = grp ? `${grp} › ${label}` : label;
-      const m = fuzzy(label, q) || fuzzy(full, q);
+      const m = fuzzy(label, q) || fuzzy(full, q) || (b.title ? fuzzy(b.title, q) : null);
       if (m) pages.push({ page: { tab: tabName, label: full }, label: full, score: m.score, hits: fuzzy(full, q)?.hits || [] });
     }
     pages.sort((a, b) => b.score - a.score);
