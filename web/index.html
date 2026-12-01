@@ -2791,20 +2791,18 @@ async function refreshResKnow() {
     else if (tab === 'colonies' && colTab === 'new') renderNewColonies();
   } catch (e) { }
 }
-/** A site's resource, coloured by how short the empire is of it: the reason a mining base is being built. */
-const needChip = x => { const st = resKnow.get(x.name); return `<span class="need-${st || 'none'}" title="${esc(x.name)}${st && st !== 'adequate' ? ': ' + st + ' in the empire' : ''}">${esc(x.name)} <b>${x.abundance}%</b></span>`; };
 
 function siteLine(i) {
   if (!i.site) return '';
-  // Same line as the name, in grey; the place only when the name does not already say it (Goma Spaceport at
-  // Goma), and for a mining base what the place holds.
+  // Same line as the name, in grey: the place, when the name does not already say it (Goma Spaceport at Goma), as a
+  // link to it in the Galaxy tab, which shows what it holds (the resources are not repeated here, to save room);
+  // a mining base at a place with no known resources is still flagged.
   const named = (i.name || '').toLowerCase().includes(i.site.toLowerCase());
-  if (named && !i.extracts) return '';
-  const res = (i.extracts || []).slice(0, 4).map(needChip).join(', ');
-  const more = (i.extracts || []).length > 4 ? ` +${i.extracts.length - 4}` : '';
-  const what = i.extracts ? (i.extracts.length ? ` · ${res}${more}` : ' · <span class="mk-warn">no known resources</span>') : '';
-  const place = named ? '' : ` at <a class="go" href="#" data-orb="${i.siteOrbId}" title="Go to ${esc(i.site)}">${esc(i.site)}</a>`;
-  return `<small class="siteline">${place}${what}</small>`;
+  const empty = i.extracts && !i.extracts.length ? ' · <span class="mk-warn">no known resources</span>' : '';
+  const place = named ? '' : ` at ${i.siteOrbId != null
+    ? `<a class="go" href="#" data-galorb="${i.siteOrbId}" title="Open ${esc(i.site)} in the Galaxy tab: what it holds, its bases, its system">${esc(i.site)}</a>`
+    : esc(i.site)}`;
+  return place || empty ? `<small class="siteline">${place}${empty}</small>` : '';
 }
 
 async function goTo(type, id) {

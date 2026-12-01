@@ -3630,6 +3630,10 @@ window.OV_PT = {
    "atualizado $1, coletado em $2 ms"
   ],
   [
+   "Open (.+) in the Galaxy tab: what it holds, its bases, its system",
+   "Abrir  na aba Galáxia: o que tem, as bases, o sistema"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],
