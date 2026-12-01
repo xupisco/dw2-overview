@@ -938,7 +938,7 @@
   .caret2 { color: var(--mut); width: 10px; }
   /* Fleets view: a fleet's summary block (three lines), its ships under it when open. */
   .sgroup.fleetrow { align-items: flex-start; background: var(--panel-h); }
-  .fleetrow .caret2 { padding-top: 2px; }
+  .fleetrow .caret2, .fleetrow > .sicon { padding-top: 2px; }
   .fleetrow .fbody { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
   .fleetrow .fl1, .fleetrow .fl2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; }
   .fleetrow .fleetname { color: var(--tx); font-weight: 600; font-size: 14px; text-decoration: none; }
@@ -3321,6 +3321,7 @@ const CATEGORY_ICON = {
   Military: '<path d="M12 3 19 6v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>',
   Bases: '<rect x="7" y="7" width="10" height="10"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
   Other: '<circle cx="12" cy="12" r="3"/>',
+  System: '<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 3"/>',
 };
 const icon = (cat, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${CATEGORY_ICON[cat] || CATEGORY_ICON.Other}</svg>`;
 
@@ -3485,7 +3486,7 @@ function renderShips() {
     if (shipGroupBy !== 'flat') {
       html += `<div class="sgroup" data-group="${esc(shipGroupBy + ':' + k)}">
         <span class="caret2">${collapsed ? '▸' : '▾'}</span>
-        ${shipGroupBy === 'role' ? `<span class="sicon">${icon(k)}</span>` : ''}
+        ${shipGroupBy === 'role' ? `<span class="sicon">${icon(k)}</span>` : shipGroupBy === 'system' ? `<span class="sicon">${icon('System')}</span>` : shipGroupBy === 'fleet' ? `<span class="sicon">${icon('Military')}</span>` : ''}
         <b>${esc(labelOf(k))}</b><em>${list.length}</em>${fleetGo(shipGroupBy === 'fleet' && list.find(s => s.fleetId)?.fleetId, 'Select this fleet in the game')}${shipGroupBy === 'fleet' && k !== NO_FLEET ? fleetMissionHtml(list.find(s => s.fleetId)?.fleetId) : ''}
         <span class="sbar mini">${miniBar(list)}</span></div>`;
     }
@@ -3665,7 +3666,7 @@ function renderFleetView() {
       yard ? `<span class="mut" title="Ships being built, repaired or refitted">${yard} in yard</span>` : ''].filter(Boolean).join('');
     const adm = f.admiral ? `<span class="fadm" title="${esc(plainLines(f.admiral.bonuses) || 'No known bonuses')}">Admiral <b>${esc(f.admiral.name)}</b></span>` : '';
     html += `<div class="sgroup fleetrow" data-group="${esc(key)}">
-      <span class="caret2">${folded ? '▸' : '▾'}</span>
+      <span class="caret2">${folded ? '▸' : '▾'}</span><span class="sicon">${icon('Military')}</span>
       <div class="fbody">
         <div class="fl1"><a href="#" class="fleetname fleetgo" data-tt="fleet" data-tid="${f.id}" title="Select the fleet in the game">${esc(f.name)}</a>${f.system ? (f.systemStarId ? `<a class="go fsys" href="#" data-tt="orb" data-tid="${f.systemStarId}" title="Go to ${esc(f.system)}">${esc(f.system)}</a>` : `<span class="fsys mut">${esc(f.system)}</span>`) : ''}${f.role ? `<span class="chip">${esc(f.role)}</span>` : ''}<em>${ships.length} ship${ships.length === 1 ? '' : 's'}</em>${f.strength ? `<span class="fstr" title="The fleet's strength, as the game counts it">strength ${fmt.big(f.strength)}</span>` : ''}${fleetMissionHtml(f.id, fleets)}</div>
         ${warn || adm || f.posture ? `<div class="fl2">${f.posture ? `<span class="fpost">${esc(plain(f.posture))}</span>` : ''}${warn ? `<span class="swarn">${warn}</span>` : ''}${adm}</div>` : ''}
@@ -3817,7 +3818,7 @@ function renderBaseView() {
     const key = 'bases:' + k;
     const folded = isFolded(key);
     const list = groups.get(k).sort((a, b) => (a.place || '').localeCompare(b.place || '', undefined, { numeric: true }) || nameKey(a).localeCompare(nameKey(b)));
-    html += `<div class="sgroup" data-group="${esc(key)}"><span class="caret2">${folded ? '▸' : '▾'}</span><b>${esc(k)}</b><em>${list.length}</em></div>`;
+    html += `<div class="sgroup" data-group="${esc(key)}"><span class="caret2">${folded ? '▸' : '▾'}</span><span class="sicon">${icon('System')}</span><b>${esc(k)}</b><em>${list.length}</em></div>`;
     if (folded) continue;
     for (const s of list) {
       const n = shipRowsShown.length;
@@ -3879,6 +3880,16 @@ function abandonedGroup(q) {
   return html;
 }
 
+/**
+ * A filter button's click: adds or removes its option. With every option of that row chosen it goes back to none
+ * chosen (all shown, nothing lit), so the next click shows only that one again.
+ */
+function toggleFilter(set, btn, attr) {
+  const k = btn.dataset[attr];
+  if (set.has(k)) set.delete(k); else set.add(k);
+  const all = [...btn.parentElement.querySelectorAll('[data-' + attr.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ']')].map(b => b.dataset[attr]);
+  if (all.length && all.every(x => set.has(x))) set.clear();
+}
 $('shipStatus').addEventListener('click', e => {
   const f = e.target.closest('[data-foldall]');
   if (f) {
@@ -3887,23 +3898,21 @@ $('shipStatus').addEventListener('click', e => {
     return;
   }
   const fr = e.target.closest('[data-frole]');
-  if (fr) { const k = fr.dataset.frole; if (shipFleetRoleFilter.has(k)) shipFleetRoleFilter.delete(k); else shipFleetRoleFilter.add(k); renderShips(); return; }
+  if (fr) { toggleFilter(shipFleetRoleFilter, fr, 'frole'); renderShips(); return; }
   const wc = e.target.closest('[data-wcat]');
-  if (wc) { const k = wc.dataset.wcat; if (workCatFilter.has(k)) workCatFilter.delete(k); else workCatFilter.add(k); renderShips(); return; }
+  if (wc) { toggleFilter(workCatFilter, wc, 'wcat'); renderShips(); return; }
   const bt = e.target.closest('[data-btype]');
-  if (bt) { const k = bt.dataset.btype; if (baseTypeFilter.has(k)) baseTypeFilter.delete(k); else baseTypeFilter.add(k); renderShips(); return; }
+  if (bt) { toggleFilter(baseTypeFilter, bt, 'btype'); renderShips(); return; }
   const r = e.target.closest('[data-role]');
   if (r) {
-    const k = r.dataset.role;
-    if (shipRoleFilter.has(k)) shipRoleFilter.delete(k); else shipRoleFilter.add(k);
+    toggleFilter(shipRoleFilter, r, 'role');
     if (shipRoleFilter.has('Bases')) shipCollapsed.delete('role:Bases');   // asked for bases: show them
     renderShips();
     return;
   }
   const b = e.target.closest('[data-bucket]');
   if (!b) return;
-  const k = b.dataset.bucket;
-  if (shipBucketFilter.has(k)) shipBucketFilter.delete(k); else shipBucketFilter.add(k);
+  toggleFilter(shipBucketFilter, b, 'bucket');
   renderShips();
 });
 $('sview').addEventListener('click', e => {
@@ -3937,10 +3946,10 @@ $('sgroupby').addEventListener('click', e => {
 $('shipList').addEventListener('click', e => {
   const tp = e.target.closest('[data-tkind]');
   if (tp) {
-    const k = tp.dataset.tkey, t = tp.dataset.tkind;
+    const k = tp.dataset.tkey;
     if (!shipTypeFilter.has(k)) shipTypeFilter.set(k, new Set());
     const set = shipTypeFilter.get(k);
-    if (set.has(t)) set.delete(t); else set.add(t);
+    toggleFilter(set, tp, 'tkind');
     if (set.size) setFolded(k, false);
     renderShips();
     return;
