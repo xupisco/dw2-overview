@@ -5657,6 +5657,22 @@ function paletteResults() {
     commands.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label));
   }
   const items = commandsOnly ? [] : paletteItems().filter(i => inScope(i, scope));
+  // The page's own pages ("constru" opens Economy › Construction), from the menu: in the language on screen.
+  const pages = [];
+  if (q && !commandsOnly && !scope) {
+    const seen = new Set();
+    for (const b of document.querySelectorAll('.tabs button[data-tab]:not(.tmain)')) {
+      const tabName = b.dataset.tab;
+      if (seen.has(tabName)) continue;
+      seen.add(tabName);
+      const label = (b.firstChild?.textContent || '').trim();
+      const grp = b.closest('.tgroup')?.querySelector('.tlab')?.firstChild?.textContent.trim();
+      const full = grp ? `${grp} › ${label}` : label;
+      const m = fuzzy(label, q) || fuzzy(full, q);
+      if (m) pages.push({ page: { tab: tabName, label: full }, label: full, score: m.score, hits: fuzzy(full, q)?.hits || [] });
+    }
+    pages.sort((a, b) => b.score - a.score);
+  }
 
   // Items: best of name, kind and system (only name hits are highlighted).
   const found = [];
@@ -5717,6 +5733,11 @@ function paletteResults() {
           <span class="pname">${highlight(r.label, r.hits)}</span>
           <span class="pmeta">reference · ${esc(REF_KIND[r.ref.kind])}${r.ref.sub && r.ref.kind !== 'article' ? ' · ' + esc(r.ref.sub) : ''}</span>
           <span class="pkey">Enter</span></div>`;
+      } else if (r.page) {
+        html += `<div class="pitem${on}" data-n="${n}">
+          <span class="pname">${highlight(r.label, r.hits)}</span>
+          <span class="pmeta">page</span>
+          <span class="pkey">Enter</span></div>`;
       } else if (r.group) {
         html += `<div class="pitem${on}" data-n="${n}">
           <span class="pname">${highlight(r.group.value, r.hits)}</span>
@@ -5744,6 +5765,7 @@ function paletteResults() {
       .map(e => { const t = e.title.toLowerCase(); return { ref: e, label: e.title, score: t === q ? 3 : t.startsWith(q) ? 2 : 1, hits: [] }; })
       .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label)).slice(0, 6) : [];
     for (const r of refs) { const i = r.label.toLowerCase().indexOf(q); if (i >= 0) r.hits = [...Array(q.length).keys()].map(k => i + k); }
+    section('Pages', pages.slice(0, 4));
     if (groupsFirst) { section('Groups', g); section(!q ? (scope ? 'All' : 'Own') : 'Results', f); section('Reference', refs); }
     else { section('Results', f); section('Reference', refs); section('Groups', g); }
     section('Commands', commands.slice(0, 5));
@@ -5823,6 +5845,7 @@ function paletteChoose(n, viaTab, details) {
   if (r.group) { if (details && r.group.by === 'system') { openGalaxy({ sysName: r.group.value }); closePalette(); return; } enterGroup(r.group); return; }
   if (r.command) { if (!viaTab) { if (r.command.run) r.command.run(); else pressKey(r.command.index); closePalette(); } return; }
   if (r.ref) { if (!viaTab) { openReference(r.ref.key); closePalette(); } return; }
+  if (r.page) { if (!viaTab) { closePalette(); setTab(r.page.tab); } return; }
   // Tab on an item lists everything of its kind.
   if (viaTab) { if (!palette.scope && r.item.kind) enterGroup({ by: 'kind', value: kindText(r.item) }); return; }
   // Enter goes there in the game; Shift+Enter on a place opens it here (its resources, who is on it).
