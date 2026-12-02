@@ -17,6 +17,19 @@ internal static class ExplorationProbe
 {
     private static readonly JsonSerializerOptions json = new() { WriteIndented = false };
 
+    /// <summary>true / false, or the error: Safe would read a failed call as false.</summary>
+    private static object Try(Func<bool> read)
+    {
+        try
+        {
+            return read();
+        }
+        catch (Exception e)
+        {
+            return "error: " + e.GetType().Name + ": " + e.Message;
+        }
+    }
+
     public static string Json(string systemQuery)
     {
         var result = Commands.OnGameThread(game =>
@@ -50,14 +63,19 @@ internal static class ExplorationProbe
                 {
                     foreach (var orb in Copy(Safe(() => s.GetOrbs())))
                     {
+                        byte level = Safe(() => map.CheckExplorationLevel(orb));
                         orbs.Add(new
                         {
                             system = Safe(() => s.Name),
                             id = orb.OrbId,
                             name = Safe(() => orb.Name),
                             category = orb.Category.ToString(),
-                            level = (int)Safe(() => map.CheckExplorationLevel(orb)),
-                            unknownItems = Safe(() => orb.CheckHasUnknownItems(empire)),
+                            level = (int)level,
+                            unknownItems = Try(() => orb.CheckHasUnknownItems(empire)),
+                            unknownAtLevel = Try(() => orb.CheckHasUnknownItems(empire, level)),
+                            // Anything still hidden above the current level: the forum says items sit at random
+                            // levels up to ~100 (seen 103), so "Completely Explored" would be none left.
+                            hiddenAbove = Try(() => orb.CheckHiddenItemsBetweenExplorationLevels(empire, level, byte.MaxValue)),
                         });
                     }
                 }
