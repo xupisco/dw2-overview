@@ -3660,7 +3660,6 @@ document.addEventListener('click', e => {
   if ($('setPanel').hidden || e.target.closest('.setwrap')) return;
   $('setPanel').hidden = true; $('menuBtn').classList.remove('on'); $('menuBtn').setAttribute('aria-expanded', false);
 });
-$('buildRoles').addEventListener('click', e => { const b = e.target.closest('[data-brole]'); if (b) toggleBuildRole(b.dataset.brole); });
 // Esc in the search box: first the text, then (pressed again, or with no text) every filter of the tab.
 $('search').addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
@@ -3980,11 +3979,11 @@ function renderShips() {
   const roles = CATEGORY_ORDER.filter(c => all.some(s => shipCategory(s) === c));
   $('shipStatus').innerHTML = `<div class="slegend sline">${SHIP_BUCKETS.map(b => {
     const c = all.filter(s => shipBucket(s) === b.key).length;
-    return `<button type="button" data-bucket="${b.key}" class="${lit(shipBucketFilter, b.key) ? '' : 'off'}${!c ? ' zero' : ''}" title="Show these; click more to add; none chosen shows all">
+    return `<button type="button" data-bucket="${b.key}" class="${lit(shipBucketFilter, b.key) ? '' : 'off'}${!c ? ' zero' : ''}" title="Show these; click more to add; none chosen shows all; right click: all but this">
       <i style="background:${b.color}"></i>${b.label} <em>${c}</em></button>`;
   }).join('')}<span class="lsep"></span>${roles.map(c => {
     const n = all.filter(s => shipCategory(s) === c).length;
-    return `<button type="button" data-role="${esc(c)}" class="${lit(shipRoleFilter, c) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${icon(c, 12)}${esc(c)} <em>${n}</em></button>`;
+    return `<button type="button" data-role="${esc(c)}" class="${lit(shipRoleFilter, c) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all; right click: all but this">${icon(c, 12)}${esc(c)} <em>${n}</em></button>`;
   }).join('')}${shipGroupBy !== 'flat' ? '<span class="lsep"></span><button type="button" class="foldall" data-foldall></button>' : ''}</div>`;
 
   // Groups
@@ -4129,6 +4128,11 @@ function typePills(key, ships) {
   return `<span class="tpills">${[...comp].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) =>
     `<button type="button" class="tpill${!chosen?.size || chosen.has(k) ? ' on' : ' off'}" data-tkey="${esc(key)}" data-tkind="${esc(k)}" title="Show only these; click more to add">${esc(k)} <em>× ${n}</em></button>`).join('')}</span>`;
 }
+const shipTypeSet = key => { if (!shipTypeFilter.has(key)) shipTypeFilter.set(key, new Set()); return shipTypeFilter.get(key); };
+function shipTypesChanged(key) {
+  if (shipTypeFilter.get(key)?.size) setFolded(key, false);
+  renderShips();
+}
 const byType = (key, list) => { const chosen = shipTypeFilter.get(key); return chosen?.size ? list.filter(s => chosen.has(kindText(s))) : list; };
 const baseTypeFilter = new Set();
 const shipMatches = (s, q) => !q || [s.name, s.kind && kindText(s), s.design, missionPhrase(s.mission), s.missionText, s.target, s.heading, s.system, s.place, s.fleet, ...(s.cargo || []).map(c => c.name)]
@@ -4168,7 +4172,7 @@ function renderFleetView() {
   $('shipStatus').innerHTML = `<div class="slegend sline"><span class="fsum"><span>${fleets.length} fleet${fleets.length === 1 ? '' : 's'}</span> · <span>${inFleets} ship${inFleets === 1 ? '' : 's'}</span>${strength ? ` · <span title="The game's strength for each fleet, added up">strength ${fmt.big(strength)}</span>` : ''}</span><span class="lsep"></span>${roles.map(r => {
     const n = fleets.filter(f => (f.role || '—') === r).length;
     const rk = fleets.find(f => (f.role || '—') === r)?.roleKey;
-    return `<button type="button" data-frole="${esc(r)}" class="${lit(r) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${rk && CATEGORY_ICON[rk] ? icon(rk, 12) : ''}${esc(r)} <em>${n}</em></button>`;
+    return `<button type="button" data-frole="${esc(r)}" class="${lit(r) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all; right click: all but this">${rk && CATEGORY_ICON[rk] ? icon(rk, 12) : ''}${esc(r)} <em>${n}</em></button>`;
   }).join('')}<span class="lsep"></span><button type="button" class="foldall" data-foldall></button></div>`;
 
   const fleetHit = f => [f.name, f.role, f.system, f.missionText, f.admiral?.name].some(v => v && v.toLowerCase().includes(q));
@@ -4260,7 +4264,7 @@ function renderWorkView() {
   const idle = all.filter(s => shipBucket(s) === 'idle').length, yard = all.filter(s => shipBucket(s) === 'yard').length;
   $('shipStatus').innerHTML = `<div class="slegend sline"><span class="fsum"><span>${all.length} ship${all.length === 1 ? '' : 's'}</span>${idle ? ` · <span>${idle} idle ship${idle === 1 ? '' : 's'}</span>` : ''}${yard ? ` · <span>${yard} in yard</span>` : ''}</span><span class="lsep"></span>${cats.map(c => {
     const n = all.filter(s => shipCategory(s) === c).length;
-    return `<button type="button" data-wcat="${esc(c)}" class="${lit(c) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${icon(c, 12)}${esc(c)} <em>${n}</em></button>`;
+    return `<button type="button" data-wcat="${esc(c)}" class="${lit(c) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all; right click: all but this">${icon(c, 12)}${esc(c)} <em>${n}</em></button>`;
   }).join('')}<span class="lsep"></span><button type="button" class="foldall" data-foldall></button></div>`;
   shipRowsShown = [];
   shipFoldKeys = [];
@@ -4332,7 +4336,7 @@ function renderBaseView() {
   const building = all.filter(s => s.progress != null).length;
   $('shipStatus').innerHTML = `<div class="slegend sline">${BASE_TYPES.map(t => {
     const n = all.filter(s => baseType(s) === t.k).length;
-    return n ? `<button type="button" data-btype="${t.k}" class="${lit(t.k) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${icon(t.icon, 12)}${esc(t.label)} <em>${n}</em></button>` : '';
+    return n ? `<button type="button" data-btype="${t.k}" class="${lit(t.k) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all; right click: all but this">${icon(t.icon, 12)}${esc(t.label)} <em>${n}</em></button>` : '';
   }).join('')}${building ? `<span class="lsep"></span><span class="fsum">${building} being built</span>` : ''}<span class="lsep"></span><button type="button" class="foldall" data-foldall></button></div>`;
 
   const rows = all.filter(s => lit(baseType(s)) && shipMatches(s, q));
@@ -4410,14 +4414,40 @@ function abandonedGroup(q) {
 
 /**
  * A filter button's click: adds or removes its option. With every option of that row chosen it goes back to none
- * chosen (all shown, nothing lit), so the next click shows only that one again.
+ * chosen (all shown), so the next click shows only that one again, as the first time. A right click (invert) with
+ * all shown hides only that one; otherwise it adds or removes it as a click does.
  */
-function toggleFilter(set, btn, attr) {
+function toggleFilter(set, btn, attr, invert = false) {
   const k = btn.dataset[attr];
-  if (set.has(k)) set.delete(k); else set.add(k);
   const all = [...btn.parentElement.querySelectorAll('[data-' + attr.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ']')].map(b => b.dataset[attr]);
+  if (invert && !set.size) all.forEach(x => { if (x !== k) set.add(x); });
+  else if (set.has(k)) set.delete(k); else set.add(k);
   if (all.length && all.every(x => set.has(x))) set.clear();
 }
+/** Every row of filter chips: its data attribute (dataset name), its set, and what to redraw after a change. */
+const FILTER_CHIPS = [
+  ['frole', () => shipFleetRoleFilter, () => renderShips()],
+  ['wcat', () => workCatFilter, () => renderShips()],
+  ['btype', () => baseTypeFilter, () => renderShips()],
+  ['role', () => shipRoleFilter, () => { if (shipRoleFilter.has('Bases')) shipCollapsed.delete('role:Bases'); renderShips(); }],
+  ['bucket', () => shipBucketFilter, () => renderShips()],
+  ['rtype', () => resTypeFilter, () => renderResources()],
+  ['avail', () => resAvailFilter, () => renderResources()],
+  ['brole', () => buildRoleFilter, () => buildRolesChanged()],
+  ['galshipcat', () => galShipCats, () => galShipCatsChanged()],
+  ['crk', () => crKinds, () => { crSig = ''; renderChronicle(); }],
+  ['tkind', b => shipTypeSet(b.dataset.tkey), b => shipTypesChanged(b.dataset.tkey)],
+];
+document.addEventListener('contextmenu', e => {
+  for (const [attr, set, after] of FILTER_CHIPS) {
+    const b = e.target.closest(`button[data-${attr}]`);
+    if (!b) continue;
+    e.preventDefault();
+    toggleFilter(set(b), b, attr, true);
+    after(b);
+    return;
+  }
+});
 $('shipStatus').addEventListener('click', e => {
   const f = e.target.closest('[data-foldall]');
   if (f) {
@@ -4472,15 +4502,7 @@ $('sgroupby').addEventListener('click', e => {
 });
 $('shipList').addEventListener('click', e => {
   const tp = e.target.closest('[data-tkind]');
-  if (tp) {
-    const k = tp.dataset.tkey;
-    if (!shipTypeFilter.has(k)) shipTypeFilter.set(k, new Set());
-    const set = shipTypeFilter.get(k);
-    toggleFilter(set, tp, 'tkind');
-    if (set.size) setFolded(k, false);
-    renderShips();
-    return;
-  }
+  if (tp) { toggleFilter(shipTypeSet(tp.dataset.tkey), tp, 'tkind'); shipTypesChanged(tp.dataset.tkey); return; }
   const g = e.target.closest('.sgroup');
   const sel = g && e.target.closest('[data-tt]');
   if (sel) { e.preventDefault(); goTo(sel.dataset.tt, +sel.dataset.tid); return; }
@@ -4553,15 +4575,19 @@ const buildRoleFilter = new Set();
 try { for (const r of JSON.parse(localStorage.getItem('overview.buildRoles') || '[]')) buildRoleFilter.add(r); } catch (e) { }
 const buildRole = i => i.state === 'idle' ? null : i.category === 'facility' ? 'Facilities' : shipCategory({ kind: i.role || '', isBase: i.category === 'base' });
 const buildRoleOk = i => !buildRoleFilter.size || buildRoleFilter.has(buildRole(i));
-function toggleBuildRole(r) {
-  if (buildRoleFilter.has(r)) buildRoleFilter.delete(r); else buildRoleFilter.add(r);
+function buildRolesChanged() {
   try { localStorage.setItem('overview.buildRoles', JSON.stringify([...buildRoleFilter])); } catch (e) { }
   if (tab === 'construction') render(); else if (tab === 'overview') renderOverview();
 }
+// The role chips of the Construction tab and of the dashboard's Construction block.
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-brole]');
+  if (b) { toggleFilter(buildRoleFilter, b, 'brole'); buildRolesChanged(); }
+});
 /** Chips for the roles present: none chosen shows all; one click shows only that role; more clicks add. */
 function buildRoleChips(list, attr) {
   const roles = [...CATEGORY_ORDER, 'Facilities'].filter(r => list.some(i => buildRole(i) === r));
-  return roles.map(r => `<button type="button" ${attr(r)} class="${!buildRoleFilter.size || buildRoleFilter.has(r) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${icon(r === 'Facilities' ? 'Colonization' : r, 12)}${esc(r)} <em>${list.filter(i => buildRole(i) === r).length}</em></button>`).join('');
+  return roles.map(r => `<button type="button" ${attr(r)} class="${!buildRoleFilter.size || buildRoleFilter.has(r) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all; right click: all but this">${icon(r === 'Facilities' ? 'Colonization' : r, 12)}${esc(r)} <em>${list.filter(i => buildRole(i) === r).length}</em></button>`).join('');
 }
 let ovBuildSort = 'progress';
 try { ovBuildSort = localStorage.getItem('overview.buildSort') || 'progress'; } catch (e) { }
@@ -4701,7 +4727,7 @@ function blockHtml(id) {
     const rows = all.slice(0, OV_BUILD_LINES), more = all.length - rows.length;
     const sorter = `<span class="seg ovsort">${['progress', 'yard', 'name'].map(k => `<button type="button" class="${ovBuildSort === k ? 'on' : ''}" ${act(() => { ovBuildSort = k; try { localStorage.setItem('overview.buildSort', k); } catch (e) { } renderOverview(); })}>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span>`;
     // The role filters in the header, right after the title (the order and the link stay on the right).
-    return panel('Construction', 'var(--acc)', `<div class="slegend roles ovroles">${buildRoleChips(busy, r => act(() => toggleBuildRole(r)))}</div>${sorter}${linkTo(more > 0 ? `+${more} more` : 'All yards', 'construction')}`,
+    return panel('Construction', 'var(--acc)', `<div class="slegend roles ovroles">${buildRoleChips(busy, r => `data-brole="${esc(r)}"`)}</div>${sorter}${linkTo(more > 0 ? `+${more} more` : 'All yards', 'construction')}`,
       `<table class="ovtable"><thead><tr><th>State</th><th>Name</th><th>Role</th><th>Built by</th><th>Progress</th></tr></thead><tbody>${rows.map(i => `<tr ${act(() => goTo(i.whereType, i.whereId))} title="Go to ${esc(i.where || '')}">
         <td><span class="tag ${esc(i.state)}">${esc(STATE_LABEL[i.state] || i.state)}</span></td>
         <td class="ovname">${esc(i.name || i.design || 'Not started')}${i.site && !(i.name || '').toLowerCase().includes(i.site.toLowerCase()) ? ` <span class="mut">at ${esc(i.site)}</span>` : ''}${buildFor(i)}</td>
@@ -4809,6 +4835,7 @@ function renderCustomize() {
 }
 
 $('ovGrid').addEventListener('click', e => {
+  if (e.target.closest('button[data-brole]')) return;   // the role chips have a click handler of their own
   const el = e.target.closest('[data-act]');
   if (el) ovActions[+el.dataset.act]?.();
 });
@@ -5241,10 +5268,10 @@ $('resSort').addEventListener('click', e => {
 $('resTypes').addEventListener('click', e => {
   if (e.target.closest('[data-instock]')) { resStockFilter = !resStockFilter; renderResources(); return; }
   const a = e.target.closest('[data-avail]');
-  if (a) { if (resAvailFilter.has(a.dataset.avail)) resAvailFilter.delete(a.dataset.avail); else resAvailFilter.add(a.dataset.avail); renderResources(); return; }
+  if (a) { toggleFilter(resAvailFilter, a, 'avail'); renderResources(); return; }
   const b = e.target.closest('[data-rtype]');
   if (!b) return;
-  if (resTypeFilter.has(b.dataset.rtype)) resTypeFilter.delete(b.dataset.rtype); else resTypeFilter.add(b.dataset.rtype);
+  toggleFilter(resTypeFilter, b, 'rtype');
   renderResources();
 });
 $('resViews').addEventListener('click', e => {
@@ -5713,7 +5740,7 @@ function renderResources() {
   const typeCount = k => locs ? deps.filter(d => inView(d, resView) && depQ(d) && depType(d, new Set([k]))).length : all.filter(r => r.category === k).length;
   const avails = [['mined', 'Mined'], ['found', 'Not mined'], ['notfound', 'Not found']];
   $('resTypes').hidden = false;
-  $('resTypes').innerHTML = types.map(([k, label]) => `<button type="button" data-rtype="${k}" class="${!resTypeFilter.size || resTypeFilter.has(k) ? '' : 'off'}" title="${locs ? 'Places with a resource of this type' : 'Show these'}; click more to add; none chosen shows all"><i class="catsq" data-cat="${k}"></i>${label} <em>${typeCount(k)}</em></button>`).join('')
+  $('resTypes').innerHTML = types.map(([k, label]) => `<button type="button" data-rtype="${k}" class="${!resTypeFilter.size || resTypeFilter.has(k) ? '' : 'off'}" title="${locs ? 'Places with a resource of this type' : 'Show these'}; click more to add; none chosen shows all; right click: all but this"><i class="catsq" data-cat="${k}"></i>${label} <em>${typeCount(k)}</em></button>`).join('')
     + (locs ? '' : '<span class="lsep"></span>'
     + avails.map(([k, label]) => `<button type="button" data-avail="${k}" class="${!resAvailFilter.size || resAvailFilter.has(k) ? '' : 'off'}" title="${k === 'mined' ? 'Mined somewhere by the empire' : k === 'found' ? 'A deposit is known, none is mined' : 'No known deposit'}">${label} <em>${all.filter(r => resAvail(r) === k).length}</em></button>`).join('')
     + `<span class="lsep"></span><button type="button" data-instock class="${resStockFilter ? 'on' : ''}" title="Only what the empire has in stock">In stock <em>${all.filter(resInStock).length}</em></button>`);
@@ -7720,6 +7747,10 @@ function galBaseRow(b) {
 let galShipView = 'rows';
 const galShipCats = new Set();
 try { galShipView = localStorage.getItem('overview.galShipView') || 'rows'; JSON.parse(localStorage.getItem('overview.galShipCats') || '[]').forEach(c => galShipCats.add(c)); } catch (e) { }
+function galShipCatsChanged() {
+  try { localStorage.setItem('overview.galShipCats', JSON.stringify([...galShipCats])); } catch (e) { }
+  galBodySig = ''; renderGalExplorer();
+}
 function galShipsHtml(ships, title = 'Your ships', sys = null) {
   galLoadShips();
   const orbName = id => sys?.orbs?.find(o => o.id === id)?.name;
@@ -7732,7 +7763,7 @@ function galShipsHtml(ships, title = 'Your ships', sys = null) {
   const cats = CATEGORY_ORDER.filter(c => ships.some(sh => catOf(sh) === c));
   const chosen = cats.filter(c => galShipCats.has(c));
   const bar = `<div class="slegend galshipbar"><span class="seg galbaseview" title="Cards or rows"><button type="button" data-galshipview="rows" class="${galShipView === 'rows' ? 'on' : ''}">Rows</button><button type="button" data-galshipview="cards" class="${galShipView === 'cards' ? 'on' : ''}">Cards</button></span>${cats.length > 1 ? cats.map(c =>
-    `<button type="button" data-galshipcat="${esc(c)}" class="${!chosen.length || chosen.includes(c) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${icon(c, 12)}${esc(c)} <em>${ships.filter(sh => catOf(sh) === c).length}</em></button>`).join('') : ''}</div>`;
+    `<button type="button" data-galshipcat="${esc(c)}" class="${!chosen.length || chosen.includes(c) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all; right click: all but this">${icon(c, 12)}${esc(c)} <em>${ships.filter(sh => catOf(sh) === c).length}</em></button>`).join('') : ''}</div>`;
   if (chosen.length) ships = ships.filter(sh => chosen.includes(catOf(sh)));
   const fleets = new Map(), loose = [], civil = [];
   for (const sh of ships) {
@@ -8001,13 +8032,7 @@ $('galBody').addEventListener('click', e => {
     return;
   }
   const sc = e.target.closest('[data-galshipcat]');
-  if (sc) {
-    const c = sc.dataset.galshipcat;
-    galShipCats.has(c) ? galShipCats.delete(c) : galShipCats.add(c);
-    try { localStorage.setItem('overview.galShipCats', JSON.stringify([...galShipCats])); } catch (er) { }
-    galBodySig = ''; renderGalExplorer();
-    return;
-  }
+  if (sc) { toggleFilter(galShipCats, sc, 'galshipcat'); galShipCatsChanged(); return; }
   const bv = e.target.closest('[data-galbaseview]');
   if (bv) {
     galBaseView = bv.dataset.galbaseview;
@@ -8677,7 +8702,7 @@ function crJump(y) {
 }
 $('chronList').addEventListener('click', e => {
   const k = e.target.closest('[data-crk]');
-  if (k) { const v = k.dataset.crk; if (!crKinds.size) { crKinds.add(v); } else if (crKinds.has(v)) { crKinds.delete(v); } else crKinds.add(v); crSig = ''; renderChronicle(); return; }
+  if (k) { toggleFilter(crKinds, k, 'crk'); crSig = ''; renderChronicle(); return; }
   const o = e.target.closest('[data-crorder]');
   if (o) { crOldest = o.dataset.crorder === 'old'; lsSet('overview.crOldest', crOldest ? '1' : ''); crSig = ''; renderChronicle(); return; }
   const v = e.target.closest('[data-crview]');
