@@ -1554,7 +1554,7 @@
   .refopen:hover { text-decoration: underline; }
   .refname { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: help; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
   .refname:hover { color: var(--acc); text-decoration-color: var(--acc); }
-  .smtext .eta { color: var(--mut); margin-left: 3px; }
+  .eta { color: var(--mut); margin-left: 3px; white-space: nowrap; }
   .tabhelp, .filters .tabhelp { border: 0; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; background: var(--panel); color: var(--mut); cursor: pointer; font: 600 13px Barlow, sans-serif; }
   .tabhelp:hover { color: var(--acc); background: var(--hover); }
   .tabhelp[hidden] { display: none; }
@@ -2168,6 +2168,10 @@ const human = s => (s || '').replace(/([a-z])([A-Z])/g, '$1 $2');
 const priorityRank = { Low: 0, Normal: 1, High: 2, Critical: 3 };
 /** Message text without the game's markup ([LOCATION]…[/LOCATION]) and with collapsed whitespace. */
 const plain = s => (s || '').replace(/\[\/?[A-Z]+\]/g, '').replace(/\s+/g, ' ').trim();
+/** A mission's text: the game glues its time estimate on ("Survey Varga(97 secs)", "(Mooca)(88 seg)"). */
+const missionPlain = s => plain(s).replace(/(\S)\((\d)/g, '$1 ($2');
+/** The time estimate apart, quieter (Barlow's space is narrow and ") (" reads as glued); "seg" with the pt-BR mod. */
+const etaApart = html => html.replace(/\s*\((\d[\d,.]*\s*(?:secs?|seg))\)/g, ' <span class="eta">($1)</span>');
 /** The same, keeping the lines (for tooltips). */
 const plainLines = s => (s || '').split('\n').map(l => l.replace(/\[\/?[A-Z]+\]/g, '').trim()).filter(Boolean).join('\n');
 columns.messages = [
@@ -3895,9 +3899,7 @@ function missionHtml(s, bucket, phrase, target) {
   const places = [...(s.places || [])].sort((a, b) => b.name.length - a.name.length);
   places.forEach((pl, i) => { html = html.split(esc(pl.name)).join(`\u0001${i}\u0001`); });
   places.forEach((pl, i) => { html = html.split(`\u0001${i}\u0001`).join(`<a class="go" href="#" data-tt="${esc(pl.type)}" data-tid="${pl.id}">${esc(pl.name)}</a>`); });
-  // The time estimate apart, quieter: Barlow's space is narrow and ") (" read as glued.
-  html = html.replace(/\s*\((\d[\d,.]*\s*secs?)\)/g, ' <span class="eta">($1)</span>');
-  return `<span class="smtext" title="${esc(text)}">${html}</span>${now}`;
+  return `<span class="smtext" title="${esc(text)}">${etaApart(html)}</span>${now}`;
 }
 
 /** Fuel as the game draws it: a ship can carry more than its range needs (251 of 100), shown as full. */
@@ -4087,10 +4089,10 @@ function fleetMissionHtml(id, fleets = other.fleets) {
   if (!f) return '';
   if (!f.missionText) return '<span class="fleetmission none">No mission</span>';
   // The target as a link that goes there in the game, as in a ship's own mission.
-  let text = esc(plain(f.missionText));
+  let text = esc(missionPlain(f.missionText));
   const name = f.target && esc(f.target);
   if (name && f.targetId && text.includes(name)) text = text.replace(name, `<a class="go" href="#" data-tt="${esc(f.targetType)}" data-tid="${f.targetId}" title="Go to ${name}">${name}</a>`);
-  return `<span class="fleetmission">${text}</span>`;
+  return `<span class="fleetmission">${etaApart(text)}</span>`;
 }
 // The fleet's name; a click selects the whole fleet in the game (a mod without fleetId shows it as plain text).
 const fleetChip = (s, cls) => s.fleetId
@@ -4346,7 +4348,7 @@ function renderBaseView() {
       shipRowsShown.push(s);
       const built = s.progress != null ? Math.round(Math.max(0, Math.min(1, s.progress)) * 100) : null;
       const where = s.place ? (s.placeId != null ? `<a class="go" href="#" data-tt="orb" data-tid="${s.placeId}" title="Go to ${esc(s.place)}">${esc(s.place)}</a>` : esc(s.place)) : `<span class="mut">${esc(s.system || '')}</span>`;
-      const doing = s.missionText && shipBucket(s) !== 'yard' ? ` <span class="mut">·</span> <span class="smtext">${esc(plain(s.missionText))}</span>` : '';
+      const doing = s.missionText && shipBucket(s) !== 'yard' ? ` <span class="mut">·</span> <span class="smtext">${etaApart(esc(missionPlain(s.missionText)))}</span>` : '';
       const warn = [s.damage ? `<span class="flag" title="Hull damage">✚ ${Math.round(s.damage * 100)}%</span>` : '',
         s.shields != null && s.shields < 0.5 && built == null ? `<span class="mk-warn" title="Shield strength">Shields ${Math.round(s.shields * 100)}%</span>` : ''].filter(Boolean).join('');
       // What the game's ship panel shows besides: the bonuses it gives, its weapons and fighters, its cargo.
@@ -8988,7 +8990,7 @@ const fsword = n => `<span class="fswords" title="In battle">⚔${n > 1 ? ' ' + 
 
 function followShipCard(it) {
   const s = it.ship;
-  const where = [s.system, plain(s.missionText) || missionPhrase(s.mission)].filter(Boolean).map(esc).join(' · ');
+  const where = etaApart([s.system, missionPlain(s.missionText) || missionPhrase(s.mission)].filter(Boolean).map(esc).join(' · '));
   const comp = [s.componentsDestroyed ? `⚙ ${s.componentsDestroyed} destroyed` : '', s.componentsDamaged ? `⚙ ${s.componentsDamaged} damaged` : ''].filter(Boolean).join(' · ');
   return `<div class="fcard${it.inBattle ? ' fight' : ''}">
     <div class="fchead"><span class="sicon">${icon(shipCategory(s), 14)}</span><span class="fcname">${fgo('ship', s.id, s.name)}<small>${esc(kindText(s))}</small></span>${it.inBattle ? fsword(1) : ''}${fgoBtn('ship', s.id)}${funpin(it.key)}</div>
@@ -9006,7 +9008,7 @@ function followFleetCard(it) {
   const sys = f.system ? ' · ' + fgo('orb', f.systemStarId, f.system) : '';
   return `<div class="fcard${it.inBattle ? ' fight' : ''}">
     <div class="fchead"><span class="sicon">${icon(f.roleKey && CATEGORY_ICON[f.roleKey] ? f.roleKey : 'Military', 14)}</span><span class="fcname">${fgo('fleet', f.id, f.name, 'Select the fleet in the game')}<small><span>${ships.length} ship${ships.length === 1 ? '' : 's'}</span>${f.strength ? `<span> · </span><span>strength ${fmt.big(f.strength)}</span>` : ''}${sys}</small></span>${it.inBattle ? fsword(it.inBattle) : ''}${fgoBtn('fleet', f.id, 'Select the fleet in the game')}${funpin(it.key)}</div>
-    <div class="fcline">${esc(plain(f.missionText) || 'No mission')}</div>
+    <div class="fcline">${etaApart(esc(missionPlain(f.missionText) || 'No mission'))}</div>
     <div class="fbars">${fbar('Hull', hull, 'hull')}${fbar('Shields', avg(ships, s => s.shields))}${fbar('Fuel', fuels.length ? Math.min(...fuels) : null, 'fuel')}</div>
     ${damaged ? `<div class="fcline warn">✚ ${damaged} damaged</div>` : ''}
   </div>`;

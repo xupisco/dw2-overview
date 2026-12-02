@@ -1,5 +1,9 @@
 Empire Overview - changelog
 
+Next
+- Ship and fleet missions: the time estimate keeps its space and its quieter
+  look everywhere (ships list, fleets, PiP), also in Portuguese ("(88 seg)").
+
 0.8.1-beta (2026-12-02)
 - Trends (Resources): each resource's chip has an × that takes it out of
   the chart, also one no longer in the list (a luxury from an earlier game).
