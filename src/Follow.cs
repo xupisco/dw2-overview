@@ -113,7 +113,7 @@ internal static class Follow
             loaded = true,
             starDate = date,
             items,
-            battles = battles.Select(b => b.ToJson(date)).ToList(),
+            battles = battles.Where(b => b.Shown).Select(b => b.ToJson(date)).ToList(),
         }, json);
         if (!logged)
         {
@@ -214,6 +214,10 @@ internal static class Follow
         public double EndedAt;
         public readonly Dictionary<string, Fighter> Ours = new();
         public readonly Dictionary<string, Fighter> Theirs = new();
+
+        /// <summary>Shown (the PiP, Wars, the War map) only once someone was seen on the other side: the game can keep a
+        /// lone fighter "in battle" with no attacker for weeks (deep space, 2026-12-01). The log already skips them.</summary>
+        public bool Shown => Theirs.Count > 0;
 
         public object ToJson(long now)
         {
@@ -624,10 +628,10 @@ internal static class Follow
     }
 
     /// <summary>The systems with a battle of ours going on now, for the map's War mode (game thread).</summary>
-    public static IEnumerable<int> ActiveSystems => battles.Where(b => !b.Ended).Select(b => b.SystemId).Distinct().ToList();
+    public static IEnumerable<int> ActiveSystems => battles.Where(b => !b.Ended && b.Shown).Select(b => b.SystemId).Distinct().ToList();
 
     /// <summary>The battles going on now, for the Wars view (game thread).</summary>
-    public static List<object> Active(long date) => battles.Where(b => !b.Ended).Select(b => b.ToJson(date)).ToList();
+    public static List<object> Active(long date) => battles.Where(b => !b.Ended && b.Shown).Select(b => b.ToJson(date)).ToList();
 
     private static readonly HashSet<int> probedCreatures = new();
     private static readonly HashSet<int> probedStrength = new();
