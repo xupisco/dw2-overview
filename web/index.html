@@ -1734,6 +1734,11 @@
   .galbaseview button:hover { color: var(--tx); }
   .galbaseview button.on { background: var(--acc-d); color: var(--acc); }
   .galships .scard .gsbody small { overflow: hidden; text-overflow: ellipsis; }
+  .galshipbar { align-items: center; gap: 4px 10px; margin: 0 0 6px; }
+  .galshipbar .galbaseview { margin: 0 4px 0 0; }
+  .galshipbar svg { color: var(--acc); }
+  .galships .gsmission { display: flex; align-items: center; gap: 6px; }
+  .galships .gsmission > i { width: 7px; height: 7px; flex: none; }
   .galsrows { display: flex; flex-direction: column; gap: 2px; }
   /* The name over its kind and place (two lines), so the mission gets the room */
   .galsrows .srow { grid-template-columns: 30px minmax(150px, .8fr) minmax(0, 1.7fr) 96px; }
@@ -7652,8 +7657,24 @@ async function galLoadShips() {
     if (changed && tab === 'galaxy') renderGalExplorer();
   } catch (e) { }
 }
+/** A ship of a system's list with the Ships tab's data when read, else what the system knows of it. */
+const galShipOf = base => galShipRows.get(base.id) || { id: base.id, name: base.name, roleName: base.roleName, kind: (base.own !== undefined ? 'Base ' : '') + (base.roleName || ''), mission: base.mission, isBase: base.own !== undefined, progress: base.building };
+/** A ship as a card, as the bases: name, kind and place, its mission, its warnings. */
+function galShipCard(base, where) {
+  const s = galShipOf(base);
+  const bucket = shipBucket(s);
+  const color = SHIP_BUCKETS.find(b => b.key === bucket)?.color || 'var(--mut)';
+  const phrase = missionPhrase(s.mission) || (s.isBase ? 'Base' : '');
+  const target = s.target ? ` <span class="arrow">→</span> ${s.targetId ? `<a class="go" href="#" data-tt="${esc(s.targetType)}" data-tid="${s.targetId}">${esc(s.target)}</a>` : esc(s.target)}` : '';
+  const warn = shipState(s).warn;
+  const manual = s.automation === 'Manual' || s.manual;
+  return `<div class="scard galship" data-ship="${s.id}" title="Go to ${esc(s.name)}"><span class="sicon">${icon(shipCategory(s), 15)}</span>
+    <span class="gsbody"><span class="sctop"><b>${esc(s.name)}</b><span class="go">Go to ›</span></span>
+    <small>${manual ? '<span title="Under manual orders">✋</span> ' : ''}${esc(kindText(s))}${where ? ' · ' + esc(where) : ''}</small>
+    <small class="gsmission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}</small>${warn ? `<small>${warn}</small>` : ''}</span></div>`;
+}
 function galShipRow(base, where) {
-  const s = galShipRows.get(base.id) || { id: base.id, name: base.name, roleName: base.roleName, kind: (base.own !== undefined ? 'Base ' : '') + (base.roleName || ''), mission: base.mission, isBase: base.own !== undefined, progress: base.building };
+  const s = galShipOf(base);
   const bucket = shipBucket(s);
   const color = SHIP_BUCKETS.find(b => b.key === bucket)?.color || 'var(--mut)';
   const phrase = missionPhrase(s.mission) || (s.isBase ? 'Base' : '');
@@ -7695,10 +7716,24 @@ function galBaseRow(b) {
     <span class="gbat">${b.atId != null ? `<a class="go" href="#" data-galat="${b.atId}" title="Open ${esc(b.at)} here">${esc(b.at)}</a>` : '<span class="mut">in space</span>'}</span>
     <span class="swarncol">${shipState(s).warn}</span></div>`;
 }
+/** Ships as rows (the default) or cards, and the kinds shown (none chosen = all), kept in this browser. */
+let galShipView = 'rows';
+const galShipCats = new Set();
+try { galShipView = localStorage.getItem('overview.galShipView') || 'rows'; JSON.parse(localStorage.getItem('overview.galShipCats') || '[]').forEach(c => galShipCats.add(c)); } catch (e) { }
 function galShipsHtml(ships, title = 'Your ships', sys = null) {
   galLoadShips();
   const orbName = id => sys?.orbs?.find(o => o.id === id)?.name;
-  const rowsOf = list => `<div class="galsrows">${list.map(sh => galShipRow(sh, sys && orbName(sh.near) ? 'at ' + orbName(sh.near) : '')).join('')}</div>`;
+  const whereOf = sh => sys && orbName(sh.near) ? 'at ' + orbName(sh.near) : '';
+  const rowsOf = list => galShipView === 'cards'
+    ? `<div class="galships">${list.map(sh => galShipCard(sh, whereOf(sh))).join('')}</div>`
+    : `<div class="galsrows">${list.map(sh => galShipRow(sh, whereOf(sh))).join('')}</div>`;
+  // The switch and the kind chips (as the Ships tab's), over every ship here; a kind not here is dropped from the choice.
+  const catOf = sh => shipCategory(galShipOf(sh));
+  const cats = CATEGORY_ORDER.filter(c => ships.some(sh => catOf(sh) === c));
+  const chosen = cats.filter(c => galShipCats.has(c));
+  const bar = `<div class="slegend galshipbar"><span class="seg galbaseview" title="Cards or rows"><button type="button" data-galshipview="rows" class="${galShipView === 'rows' ? 'on' : ''}">Rows</button><button type="button" data-galshipview="cards" class="${galShipView === 'cards' ? 'on' : ''}">Cards</button></span>${cats.length > 1 ? cats.map(c =>
+    `<button type="button" data-galshipcat="${esc(c)}" class="${!chosen.length || chosen.includes(c) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all">${icon(c, 12)}${esc(c)} <em>${ships.filter(sh => catOf(sh) === c).length}</em></button>`).join('') : ''}</div>`;
+  if (chosen.length) ships = ships.filter(sh => chosen.includes(catOf(sh)));
   const fleets = new Map(), loose = [], civil = [];
   for (const sh of ships) {
     if (sh.fleet) { if (!fleets.has(sh.fleet)) fleets.set(sh.fleet, []); fleets.get(sh.fleet).push(sh); }
@@ -7707,12 +7742,13 @@ function galShipsHtml(ships, title = 'Your ships', sys = null) {
   }
   // Your ships (fleets first), then the freighters and other civilian ships as a section of their own, folded at
   // first ("~"), so each folds apart.
+  // The bar goes under the first heading, so it folds with that section.
   const others = ships.length - civil.length;
-  let html = others ? `<h4>${esc(title)} · ${others}</h4>` : '';
+  let html = others || !civil.length ? `<h4>${esc(title)} · ${others}</h4>${bar}` : '';
   for (const [name, list] of [...fleets].sort((a, b) => a[0].localeCompare(b[0])))
     html += `<div class="galreslbl">${esc(name)} <span class="none">· ${list.length}</span>${galFleetMission(name)}</div>${rowsOf(list)}`;
   if (loose.length) html += (fleets.size ? `<div class="galreslbl">In no fleet <span class="none">· ${loose.length}</span></div>` : '') + rowsOf(loose);
-  if (civil.length) html += `<h4>~Freighters and civilian ships · ${civil.length}</h4>${rowsOf(civil)}`;
+  if (civil.length) html += `<h4>~Freighters and civilian ships · ${civil.length}</h4>${html ? '' : bar}${rowsOf(civil)}`;
   return html;
 }
 /** A fleet's own mission beside its name, from the Ships tab's data when it has been read. */
@@ -7954,6 +7990,21 @@ $('galBody').addEventListener('click', e => {
   if (vf) {
     galViewFilter = vf.dataset.galviewfilter === 'on';
     try { localStorage.setItem('overview.galViewFilter', galViewFilter ? '1' : '0'); } catch (er) { }
+    galBodySig = ''; renderGalExplorer();
+    return;
+  }
+  const sv = e.target.closest('[data-galshipview]');
+  if (sv) {
+    galShipView = sv.dataset.galshipview;
+    try { localStorage.setItem('overview.galShipView', galShipView); } catch (er) { }
+    galBodySig = ''; renderGalExplorer();
+    return;
+  }
+  const sc = e.target.closest('[data-galshipcat]');
+  if (sc) {
+    const c = sc.dataset.galshipcat;
+    galShipCats.has(c) ? galShipCats.delete(c) : galShipCats.add(c);
+    try { localStorage.setItem('overview.galShipCats', JSON.stringify([...galShipCats])); } catch (er) { }
     galBodySig = ''; renderGalExplorer();
     return;
   }

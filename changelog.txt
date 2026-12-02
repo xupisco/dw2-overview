@@ -6,6 +6,9 @@ Next
 - Resources: an "In stock" chip lists what the empire holds, whatever its
   source; with "Not found" it shows what you have but know no deposit of
   (the Caslon you start with, what comes in by trade).
+- Galaxy: a system's or a place's ships list has the Ships tab's kind chips
+  (Exploration, Mining, Military...) and switches between rows and cards, as
+  the bases list does.
 
 0.8.1-beta (2026-12-02)
 - Trends (Resources): each resource's chip has an × that takes it out of
