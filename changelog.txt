@@ -1,6 +1,6 @@
 Empire Overview - changelog
 
-Next
+0.8.1-beta (2026-12-02)
 - Trends (Resources): each resource's chip has an × that takes it out of
   the chart, also one no longer in the list (a luxury from an earlier game).
 - The search (Ctrl K) finds every resource, even one you have none of, and
