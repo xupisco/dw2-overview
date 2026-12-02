@@ -1674,7 +1674,8 @@ window.OV_PT = {
   "The Codex needs the newer mod in the game": "O Codex precisa da versão mais nova do mod no jogo",
   "Codex entries": "Entradas do Codex",
   "No battle yet": "Nenhuma batalha ainda",
-  "Show only its battles": "Mostrar só as batalhas dele"
+  "Show only its battles": "Mostrar só as batalhas dele",
+  "Battle at deep space": "Batalha no espaço profundo"
  },
  "patterns": [
   [

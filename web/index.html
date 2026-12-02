@@ -8797,7 +8797,7 @@ function warNowHtml() {
       <div class="wnh">${LIVE_TAG}<b>Battle at ${sysLink(b.system, b.starId)}</b><small><span>since ${esc(b.start || '?')}</span><span> · </span><span>${b.days} day${b.days === 1 ? '' : 's'}</span></small>
         ${hidden || !followUi.battles ? `<button type="button" class="wpip" data-wshow="${esc(battleKey(b))}" title="Show in the PiP">${PIP_SVG}</button>` : ''}</div>
       ${battleBar(b)}
-      <div class="wnsides"><span><b>You</b> ${sideCounts(b.ours)}</span><span><b>Them</b> ${them}${sideCounts(b.theirs) ? `<span class="sep"> · </span>${sideCounts(b.theirs)}` : ''}</span></div>
+      <div class="wnsides"><span><b>You</b> ${sideCounts(b.ours)}</span><span><b>Them</b> ${them || sideCounts(b.theirs) ? `${them}${them && sideCounts(b.theirs) ? '<span class="sep"> · </span>' : ''}${sideCounts(b.theirs)}` : '<span class="mut">–</span>'}</span></div>
     </div>`;
   }).join('');
   const colonies = hit.map(c => `<div class="wnowline bad"><span class="wnk">Under attack</span><b><a href="#" class="go" data-tt="orb" data-tid="${c.orbId}">${esc(c.name)}</a></b>${c.system ? `<small>${esc(c.system)}</small>` : ''}<span>${c.attackers} attacker${c.attackers === 1 ? '' : 's'}${c.by?.length ? `: ${c.by.map(esc).join(', ')}` : ''}</span>${c.invaders ? '<span class="flag">invaded</span>' : ''}</div>`).join('');
@@ -8862,13 +8862,13 @@ function renderWars() {
   const liveRows = (warData.active || []).filter(b => forSel((b.theirs?.empires || []).map(e => e.id), b.theirs?.creatures)).map(b => {
     const against = [...(b.theirs?.empires || []).map(e => `<span>${warDot(e)}${esc(e.name)}</span>`), ...creatureSpans(b.theirs?.ships)].join('');
     const side = d => ({ lost: d.lost, ships: d.count, craft: d.craftCount, craftLost: d.craftLost });
-    return `<tr class="live" data-wgo="${b.starId ?? ''}"><td>${LIVE_TAG} ${esc(b.start || '')}</td><td>${sysLink(b.system, b.starId)}</td><td class="wagainst">${against}</td><td class="num">${b.days}</td><td>${warSideText(side(b.ours))}</td><td>${warSideText(side(b.theirs))}</td><td class="wstr">${battleBar(b)}</td></tr>`;
+    return `<tr class="live" data-wgo="${b.starId ?? ''}"><td>${LIVE_TAG} ${esc(b.start || '')}</td><td>${sysLink(b.system, b.starId)}</td><td><div class="wagainst">${against || '<span class="mut">–</span>'}</div></td><td class="num">${b.days}</td><td>${warSideText(side(b.ours))}</td><td>${warSideText(side(b.theirs))}</td><td class="wstr">${battleBar(b)}</td></tr>`;
   });
   const brush = r => r.days < 0.5 && !(r.ours?.lost || r.ours?.craftLost || r.theirs?.lost || r.theirs?.craftLost);
   const doneRows = (warData.battles || []).filter(r => !brush(r) && forSel((r.theirs?.by || []).map(x => x.id), (r.theirs?.by || []).some(x => x.id === -1))).map(r => {
     const against = (r.theirs?.by || []).map(x => `<span>${warDot(x)}${esc(x.id === -1 ? x.name || 'Creatures' : x.name || '?')}${x.count > 1 ? ` <small>×${x.count}</small>` : ''}</span>`).join('');
     const ahead = r.ours?.alive != null && r.theirs?.alive != null ? warBar(r.ours.alive, r.theirs.alive, (r.theirs?.by || [])[0]?.color, 'At the end') : '<span class="mut">–</span>';
-    return `<tr data-wgo="${r.starId ?? ''}"><td>${esc(r.start || '')}</td><td>${sysLink(r.system, r.starId)}</td><td class="wagainst">${against}</td><td class="num">${r.days}</td><td>${warSideText(r.ours)}</td><td>${warSideText(r.theirs)}</td><td class="wstr">${ahead}</td></tr>`;
+    return `<tr data-wgo="${r.starId ?? ''}"><td>${esc(r.start || '')}</td><td>${sysLink(r.system, r.starId)}</td><td><div class="wagainst">${against || '<span class="mut">–</span>'}</div></td><td class="num">${r.days}</td><td>${warSideText(r.ours)}</td><td>${warSideText(r.theirs)}</td><td class="wstr">${ahead}</td></tr>`;
   });
   const rows = [...liveRows, ...doneRows].join('');
   const table = `<section class="wsec"><h4 class="wlogh">Battle log${sel ? ` · ${esc(warName(sel))} <button type="button" class="ovlink" data-war="">Show all</button>` : ''} <em>${liveRows.length + doneRows.length}</em></h4>`
