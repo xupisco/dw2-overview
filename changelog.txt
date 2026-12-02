@@ -5,6 +5,8 @@ Next
   the chart, also one no longer in the list (a luxury from an earlier game).
 - The search (Ctrl K) finds every resource, even one you have none of, and
   opens its details (Show in Trends, its Galactopedia page).
+- A story message whose only button takes you somewhere (the Humans' "To
+  the Stars!") no longer reads "awaiting" in the message log.
 
 0.8.0-beta (2026-12-01)
 - PiP: pin a ship, fleet, colony, research project or war and it stays in a

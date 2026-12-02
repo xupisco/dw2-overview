@@ -370,6 +370,9 @@ internal static class Views
     /// <summary>
     /// A task to answer that has not expired. ExpiryDate is long.MinValue on these offers; the clock is
     /// ExpiryTimeRemaining (an "Accept Trade" had 37 and was gone some 38 s later, 2026-11-30). Logged once per message.
+    /// Only while no answer is set (GameTaskExecution Undefined, as the advisor's suggestions): a story message such as
+    /// the Humans' "To the Stars!" comes with Accept already, and the game gives it only Dismiss and "Take me to the
+    /// location of..." (2026-12-02); it read "awaiting" with the same 37 left.
     /// </summary>
     private static bool Answerable(Galaxy galaxy, EmpireMessage m)
     {
@@ -379,7 +382,7 @@ internal static class Views
             return false;
         }
         long expiry = Safe(() => m.ExpiryDate), now = Safe(() => galaxy.StarDate);
-        bool open = Safe(() => m.ExpiryTimeRemaining) > 0f;
+        bool open = Safe(() => m.ExpiryTimeRemaining) > 0f && Safe(() => m.GameTaskExecution) == GameTaskExecutionType.Undefined;
         if (answerLogged.Add(MessageKey(m, false)))
         {
             Log.Info($"Message with a task '{m.Title}': task {Safe(() => task.Type.ToString())}, expiry {expiry} (now {now}, remaining {Safe(() => m.ExpiryTimeRemaining)}), execution {Safe(() => m.GameTaskExecution.ToString())}, advisor {m.IsAdvisorSuggestion} -> answerable {open}");
