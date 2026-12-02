@@ -2220,7 +2220,7 @@ function syncFilters() {
   mark($('rstate'), tab === 'research' && $('rstate').value !== 'queue');
   mark($('mprio'), tab === 'messages' && $('mprio').value !== '0');
   document.querySelectorAll('#gfilters select').forEach(el => mark(el, el.value !== ''));
-  const chips = (tab === 'ships' && (shipBucketFilter.size || shipRoleFilter.size)) || (tab === 'resources' && (resSupply || resTypeFilter.size || resAvailFilter.size)) || (tab === 'reference' && refKind !== 'all');
+  const chips = (tab === 'ships' && (shipBucketFilter.size || shipRoleFilter.size)) || (tab === 'resources' && (resSupply || resTypeFilter.size || resAvailFilter.size || resStockFilter)) || (tab === 'reference' && refKind !== 'all');
   $('clearFilters').hidden = !(marks.length || chips || (tab === 'construction' && buildChips));
 }
 function clearFilters() {
@@ -2231,7 +2231,7 @@ function clearFilters() {
   filterValues[tab] = {};
   document.querySelectorAll('#gfilters select').forEach(el => { el.value = ''; });
   if (tab === 'ships') { shipBucketFilter.clear(); shipRoleFilter.clear(); }
-  if (tab === 'resources') { resSupply = null; resTypeFilter.clear(); resAvailFilter.clear(); }
+  if (tab === 'resources') { resSupply = null; resTypeFilter.clear(); resAvailFilter.clear(); resStockFilter = false; }
   if (tab === 'reference') setRefKind('all');
   renderOther();
 }
@@ -5170,6 +5170,9 @@ const renderResSort = () => { $('resSort').innerHTML = orderButtons(RES_ORDERS[r
 // Availability: mined somewhere, found but not mined, not found anywhere known (empty = all).
 const resAvailFilter = new Set();
 const resAvail = r => { const { mined, ships, building, free } = resSites(r); return mined.length || ships.length ? 'mined' : building.length || free.length ? 'found' : 'notfound'; };
+// In stock: any stock, whatever its source (mined, the start of the game, trade); combines with the other chips.
+let resStockFilter = false;
+const resInStock = r => (r.stock ?? 0) > 0;
 let resLayout = 'rows';
 try { resLayout = localStorage.getItem('overview.resLayout') || (innerWidth <= 760 ? 'cards' : 'rows'); } catch (e) { }   // fuel, construction, luxury, other; empty = all
 try { resView = localStorage.getItem('overview.resView2') || 'resources'; } catch (e) { }
@@ -5231,6 +5234,7 @@ $('resSort').addEventListener('click', e => {
   renderResources();
 });
 $('resTypes').addEventListener('click', e => {
+  if (e.target.closest('[data-instock]')) { resStockFilter = !resStockFilter; renderResources(); return; }
   const a = e.target.closest('[data-avail]');
   if (a) { if (resAvailFilter.has(a.dataset.avail)) resAvailFilter.delete(a.dataset.avail); else resAvailFilter.add(a.dataset.avail); renderResources(); return; }
   const b = e.target.closest('[data-rtype]');
@@ -5706,7 +5710,8 @@ function renderResources() {
   $('resTypes').hidden = false;
   $('resTypes').innerHTML = types.map(([k, label]) => `<button type="button" data-rtype="${k}" class="${!resTypeFilter.size || resTypeFilter.has(k) ? '' : 'off'}" title="${locs ? 'Places with a resource of this type' : 'Show these'}; click more to add; none chosen shows all"><i class="catsq" data-cat="${k}"></i>${label} <em>${typeCount(k)}</em></button>`).join('')
     + (locs ? '' : '<span class="lsep"></span>'
-    + avails.map(([k, label]) => `<button type="button" data-avail="${k}" class="${!resAvailFilter.size || resAvailFilter.has(k) ? '' : 'off'}" title="${k === 'mined' ? 'Mined somewhere by the empire' : k === 'found' ? 'A deposit is known, none is mined' : 'No known deposit'}">${label} <em>${all.filter(r => resAvail(r) === k).length}</em></button>`).join(''));
+    + avails.map(([k, label]) => `<button type="button" data-avail="${k}" class="${!resAvailFilter.size || resAvailFilter.has(k) ? '' : 'off'}" title="${k === 'mined' ? 'Mined somewhere by the empire' : k === 'found' ? 'A deposit is known, none is mined' : 'No known deposit'}">${label} <em>${all.filter(r => resAvail(r) === k).length}</em></button>`).join('')
+    + `<span class="lsep"></span><button type="button" data-instock class="${resStockFilter ? 'on' : ''}" title="Only what the empire has in stock">In stock <em>${all.filter(resInStock).length}</em></button>`);
   renderResSort();
   if (locs) { renderLocations(all, deps.filter(d => depType(d, resTypeFilter)), q, deps.length); return; }
 
@@ -5716,6 +5721,7 @@ function renderResources() {
   const rows = resSorted('resources', all.filter(r => (!resSupply || (inCat(r, resSupply.cat) && resStatus(r) === resSupply.status))
     && (!resTypeFilter.size || resTypeFilter.has(r.category))
     && (!resAvailFilter.size || resAvailFilter.has(resAvail(r)))
+    && (!resStockFilter || resInStock(r))
     && (!q || (r.name || '').toLowerCase().includes(q) || placeHits.some(d => d.resources.some(x => x.id === r.id)))));
   if (resLayout === 'cards') {
     $('resCards').innerHTML = rows.map(resCard).join('') || `<div class="empty">${all.length ? 'Nothing matches.' : 'No resource data yet.'}</div>`;
