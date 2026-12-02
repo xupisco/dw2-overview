@@ -7856,12 +7856,13 @@ function galShipsAtOrb(o, sys) {
   return galAnchorOf(sys, o.loc)?.id === o.id ? ships.filter(sh => sh.loc === o.loc) : [];
 }
 function galHereTip(o, sys) {
+  const tr = window.OV_TRANSLATE || (x => x);   // a tooltip built from parts: each part in the language on screen
   const lines = [];
   const working = new Set((o.on || []).map(x => x.id));
-  for (const sh of galShipsAtOrb(o, sys).filter(x => !working.has(x.id))) lines.push(`${sh.name}: ${sh.roleName || 'ship'}${sh.fleet ? ' in ' + sh.fleet : ''}, ${human(sh.mission || '').toLowerCase()}`);
-  for (const b of o.bases || []) lines.push(`${b.name}: ${b.roleName || human(b.role)}${b.own ? '' : ' of ' + (galEmp(b.empire)?.name || 'another empire')}`);
-  for (const sh of o.on || []) lines.push(`${sh.name}: ${galVerb(sh.mission)}`);
-  for (const r of o.ruins || []) lines.push(r.name + (r.investigated ? '' : ' (not investigated)'));
+  for (const sh of galShipsAtOrb(o, sys).filter(x => !working.has(x.id))) lines.push(`${sh.name}: ${sh.roleName || tr('ship')}${sh.fleet ? ' (' + sh.fleet + ')' : ''}, ${tr(missionPhrase(sh.mission) || human(sh.mission || '')).toLowerCase()}`);
+  for (const b of o.bases || []) lines.push(`${b.name}: ${b.roleName || human(b.role)}${b.own ? '' : ' · ' + (galEmp(b.empire)?.name || tr('another empire'))}`);
+  for (const sh of o.on || []) lines.push(`${sh.name}: ${tr(galVerb(sh.mission))}`);
+  for (const r of o.ruins || []) lines.push(r.name + (r.investigated ? '' : ' (' + tr('not investigated') + ')'));
   return lines.join(' · ');
 }
 function galOrbRow(o, sys, moon) {
