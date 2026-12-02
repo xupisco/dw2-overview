@@ -1740,6 +1740,9 @@
   .galships .gsmission { display: flex; align-items: center; gap: 6px; }
   .galships .gsmission > i { width: 7px; height: 7px; flex: none; }
   .galships .gsmission .go { opacity: 1; }   /* links in the mission (not the card's "Go to", shown on hover) */
+  .galships .gsmission .gsmtext { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .galships .gsmission .sprog { margin-left: auto; padding-left: 8px; flex: none; }
+  .galships .gsmission .sprog .pb { width: 50px; }
   .galsrows { display: flex; flex-direction: column; gap: 2px; }
   /* The name over its kind and place (two lines), so the mission gets the room */
   .galsrows .srow { grid-template-columns: 30px minmax(150px, .8fr) minmax(0, 1.7fr) 96px; }
@@ -7696,10 +7699,12 @@ function galShipCard(base, where) {
   const target = s.target ? ` <span class="arrow">→</span> ${s.targetId ? `<a class="go" href="#" data-tt="${esc(s.targetType)}" data-tid="${s.targetId}">${esc(s.target)}</a>` : esc(s.target)}` : '';
   const warn = shipState(s).warn;
   const manual = s.automation === 'Manual' || s.manual;
+  const built = s.progress != null ? Math.round(Math.max(0, Math.min(1, s.progress)) * 100) : null;
+  const prog = built != null ? `<span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : '';
   return `<div class="scard galship" data-ship="${s.id}" title="Go to ${esc(s.name)}"><span class="sicon">${icon(shipCategory(s), 15)}</span>
     <span class="gsbody"><span class="sctop"><b>${esc(s.name)}</b><span class="go">Go to ›</span></span>
     <small>${manual ? '<span title="Under manual orders">✋</span> ' : ''}${esc(kindText(s))}${where ? ' · ' + esc(where) : ''}</small>
-    <small class="gsmission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}</small>${warn ? `<small>${warn}</small>` : ''}</span></div>`;
+    <small class="gsmission"><i style="background:${color}"></i><span class="gsmtext">${missionHtml(s, bucket, phrase, target)}</span>${prog}</small>${warn ? `<small>${warn}</small>` : ''}</span></div>`;
 }
 function galShipRow(base, where) {
   const s = galShipOf(base);

@@ -8,7 +8,7 @@ Next
   (the Caslon you start with, what comes in by trade).
 - Galaxy: a system's or a place's ships list has the Ships tab's kind chips
   (Exploration, Mining, Military...) and switches between rows and cards, as
-  the bases list does.
+  the bases list does; a ship being built shows its progress in both.
 - Filter chips, everywhere: lighting every chip again works as having none
   chosen, so the next click shows only that one, as the first time. A right
   click with all shown hides only that one.
