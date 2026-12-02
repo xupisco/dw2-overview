@@ -536,6 +536,12 @@ internal static class GalaxyView
                 Ruins = ruins.GetValueOrDefault(orb.OrbId),
                 On = miners.GetValueOrDefault(orb.OrbId),
             };
+            if (orb.Category != OrbCategory.Star && level >= 1)
+            {
+                // Unknown (null, no mark either way) when the call fails, rather than read as nothing hidden.
+                bool? hidden = Safe(() => (bool?)orb.CheckHiddenItemsBetweenExplorationLevels(empire, level, byte.MaxValue));
+                row.Complete = hidden == null ? null : level > 1 && hidden == false;
+            }
             if (level >= 1 && orb.Category is OrbCategory.Planet or OrbCategory.Moon)
             {
                 float q = Safe(() => orb.Quality);
@@ -719,6 +725,12 @@ internal static class GalaxyView
         /// <summary>The game's location (StellarObject.LocationId): a planet with the asteroids around it and what is there; its overview panel shows one.</summary>
         public int Loc { get; set; }
         public int Level { get; set; }
+        /// <summary>
+        /// The game's "Completely Explored" (its tooltip's green mark): surveyed (level above 1, not only seen) and
+        /// nothing hidden above that level (Orb.CheckHiddenItemsBetweenExplorationLevels). Checked 2026-12-02 against
+        /// the tooltip on AU936 before and after a survey, Danuur 7, Zoudegles and Mooca. Not sent for stars.
+        /// </summary>
+        public bool? Complete { get; set; }
         public int Diameter { get; set; }
         public bool? Rings { get; set; }
         public string Surface { get; set; }

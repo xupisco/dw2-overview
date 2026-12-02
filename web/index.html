@@ -1739,6 +1739,8 @@
   .galshipbar svg { color: var(--acc); }
   .galships .gsmission { display: flex; align-items: center; gap: 6px; }
   .galships .gsmission > i { width: 7px; height: 7px; flex: none; }
+  .galunex { display: inline-flex; vertical-align: middle; margin-left: 6px; color: var(--mut); opacity: .75; }
+  .galunex svg { width: 11px; height: 11px; }
   .galships .gsmission .go { opacity: 1; }   /* links in the mission (not the card's "Go to", shown on hover) */
   .galships .gsmission .gsmtext { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .galships .gsmission .sprog { margin-left: auto; padding-left: 8px; flex: none; }
@@ -7865,11 +7867,13 @@ function galHereTip(o, sys) {
   for (const r of o.ruins || []) lines.push(r.name + (r.investigated ? '' : ' (' + tr('not investigated') + ')'));
   return lines.join(' · ');
 }
+/** A discreet mark after a place's name while the game would not call it Completely Explored (surveyed, nothing hidden above). */
+const galUnexplored = o => o.complete === false ? `<span class="galunex" title="Not completely explored yet">${icon('Exploration', 11)}</span>` : '';
 function galOrbRow(o, sys, moon) {
   const meta = [o.type || human(o.category), o.quality != null ? 'quality ' + fmt.pct(o.quality) : '', o.colony?.own && o.colony.population ? fmt.big(o.colony.population) + ' people' : ''].filter(Boolean).join(' · ');
   const here = galHere(o, sys);
   return `<button type="button" class="galrow${moon ? ' moon' : ''}" data-galorbrow="${o.id}"><span class="fold">▸</span><span class="thumb">${galThumb(o)}</span>
-    <span class="nm"><b>${esc(o.name)}</b><small>${esc(meta)}</small>${here.length ? `<span class="here" title="${esc(galHereTip(o, sys))}">${here.join('<em>·</em>')}</span>` : ''}</span>
+    <span class="nm"><b>${esc(o.name)}${galUnexplored(o)}</b><small>${esc(meta)}</small>${here.length ? `<span class="here" title="${esc(galHereTip(o, sys))}">${here.join('<em>·</em>')}</span>` : ''}</span>
     <span class="side">${galResChips(o, 4)}</span></button>`;
 }
 
@@ -7948,7 +7952,7 @@ function galOrbHtml(sys, o) {
   const kind = o.category === 'Star' ? esc(o.type || 'Star') : o.type ? refNameLink('planet', o.type) : esc(human(o.category));
   const meta = [kind, o.category !== 'Star' && o.type ? esc(o.category) : '', o.quality != null ? 'quality ' + fmt.pct(o.quality) : '',
     `in ${galSysLink(sys.name)}`].filter(Boolean);
-  let html = `<div class="galbig">${o.category === 'Star' ? `<span class="stardot big" style="--c:${esc(o.starColor || '#ffd')}"></span>` : galThumb(o)}<div><h3>${esc(o.name)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div></div></div>`;
+  let html = `<div class="galbig">${o.category === 'Star' ? `<span class="stardot big" style="--c:${esc(o.starColor || '#ffd')}"></span>` : galThumb(o)}<div><h3>${esc(o.name)}${galUnexplored(o)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div></div></div>`;
   const c = o.colony;
   if (c) {
     const e = galEmp(c.empire);

@@ -12,6 +12,9 @@ Next
 - Filter chips, everywhere: lighting every chip again works as having none
   chosen, so the next click shows only that one, as the first time. A right
   click with all shown hides only that one.
+- Galaxy: a discreet compass after the name of a planet, moon or asteroid
+  the game would not call "Completely Explored" yet (surveyed, nothing
+  hidden above its level), the same as its exploration tooltip.
 
 0.8.1-beta (2026-12-02)
 - Trends (Resources): each resource's chip has an × that takes it out of

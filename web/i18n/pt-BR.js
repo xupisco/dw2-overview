@@ -219,6 +219,7 @@ window.OV_PT = {
   "latest": "pesquisado",
   "next": "disponível",
   "building": "construindo",
+  "Not completely explored yet": "Ainda não completamente explorado",
   "mining": "minerando",
   "exploring": "explorando",
   "colonizing": "colonizando",
