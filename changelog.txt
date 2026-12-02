@@ -1,5 +1,11 @@
 Empire Overview - changelog
 
+Next
+- Trends (Resources): each resource's chip has an × that takes it out of
+  the chart, also one no longer in the list (a luxury from an earlier game).
+- The search (Ctrl K) finds every resource, even one you have none of, and
+  opens its details (Show in Trends, its Galactopedia page).
+
 0.8.0-beta (2026-12-01)
 - PiP: pin a ship, fleet, colony, research project or war and it stays in a
   floating panel, live. Drag it, resize it, fold it; a double click on its

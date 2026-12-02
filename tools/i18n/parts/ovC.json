@@ -578,20 +578,20 @@
    "Acima do topo da escala: $1"
   ],
   [
-   "Hide (.+) \\(no level to keep, so not on the % scale\\); to remove it, open it and use Remove from Trends",
-   "Ocultar $1 (sem nível a manter, então fora da escala de %); para removê-lo, abra-o e use Remover de Tendências"
+   "Hide (.+) \\(no level to keep, so not on the % scale\\)",
+   "Ocultar $1 (sem nível a manter, então fora da escala de %)"
   ],
   [
-   "Show (.+) \\(no level to keep, so not on the % scale\\); to remove it, open it and use Remove from Trends",
-   "Mostrar $1 (sem nível a manter, então fora da escala de %); para removê-lo, abra-o e use Remover de Tendências"
+   "Show (.+) \\(no level to keep, so not on the % scale\\)",
+   "Mostrar $1 (sem nível a manter, então fora da escala de %)"
   ],
   [
-   "Hide (.+); to remove it, open it and use Remove from Trends",
-   "Ocultar $1; para removê-lo, abra-o e use Remover de Tendências"
+   "Hide (.+)",
+   "Ocultar $1"
   ],
   [
-   "Show (.+); to remove it, open it and use Remove from Trends",
-   "Mostrar $1; para removê-lo, abra-o e use Remover de Tendências"
+   "Show (.+)",
+   "Mostrar $1"
   ],
   [
    "(\\d+) critical",

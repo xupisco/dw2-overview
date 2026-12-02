@@ -626,6 +626,10 @@
   [
    "\"(.+)\" is not in the Codex",
    "\"$1\" não está no Codex"
+  ],
+  [
+   "Remove (.+) from the chart",
+   "Tirar $1 do gráfico"
   ]
  ]
 }

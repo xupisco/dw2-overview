@@ -478,6 +478,10 @@
   .tchip i { width: 10px; height: 3px; border-radius: 2px; background: transparent; outline: 1px solid var(--line-2); }
   .tchip.on { color: var(--tx); background: var(--panel-h); }
   .tchip.on i { outline: 0; background: var(--c); }
+  .tchipw { display: inline-flex; }
+  .tdel { height: 24px; padding: 0 7px 0 2px; border: 0; background: var(--track); color: var(--mut); font-size: 14px; line-height: 1; cursor: pointer; }
+  .tchipw.on .tdel { background: var(--panel-h); }
+  .tdel:hover, .tdel:focus-visible { color: var(--bad); }
   .tchart { position: relative; }
   .tchart svg { display: block; width: 100%; overflow: visible; }
   .tchart .grid { stroke: var(--line); }
@@ -5562,11 +5566,13 @@ function renderTrends(all) {
   const head = `<div class="thead"><h3>Trends</h3><span class="seg">${Object.entries(TREND_MEASURES).map(([k, v]) => `<button type="button" data-measure="${k}" class="${k === trendMeasure ? 'on' : ''}" title="${esc(v.title)}">${v.label}</button>`).join('')}</span>`
     + `<span class="seg">${TREND_RANGES.map(([k, v]) => `<button type="button" data-range="${k}" class="${k === trendRange ? 'on' : ''}">${v}</button>`).join('')}</span></div>`;
   const color = id => `var(--s${(sel.get(id) ?? 0) + 1})`;
-  // Only the added resources: a chip shows or hides its line; adding and removing is in a resource's details.
+  // Only the added resources: a chip shows or hides its line, its × takes it out (also one no longer in the list,
+  // as a luxury from an earlier game); adding is in a resource's details.
   const nameOf = id => trendName(id, all);
   const chips = [...sel.keys()].sort((a, b) => sel.get(a) - sel.get(b)).map(id => {
     const on = !trendOff.has(id), r = all.find(x => x.id === id), noLevel = trendMeasure === 'level' && r && !(r.maintain > 0);
-    return `<button type="button" class="tchip${on ? ' on' : ''}" data-tres="${id}" style="--c:${color(id)}" title="${on ? 'Hide' : 'Show'} ${esc(nameOf(id))}${noLevel ? ' (no level to keep, so not on the % scale)' : ''}; to remove it, open it and use Remove from Trends"><i></i>${esc(nameOf(id))}</button>`;
+    return `<span class="tchipw${on ? ' on' : ''}"><button type="button" class="tchip${on ? ' on' : ''}" data-tres="${id}" style="--c:${color(id)}" title="${on ? 'Hide' : 'Show'} ${esc(nameOf(id))}${noLevel ? ' (no level to keep, so not on the % scale)' : ''}"><i></i>${esc(nameOf(id))}</button>`
+      + `<button type="button" class="tdel" data-tdel="${id}" title="Remove ${esc(nameOf(id))} from the chart" aria-label="Remove ${esc(nameOf(id))} from the chart">×</button></span>`;
   }).join('') + `<span class="thint">${sel.size ? 'Add more' : 'Add resources'} from a resource's details: open a row or card, then Show in Trends</span>`;
   let body;
   const pts = trendPoints();
@@ -5638,6 +5644,7 @@ $('resTrends').addEventListener('click', e => {
   if (!b) return;
   if (b.dataset.measure) { trendMeasure = b.dataset.measure; lsSet('overview.trendMeasure', trendMeasure); }
   else if (b.dataset.range) { trendRange = b.dataset.range; lsSet('overview.trendRange', trendRange); }
+  else if (b.dataset.tdel) { trendAddRemove(+b.dataset.tdel); return; }   // it redraws
   else if (b.dataset.tres) {
     const id = +b.dataset.tres;
     if (trendOff.has(id)) trendOff.delete(id); else trendOff.add(id);
@@ -5986,8 +5993,9 @@ function enterGroup(group) {
 }
 
 /**
- * Resources as palette items: the ones that matter to the empire (stock, use, deposits...), with their
- * supply state. Choosing one opens it in the Resources tab (stock, rate, where it is mined, deposits).
+ * Resources as palette items: every one, also those the empire has nothing of (the Resources tab leaves them
+ * out), with their supply state. Choosing one opens its details (stock, rate, where it is mined, deposits,
+ * Show in / Remove from Trends, its Galactopedia page).
  * The mod collects resources only after being asked, hence the second try.
  */
 async function loadPaletteResources() {
@@ -5998,7 +6006,7 @@ async function loadPaletteResources() {
     // Places with known resources: a place's row shows them, and Shift+Enter opens it on the page.
     palette.resById = new Map(rows.map(r => [r.id, r]));
     palette.deposits = new Map((data.deposits || []).map(d => [d.orbId, d]));
-    palette.resources = rows.filter(resRelevant).map(r => ({ type: 'resource', id: r.id, name: r.name, kind: 'Resource',
+    palette.resources = rows.map(r => ({ type: 'resource', id: r.id, name: r.name, kind: 'Resource',
       category: r.category, status: resStatus(r), stock: stockOf(r) }));
     if (palette.open) paletteResults();
   } catch (e) { palette.resources = []; }

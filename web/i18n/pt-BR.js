@@ -2727,20 +2727,12 @@ window.OV_PT = {
    "Acima do topo da escala: $1"
   ],
   [
-   "Hide (.+) \\(no level to keep, so not on the % scale\\); to remove it, open it and use Remove from Trends",
-   "Ocultar $1 (sem nível a manter, então fora da escala de %); para removê-lo, abra-o e use Remover de Tendências"
+   "Hide (.+) \\(no level to keep, so not on the % scale\\)",
+   "Ocultar $1 (sem nível a manter, então fora da escala de %)"
   ],
   [
-   "Show (.+) \\(no level to keep, so not on the % scale\\); to remove it, open it and use Remove from Trends",
-   "Mostrar $1 (sem nível a manter, então fora da escala de %); para removê-lo, abra-o e use Remover de Tendências"
-  ],
-  [
-   "Hide (.+); to remove it, open it and use Remove from Trends",
-   "Ocultar $1; para removê-lo, abra-o e use Remover de Tendências"
-  ],
-  [
-   "Show (.+); to remove it, open it and use Remove from Trends",
-   "Mostrar $1; para removê-lo, abra-o e use Remover de Tendências"
+   "Show (.+) \\(no level to keep, so not on the % scale\\)",
+   "Mostrar $1 (sem nível a manter, então fora da escala de %)"
   ],
   [
    "(\\d+) critical",
@@ -3963,6 +3955,10 @@ window.OV_PT = {
    "\"$1\" não está no Codex"
   ],
   [
+   "Remove (.+) from the chart",
+   "Tirar $1 do gráfico"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],
@@ -4211,6 +4207,14 @@ window.OV_PT = {
    "Estoque de $1 a $2: $3 → $4"
   ],
   [
+   "Hide (.+)",
+   "Ocultar $1"
+  ],
+  [
+   "Show (.+)",
+   "Mostrar $1"
+  ],
+  [
    "raw (\\S+)",
    "bruto $1"
   ],
@@ -4457,14 +4461,6 @@ window.OV_PT = {
   [
    "([^·]+) goals",
    "Objetivos da raça $1"
-  ],
-  [
-   "Show (.+)",
-   "Mostrar $1"
-  ],
-  [
-   "Hide (.+)",
-   "Ocultar $1"
   ],
   [
    "(.+) · empire",

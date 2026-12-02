@@ -250,14 +250,9 @@ internal static class ResourcesView
         {
             short id = res.ResourceId;
             int depositCount = deposits.Count(d => d.Resources.Any(r => r.Id == id));
-            // The game keeps a zero entry for every resource in the rate lists, so only real amounts count.
-            bool relevant = known.GetValueOrDefault(id) > 0 || stock.GetValueOrDefault(id) > 0 || required.GetValueOrDefault(id) > 0
-                || current.GetValueOrDefault(id) > 0 || maintain.GetValueOrDefault(id) > 0 || depositCount > 0
-                || Safe(() => res.IsConstruction) || Safe(() => res.IsFuel);   // listed by the game even with none in stock
-            if (!relevant)
-            {
-                continue;
-            }
+            // Every resource, even one the empire has nothing of: the palette finds any of them and opens its details
+            // (to take it out of the Trends chart, or reach its Galactopedia page). The page's lists keep only the
+            // ones that matter (resRelevant in index.html).
             rows.Add(new ResourceRow
             {
                 Id = id,
