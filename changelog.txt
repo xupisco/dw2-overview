@@ -4,14 +4,18 @@ Empire Overview - changelog
 - Research, remade: the research panel's numbers on top (output against the
   potential and why they differ, population and labs, funding, research
   bonuses with their sources, a chart over time). The research tree's
-  groups beside it, with how far you are in each and their speed bonus.
-  In the middle, what can be started now as cards, or the whole tree, each
-  group a block, each project under the one it comes after, a click opening
-  its details; below, what was researched lately, marking what only you
-  know. On the right, a line in time: the project researched now (days
-  left, crash program, what it gives), the queue with about when each one
-  ends, and the project the game's own "Recommend next project" picks. Add
-  to queue, the arrows and ✕ change the game's queue.
+  groups beside it: their speed bonus, how far you are (also as the row's
+  fill), and a dot on the group being researched or with something queued.
+  In the middle, the tree, level by level: every line opens to its details
+  (a researched one to what it gave) and the projects that come after it,
+  ›3 telling how many, in blue when one can be queued now; or, as cards,
+  what can be started now. Below, what was researched lately, marking what
+  only you know. On the right, a line in time: the project researched now
+  (days left, crash program, what it gives), the queue with about when each
+  one ends, and the project the game's own "Recommend next project" picks.
+  +, the arrows and ✕ change the game's queue.
+- Research: a component it gives opens as the Codex tells it, in a window
+  over the page, with a link to the Codex.
 - Research: the shortest path to any project, step by step, with a button
   that queues the steps (also from the Codex).
 - Research: the stations card opens your research stations (their research,
