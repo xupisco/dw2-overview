@@ -1741,7 +1741,8 @@ window.OV_PT = {
   "Show what it gives": "Mostra o que ele dá",
   "Hide what it gives": "Esconde o que ele dá",
   "No empire you have met to compare with yet.": "Nenhum império conhecido para comparar ainda.",
-  "Not in your research tree in this game.": "Não está na sua árvore de pesquisa neste jogo."
+  "Not in your research tree in this game.": "Não está na sua árvore de pesquisa neste jogo.",
+  "Hide": "Esconder"
  },
  "patterns": [
   [
@@ -3809,6 +3810,10 @@ window.OV_PT = {
    "$1 · ShadowNet$2"
   ],
   [
+   "(\\d+)/(\\d+) researched",
+   "$1/$2 pesquisados"
+  ],
+  [
    "(\\d+) of the (\\d+) projects you can see researched",
    "$1 dos $2 projetos visíveis pesquisados"
   ],
@@ -4687,6 +4692,10 @@ window.OV_PT = {
   [
    "([^·]+) · Story( ·)?",
    "$1 · História$2"
+  ],
+  [
+   "Show (\\d+)",
+   "Mostrar $1"
   ],
   [
    "([\\d.,]+) of ([\\d.,]+) a year",
