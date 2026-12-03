@@ -998,6 +998,8 @@
   .rvdetail .rvtable .rvg.l1 { background: color-mix(in srgb, var(--acc) 55%, var(--panel-h)); }
   .rvdetail .rvtable .rvg.l2 { background: color-mix(in srgb, var(--acc) 80%, var(--panel-h)); }
   .rvdetail .rvtable .rvg.l3 { background: var(--acc); }
+  .rvdetail .rvtname .caret:hover { background: none; }   /* the whole line opens, not the chevron alone */
+  .rvdetail .rvtr:hover .rvtname .caret, .rvdetail .rvtr.open .rvtname .caret { color: var(--tx); }
   .rvtname .rvkids { flex: none; margin-left: 4px; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
   .rvtname .rvkids.acc { color: var(--acc); }
   .rvdetail .rvthead .caret { width: 14px; }
@@ -9399,7 +9401,7 @@ function rvTreeBlocks(d, q, byOrder) {
     const open = rvOpenRows.has(r.id);
     const tip = `Projects after it: ${n}${avail ? ` · ${avail} available` : ''}`;
     return `<tr class="rvtr ${esc(r.state)}${open ? ' open' : ''}" data-rvrow="${r.id}">
-      <td>${bars(depth, open)}<div class="rvtname" style="padding-left:${depth * 16}px"><span class="caret blank"></span><button type="button" class="rvname rvtn" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name || '')}</button>${n ? `<span class="rvkids${avail ? ' acc' : ''}" title="${tip}">›${n}</span>` : ''}${rvCodexBtn(r)}</div></td>
+      <td>${bars(depth, open)}<div class="rvtname" style="padding-left:${depth * 16}px"><span class="caret">${open ? "▾" : "▸"}</span><button type="button" class="rvname rvtn" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name || '')}</button>${n ? `<span class="rvkids${avail ? ' acc' : ''}" title="${tip}">›${n}</span>` : ''}${rvCodexBtn(r)}</div></td>
       <td class="num">${r.state === 'done' ? '' : rvDays(r.days)}</td>
       <td class="num mut">${r.state === 'done' || r.size == null ? '' : rvN(r.size)}</td>
       <td class="num">${stateCell(r)}</td>
