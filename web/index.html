@@ -1002,9 +1002,9 @@
   .rvdetail .rvtable .rvg.l3 { background: var(--acc); }
   .rvdetail .rvtname .caret:hover { background: none; }   /* the whole line opens, not the chevron alone */
   .rvdetail .rvtr:hover .rvtname .caret, .rvdetail .rvtr.open .rvtname .caret { color: var(--tx); }
-  /* The tree's last column: a square + to queue, and the same square greyed for a researched one */
-  .rvtable .rvsq, .rvcard .rvsq { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 22px; padding: 0; vertical-align: middle; }
-  .rvtable button.rvsq, .rvcard button.rvsq { font-size: 16px; line-height: 1; }
+  /* A square + to queue, wherever a project can be queued; the same square greyed for a researched one in the tree */
+  .rvsq { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 22px; padding: 0; vertical-align: middle; }
+  button.rvsq { font-size: 16px; line-height: 1; }
   .rvcard .rvch .rvcq { margin-left: auto; flex: none; }   /* a card's + at its top right */
   .rvtable .rvdonebox { background: var(--track); color: var(--mut); font-size: 13px; cursor: default; }
   .rvtname .rvkids { flex: none; margin-left: 4px; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
@@ -9211,7 +9211,7 @@ function rvTop(d) {
 /** The buttons a project card has: queue, the queue's arrows (one place at a time, as in the game), take out, pin. */
 function rvActs(r, opts = {}) {
   const b = [];
-  if (r.state === 'next' || r.state === 'path') b.push(`<button type="button" class="rvbtn acc" data-rvq="${r.id}" data-mode="append" title="Add it to the end of the research queue">Add to queue</button>`);
+  if (r.state === 'next' || r.state === 'path') b.push(`<button type="button" class="rvbtn acc rvsq" data-rvq="${r.id}" data-mode="append" title="Add it to the end of the research queue" aria-label="Add to queue">+</button>`);
   if (r.order) {
     const len = (rvData?.items || []).filter(i => i.order).length;
     if (r.order > 1) b.push(`<button type="button" class="rvbtn rvarrow" data-rvq="${r.id}" data-mode="up" title="Move it up one place in the queue">↑</button>`);
