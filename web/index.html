@@ -1081,8 +1081,6 @@
   .rvstrows { display: flex; flex-direction: column; gap: 2px; }
   .rvbestrow { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 0 16px; align-items: baseline; font-size: 13px; }
   .rvbestrow .refopen { text-align: left; }
-  .rvrecent h5.rvrech { display: flex; align-items: baseline; gap: 12px; }
-  .rvrecent h5.rvrech .ovlink { margin-left: auto; font: 13px Barlow, system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
   .rvstrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4px 20px; align-items: center; }
   .rvstrow .rvstb { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
   .rvstrow .rvstn { display: flex; flex-direction: column; align-items: flex-end; min-width: 64px; }
@@ -2205,7 +2203,7 @@
     <option value="">Everything</option>
   </select>
   </span>
-  <span id="rvfilters" class="group" hidden><span class="rvpathin"><input id="rvPathIn" type="search" placeholder="Path to a project…" title="The shortest way to any project in your tree, from what you have researched" autocomplete="off" spellcheck="false"><div id="rvPathSug" class="rvsug" hidden></div></span></span>
+  <span id="rvfilters" class="group" hidden><span class="rvpathin"><input id="rvPathIn" type="search" placeholder="Path to a project…" title="The shortest way to any project in your tree, from what you have researched" autocomplete="off" spellcheck="false"><div id="rvPathSug" class="rvsug" hidden></div></span><span class="seg"><button type="button" id="rvBestBtn" title="The best component of each kind your empire has">Best components</button></span></span>
   <span id="gfilters" class="group"></span>
   <span id="resfilters" class="group" hidden>
     <span id="resViews" class="seg" title="What to list"><button type="button" data-view="resources">Resources</button><button type="button" data-view="mined">Mined locations <em></em></button><button type="button" data-view="new">New locations <em></em></button></span>
@@ -5648,6 +5646,7 @@ async function openResourceByName(name) {
 $('resModalClose').addEventListener('click', closeResourceModal);
 $('rvPathClose').addEventListener('click', () => closeRvPath());
 const closeRvSt = () => { $('rvStModal').hidden = true; };
+$('rvBestBtn').addEventListener('click', () => { rvStMode = 'best'; rvRenderStations(); $('rvStModal').hidden = false; });
 $('rvStClose').addEventListener('click', closeRvSt);
 $('rvStModal').addEventListener('mousedown', e => { if (e.target.id === 'rvStModal') closeRvSt(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('rvStModal').hidden) closeRvSt(); });
@@ -9439,9 +9438,8 @@ function rvRecent(d) {
   const groupOf = r => r.group || (d.items || []).find(x => x.id === r.id)?.group || 'Other';
   const list = [...latest, ...(compared ? (d.uncommon || []).filter(u => !latest.some(r => r.id === u.id)) : [])]
     .filter(r => rvGroup === 'all' || groupOf(r) === rvGroup);
-  const best = (d.best || []).length ? '<button type="button" class="ovlink" data-rvbest title="The best component of each kind your empire has">Your best components →</button>' : '';
-  if (!list.length && !best) return '';
-  return `<div class="rvrecent"><h5 class="rvh5 rvrech"><span>Recently researched</span>${best}</h5><div class="rvchips">${list.map(r => `<span class="rvrc"><button type="button" class="refopen" data-refopen="research:${r.id}" title="${esc(plain(r.benefit || ''))}">${esc(r.name)}</button>${rare.has(r.id) ? '<span class="tag" title="Recently researched and rare among the empires: worth something in a trade">only you know</span>' : ''}</span>`).join('')}</div></div>`;
+  if (!list.length) return '';
+  return `<div class="rvrecent"><h5 class="rvh5">Recently researched</h5><div class="rvchips">${list.map(r => `<span class="rvrc"><button type="button" class="refopen" data-refopen="research:${r.id}" title="${esc(plain(r.benefit || ''))}">${esc(r.name)}</button>${rare.has(r.id) ? '<span class="tag" title="Recently researched and rare among the empires: worth something in a trade">only you know</span>' : ''}</span>`).join('')}</div></div>`;
 }
 
 /**
@@ -9596,7 +9594,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rvqpath]') && rvPath) { rvQueue((rvPath.items || []).filter(s => s.state === 'path').map(s => s.id), 'append'); return; }
   const g = e.target.closest('[data-rvgroup]');
   if (g) { rvGroup = rvGroup === g.dataset.rvgroup && g.classList.contains('rvgrow') ? 'all' : g.dataset.rvgroup; lsSet('overview.rvGroup', rvGroup); rvSig = ''; renderResearch(); return; }
-  if (e.target.closest('[data-rvstations], [data-rvbest]')) { rvStMode = e.target.closest('[data-rvbest]') ? 'best' : 'stations'; rvRenderStations(); $('rvStModal').hidden = false; return; }
+  if (e.target.closest('[data-rvstations]')) { rvStMode = 'stations'; rvRenderStations(); $('rvStModal').hidden = false; return; }
   if (e.target.closest('[data-rvbases]')) {
     closeRvSt();
     goTab('ships', () => { shipMode = 'bases'; baseTypeFilter.clear(); baseTypeFilter.add('research'); renderShips(); })();
