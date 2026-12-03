@@ -1355,7 +1355,7 @@
   .dhover { border-bottom: 1px dotted var(--mut); }
   .dhover .dpop { display: none; position: absolute; top: 100%; left: 0; z-index: 5; min-width: 360px; background: var(--panel-h); box-shadow: 0 4px 16px rgba(0,0,0,.35); padding: 10px 12px; }
   .dhover:hover .dpop { display: block; }
-  .dipmain { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 8px; align-items: start; }
+  .dipmain { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 12px; align-items: start; }
   .dipmain[hidden] { display: none; }
   /* The list stays in view under the header while the detail scrolls, with a scroll of its own when long (late game) */
   .diplist { display: flex; flex-direction: column; gap: 2px; position: sticky; top: calc(var(--hdrh, 90px) + 16px); max-height: calc(100vh - var(--hdrh, 90px) - 32px); overflow-y: auto; scrollbar-width: thin; }
