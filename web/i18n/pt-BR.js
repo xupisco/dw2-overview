@@ -1753,9 +1753,8 @@ window.OV_PT = {
   "Dashed: the potential": "Tracejado: o potencial",
   "A crash program spends cash to speed it up": "A pesquisa acelerada gasta dinheiro para andar mais rápido",
   "Gives:": "Libera:",
-  "In the Codex: what it gives, its hulls and components, what it leads to": "No Codex: o que ele dá, seus cascos e componentes, a que ele leva",
-  "In the Codex": "No Codex",
-  "In the queue": "Na fila"
+  "In the queue": "Na fila",
+  "Open in the Codex": "Abrir no Codex"
  },
  "patterns": [
   [

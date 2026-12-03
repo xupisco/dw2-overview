@@ -9028,7 +9028,7 @@ function rvFacts(r) {
 
 // The Codex, beside a project's name (shown on hover; always on touch screens)
 const RV_BOOK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>';
-const rvCodexBtn = r => `<button type="button" class="rvcodex" data-refopen="research:${r.id}" title="In the Codex: what it gives, its hulls and components, what it leads to" aria-label="In the Codex">${RV_BOOK}</button>`;
+const rvCodexBtn = r => `<button type="button" class="rvcodex" data-refopen="research:${r.id}" title="Open in the Codex" aria-label="Open in the Codex">${RV_BOOK}</button>`;
 
 /** A card's head: the group on its own line (when asked), then the place in the queue, the name and the Codex. */
 function rvHead(r, opts = {}) {
