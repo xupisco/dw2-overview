@@ -351,7 +351,13 @@
   "Research speed in this group": "Velocidade de pesquisa neste grupo",
   "Available": "Disponíveis",
   "Tree": "Árvore",
-  "What can be started now, or the whole tree": "O que dá para começar agora, ou a árvore inteira"
+  "What can be started now, or the whole tree": "O que dá para começar agora, ou a árvore inteira",
+  "Your research stations and the places with research bonuses": "Suas estações de pesquisa e os locais com bônus de pesquisa",
+  "none yet": "nenhuma ainda",
+  "Show in Bases →": "Ver nas Bases →",
+  "The bases on the Ships page, research ones only": "As bases da página de Naves, só as de pesquisa",
+  "only you know": "só você conhece",
+  "Your best": "Os seus melhores"
  },
  "patterns": [
   [

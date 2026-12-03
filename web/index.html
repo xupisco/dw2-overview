@@ -923,11 +923,8 @@
   #rvSide .rvpanel { background: none; clip-path: none; }
   #rvSide .ovhead { background: none; padding: 6px 0; }
   #rvSide .rvqueue { padding: 4px 0 0; }
-  #rvSide .rvchips { padding: 4px 0 0; }
   #rvSide .ovempty { padding: 4px 0 0; }
   #rvSide .rvh5 { padding: 10px 0 2px; }
-  #rvSide .rvst { padding: 6px 0; }
-  #rvSide .rvbest td { padding: 4px 12px 4px 0; }
   .rvgrow .lv.mut { color: var(--mut); }
   /* The switch and the fold icon on one line, at the title's height (Diplomacy's head aligns at the top) */
   .rvdetail .dh .rvviewseg, .rvdetail .dh .rvfoldall { margin-top: 1px; }
@@ -1076,11 +1073,18 @@
   .rvst { display: flex; flex-direction: column; padding: 6px 12px; border-top: 1px solid var(--line); font-size: 13px; }
   .rvst small { font-size: 12px; }
   .rvst:first-child { border-top: 0; }
+  /* The stations' card opens their modal */
+  .rvkpi.rvstkpi { cursor: pointer; }
+  .rvkpi.rvstkpi:hover { background: var(--hover); }
+  #rvStBody .rvstcards { padding: 0; }
+  #rvStBody .rvh5 { padding: 16px 0 4px; }
+  #rvStBody .rvst { padding: 6px 0; }
+  .rvstfoot { justify-content: flex-end; margin-top: 12px; }
+  /* Recently researched, at the foot of the Available view */
+  .rvdetail h5.rvrecenth { margin: 18px 0 6px; }
+  .rvdetail .rvrecent { padding: 0; }
+  .rvrc { display: inline-flex; align-items: baseline; gap: 6px; }
   .rvh5 { margin: 0; padding: 10px 12px 2px; color: var(--mut); font: 600 12px var(--cond); letter-spacing: .08em; text-transform: uppercase; }
-  .rvbest { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .rvbest { table-layout: fixed; }
-  .rvbest td { padding: 4px 12px; border-top: 1px solid var(--line); background: none !important; white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
-  .rvbest tr:first-child td { border-top: 0; }
   .chrow { grid-template-columns: 1fr auto; }
   .chrow .chrole { font-size: 12px; color: var(--mut); text-align: right; align-self: center; }
   .diprow.chrow .dsub { padding-left: 0; }
@@ -2352,6 +2356,13 @@
     <div id="rvPathBody"></div>
   </div>
 </div>
+<div id="rvStModal" class="modal" hidden>
+  <div class="mbox wide" role="dialog" aria-label="Research stations">
+    <div class="mhead"><span>Research</span><button type="button" class="ovlink" id="rvStClose">Close ✕</button></div>
+    <h3>Research stations</h3>
+    <div id="rvStBody"></div>
+  </div>
+</div>
 <div id="resModal" class="modal" hidden>
   <div class="mbox wide" role="dialog" aria-label="Resource">
     <div class="mhead"><span id="resModalMeta"></span><button type="button" class="ovlink" id="resModalClose">Close ✕</button></div>
@@ -3608,7 +3619,7 @@ document.addEventListener('keydown', e => {
   if (!run || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   const t = e.target;
   if (t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
-  if (palette.open || !$('msgModal').hidden || !$('resModal').hidden || !$('rvPathModal').hidden) return;
+  if (palette.open || !$('msgModal').hidden || !$('resModal').hidden || !$('rvPathModal').hidden || !$('rvStModal').hidden) return;
   e.preventDefault();
   run();
 });
@@ -5623,6 +5634,10 @@ async function openResourceByName(name) {
 }
 $('resModalClose').addEventListener('click', closeResourceModal);
 $('rvPathClose').addEventListener('click', () => closeRvPath());
+const closeRvSt = () => { $('rvStModal').hidden = true; };
+$('rvStClose').addEventListener('click', closeRvSt);
+$('rvStModal').addEventListener('mousedown', e => { if (e.target.id === 'rvStModal') closeRvSt(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('rvStModal').hidden) closeRvSt(); });
 $('rvPathModal').addEventListener('mousedown', e => { if (e.target.id === 'rvPathModal') closeRvPath(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('rvPathModal').hidden) closeRvPath(); });
 $('resModal').addEventListener('mousedown', e => { if (e.target.id === 'resModal') closeResourceModal(); });
@@ -6465,7 +6480,7 @@ addEventListener('blur', hideTip);
 // empire's side (stock, deposits, colonies) comes from /api/resources and /api/colonies on each refresh, and
 // only that box of the entry is redrawn when it changes, so reading and clicking are not disturbed.
 let refCat = null, refGame = null, refLoading = false, refError = null, refEntries = [], refShown = [], refSnap = null;
-const refEmpire = { res: null, colonies: [], info: null, research: [], state: null };
+const refEmpire = { res: null, colonies: [], info: null, research: [], best: [], state: null };
 let refKind = 'all', refSel = null;
 try { refKind = localStorage.getItem('overview.refKind') || 'all'; refSel = localStorage.getItem('overview.refSel'); } catch (e) { }
 const REF_KIND = { resource: 'Resource', planet: 'Planet type', race: 'Race', government: 'Government', component: 'Component', research: 'Research', article: 'Galactopedia' };
@@ -6695,6 +6710,12 @@ function renderReference() {
       let html = head(gkey, REF_GROUP[kind], list.length, false, refOpen.has(gkey) ? extra : '');
       if (refOpen.has(gkey)) {
         const subOf = REF_SUB[kind];
+        // Components: first the best your empire has of each kind, as the game picks them for its designs
+        const best = kind === 'component' ? refEmpire.best.map(b => [byKey.get('component:' + b.id), b.categoryText]).filter(x => x[0] && list.includes(x[0])) : [];
+        if (best.length) {
+          const notes = new Map(best);
+          html += `<div class="refsubblock">${head('sub:component:#best', 'Your best', best.length, true)}${refOpen.has('sub:component:#best') ? `<div class="refsubitems">${rows(best.map(x => x[0]), e => notes.get(e))}</div>` : ''}</div>`;
+        }
         if (!subOf) html += rows([...list].sort((a, b) => a.title.localeCompare(b.title)));
         else {
           const subs = new Map();
@@ -7062,8 +7083,10 @@ async function refreshReference(info) {
   }
   await loadRefCatalog(info);
   try {
-    const [res, col, rs] = await Promise.all([getJson('/api/resources'), getJson('/api/colonies'), getJson('/api/research').catch(() => null)]);
+    // The best components come with the research page's data (an older mod has none)
+    const [res, col, rs, rv] = await Promise.all([getJson('/api/resources'), getJson('/api/colonies'), getJson('/api/research').catch(() => null), getJson('/api/researchview').catch(() => null)]);
     if (rs) refEmpire.research = rs.items || [];
+    refEmpire.best = rv?.best || [];
     try { const st = await getJson('/api/refstate'); if (st.loaded) refEmpire.state = st; } catch (er) { }
     refEmpire.res = res; refEmpire.colonies = col.items || [];
     resData = { items: res.items || [], deposits: res.deposits || [] };
@@ -7071,7 +7094,7 @@ async function refreshReference(info) {
   } catch (e) { }
   if (tab !== 'reference') return;
   loadHistory().then(changed => { if (changed && tab === 'reference') refEmpChart(refEntries.find(x => x.key === refSel)); }).catch(() => { });
-  const snap = JSON.stringify([refEmpire.research.map(r => [r.id, r.state]), refEmpire.state && [refEmpire.state.researched.length, Object.keys(refEmpire.state.progress)], refError, refEntries.length, info.raceId, info.governmentId, info.colonyRaces, refEmpire.colonies.map(c => [c.orbId, c.planetType, c.race]),
+  const snap = JSON.stringify([refEmpire.research.map(r => [r.id, r.state]), refEmpire.best.map(b => b.id), refEmpire.state && [refEmpire.state.researched.length, Object.keys(refEmpire.state.progress)], refError, refEntries.length, info.raceId, info.governmentId, info.colonyRaces, refEmpire.colonies.map(c => [c.orbId, c.planetType, c.race]),
     (refEmpire.res?.items || []).map(r => [r.id, (r.stock ?? 0) > 0, r.mined])]);
   if (snap !== refSnap) { refSnap = snap; refDetailKey = null; renderReference(); }
   else renderRefDetail();   // only the empire box, if it changed
@@ -9088,13 +9111,15 @@ function rvTop(d) {
   const notes = [];
   if (d.breakthrough) notes.push(`<div class="rvnote good">A scientist can make a breakthrough on <button type="button" class="reflink" data-rvopen="${d.breakthrough.id}">${esc(d.breakthrough.name)}</button></div>`);
   if (d.failure) notes.push(`<div class="rvnote bad">A scientist can recover the critical failure on <button type="button" class="reflink" data-rvopen="${d.failure.id}">${esc(d.failure.name)}</button></div>`);
+  const st = d.stations || [];
+  const stRes = st.reduce((n, x) => n + (x.research || 0), 0);
   const bonuses = (s.bonuses || []).map(b => `<span class="chip rvbonus" title="${esc((b.sources || []).map(([n, a]) => `${n}${a != null ? ': ' + rvPct(+a) : ''}`).join('\n') || b.text)}">${esc(b.text)}</span>`).join('');
   return `<div class="kpis rvkpis">
       ${kpi('Research output', `<b class="${short ? 'warnt' : ''}">${rvN(s.actual)}</b>`, `of ${rvN(s.potential)} potential`, 'Actual research a year against the most it could be')}
       ${kpi('From', `<b>${rvN(s.fromPopulation)} <em>+</em> ${rvN(s.fromLabs)}</b>`, 'population + research labs', `Potential: population ${rvN(s.potentialFromPopulation)}, labs ${rvN(s.potentialFromLabs)}; without bonuses ${rvN(s.potentialBase)}`)}
       ${kpi('Funding', `<b>${rvMoney(s.funding)}</b>`, s.fundingMax != null ? `of ${rvMoney(s.fundingMax)} it can use` : '', fundTip)}
       ${kpi('At once', `<b>${s.concurrent ?? d.concurrent ?? '–'}</b>`, s.concurrent === 1 ? 'project at a time' : 'projects at a time', 'Maximum concurrent projects')}
-      ${kpi('Researched', `<b>${d.researched ?? '–'}</b>`, d.visible ? `of ${d.visible} you can see` : '', 'Projects researched, out of the ones in your research tree')}
+      <button type="button" class="kpi rvkpi rvstkpi" data-rvstations title="Your research stations and the places with research bonuses"><span>Research stations</span><b>${st.length}</b><small>${st.length ? `${rvN(stRes)} research` : 'none yet'}</small></button>
       <div class="kpi rvkpi rvtrend"><span>Over time</span>${rvSpark()}<small>research a year</small></div>
     </div>
     ${bonuses ? `<div class="rvbonuses"><span class="seglbl">Research bonuses</span>${bonuses}</div>` : ''}
@@ -9351,10 +9376,10 @@ function rvCard(r) {
 }
 
 /** What you look up rather than act on: stations, recent projects, what only you know, best components (folded). */
-function rvRef(d) {
-  const out = [];
+/** The stations' modal: each station a card (where, its research, what it is on, the place's bonus), then the places with bonuses. */
+function rvRenderStations() {
+  const d = rvData || {};
   const st = d.stations || [], tg = d.targets || [];
-  // Each station a card: where it is, its research, what it is on, the place's bonus
   const stCard = s => `<div class="rvcard rvstcard">
       <div class="rvch"><button type="button" class="rvname" data-rvgo="ship:${s.id}" title="Go to it in the game">${esc(s.name)}</button>${s.building ? '<span class="tag">being built</span>' : ''}</div>
       <div class="rvfacts mut">${esc([s.site, s.system].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · '))}</div>
@@ -9362,23 +9387,24 @@ function rvRef(d) {
       ${s.project ? `<div class="rvfacts"><span class="mut">Working on</span> <button type="button" class="reflink" data-rvopen="${s.projectId}">${esc(s.project)}</button></div>` : ''}
       ${(s.bonuses || []).length ? `<div class="rvfacts good">${s.bonuses.map(esc).join(' · ')}</div>` : ''}
     </div>`;
-  out.push(rvPanel('Research stations', 'var(--s3)', '',
-    (st.length ? `<div class="rvqueue">${st.map(stCard).join('')}</div>` : '<div class="ovempty">No research stations.</div>')
-    + (tg.length ? `<h5 class="rvh5">Places with research bonuses</h5>${tg.map(t => `<div class="rvst"><button type="button" class="reflink" data-rvgo="orb:${t.id}">${esc(t.name)}</button><small class="mut">${esc(t.system || '')}${t.queued ? ' · station ordered' : ''}</small>${(t.bonuses || []).length ? `<small class="good">${t.bonuses.map(esc).join(' · ')}</small>` : ''}</div>`).join('')}` : '')));
+  $('rvStBody').innerHTML = (st.length ? `<div class="rvcards rvstcards">${st.map(stCard).join('')}</div>` : '<div class="ovempty">No research stations.</div>')
+    + (tg.length ? `<h5 class="rvh5">Places with research bonuses</h5><div class="rvsts">${tg.map(t => `<div class="rvst"><button type="button" class="reflink" data-rvgo="orb:${t.id}">${esc(t.name)}</button><small class="mut">${esc(t.system || '')}${t.queued ? ' · station ordered' : ''}</small>${(t.bonuses || []).length ? `<small class="good">${t.bonuses.map(esc).join(' · ')}</small>` : ''}</div>`).join('')}</div>` : '')
+    + '<div class="mactions rvstfoot"><button type="button" class="ovlink" data-rvbases title="The bases on the Ships page, research ones only">Show in Bases →</button></div>';
+}
+
+/**
+ * Recently researched, at the foot of the available projects: the rare ones (no empire met knows them, worth something
+ * in a trade) marked. With no empire met there is nobody to compare with, so nothing is marked.
+ */
+function rvRecent(d) {
   const latest = (d.items || []).filter(r => r.state === 'latest');
-  if (latest.length) out.push(rvPanel('Recently researched', 'var(--mut)', '', `<div class="rvchips">${latest.map(r => `<button type="button" class="refopen" data-refopen="research:${r.id}" title="${esc(plain(r.benefit || ''))}">${esc(r.name)}</button>`).join('')}</div>`));
-  const unc = d.uncommon || [];
-  // No empire met knows any project shown here: nobody to compare with, so the game's list is just the recent ones.
   const compared = (d.items || []).some(r => r.others > 0 || r.common);
-  if (unc.length && !compared) out.push(rvPanel('Only you know', 'var(--s5)', '', '<div class="ovempty">No empire you have met to compare with yet.</div>'));
-  else if (unc.length) out.push(rvPanel('Only you know', 'var(--s5)', '', `<div class="rvchips">${unc.map(u => `<button type="button" class="refopen" data-refopen="research:${u.id}" title="Recently researched and rare among the empires: worth something in a trade">${esc(u.name)}</button>`).join('')}</div>`));
-  const best = d.best || [];
-  if (best.length) {
-    const open = rvFold.has('#best');
-    out.push(rvPanel('Best components', 'var(--s4)', `<button type="button" class="rvfoldbtn" data-rvfold="#best">${open ? 'Hide' : `Show ${best.length}`}</button>`,
-      open ? `<table class="rvbest"><tbody>${best.map(b => `<tr><td class="mut">${esc(b.categoryText)}</td><td><button type="button" class="refopen" data-refopen="component:${b.id}">${esc(b.name)}</button></td></tr>`).join('')}</tbody></table>` : '', 'rvbestp'));
-  }
-  return out.join('');
+  const rare = new Set(compared ? (d.uncommon || []).map(u => u.id) : []);
+  const groupOf = r => r.group || (d.items || []).find(x => x.id === r.id)?.group || 'Other';
+  const list = [...latest, ...(compared ? (d.uncommon || []).filter(u => !latest.some(r => r.id === u.id)) : [])]
+    .filter(r => rvGroup === 'all' || groupOf(r) === rvGroup);
+  if (!list.length) return '';
+  return `<h5 class="rvrecenth">Recently researched</h5><div class="rvchips rvrecent">${list.map(r => `<span class="rvrc"><button type="button" class="refopen" data-refopen="research:${r.id}" title="${esc(plain(r.benefit || ''))}">${esc(r.name)}</button>${rare.has(r.id) ? '<span class="tag" title="Recently researched and rare among the empires: worth something in a trade">only you know</span>' : ''}</span>`).join('')}</div>`;
 }
 
 /**
@@ -9471,7 +9497,7 @@ function renderResearch() {
   const gAvail = rvGroup === 'all' ? allNext.length : allNext.filter(r => groupOf(r) === rvGroup).length;
   const dSub = [`<span>${gAvail} available</span>`, `<span>${gDone}/${gSeen} researched</span>`, gi?.bonus ? `<span class="good" title="Research speed in this group">${rvPct(gi.bonus)}</span>` : ''].filter(Boolean).join('<span class="sep"> · </span>');
   const body = isTable ? rvTreeBlocks(d, q, byOrder)
-    : cards ? `<div class="rvcards">${cards}</div>` : rvEmpty(q, allNext, [...active, ...queued].filter(r => rvGroup !== 'all' && groupOf(r) === rvGroup));
+    : (cards ? `<div class="rvcards">${cards}</div>` : rvEmpty(q, allNext, [...active, ...queued].filter(r => rvGroup !== 'all' && groupOf(r) === rvGroup))) + (q ? '' : rvRecent(d));
   $('rvAvail').innerHTML = `<article class="dipdetail rvdetail"><div class="dh"><div><h3>${esc(rvGroup === 'all' ? 'All groups' : rvGroup)}</h3><p>${dSub}</p></div>${viewSeg}${foldAll}</div>${body}</article>`;
 
   // The queue and the game's pick, then what you look up
@@ -9487,7 +9513,8 @@ function renderResearch() {
         ? rvQCard({ ...r, state: 'rec', order: null, crashCost: null }, { acts: false, note: '<div class="rvfacts mut">already queued</div>' })
         : rvQCard({ ...r, state: r.state || 'next' })}</div>`));
   }
-  $('rvSide').innerHTML = side.join('') + rvRef(d);
+  $('rvSide').innerHTML = side.join('');
+  if (!$('rvStModal').hidden) rvRenderStations();
   rvPathRefresh(d);
 }
 
@@ -9525,13 +9552,19 @@ async function rvQueue(ids, mode) {
 }
 
 document.addEventListener('click', e => {
-  const root = e.target.closest('#tab-research, #rvPathModal');
+  const root = e.target.closest('#tab-research, #rvPathModal, #rvStModal');
   if (!root) return;
   const q = e.target.closest('[data-rvq]');
   if (q) { rvQueue([+q.dataset.rvq], q.dataset.mode || 'append'); return; }
   if (e.target.closest('[data-rvqpath]') && rvPath) { rvQueue((rvPath.items || []).filter(s => s.state === 'path').map(s => s.id), 'append'); return; }
   const g = e.target.closest('[data-rvgroup]');
   if (g) { rvGroup = rvGroup === g.dataset.rvgroup && g.classList.contains('rvgrow') ? 'all' : g.dataset.rvgroup; lsSet('overview.rvGroup', rvGroup); rvSig = ''; renderResearch(); return; }
+  if (e.target.closest('[data-rvstations]')) { rvRenderStations(); $('rvStModal').hidden = false; return; }
+  if (e.target.closest('[data-rvbases]')) {
+    closeRvSt();
+    goTab('ships', () => { shipMode = 'bases'; baseTypeFilter.clear(); baseTypeFilter.add('research'); renderShips(); })();
+    return;
+  }
   const vw = e.target.closest('[data-rvview]');
   if (vw) { rvView = vw.dataset.rvview; lsSet('overview.rvView', rvView); rvSig = ''; renderResearch(); return; }
   const fa = e.target.closest('[data-rvfoldall]');
