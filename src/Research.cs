@@ -75,10 +75,12 @@ internal static class ResearchView
     /// <summary>The numbers of the game's research panel, for the dashboard too (cheap: the game's cached values).</summary>
     public static object Points(Empire empire)
     {
-        float actual = Safe(() => empire.CalculateResearchPoints(true, true, out _, out _, out _, out _, out _));
+        // The gap between the two is funding: labs only work as far as research is funded (2026-12-03: funding
+        // 1,102 of the 1,440 it can use, actual 79.8 of 84; CalculateUnutilizedResearchFromFunding gave 0).
+        float funding = 0, fundingMax = 0;
+        float actual = Safe(() => empire.CalculateResearchPoints(true, true, out _, out _, out funding, out fundingMax, out _));
         float potential = Safe(() => empire.CalculateResearchPointsMaximum(true));
-        float unused = Safe(() => empire.CalculateUnutilizedResearchFromFunding(true));
-        return new { potential = Num(potential), actual = Num(actual), unfunded = Num(unused) };
+        return new { potential = Num(potential), actual = Num(actual), funding = Num(funding), fundingMax = Num(fundingMax) };
     }
 
     private static object Build(Galaxy galaxy, Empire empire)
@@ -174,7 +176,9 @@ internal static class ResearchView
             }
             if (g.bonus == 0 && cat != ComponentCategory.Undefined)
             {
-                g.bonus = Safe(() => empire.CalculateResearchBonusesForCategory(cat, true, true));
+                // A factor (1.2 = +20%, the general +20% included).
+                float factor = Safe(() => empire.CalculateResearchBonusesForCategory(cat, true, true));
+                g.bonus = factor > 0 ? factor - 1f : 0f;
             }
             perGroup[gname] = g;
         }
@@ -194,7 +198,10 @@ internal static class ResearchView
         }
         else if (recommendedId < 0 || (DateTime.UtcNow - recommendedAt).TotalSeconds > 10)
         {
-            var pick = Safe(() => empire.SelectNextResearchProject(research.NextProjects, false, false, true));
+            // Only from what is not queued yet: given the queue, the game picks the project already being researched.
+            var candidates = Safe(() => research.NextProjects?.GetProjectsNotInList(research.ResearchQueue)) ?? Safe(() => research.NextProjects);
+            var pick = Safe(() => empire.SelectNextResearchProject(candidates, false, false, true));
+            Log.Info($"Research recommended (game's pick from {candidates?.Count ?? 0} not queued): {Safe(() => pick?.Definition?.Name) ?? "none"}");
             recommendedId = pick?.ResearchProjectId ?? -1;
             recommendedAt = DateTime.UtcNow;
         }
@@ -225,7 +232,8 @@ internal static class ResearchView
                 building = Safe(() => s.IsUnderConstructionOrRepair) ? true : (bool?)null,
                 project = assigned == null ? null : Safe(() => assigned.Definition?.Name),
                 projectId = assigned?.ResearchProjectId,
-                bonuses = Texts(Safe(() => s.Bonuses), b => Bonus.ResearchTypes.Contains(b.Type)),
+                // The place's research bonus the station uses (the base panel's; Ship.Bonuses has none).
+                bonuses = Texts(Safe(() => s.GetOrbBonusesForBase(empire, false)), b => Bonus.ResearchTypes.Contains(b.Type)),
             });
         }
         var queuedTargets = Copy(Safe(() => empire.QueuedResearchTargets)).Select(o => o.OrbId).ToHashSet();
@@ -369,7 +377,7 @@ internal static class ResearchView
             stationId = station?.ShipId,
             others = NonZero(others),
             common = common > 1.0001f ? Num(common) : null,
-            initiation = Safe(() => init != null && init.HasPrice ? TextHelper.ResolveDescription(init, ", ") : null),
+            initiation = Safe(() => init != null && init.HasPrice && !p.InitiationCostPaid ? TextHelper.ResolveDescription(init, ", ") : null),
             repeat = repeatLimit != 0 ? repeat : (int?)null,
             repeatLimit = repeatLimit != 0 ? repeatLimit : (int?)null,
             benefit = Text(Safe(() => p.ResolveBenefitDescription(galaxy, "\n"))),
@@ -396,6 +404,23 @@ internal static class ResearchView
             }
             var tree = Tree();
             var path = Copy(Safe(() => research.ResolveShortestPathToProjectFromResearched(target, galaxy, empire, false, true, true, true)));
+            string how = "visible";
+            if (path.Count == 0 && !Safe(() => target.Researched))
+            {
+                path = Copy(Safe(() => research.ResolveShortestPathToProjectFromResearched(target, galaxy, empire, false, true, false, true)));
+                how = "any";
+            }
+            // A project available now has no steps before it: the game gives an empty path for it.
+            if (path.Count == 0 && !Safe(() => target.Researched)
+                && Copy(Safe(() => research.NextProjectsIncludingQueued)).Any(p => p.ResearchProjectId == id))
+            {
+                path.Add(target);
+                how = "available now";
+            }
+            if (path.Count > 0 && !path.Any(p => p.ResearchProjectId == id) && !Safe(() => target.Researched))
+            {
+                path.Add(target);
+            }
             var queue = Copy(Safe(() => research.ResearchQueue)).Select(q => (int)q.ResearchProjectId).ToList();
             int concurrent = Safe(() => empire.ConcurrentResearchProjects);
             var steps = path.Select(p =>
@@ -405,7 +430,7 @@ internal static class ResearchView
                 return Row(galaxy, empire, research, tree, p, state, pos >= 0 ? pos + 1 : null, true);
             }).ToList();
             bool targetIncluded = path.Any(p => p.ResearchProjectId == id);
-            Log.Info($"Research path to {Safe(() => target.Definition?.Name)}: {path.Count} steps (target included {targetIncluded}): {string.Join(" > ", path.Select(p => Safe(() => p.Definition?.Name)))}");
+            Log.Info($"Research path to {Safe(() => target.Definition?.Name)} ({how}): {path.Count} steps (target included {targetIncluded}):{string.Join(" > ", path.Select(p => Safe(() => p.Definition?.Name)))}");
             return new
             {
                 loaded = true,
@@ -473,11 +498,28 @@ internal static class ResearchView
         }
         empire.ExecuteTaskSetResearchQueue(list);
         var after = Copy(research.ResearchQueue);
-        Log.Info($"Research queue {mode} [{string.Join(", ", ids)}]: asked {list.Count} → now {after.Count}: {string.Join(" > ", after.Select(p => Safe(() => p.Definition?.Name)))}"
-            + (skipped.Count > 0 ? $"; skipped {string.Join(", ", skipped)}" : ""));
+        string how = "task";
+        if (!SameOrder(after, result))
+        {
+            // Seen in 0.8.1: the task left the queue as it was. The list is the game's own, the one its screen shows.
+            how = "list";
+            var queueList = research.ResearchQueue;
+            queueList.Clear();
+            foreach (var p in result)
+            {
+                queueList.Add(p);
+            }
+            after = Copy(research.ResearchQueue);
+        }
+        bool done = SameOrder(after, result);
+        Log.Info($"Research queue {mode} [{string.Join(", ", ids)}] by {how}: asked {list.Count} → now {after.Count}: {string.Join(" > ", after.Select(p => Safe(() => p.Definition?.Name)))}"
+            + (skipped.Count > 0 ? $"; skipped {string.Join(", ", skipped)}" : "") + (done ? "" : " (not as asked)"));
         Invalidate();
-        return new { done = true, queue = after.Count, skipped };
+        return new { done, queue = after.Count, skipped, error = done ? null : "The game kept its queue as it was" };
     }
+
+    private static bool SameOrder(List<ResearchProject> a, List<ResearchProject> b) =>
+        a.Count == b.Count && a.Select(p => p.ResearchProjectId).SequenceEqual(b.Select(p => p.ResearchProjectId));
 
     private static ResearchProject Project(ResearchSystem research, int id) =>
         Copy(Safe(() => research.Projects)).FirstOrDefault(p => p.ResearchProjectId == id);
@@ -509,6 +551,10 @@ internal static class ResearchView
 
     private sealed record GroupDef(string name, List<string> categories);
 
+    /// <summary>The tree's first group, "all projects": its only category is Undefined.</summary>
+    private static bool IsAllGroup(IEnumerable<ComponentCategory> categories) =>
+        Copy(categories).All(c => c == ComponentCategory.Undefined);
+
     private static List<GroupDef> Groups(ResearchTree tree)
     {
         var list = new List<GroupDef>();
@@ -516,6 +562,10 @@ internal static class ResearchView
         var names = Safe(() => tree?.GroupCategoryNames);
         for (int i = 0; cats != null && i < cats.Count; i++)
         {
+            if (cats[i] == null || IsAllGroup(cats[i]))
+            {
+                continue;
+            }
             string name = names != null && i < names.Count ? names[i] : null;
             list.Add(new GroupDef(string.IsNullOrWhiteSpace(name) ? $"Group {i + 1}" : name, Copy(cats[i]).Select(c => c.ToString()).ToList()));
         }
@@ -529,11 +579,12 @@ internal static class ResearchView
     private static (string name, ComponentCategory category) GroupOf(Galaxy galaxy, ResearchTree tree, ResearchProject p)
     {
         var cat = Safe(() => p.Definition?.GetFirstComponentCategory(galaxy) ?? ComponentCategory.Undefined);
-        if (tree != null)
+        // A project with no component category would land in the tree's "all projects" group (its only category is Undefined).
+        if (tree != null && cat != ComponentCategory.Undefined)
         {
             string name = null;
             var group = Safe(() => tree.GetGroupCategory(cat, out name));
-            if (!string.IsNullOrWhiteSpace(name))
+            if (!string.IsNullOrWhiteSpace(name) && group != ComponentCategory.Undefined)
             {
                 return (name, cat);
             }
@@ -541,7 +592,7 @@ internal static class ResearchView
             var names = Safe(() => tree.GroupCategoryNames);
             for (int i = 0; cats != null && names != null && i < cats.Count && i < names.Count; i++)
             {
-                if (cats[i] != null && (cats[i].Contains(cat) || cats[i].Contains(group)))
+                if (cats[i] != null && !IsAllGroup(cats[i]) && (cats[i].Contains(cat) || cats[i].Contains(group)))
                 {
                     return (names[i], cat);
                 }

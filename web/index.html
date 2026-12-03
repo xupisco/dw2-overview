@@ -918,7 +918,8 @@
   .rvst:first-child { border-top: 0; }
   .rvh5 { margin: 0; padding: 10px 12px 2px; color: var(--mut); font: 600 12px var(--cond); letter-spacing: .08em; text-transform: uppercase; }
   .rvbest { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .rvbest td { padding: 4px 12px; border-top: 1px solid var(--line); background: none !important; }
+  .rvbest { table-layout: fixed; }
+  .rvbest td { padding: 4px 12px; border-top: 1px solid var(--line); background: none !important; white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
   .rvbest tr:first-child td { border-top: 0; }
   .chrow { grid-template-columns: 1fr auto; }
   .chrow .chrole { font-size: 12px; color: var(--mut); text-align: right; align-self: center; }
@@ -4731,7 +4732,7 @@ function attentionItems() {
   // Output below what the empire could research, as the research panel shows the two (the gap is funding the game could not give).
   const rp = ov.researchPoints;
   if (rp && rp.potential > 0 && rp.actual != null && rp.potential - rp.actual > Math.max(0.5, rp.potential * 0.02))
-    add('warn', 'Research below its potential', `${rvN(rp.actual)} of ${rvN(rp.potential)} a year${rp.unfunded > 0.05 ? ` · ${rvN(rp.unfunded)} unfunded` : ''}`, 'Research', goTab('research'));
+    add('warn', 'Research below its potential', `${rvN(rp.actual)} of ${rvN(rp.potential)} a year${rp.fundingMax > 0 && rp.funding < rp.fundingMax - 0.5 ? ` · funding ${money0(rp.funding)} of ${money0(rp.fundingMax)}` : ''}`, 'Research', goTab('research'));
   const idleShips = ovIdleShips();
   if (idleShips.length) add('warn', `${idleShips.length} idle ship${idleShips.length > 1 ? 's' : ''}`, idleShips.slice(0, 4).map(s => s.name).join(', ') + (idleShips.length > 4 ? '…' : '') + (ovHideFreighters ? ' (freighters hidden)' : ''), 'Ships',
     goTab('ships', () => { shipMode = 'all'; shipBucketFilter.clear(); shipBucketFilter.add('idle'); renderShips(); }));
@@ -8902,7 +8903,9 @@ function rvTop(d) {
   const s = d.summary || {};
   const gap = s.potential != null && s.actual != null ? s.potential - s.actual : null;
   const short = gap != null && gap > Math.max(0.5, (s.potential || 0) * 0.01);
-  const why = short ? (s.unfunded > 0.05 ? `${rvN(s.unfunded)} a year unfunded` : `${rvN(gap)} below the potential`) : 'at its potential';
+  // The labs work as far as research is funded: the gap is funding below what they could use.
+  const underFunded = s.funding != null && s.fundingMax > 0 && s.funding < s.fundingMax - 0.5;
+  const why = short ? (underFunded ? `${rvN(gap)} short: funding ${Math.round(s.funding / s.fundingMax * 100)}%` : `${rvN(gap)} below the potential`) : 'at its potential';
   const fundTip = [`Funding used ${rvMoney(s.funding)} of the most it can use, ${rvMoney(s.fundingMax)}`, s.fundingAvailable != null ? `available ${rvMoney(s.fundingAvailable)}` : '',
     s.costPerPoint ? `cost per research point ${fmt.num(s.costPerPoint)}` : ''].filter(Boolean).join(' · ');
   const kpi = (label, value, sub, tip, cls = '') => `<div class="kpi rvkpi ${cls}" title="${esc(tip || '')}"><span>${label}</span>${value}<small>${sub || ''}</small></div>`;

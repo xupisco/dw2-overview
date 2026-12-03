@@ -1735,7 +1735,8 @@ window.OV_PT = {
   "The game did not answer": "O jogo não respondeu",
   "A scientist can make a breakthrough on": "Um cientista pode fazer um avanço em",
   "A scientist can recover the critical failure on": "Um cientista pode recuperar a falha crítica em",
-  "Your research as the game works it out. Click a project's name to open it in the game's research screen; Queue and ✕ change the game's queue. Pick any project under Path to see the steps to it.": "A sua pesquisa como o jogo a calcula. Clique no nome de um projeto para abri-lo na tela de pesquisa do jogo; Enfileirar e ✕ mudam a fila do jogo. Escolha qualquer projeto em Caminho para ver os passos até ele."
+  "Your research as the game works it out. Click a project's name to open it in the game's research screen; Queue and ✕ change the game's queue. Pick any project under Path to see the steps to it.": "A sua pesquisa como o jogo a calcula. Clique no nome de um projeto para abri-lo na tela de pesquisa do jogo; Enfileirar e ✕ mudam a fila do jogo. Escolha qualquer projeto em Caminho para ver os passos até ele.",
+  "The game kept its queue as it was": "O jogo manteve a fila como estava"
  },
  "patterns": [
   [
@@ -3801,6 +3802,14 @@ window.OV_PT = {
   [
    "([^·]+) · Shadow Net( ·)?",
    "$1 · ShadowNet$2"
+  ],
+  [
+   "([\\d.,]+) short: funding (\\d+)%",
+   "$1 a menos: financiamento em $2%"
+  ],
+  [
+   "funding ([\\d,]+) of ([\\d,]+)",
+   "financiamento $1 de $2"
   ],
   [
    "(.+): (\\d+) of the (\\d+) projects you can see\\. Click to show only it below\\.",
