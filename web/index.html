@@ -908,6 +908,7 @@
   .rvsidecol { grid-area: side; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .rvcost { font-size: 12px; color: var(--mut); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .rvcost .lchip { font-size: 12px; }
+  .rvcost .rvbr { flex-basis: 100%; height: 0; }
   .rvcols { display: grid; grid-template-columns: 250px minmax(0, 1fr) 380px; grid-template-areas: "groups avail side"; gap: 12px; margin-top: 12px; align-items: start; }
   #rvGroups { grid-area: groups; min-width: 0; }
   #rvAvail { grid-area: avail; min-width: 0; }
@@ -9222,8 +9223,8 @@ function rvTreeBlocks(d, q, byOrder, head) {
       ${alts.length ? `<div class="rvfacts"><span class="mut">or after</span> ${links(alts)}</div>` : ''}
       ${needs.length ? `<div class="rvfacts"><span class="mut">also needs</span> ${links(needs)}</div>` : ''}
       ${(r.problems || []).length ? `<div class="rvfacts warnt">${r.problems.map(esc).join(' · ')}</div>` : ''}
-      ${rvCost(r.initiation)}
-      ${rvCrash(r)}</div>
+      ${rvCrash(r)}
+      ${rvCost(r.initiation)}</div>
       <div class="rvtdcol">${rvGives(r, 99)}</div>
       <div class="rvcact">${rvActs({ ...r, state: r.state === 'next' ? '' : r.state }, { pin: true })}</div>
     </div></div></td></tr>`;
@@ -9333,6 +9334,9 @@ function rvCost(text) {
     const m = /^([\d.,]+)\s+(.+)$/.exec(part.trim());
     return m && resCat.has(m[2]) ? resPill(m[2], m[1]) : `<span>${esc(part.trim())}</span>`;
   });
+  // The resources start a line of their own, as on the cards
+  const first = parts.findIndex(p => !p.startsWith('<span>'));
+  if (first > 0) parts.splice(first, 0, '<i class="rvbr"></i>');
   return `<div class="rvcost" title="Paid when the project starts"><span>To start:</span>${parts.join('')}</div>`;
 }
 
