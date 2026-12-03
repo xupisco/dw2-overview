@@ -9144,7 +9144,7 @@ const chWhere = c => c.destination
 // From /api/researchview (the mod reads the game's own calculations). With an older mod the page falls back to
 // the plain table of /api/research (rvOld).
 let rvData = null, rvOld = false, rvSig = '', rvGroup = lsGet('overview.rvGroup', 'all'), rvPath = null, rvPathId = -1, rvPathSig = '';
-let rvFold = new Set(), rvCatAsked = false, rvShortText = '', rvView = lsGet('overview.rvView', 'cards');
+let rvFold = new Set(), rvCatAsked = false, rvShortText = '', rvView = lsGet('overview.rvView', 'table');
 try { const f = JSON.parse(localStorage.getItem('overview.rvFold')); if (Array.isArray(f)) rvFold = new Set(f); } catch (e) { }
 /** Research points: whole numbers from 100 on, one decimal below. */
 const rvN = v => v == null ? '–' : Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : String(+v.toFixed(1));
