@@ -9632,7 +9632,7 @@ function renderResearch() {
       : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>'}</button>`;
   // Cards (what can be queued now) or the table (the whole tree, indented under each project's parent)
   // What the block shows (not how): what can be started now, or the whole tree
-  const viewSeg = `<span class="seg rvviewseg" title="What can be started now, or the whole tree">${[['cards', 'Available'], ['table', 'Tree']].map(([k, l]) => `<button type="button" data-rvview="${k}" class="${rvView === k ? 'on' : ''}">${l}</button>`).join('')}</span>`;
+  const viewSeg = `<span class="seg rvviewseg" title="The whole tree, or what can be started now">${[['table', 'Tree'], ['cards', 'Available']].map(([k, l]) => `<button type="button" data-rvview="${k}" class="${rvView === k ? 'on' : ''}">${l}</button>`).join('')}</span>`;
   const gi = groups.find(g => g.name === rvGroup);
   const gDone = rvGroup === 'all' ? groups.reduce((t, g) => t + (g.researched || 0), 0) : gi?.researched ?? 0;
   const gSeen = rvGroup === 'all' ? groups.reduce((t, g) => t + (g.seen || 0), 0) : gi?.seen ?? 0;
