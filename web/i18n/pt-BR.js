@@ -1755,6 +1755,8 @@ window.OV_PT = {
   "Gives:": "Libera:",
   "In the queue": "Na fila",
   "Open in the Codex": "Abrir no Codex",
+  "Open in the Codex ›": "Abrir no Codex ›",
+  "Open it on the Codex page": "Abrir na página do Codex",
   "Nothing available in this group outside the queue.": "Nada disponível neste grupo fora da fila.",
   "In the queue:": "Na fila:",
   "Research tree": "Árvore de pesquisa",

@@ -1807,6 +1807,7 @@
   .refhide.on { background: var(--acc-d); color: var(--acc); }
   .refitem .rt small.note-critical { color: var(--bad); } .refitem .rt small.note-low { color: var(--warn); } .refitem .rt small.note-researching, .refitem .rt small.note-your { color: var(--acc); }
   .refdetail { background: var(--panel); padding: 14px 18px 18px; min-height: 200px; min-width: 0; }
+  .refdetail.rvcompbox { background: none; padding: 0; min-height: 0; }
   .refdetail h3 { margin: 4px 0 6px; font: 600 24px var(--cond); letter-spacing: .02em; }
   .refdetail h4 { margin: 18px 0 6px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
   .refdetail h5 { margin: 14px 0 4px; font: 600 15px var(--cond); letter-spacing: .03em; color: var(--tx); }
@@ -5392,7 +5393,10 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-refopen], [data-refname]');
   if (!b) return;
   e.preventDefault(); e.stopPropagation();
-  if (b.dataset.refopen) { openReference(b.dataset.refopen); return; }
+  if (b.dataset.refopen) {
+    if (b.dataset.refopen.startsWith('component:') && b.closest('#tab-research, #rvPathModal, #rvStModal')) { rvOpenComp(b.dataset.refopen); return; }
+    openReference(b.dataset.refopen); return;
+  }
   const [kind, name] = b.dataset.refname.split('|');
   if (!(await loadRefCatalog())) { notice('The Codex needs the newer mod in the game'); return; }
   const entry = refEntries.find(x => x.kind === kind && x.title.toLowerCase() === String(name).toLowerCase());
@@ -9466,9 +9470,12 @@ function rvCard(r) {
  * The stations' modal, one a line as the path's steps: the station, where it is and what it is on; the place's bonus;
  * its research at the right. Then the places with a bonus, the same way.
  */
-let rvStMode = 'stations';
+let rvStMode = 'stations', rvStComp = null, rvStCompShown = null;
 function rvRenderStations() {
   const d = rvData || {};
+  $('rvStTitle').hidden = rvStMode === 'comp';
+  if (rvStMode === 'comp') return rvRenderComp();
+  rvStCompShown = null;
   if (rvStMode === 'best') return rvRenderBest(d);
   $('rvStTitle').textContent = 'Research stations';
   const st = d.stations || [], tg = d.targets || [];
@@ -9491,6 +9498,23 @@ function rvRenderStations() {
   $('rvStBody').innerHTML = (st.length ? `<div class="rvstrows">${st.map(stRow).join('')}</div>` : '<div class="ovempty">No research stations.</div>')
     + (tg.length ? `<h5 class="rvh5">Places with research bonuses</h5><div class="rvstrows">${tg.map(tgRow).join('')}</div>` : '')
     + '<div class="mactions rvstfoot"><button type="button" class="ovlink" data-rvbases title="The bases on the Ships page, research ones only">Show in Bases →</button></div>';
+}
+/** A component as the Codex tells it, without leaving the Research page (drawn once: the page's refresh keeps its scroll). */
+function rvRenderComp() {
+  if (rvStCompShown === rvStComp) return;
+  const e = refEntries.find(x => x.key === rvStComp);
+  if (!e) return;
+  rvStCompShown = rvStComp;
+  $('rvStMeta').textContent = '';
+  $('rvStBody').innerHTML = `<div class="refdetail rvcompbox">${refComponent(e.obj)}</div>`
+    + `<div class="mactions rvstfoot"><button type="button" class="ovlink" data-rvcodex="${esc(e.key)}" title="Open it on the Codex page">Open in the Codex ›</button></div>`;
+  $('rvStBody').scrollTop = 0;
+}
+async function rvOpenComp(key) {
+  if (!(await loadRefCatalog()) || !refEntries.some(x => x.key === key)) { openReference(key); return; }
+  rvStMode = 'comp'; rvStComp = key;
+  rvRenderStations();
+  $('rvStModal').hidden = false;
 }
 /** The best component of each kind your empire has, as the game picks them for its designs: a click opens it in the Codex. */
 function rvRenderBest(d) {
@@ -9688,6 +9712,8 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-rvgroup]');
   if (g) { rvGroup = rvGroup === g.dataset.rvgroup && g.classList.contains('rvgrow') ? 'all' : g.dataset.rvgroup; lsSet('overview.rvGroup', rvGroup); rvSig = ''; renderResearch(); return; }
   if (e.target.closest('[data-rvstations]')) { rvStMode = 'stations'; rvRenderStations(); $('rvStModal').hidden = false; return; }
+  const cx = e.target.closest('[data-rvcodex], #rvStModal [data-ref]');
+  if (cx) { const key = cx.dataset.rvcodex || cx.dataset.ref; if (key.startsWith('component:')) { rvOpenComp(key); return; } openReference(key); return; }
   if (e.target.closest('[data-rvbases]')) {
     closeRvSt();
     goTab('ships', () => { shipMode = 'bases'; baseTypeFilter.clear(); baseTypeFilter.add('research'); renderShips(); })();
