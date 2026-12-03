@@ -369,8 +369,7 @@
   "The project the game's Recommend next project picks": "O projeto que o botão Recomendar próximo projeto do jogo escolhe",
   "About when it ends": "Mais ou menos quando termina",
   "About when it ends, the queue one after another": "Mais ou menos quando termina, a fila um depois do outro",
-  "on board": "a bordo",
-  "Not in the stock until it is unloaded": "Fora do estoque até ser descarregado"
+  "Not counted in the stock": "Não conta no estoque"
  },
  "patterns": [
   [
