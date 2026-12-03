@@ -924,6 +924,38 @@
   #rvSide .ovhead .rvhx { font: 12px Barlow, system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: var(--mut); }
   /* Researching: the column's title, as the middle block's (h3) */
   #rvSide .rvnow .ovhead > span:first-child { font: 600 24px var(--cond); letter-spacing: .02em; text-transform: none; color: var(--tx); }
+  /* Best components, in the bar: a shade lighter than the path's field beside it, so it reads as a button */
+  #rvBestBtn { background: var(--panel-h); color: var(--tx); }
+  #rvBestBtn:hover { background: var(--hover); }
+  /* The research line: a dot per project (the Chronicle's marker), joined by a line; dashed to the game's pick, not queued */
+  .rvtlist { list-style: none; margin: 4px 0 0; padding: 0; }
+  .rvtl { position: relative; padding: 0 0 16px 24px; display: flex; flex-direction: column; gap: 3px; }
+  .rvtl::before { content: ''; position: absolute; left: 4px; top: 10px; bottom: -4px; border-left: 2px solid var(--track); }
+  .rvtl:last-child::before { display: none; }
+  .rvtl:has(+ .rec)::before { border-left-style: dashed; }
+  .rvtl .rvdot { position: absolute; left: 0; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
+  .rvtl.rec .rvdot { background: var(--track); }
+  .rvtl.now .rvdot { animation: rvpulse 2.4s ease-in-out infinite; }
+  @keyframes rvpulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 60%, transparent); }
+    70% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--acc) 0%, transparent); }
+    100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 0%, transparent); }
+  }
+  @media (prefers-reduced-motion: reduce) { .rvtl.now .rvdot { animation: none; } }
+  /* The project researched now: the card's content, on the page */
+  .rvtl.now .rvqcard { background: none; padding: 0; box-shadow: none; }
+  .rvtl.now .rvqcard .rvcat { line-height: 18px; }
+  /* The queue and the game's pick: one line each, the buttons on hover */
+  .rvtlrow { display: flex; align-items: center; gap: 6px; min-width: 0; cursor: pointer; }
+  .rvtlrow .rvname { font: 600 15px var(--cond); text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rvtlrow .rvord { width: auto; padding: 0; }
+  .rvtlrow .rvacts { opacity: 0; transition: opacity .12s; }
+  .rvtl:hover .rvtlrow .rvacts, .rvtlrow .rvacts:focus-within { opacity: 1; }
+  @media (hover: none) { .rvtlrow .rvacts { opacity: 1; } }
+  .rvtl.rec .rvcat { line-height: 18px; }
+  .rvtl.rec .rvtlrow .rvname { color: var(--mut); }
+  .rvtl.rec .rvtlrow .rvacts { opacity: 1; }
+  .rvtldet { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
   #rvSide .rvqueue { padding: 0; }
   #rvSide .ovempty { padding: 0; }
   #rvSide .rvh5 { padding: 10px 0 0; letter-spacing: .1em; }
@@ -2935,6 +2967,7 @@ async function refresh() {
       const flow = eco.cashflowActual;
       // The game's clock, with play / pause (the game's own pause shortcut, as from the palette).
       const date = `<span class="cdate">${esc(info.starDateText || info.starDate)}</span>`;
+      curStarDate = info.starDate ?? null;
       const clock = info.paused
         ? `<button type="button" class="tool clockbtn paused" data-clock title="${info.autoPaused ? 'Paused by the game · resume · Space' : 'Resume the game · Space'}">${date}<span>▶</span></button>`
         : `<button type="button" class="tool clockbtn" data-clock title="Pause the game · Space">${date}<span>❚❚ ${info.speed != null ? `<b>×${+info.speed.toFixed(2)}</b>` : 'Running'}</span></button>`;
@@ -5694,6 +5727,9 @@ async function loadHistory(force) {
   return !h.incremental || (h.points || []).length > 0;
 }
 /** A star date as the game writes it: 2765.07 (year, month). */
+let curStarDate = null;
+/** About when, days from the game's date, as year.month. */
+const rvWhen = days => curStarDate == null || days == null ? '' : histDate(curStarDate + days * hist.yearUnits / 365);
 const histDate = d => { const y = d / hist.yearUnits; return `${Math.floor(y)}.${String(Math.min(12, Math.floor((y % 1) * 12) + 1)).padStart(2, '0')}`; };
 /** A resource at a recorded point, shaped like a row of /api/resources, so resStatus applies the tab's own rule. */
 function histRow(p, id) {
@@ -9202,7 +9238,7 @@ function rvQCard(r, opts = {}) {
   return `<div class="rvcard rvqcard${active ? ' active' : ''}">
     ${opts.top && acts ? `<div class="rvqtop">${head.includes('class="rvcat"') ? head.replace(/(<div class="rvcat">.*?<\/div>)/, (m) => m + acts) : head + acts}</div>` : head}
     ${active ? `<div class="pb rvpb"><i style="width:${pct}%"></i></div>` : ''}
-    <div class="rvfacts">${active ? `<b class="acc">${pct}%</b><span class="sep"> · </span>` : ''}${rvFacts(r)}</div>
+    <div class="rvfacts">${active ? `<b class="acc">${pct}%</b><span class="sep"> · </span>` : ''}${rvFacts(r)}${opts.when ? `<span class="sep"> · </span><span class="mut" title="About when it ends">until ${opts.when}</span>` : ''}</div>
     ${active ? rvCrash(r) : ''}
     ${(r.problems || []).length ? `<div class="rvfacts warnt">${r.problems.map(esc).join(' · ')}</div>` : ''}
     ${rvCost(r.initiation)}
@@ -9535,20 +9571,39 @@ function renderResearch() {
     : (cards ? `<div class="rvcards">${cards}</div>` : rvEmpty(q, allNext, [...active, ...queued].filter(r => rvGroup !== 'all' && groupOf(r) === rvGroup)));
   $('rvAvail').innerHTML = `<article class="dipdetail rvdetail"><div class="dh"><div><h3>${esc(rvGroup === 'all' ? 'All groups' : rvGroup)}</h3><p>${dSub}</p></div>${viewSeg}${foldAll}</div>${body}</article>${q ? '' : rvRecent(d)}`;
 
-  // The queue and the game's pick, then what you look up
-  const side = [];
+  // The column as a line in time: what is researched now (its dot pulses), the queue one after another with about
+  // when each ends, then the game's pick, dashed (not in the queue)
   const queueDays = [...active, ...queued].reduce((n, r) => n + (r.days || 0), 0);
-  side.push(rvPanel('Researching', 'var(--acc)', queued.length ? `<span class="rvhx mut" title="The queue's days added up, one after another">queue ≈ ${rvDays(queueDays)}</span>` : '',
-    `<div class="rvqueue">${active.length ? active.map(r => rvQCard(r, { top: true })).join('') : '<div class="ovempty warnt">Nothing is being researched: the queue is empty.</div>'}${queued.length ? `<h5 class="rvh5">In the queue</h5>${queued.map(r => rvQCard(r, { top: true })).join('')}` : ''}</div>`, 'rvnow'));
   const rec = d.recommended;
-  if (rec) {
+  let ends = 0;
+  const when = days => { ends += days || 0; return rvWhen(ends); };
+  const whenSpan = w => w ? `<span class="mut" title="About when it ends, the queue one after another">until ${w}</span>` : '';
+  const recTag = r => rec?.queued && rec.id === r.id ? '<span class="tag" title="The project the game\'s Recommend next project picks">the game\'s pick</span>' : '';
+  // A project of the queue on one line; a click opens what the cards tell
+  const qRow = r => {
+    const open = rvOpenRows.has(r.id);
+    const w = when(r.days);
+    return `<li class="rvtl${open ? ' open' : ''}"><i class="rvdot"></i>
+      <div class="rvtlrow" data-rvtlq="${r.id}"><span class="rvord">${r.order}</span><button type="button" class="rvname" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</button>${rvCodexBtn(r)}${recTag(r)}${rvActs(r, { pin: true })}</div>
+      <div class="rvtlsub rvfacts"><span>${rvDays(r.days)}</span>${w ? `<span class="sep"> · </span>${whenSpan(w)}` : ''}</div>
+      ${open ? `<div class="rvtldet">${r.group ? `<div class="rvcat">${esc(r.group)}</div>` : ''}${(r.problems || []).length ? `<div class="rvfacts warnt">${r.problems.map(esc).join(' · ')}</div>` : ''}${rvCost(r.initiation)}${rvGives(r, 6)}</div>` : ''}
+    </li>`;
+  };
+  const nowItem = r => `<li class="rvtl now"><i class="rvdot"></i>${rvQCard(r, { top: true, when: when(r.days) })}</li>`;
+  let recItem = '';
+  if (rec && !rec.queued) {
     const r = { ...(items.find(x => x.id === rec.id) || rec), id: rec.id, name: rec.name };
-    side.push(rvPanel('The game recommends', 'var(--s6)', '',
-      `<div class="rvqueue">${rec.queued
-        ? rvQCard({ ...r, state: 'rec', order: null, crashCost: null }, { acts: false, note: '<div class="rvfacts mut">already queued</div>' })
-        : rvQCard({ ...r, state: r.state || 'next' })}</div>`));
+    const open = rvOpenRows.has(r.id);
+    recItem = `<li class="rvtl rec${open ? ' open' : ''}"><i class="rvdot"></i>
+      <div class="rvcat">The game recommends</div>
+      <div class="rvtlrow" data-rvtlq="${r.id}"><button type="button" class="rvname" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</button>${rvCodexBtn(r)}${rvActs({ ...r, state: r.state || 'next' })}</div>
+      <div class="rvtlsub rvfacts">${rvFacts({ ...r, station: null })}</div>
+      ${open ? `<div class="rvtldet">${r.group ? `<div class="rvcat">${esc(r.group)}</div>` : ''}${rvCost(r.initiation)}${rvGives(r, 6)}</div>` : ''}
+    </li>`;
   }
-  $('rvSide').innerHTML = side.join('');
+  const line = active.map(nowItem).join('') + [...queued].sort((a, b) => (a.order || 0) - (b.order || 0)).map(qRow).join('') + recItem;
+  $('rvSide').innerHTML = rvPanel('Researching', 'var(--acc)', queued.length ? `<span class="rvhx mut" title="The queue's days added up, one after another">queue ≈ ${rvDays(queueDays)}</span>` : '',
+    (active.length ? '' : '<div class="ovempty warnt">Nothing is being researched: the queue is empty.</div>') + (line ? `<ol class="rvtlist">${line}</ol>` : ''), 'rvnow');
   if (!$('rvStModal').hidden) rvRenderStations();
   rvPathRefresh(d);
 }
@@ -9626,6 +9681,8 @@ document.addEventListener('click', e => {
   if (row && row.classList.contains('done') && row.classList.contains('kids') && !e.target.closest('button, a, [data-refopen], [data-rvfold]')) {
     const k = 't:' + row.dataset.rvrow; rvFold.has(k) ? rvFold.delete(k) : rvFold.add(k); lsSet('overview.rvFold', JSON.stringify([...rvFold])); rvSig = ''; renderResearch(); return;
   }
+  const tq = e.target.closest('[data-rvtlq]');
+  if (tq && !e.target.closest('button, a, [data-refopen]')) { const id = +tq.dataset.rvtlq; rvOpenRows.has(id) ? rvOpenRows.delete(id) : rvOpenRows.add(id); rvSig = ''; renderResearch(); return; }
   if (row && !row.classList.contains('done') && !e.target.closest('button, a, [data-refopen]')) {
     const id = +row.dataset.rvrow; rvOpenRows.has(id) ? rvOpenRows.delete(id) : rvOpenRows.add(id); rvSig = ''; renderResearch(); return;
   }

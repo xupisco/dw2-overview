@@ -1788,7 +1788,11 @@ window.OV_PT = {
   "Your best components": "Seus melhores componentes",
   "The best component of each kind your empire has": "O melhor componente de cada tipo que o seu império tem",
   "No components yet.": "Nenhum componente ainda.",
-  "research": "pesquisa"
+  "research": "pesquisa",
+  "the game's pick": "a escolha do jogo",
+  "The project the game's Recommend next project picks": "O projeto que o botão Recomendar próximo projeto do jogo escolhe",
+  "About when it ends": "Mais ou menos quando termina",
+  "About when it ends, the queue one after another": "Mais ou menos quando termina, a fila um depois do outro"
  },
  "patterns": [
   [
@@ -4774,6 +4778,10 @@ window.OV_PT = {
   [
    "([^·]+) · Story( ·)?",
    "$1 · História$2"
+  ],
+  [
+   "until ([\\d.]+)",
+   "até $1"
   ],
   [
    "Show (\\d+)",
