@@ -856,7 +856,7 @@
   .rvstr { font-size: 13px; }
   .rvstr b { font: 600 16px var(--cond); }
   .rvhgroup { margin-left: 10px; color: var(--mut); }
-  .rvtstack { display: flex; flex-direction: column; gap: 12px; }
+  .rvtstack { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; }
   .rvtable { table-layout: fixed; font-size: 13px; }
   .rvtable th { cursor: default; }
   .rvtable th:hover { color: var(--mut); }
@@ -9284,10 +9284,10 @@ function rvTreeBlocks(d, q, byOrder, head) {
       ${q ? '' : `<span class="caret">${open ? '▾' : '▸'}</span>`}<b>${esc(g)}</b>
       <span class="rvtcount">${avail ? `<span class="acc">${avail} available</span><span class="sep"> · </span>` : ''}<span class="mut">${done}/${nodes.length} researched</span></span>
       <i><span style="width:${nodes.length ? Math.round(done / nodes.length * 100) : 0}%"></span></i></div>`;
-    blocks.push(`<section class="ovpanel rvpanel rvtblock${busy ? '' : ' quiet'}">${head}${open ? table(rows) : ''}</section>`);
+    blocks.push(`<div class="rvtblock${busy ? '' : ' quiet'}">${head}${open ? table(rows) : ''}</div>`);
   }
   if (one) return rvPanel(head.title, 'var(--acc)', head.extra, blocks[0] || '<div class="ovempty">No projects.</div>');
-  return `<div class="rvtstack">${rvPanel(head.title, 'var(--acc)', head.extra, '')}${blocks.join('') || `<section class="ovpanel rvpanel"><div class="ovempty">${q ? 'Nothing matches the filter.' : 'No projects.'}</div></section>`}</div>`;
+  return rvPanel(head.title, 'var(--acc)', head.extra, blocks.length ? `<div class="rvtstack">${blocks.join('')}</div>` : `<div class="ovempty">${q ? 'Nothing matches the filter.' : 'No projects.'}</div>`);
 }
 
 /** One available project. */
