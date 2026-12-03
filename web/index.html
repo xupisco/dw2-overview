@@ -982,16 +982,18 @@
   /* An open line and its details held by one bar at the left, as the queue card being researched */
   .rvdetail .rvtr.open td:first-child, .rvdetail .rvtable tr.rvtdet td { box-shadow: inset 2px 0 0 var(--acc); }
   /* A researched project with others under it: a heading of its branch, as the Ships page's fleet heads (no strip) */
-  .rvdetail .rvtable tbody tr.rvtr.done.kids td { background: none; border-top-color: var(--panel); }   /* no strip, only its dividing line */
+  .rvdetail .rvtable tbody tr.rvtr.done.kids td { background: none; }
   .rvdetail .rvtable tbody tr.rvtr.done.kids:hover td { background: var(--hover); }
   .rvdetail .rvtr.done.kids:hover .rvtn { color: var(--tx); }
   .rvdetail .rvthead { padding: 0 0 4px; background: none; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); }
   .rvdetail .rvthead.fold:hover { background: none; color: var(--tx); }
   /* Tree: a group heading gets the same hover strip as the lines, at the table's width and without changing its height */
   .rvdetail .rvtblock .rvthead.fold { margin: -4px -10px 0; padding: 4px 10px; }
-  .rvdetail .rvtblock:not(:first-child) .rvthead { border-top: 2px solid var(--panel); }
   .rvdetail .rvtblock .rvthead.fold:hover { background: var(--hover); }
   .rvdetail .rvtblock .rvtable .rvtname { margin-left: 16px; }   /* the lines one step in from their group heading */
+  /* Tree: a thin guide under the caret of each level above a line, as indent guides in code */
+  .rvdetail .rvtblock .rvtable tbody td:first-child { position: relative; }
+  .rvdetail .rvtblock .rvtable tbody td:first-child::before { content: ""; position: absolute; top: 0; bottom: 0; left: 16px; width: calc(18px + var(--d, 0) * 16px); background: linear-gradient(var(--track), var(--track)) 0 0 / 1px 100% no-repeat, repeating-linear-gradient(to right, var(--track) 0 1px, transparent 1px 16px) 18px 0 / calc(var(--d, 0) * 16px) 100% no-repeat; pointer-events: none; }
   .rvdetail .rvthead .caret { width: 14px; }
   .rvdetail .rvthead .rvtcount { font: 12px Barlow, system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
   .rvdetail .rvtblock.quiet .rvthead b { color: var(--mut); }
@@ -9360,7 +9362,7 @@ function rvTreeBlocks(d, q, byOrder) {
     const alts = (r.parents || []).filter(p => p !== primary);
     const needs = (r.prereqs || []).filter(p => p !== primary && all.get(p)?.state !== 'done');
     const facts = rvFacts({ ...r, days: null, size: null });
-    return `<tr class="child rvtdet"><td colspan="4"><div class="rvtname rvtdwrap" style="padding-left:${depth * 16}px">${depth ? '<span class="rvtgap rvtarr">↳</span>' : '<span class="caret blank"></span>'}<div class="rvtdbody"><div class="rvtdcol">
+    return `<tr class="child rvtdet"><td colspan="4" style="--d:${depth}"><div class="rvtname rvtdwrap" style="padding-left:${depth * 16}px">${depth ? '<span class="rvtgap rvtarr">↳</span>' : '<span class="caret blank"></span>'}<div class="rvtdbody"><div class="rvtdcol">
       ${facts ? `<div class="rvfacts">${facts}</div>` : ''}
       ${alts.length ? `<div class="rvfacts"><span class="mut">or after</span> ${links(alts)}</div>` : ''}
       ${needs.length ? `<div class="rvfacts"><span class="mut">also needs</span> ${links(needs)}</div>` : ''}
@@ -9376,7 +9378,7 @@ function rvTreeBlocks(d, q, byOrder) {
     const open = rvOpenRows.has(r.id);
     const caret = kids ? `<span class="caret" data-rvfold="t:${r.id}" title="${folded ? 'Show' : 'Fold'} what comes after it">${folded ? '▸' : '▾'}</span>` : '<span class="caret blank"></span>';
     return `<tr class="rvtr ${esc(r.state)}${open ? ' open' : ''}${kids ? ' kids' : ''}" data-rvrow="${r.id}">
-      <td><div class="rvtname" style="padding-left:${depth * 16}px">${depth && !kids ? '<span class="mut rvtarr">↳</span>' : caret}<button type="button" class="rvname rvtn" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name || '')}</button>${rvCodexBtn(r)}</div></td>
+      <td style="--d:${depth}"><div class="rvtname" style="padding-left:${depth * 16}px">${depth && !kids ? '<span class="mut rvtarr">↳</span>' : caret}<button type="button" class="rvname rvtn" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name || '')}</button>${rvCodexBtn(r)}</div></td>
       <td class="num">${r.state === 'done' ? '' : rvDays(r.days)}</td>
       <td class="num mut">${r.state === 'done' || r.size == null ? '' : rvN(r.size)}</td>
       <td class="num">${stateCell(r)}</td>
