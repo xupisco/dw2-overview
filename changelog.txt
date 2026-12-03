@@ -9,6 +9,8 @@ Next
   its system). A system's name goes to its star in the game the same way
   (in the Galaxy tab it still moves the map). Cards show an open-link
   arrow instead of "Go to", a map pin while Shift is down.
+- Resource details: the groups (Mined at, Stored at, Known deposits...)
+  fold, as the Galaxy tab's sections; folded ones are remembered.
 - Galaxy: your bases show what they hold, in cards and rows, as the Ships
   tab does.
 - Cards: "Planet" and "Colony" were left in English in Portuguese.

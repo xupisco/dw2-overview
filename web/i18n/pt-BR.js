@@ -1797,7 +1797,11 @@ window.OV_PT = {
   "About when it ends, the queue one after another": "Mais ou menos quando termina, a fila um depois do outro",
   "Not counted in the stock": "Não conta no estoque",
   "Shift+click: open it here": "Shift+clique: abrir aqui",
-  "between systems": "entre sistemas"
+  "between systems": "entre sistemas",
+  "Mined by ships, no station": "Minerado por naves, sem estação",
+  "Station being built": "Estação em construção",
+  "Stored at": "Guardado em",
+  "Known deposits, not mined": "Depósitos conhecidos, não minerados"
  },
  "patterns": [
   [

@@ -576,6 +576,14 @@
   .lchip.st-over .rn { color: var(--warn); }
   .rexp { --pl: 58px; background: var(--panel-h); padding: 10px 12px 12px var(--pl); display: flex; flex-direction: column; gap: 6px; box-shadow: inset 2px 0 0 var(--acc); }
   .rexp h4 { margin: 6px 0 0; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); }
+  /* A group that folds (as the Galaxy tab's sections): the heading is the button */
+  .rexpsec { display: flex; flex-direction: column; gap: 6px; }
+  .rexpsec.closed > :not(.rexpfold) { display: none; }
+  .rexpfold { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; color: var(--mut); padding: 6px 0 0; cursor: pointer;
+    font: 600 12px var(--cond); letter-spacing: .1em; text-transform: uppercase; text-align: left; }
+  .rexpfold em { font: 500 12px Barlow, sans-serif; font-style: normal; letter-spacing: 0; text-transform: none; }
+  .rexpfold i { font-style: normal; width: 10px; }
+  .rexpfold:hover { color: var(--tx); }
   .rexp .rdnums { display: flex; flex-wrap: wrap; gap: 8px 40px; }
   .scards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 230px)); gap: 6px; }
   .scard { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border: 0; background: var(--panel); text-align: left; cursor: pointer; min-width: 0; }
@@ -5587,6 +5595,30 @@ document.addEventListener('click', e => {
   dipGoTo(+b.dataset.dipemp);
 }, true);
 
+/*
+ * The resource details' groups (Mined at, Stored at, Known deposits...) fold as the Galaxy tab's sections do: the
+ * heading with its count, a click folds it. Folded groups are remembered in this browser, for every resource.
+ */
+let rexpClosed = new Set();
+try { rexpClosed = new Set(JSON.parse(localStorage.getItem('overview.rexpClosed') || '[]')); } catch (e) { }
+const rexpSec = (key, title, count, body) => {
+  const open = !rexpClosed.has(key);
+  return `<div class="rexpsec${open ? '' : ' closed'}"><button type="button" class="rexpfold" data-rexpsec="${key}" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>${esc(title)} <em>${count}</em></button>${body}</div>`;
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-rexpsec]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const key = b.dataset.rexpsec, open = rexpClosed.has(key);
+  if (open) rexpClosed.delete(key); else rexpClosed.add(key);
+  try { localStorage.setItem('overview.rexpClosed', JSON.stringify([...rexpClosed])); } catch (er) { }
+  // Every open details shows the change (the modal, a row of the Resources page, the Codex).
+  for (const x of document.querySelectorAll(`[data-rexpsec="${key}"]`)) {
+    x.closest('.rexpsec').classList.toggle('closed', !open);
+    x.setAttribute('aria-expanded', open);
+    x.querySelector('i').textContent = open ? '▾' : '▸';
+  }
+}, true);
 function resExpand(r, withNums = true) {
   const { mined, ships, building, free } = resSites(r);
   const site = x => `<button type="button" class="scard" data-orb="${x.d.orbId}" aria-label="Go to ${esc(x.d.name)}">
@@ -5602,11 +5634,11 @@ function resExpand(r, withNums = true) {
     <span class="scab">${resPill(r.name, `<span class="mut">×</span> <b>${fmt.big(x.amount)}</b>`, { cat: r.category, link: false })}${x.kind === 'ship' ? `<span class="scship" title="Not counted in the stock">${icon('Logistics', 12)}</span>` : ''}</span></button>`;
   return `<div class="rexp">
     ${withNums ? resNums(r) : ''}
-    <h4>Mined at · ${mined.length}</h4>${mined.length ? cards(mined) : `<div class="none">${ships.length ? 'No station mines it.' : 'Not mined anywhere.'}</div>`}
-    ${ships.length ? `<h4>Mined by ships, no station · ${ships.length}</h4>${cards(ships)}` : ''}
-    ${building.length ? `<h4>Station being built · ${building.length}</h4>${cards(building)}` : ''}
-    ${stored.length ? `<h4>Stored at · ${stored.length + (r.storedMore || 0)}</h4><div class="scards">${stored.map(held).join('')}</div>${r.storedMore ? `<div class="none">And ${r.storedMore} more places, with less.</div>` : ''}` : ''}
-    <h4>Known deposits, not mined · ${free.length}</h4>${free.length ? cards(free) : '<div class="none">None known.</div>'}
+    ${rexpSec('mined', 'Mined at', mined.length, mined.length ? cards(mined) : `<div class="none">${ships.length ? 'No station mines it.' : 'Not mined anywhere.'}</div>`)}
+    ${ships.length ? rexpSec('ships', 'Mined by ships, no station', ships.length, cards(ships)) : ''}
+    ${building.length ? rexpSec('building', 'Station being built', building.length, cards(building)) : ''}
+    ${stored.length ? rexpSec('stored', 'Stored at', stored.length + (r.storedMore || 0), `<div class="scards">${stored.map(held).join('')}</div>${r.storedMore ? `<div class="none">And ${r.storedMore} more places, with less.</div>` : ''}`) : ''}
+    ${rexpSec('free', 'Known deposits, not mined', free.length, free.length ? cards(free) : '<div class="none">None known.</div>')}
     ${withNums ? `<div class="refmore">${refOpenLink(r)}</div>` : ''}
   </div>`;
 }
