@@ -584,7 +584,7 @@
   .scard .sctop b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; }
   .scard .go { font-size: 12px; color: var(--acc); opacity: 0; flex: none; }
   .scard:hover .go, .scard:focus-visible .go { opacity: 1; }
-  /* The "go there" icon: the game's crosshair, the Galaxy folder while Shift is down (Shift+click opens it here) */
+  /* The "go there" icon: an open-link arrow (the game), a compass while Shift is down (Shift+click opens it here) */
   .gicon { display: inline-flex; align-items: center; }
   .gicon .gi-here, body.goshift .gicon .gi-game { display: none; }
   body.goshift .gicon .gi-here { display: inline; }
@@ -3657,7 +3657,7 @@ async function goTo(type, id) {
 /*
  * Links to the game, one rule everywhere: a click goes there in the game; Shift+click opens it here instead (a place
  * or a base in the Galaxy tab, a ship in its system). Every link ends in goTo, which asks goHere(). While Shift is
- * down the body has .goshift: the links' icon turns from the game's crosshair to the Galaxy folder, and text is not
+ * down the body has .goshift: the links' icon turns from the open-link arrow to the compass, and text is not
  * selected by the Shift+click. The Galaxy tab's own explorer keeps moving the map on a plain click (its purpose).
  */
 const goShiftOn = on => document.body.classList.toggle('goshift', !!on);
@@ -3675,10 +3675,10 @@ document.addEventListener('click', e => {
   if (e.target.closest?.('a[href="#"]')) e.preventDefault();
 }, true);
 /**
- * The card's icon for "go there": the game's crosshair, or with Shift the Galaxy folder. Its tooltip is the Shift
+ * The card's icon for "go there": an open-link arrow (the game), or with Shift a compass (here, the Galaxy tab). Its tooltip is the Shift
  * instruction; the card itself has none (its name shows the whole name only when it is cut, see the mouseover below).
  */
-const goIcon = '<span class="go gicon" aria-hidden="true" title="Shift+click: open it here"><svg class="gi-game" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><svg class="gi-here" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h6l2 2h10v10H3z"/></svg></span>';
+const goIcon = '<span class="go gicon" aria-hidden="true" title="Shift+click: open it here"><svg class="gi-game" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M14 3h7v7M21 3 11 13"/></svg><svg class="gi-here" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="m15 9-2 4-4 2 2-4z"/></svg></span>';
 const goTip = name => `Go to ${name} · Shift+click: open it here`;
 document.addEventListener('mouseover', e => {
   const b = e.target.closest?.('.sctop b');
