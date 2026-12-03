@@ -990,8 +990,14 @@
   .rvdetail .rvtblock .rvthead.fold:hover { background: var(--hover); }
   .rvdetail .rvtblock .rvtable .rvtname { margin-left: 16px; }   /* the lines one step in from their group heading */
   /* Tree: a bar at a line's edge for each open level it sits in, side by side, deeper ones stronger; an open line's own is the full accent */
-  .rvdetail .rvtable tbody td:first-child { position: relative; }
-  .rvdetail .rvtable .rvg { position: absolute; top: 0; bottom: 0; width: 2px; pointer-events: none; }
+  .rvdetail .rvtable tbody td:first-child { position: relative; overflow: visible; }
+  .rvdetail .rvtable .rvg { position: absolute; top: -2px; bottom: 0; width: 2px; pointer-events: none; }   /* over the 2px between strips: one bar from line to line */
+  .rvdetail .rvtable .rvg.hov { opacity: 0; }
+  .rvdetail .rvtable .rvtr:hover .rvg.hov { opacity: 1; }
+  /* The group's own bar starts at its heading, and shows on hover when it is closed */
+  .rvdetail .rvtblock .rvthead.fold { position: relative; }
+  .rvdetail .rvtblock .rvthead.fold::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: color-mix(in srgb, var(--acc) 30%, var(--panel-h)); opacity: 0; pointer-events: none; }
+  .rvdetail .rvtblock .rvthead.fold[data-open="1"]::before, .rvdetail .rvtblock .rvthead.fold:hover::before { opacity: 1; }
   .rvdetail .rvtable .rvg.l0 { background: color-mix(in srgb, var(--acc) 30%, var(--panel-h)); }
   .rvdetail .rvtable .rvg.l1 { background: color-mix(in srgb, var(--acc) 50%, var(--panel-h)); }
   .rvdetail .rvtable .rvg.l2 { background: color-mix(in srgb, var(--acc) 70%, var(--panel-h)); }
@@ -9365,18 +9371,19 @@ function rvTreeBlocks(d, q, byOrder) {
   // (in the all-groups tree), each project it sits under, and the line itself when it is open (full accent) or shows
   // what comes after it
   const one = rvGroup !== 'all';
-  const bars = (depth, self) => {
-    const x = i => (one ? 0 : 4) + 4 * i, lv = i => Math.min((one ? 0 : 1) + i, 3);
+  const bars = (depth, own, shown) => {
+    const x = i => (one ? 0 : 2) + 2 * i, lv = i => Math.min((one ? 0 : 1) + i, 3);
     let h = one ? '' : '<i class="rvg l0" style="left:0"></i>';
     for (let i = 0; i < depth; i++) h += `<i class="rvg l${lv(i)}" style="left:${x(i)}px"></i>`;
-    if (self) h += `<i class="rvg ${self === 'open' ? 'self' : 'l' + lv(depth)}" style="left:${x(depth)}px"></i>`;
+    // The line's own: kept while it is open or shows what comes after it, else only on hover
+    h += `<i class="rvg ${own === 'kids' ? 'l' + lv(depth) : 'self'}${shown ? '' : ' hov'}" style="left:${x(depth)}px"></i>`;
     return h;
   };
   const details = (r, primary, depth) => {
     const alts = (r.parents || []).filter(p => p !== primary);
     const needs = (r.prereqs || []).filter(p => p !== primary && all.get(p)?.state !== 'done');
     const facts = rvFacts({ ...r, days: null, size: null });
-    return `<tr class="child rvtdet"><td colspan="4">${bars(depth, 'open')}<div class="rvtname rvtdwrap" style="padding-left:${depth * 16}px">${depth ? '<span class="rvtgap rvtarr">↳</span>' : '<span class="caret blank"></span>'}<div class="rvtdbody"><div class="rvtdcol">
+    return `<tr class="child rvtdet"><td colspan="4">${bars(depth, 'open', true)}<div class="rvtname rvtdwrap" style="padding-left:${depth * 16}px">${depth ? '<span class="rvtgap rvtarr">↳</span>' : '<span class="caret blank"></span>'}<div class="rvtdbody"><div class="rvtdcol">
       ${facts ? `<div class="rvfacts">${facts}</div>` : ''}
       ${alts.length ? `<div class="rvfacts"><span class="mut">or after</span> ${links(alts)}</div>` : ''}
       ${needs.length ? `<div class="rvfacts"><span class="mut">also needs</span> ${links(needs)}</div>` : ''}
@@ -9392,7 +9399,7 @@ function rvTreeBlocks(d, q, byOrder) {
     const open = rvOpenRows.has(r.id);
     const caret = kids ? `<span class="caret" data-rvfold="t:${r.id}" title="${folded ? 'Show' : 'Fold'} what comes after it">${folded ? '▸' : '▾'}</span>` : '<span class="caret blank"></span>';
     return `<tr class="rvtr ${esc(r.state)}${open ? ' open' : ''}${kids ? ' kids' : ''}" data-rvrow="${r.id}">
-      <td>${bars(depth, open ? 'open' : kids && !folded ? 'kids' : null)}<div class="rvtname" style="padding-left:${depth * 16}px">${depth && !kids ? '<span class="mut rvtarr">↳</span>' : caret}<button type="button" class="rvname rvtn" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name || '')}</button>${rvCodexBtn(r)}</div></td>
+      <td>${bars(depth, kids && !open ? 'kids' : 'open', open || (kids && !folded))}<div class="rvtname" style="padding-left:${depth * 16}px">${depth && !kids ? '<span class="mut rvtarr">↳</span>' : caret}<button type="button" class="rvname rvtn" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name || '')}</button>${rvCodexBtn(r)}</div></td>
       <td class="num">${r.state === 'done' ? '' : rvDays(r.days)}</td>
       <td class="num mut">${r.state === 'done' || r.size == null ? '' : rvN(r.size)}</td>
       <td class="num">${stateCell(r)}</td>
