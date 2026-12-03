@@ -5529,7 +5529,7 @@ function resExpand(r, withNums = true) {
   const held = x => `<button type="button" class="scard" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}" title="Go to ${esc(x.name)}">
     <span class="sctop"><b>${esc(x.name)}</b><span class="go">Go to ›</span></span>
     <small>${esc(x.kind === 'colony' ? 'Colony' : x.roleName || human(x.kind))}${x.system ? ' · ' + galSysLink(x.system) : ''}</small>
-    <span class="scab">${resPill(r.name, `<span class="mut">×</span> <b>${fmt.big(x.amount)}</b>`, { cat: r.category, link: false })}</span></button>`;
+    <span class="scab">${resPill(r.name, `<span class="mut">×</span> <b>${fmt.big(x.amount)}</b>`, { cat: r.category, link: false })}${x.kind === 'ship' ? '<em class="mut" title="Not in the stock until it is unloaded">on board</em>' : ''}</span></button>`;
   return `<div class="rexp">
     ${withNums ? resNums(r) : ''}
     <h4>Mined at · ${mined.length}</h4>${mined.length ? cards(mined) : `<div class="none">${ships.length ? 'No station mines it.' : 'Not mined anywhere.'}</div>`}
