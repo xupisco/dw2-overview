@@ -986,7 +986,10 @@
   .rvdetail .rvthead { padding: 0 0 4px; background: none; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); }
   .rvdetail .rvthead.fold:hover { background: none; color: var(--tx); }
   /* Tree: a group heading gets the same hover strip as the lines, at the table's width and without changing its height */
-  .rvdetail .rvtblock .rvthead.fold { margin: -4px -10px 0; padding: 4px 10px; }
+  .rvdetail .rvtblock .rvthead.fold { margin: -4px -10px 0; padding: 0 10px; min-height: 34px; }   /* as tall as the lines under it */
+  /* An open group or branch keeps the white of its hover */
+  .rvdetail .rvtblock .rvthead.fold[data-open="1"], .rvdetail .rvtblock .rvthead.fold[data-open="1"] b { color: var(--tx); }
+  .rvdetail .rvtr.kids.shown .rvtn { color: var(--tx); }
   .rvdetail .rvtblock .rvthead.fold:hover { background: var(--hover); }
   .rvdetail .rvtblock .rvtable .rvtname { margin-left: 16px; }   /* the lines one step in from their group heading */
   /* Tree: a bar at a line's edge for each open level it sits in, side by side, deeper ones stronger; an open line's own is the full accent */
@@ -9398,7 +9401,7 @@ function rvTreeBlocks(d, q, byOrder) {
     const folded = rvFold.has('t:' + r.id);
     const open = rvOpenRows.has(r.id);
     const caret = kids ? `<span class="caret" data-rvfold="t:${r.id}" title="${folded ? 'Show' : 'Fold'} what comes after it">${folded ? '▸' : '▾'}</span>` : '<span class="caret blank"></span>';
-    return `<tr class="rvtr ${esc(r.state)}${open ? ' open' : ''}${kids ? ' kids' : ''}" data-rvrow="${r.id}">
+    return `<tr class="rvtr ${esc(r.state)}${open ? ' open' : ''}${kids ? ' kids' : ''}${kids && !folded ? ' shown' : ''}" data-rvrow="${r.id}">
       <td>${bars(depth, kids && !open ? 'kids' : 'open', open || (kids && !folded))}<div class="rvtname" style="padding-left:${depth * 16}px">${depth && !kids ? '<span class="mut rvtarr">↳</span>' : caret}<button type="button" class="rvname rvtn" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name || '')}</button>${rvCodexBtn(r)}</div></td>
       <td class="num">${r.state === 'done' ? '' : rvDays(r.days)}</td>
       <td class="num mut">${r.state === 'done' || r.size == null ? '' : rvN(r.size)}</td>
