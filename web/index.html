@@ -9372,7 +9372,7 @@ function rvTreeBlocks(d, q, byOrder) {
   // what comes after it
   const one = rvGroup !== 'all';
   const bars = (depth, own, shown) => {
-    const x = i => (one ? 0 : 2) + 2 * i, lv = i => Math.min((one ? 0 : 1) + i, 3);
+    const x = i => (one ? 0 : 4) + 4 * i, lv = i => Math.min((one ? 0 : 1) + i, 3);
     let h = one ? '' : '<i class="rvg l0" style="left:0"></i>';
     for (let i = 0; i < depth; i++) h += `<i class="rvg l${lv(i)}" style="left:${x(i)}px"></i>`;
     // The line's own: kept while it is open or shows what comes after it, else only on hover
