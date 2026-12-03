@@ -940,6 +940,8 @@
   .rvdetail .rvtable tbody tr td { background: var(--panel); border-top: 2px solid var(--panel-h); }
   .rvdetail .rvtable tbody tr.rvtr:hover td { background: var(--hover); }
   .rvdetail .rvtable tr.rvtdet td { background: var(--panel) !important; border-top: 0; padding-top: 2px; }
+  /* An open line and its details held by one bar at the left, as the queue card being researched */
+  .rvdetail .rvtr.open td:first-child, .rvdetail .rvtable tr.rvtdet td { box-shadow: inset 2px 0 0 var(--acc); }
   /* A researched project with others under it: a heading of its branch, as the Ships page's fleet heads (no strip) */
   .rvdetail .rvtable tbody tr.rvtr.done.kids td { background: none; }
   .rvdetail .rvtable tbody tr.rvtr.done.kids:hover td { background: none; }
