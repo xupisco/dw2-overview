@@ -2149,7 +2149,7 @@
 <div id="tab-characters" hidden>
   <div class="dipmain"><div id="chList" class="diplist"></div><div class="dipside"><article id="chDetail" class="dipdetail chdetail"></article></div></div>
 </div>
-<div id="tab-research" hidden><div id="rvTop"></div><div class="rvcols"><div id="rvGroups"></div><div id="rvAvail"></div><aside class="rvsidecol"><div class="rvpathin rvpathside"><input id="rvPathIn" list="rvPathList" placeholder="Path to a project…" title="Pick any project in your tree: the game works out the shortest way there from what you have researched" autocomplete="off"><datalist id="rvPathList"></datalist></div><div id="rvSide"></div></aside></div></div>
+<div id="tab-research" hidden><div id="rvTop"></div><div class="rvcols"><div id="rvGroups"></div><div id="rvAvail"></div><aside class="rvsidecol"><div class="rvpathin rvpathside"><input id="rvPathIn" list="rvPathList" placeholder="Path to a project…" title="The shortest way to any project in your tree, from what you have researched" autocomplete="off"><datalist id="rvPathList"></datalist></div><div id="rvSide"></div></aside></div></div>
 <div id="tab-wars" hidden><div id="dipWars"></div></div>
 <div id="tab-diplomacy" hidden>
   <div id="dipMain" class="dipmain"><div id="dipList" class="diplist"></div><div class="dipside"><article id="dipDetail" class="dipdetail"></article><div id="dipVersus" class="dipvs" hidden></div></div></div>
@@ -8932,7 +8932,7 @@ function rvShow() {
 /** Research a year over the recorded months: what came out (solid) and the most it could have been (dashed). */
 function rvSpark() {
   const pts = hist.points.filter(p => p.res != null);
-  if (pts.length < 2) return `<span class="sparknone" title="The mod records a point every game month">${hist.game ? 'recording…' : ''}</span>`;
+  if (pts.length < 2) return `<span class="sparknone" title="The mod records a point every game month (about 50 s at normal speed)">${hist.game ? 'recording…' : ''}</span>`;
   const last = pts[pts.length - 1].d, use = pts.filter(p => p.d >= last - 10 * hist.yearUnits);
   if (use.length < 2) return '';
   const W = 300, H = 34, d0 = use[0].d, span = last - d0 || 1;
@@ -8940,7 +8940,7 @@ function rvSpark() {
   const x = d => 1 + (d - d0) / span * (W - 2), y = v => H - 2 - v / hi * (H - 4);
   const line = key => use.filter(p => p[key] != null).map((p, i) => `${i ? 'L' : 'M'}${x(p.d).toFixed(1)},${y(p[key]).toFixed(1)}`).join('');
   const maxPath = line('resmax');
-  const tip = `Research a year, ${histDate(d0)} to ${histDate(last)}: ${rvN(use[0].res)} → ${rvN(use[use.length - 1].res)}${maxPath ? ' (dashed: the potential, recorded from this version on)' : ''}`;
+  const tip = `Research a year, ${histDate(d0)} to ${histDate(last)}: ${rvN(use[0].res)} → ${rvN(use[use.length - 1].res)}${maxPath ? '\nDashed: the potential' : ''}`;
   return `<svg class="spark wide rvspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(tip)}"><title>${esc(tip)}</title>`
     + (maxPath ? `<path class="sm" d="${maxPath}"/>` : '') + `<path class="sl" d="${line('res')}"/></svg>`;
 }
@@ -8952,20 +8952,20 @@ function rvTop(d) {
   // The labs work as far as research is funded: the gap is funding below what they could use.
   const underFunded = s.funding != null && s.fundingMax > 0 && s.funding < s.fundingMax - 0.5;
   const why = short ? (underFunded ? `${rvN(gap)} short: funding ${Math.round(s.funding / s.fundingMax * 100)}%` : `${rvN(gap)} below the potential`) : 'at its potential';
-  const fundTip = [`Funding used ${rvMoney(s.funding)} of the most it can use, ${rvMoney(s.fundingMax)}`, s.fundingAvailable != null ? `available ${rvMoney(s.fundingAvailable)}` : '',
-    s.costPerPoint ? `cost per research point ${fmt.num(s.costPerPoint)}` : ''].filter(Boolean).join(' · ');
+  const fundTip = [`Funding used ${rvMoney(s.funding)} of the most it can use, ${rvMoney(s.fundingMax)}`, s.fundingAvailable != null ? `Available ${rvMoney(s.fundingAvailable)}` : '',
+    s.costPerPoint ? `Cost per research point ${fmt.num(s.costPerPoint)}` : ''].filter(Boolean).join('\n');
   const kpi = (label, value, sub, tip, cls = '') => `<div class="kpi rvkpi ${cls}" title="${esc(tip || '')}"><span>${label}</span>${value}<small>${sub || ''}</small></div>`;
   const notes = [];
   if (d.breakthrough) notes.push(`<div class="rvnote good">A scientist can make a breakthrough on <button type="button" class="reflink" data-rvopen="${d.breakthrough.id}">${esc(d.breakthrough.name)}</button></div>`);
   if (d.failure) notes.push(`<div class="rvnote bad">A scientist can recover the critical failure on <button type="button" class="reflink" data-rvopen="${d.failure.id}">${esc(d.failure.name)}</button></div>`);
   const bonuses = (s.bonuses || []).map(b => `<span class="chip rvbonus" title="${esc((b.sources || []).map(([n, a]) => `${n}${a != null ? ': ' + rvPct(+a) : ''}`).join('\n') || b.text)}">${esc(b.text)}</span>`).join('');
   return `<div class="kpis rvkpis">
-      ${kpi('Research output', `<b class="${short ? 'warnt' : ''}">${rvN(s.actual)}</b>`, `of ${rvN(s.potential)} potential · ${why}`, 'Research a year, as the research panel shows it: the actual output against the most it could be')}
+      ${kpi('Research output', `<b class="${short ? 'warnt' : ''}">${rvN(s.actual)}</b>`, `of ${rvN(s.potential)} potential · ${why}`, 'Actual research a year against the most it could be')}
       ${kpi('From', `<b>${rvN(s.fromPopulation)} <em>+</em> ${rvN(s.fromLabs)}</b>`, 'population + research labs', `Potential: population ${rvN(s.potentialFromPopulation)}, labs ${rvN(s.potentialFromLabs)}; without bonuses ${rvN(s.potentialBase)}`)}
       ${kpi('Funding', `<b>${rvMoney(s.funding)}</b>`, s.fundingMax != null ? `of ${rvMoney(s.fundingMax)} it can use` : '', fundTip)}
       ${kpi('At once', `<b>${s.concurrent ?? d.concurrent ?? '–'}</b>`, s.concurrent === 1 ? 'project at a time' : 'projects at a time', 'Maximum concurrent projects')}
-      ${kpi('Researched', `<b>${d.researched ?? '–'}</b>`, d.visible ? `of ${d.visible} you can see` : '', 'Projects researched, out of the ones your research tree shows')}
-      <div class="kpi rvkpi rvtrend"><span>Over time</span>${rvSpark()}</div>
+      ${kpi('Researched', `<b>${d.researched ?? '–'}</b>`, d.visible ? `of ${d.visible} you can see` : '', 'Projects researched, out of the ones in your research tree')}
+      <div class="kpi rvkpi rvtrend"><span>Over time</span>${rvSpark()}<small>research a year</small></div>
     </div>
     ${bonuses ? `<div class="rvbonuses"><span class="seglbl">Research bonuses</span>${bonuses}</div>` : ''}
     ${notes.join('')}`;
@@ -8991,7 +8991,7 @@ function rvActs(r, opts = {}) {
 /** What the game's tooltip tells about a project, one line each. */
 function rvFacts(r) {
   const f = [];
-  if (r.days != null && r.state !== 'latest') f.push(`<span title="As the game's tooltip counts it, with the projects researched at once">${rvDays(r.days)}</span>`);
+  if (r.days != null && r.state !== 'latest') f.push(`<span title="Time left, with the projects researched at once">${rvDays(r.days)}</span>`);
   if (r.size != null) f.push(`<span class="mut">size ${rvN(r.size)}</span>`);
   if (r.common) f.push(`<span class="good" title="Other empires already know it: the game researches it faster">${rvPct(r.common - 1)} speed, known elsewhere</span>`);
   else if (r.others) f.push(`<span class="mut" title="Share of the empires you have met that know it">${Math.round(r.others * 100)}% of empires met know it</span>`);
@@ -9081,7 +9081,7 @@ function rvCard(r) {
   const notes = rvNotes(r);
   return `<div class="rvcard">
     <div class="rvch"><button type="button" class="rvname" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</button></div>
-    <div class="rvfacts"><span title="As the game's tooltip counts it, with the projects researched at once">${rvDays(r.days)}</span>${r.size != null ? `<span class="sep"> · </span><span class="mut">size ${rvN(r.size)}</span>` : ''}</div>
+    <div class="rvfacts"><span title="Time left, with the projects researched at once">${rvDays(r.days)}</span>${r.size != null ? `<span class="sep"> · </span><span class="mut">size ${rvN(r.size)}</span>` : ''}</div>
     ${rvCost(r.initiation)}
     ${notes ? `<div class="rvcnotes">${notes}</div>` : ''}
     ${rvBenefit(r, 3)}

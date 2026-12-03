@@ -1702,7 +1702,6 @@ window.OV_PT = {
   "Already researched.": "Já pesquisado.",
   "The game finds no path to it from what you have researched (or it is not in your tree yet).": "O jogo não acha caminho até ele a partir do que você pesquisou (ou ele ainda não está na sua árvore).",
   "Working out the path…": "Calculando o caminho…",
-  "Pick any project in your tree: the game works out the shortest way there from what you have researched.": "Escolha qualquer projeto da sua árvore: o jogo calcula o caminho mais curto até ele a partir do que você pesquisou.",
   "A project to reach…": "Um projeto a alcançar…",
   "Clear": "Limpar",
   "being built": "em construção",
@@ -1715,15 +1714,12 @@ window.OV_PT = {
   "Add it to the end of the research queue": "Põe no fim da fila de pesquisa",
   "Move it to the front of the queue": "Passa para o início da fila",
   "Take it out of the queue": "Tira da fila",
-  "Research a year, as the research panel shows it: the actual output against the most it could be": "Pesquisa por ano, como o painel de pesquisa mostra: a produção real contra o máximo possível",
   "Maximum concurrent projects": "Máximo de projetos simultâneos",
-  "Projects researched, out of the ones your research tree shows": "Projetos pesquisados, entre os que a sua árvore de pesquisa mostra",
   "The queue's days added up, one after another": "Os dias da fila somados, um projeto depois do outro",
   "The pick of the research screen's Recommend next project button": "A escolha do botão \"Recomendar próximo projeto\" da tela de pesquisa",
   "Other empires already know it: the game researches it faster": "Outros impérios já o conhecem: o jogo pesquisa mais rápido",
   "Share of the empires you have met that know it": "Parte dos impérios que você conhece que já o têm",
   "Paid when the project starts": "Pago quando o projeto começa",
-  "As the game's tooltip counts it, with the projects researched at once": "Como o tooltip do jogo conta, com os projetos pesquisados ao mesmo tempo",
   "Add the steps not queued yet to the end of the queue, in order": "Põe no fim da fila, em ordem, os passos que ainda não estão nela",
   "Recently researched and rare among the empires: worth something in a trade": "Pesquisado há pouco e raro entre os impérios: vale algo numa troca",
   "The steps from what you have researched to this project": "Os passos do que você já pesquisou até este projeto",
@@ -1748,7 +1744,14 @@ window.OV_PT = {
   "Expand all": "Abrir tudo",
   "Open every group": "Abre todos os grupos",
   "Fold every group": "Recolhe todos os grupos",
-  "Path to a project…": "Caminho até um projeto…"
+  "Path to a project…": "Caminho até um projeto…",
+  "Actual research a year against the most it could be": "Pesquisa real por ano contra o máximo possível",
+  "Time left, with the projects researched at once": "Tempo que falta, com os projetos pesquisados ao mesmo tempo",
+  "Projects researched, out of the ones in your research tree": "Projetos pesquisados, entre os da sua árvore de pesquisa",
+  "The shortest way to any project in your tree, from what you have researched": "O caminho mais curto até qualquer projeto da sua árvore, a partir do que você já pesquisou",
+  "research a year": "pesquisa por ano",
+  "Dashed: the potential": "Tracejado: o potencial",
+  "A crash program spends cash to speed it up": "A pesquisa acelerada gasta dinheiro para andar mais rápido"
  },
  "patterns": [
   [
@@ -4154,6 +4157,30 @@ window.OV_PT = {
   [
    "Remove (.+) from the chart",
    "Tirar $1 do gráfico"
+  ],
+  [
+   "Research a year, (\\S+) to (\\S+): (.+)",
+   "Pesquisa por ano, de $1 a $2: $3"
+  ],
+  [
+   "A crash program spends cash to speed it up: a bonus of (\\d+)–(\\d+)%",
+   "A pesquisa acelerada gasta dinheiro para andar mais rápido: bônus de $1–$2%"
+  ],
+  [
+   "A crash program spends cash to speed it up: a bonus of (\\d+)–(\\d+)%; tried (\\d+)×",
+   "A pesquisa acelerada gasta dinheiro para andar mais rápido: bônus de $1–$2%; tentada $3×"
+  ],
+  [
+   "A crash program spends cash to speed it up; tried (\\d+)×",
+   "A pesquisa acelerada gasta dinheiro para andar mais rápido; tentada $1×"
+  ],
+  [
+   "Available ([\\d.,]+)",
+   "Disponível $1"
+  ],
+  [
+   "Cost per research point ([\\d.,]+)",
+   "Custo por ponto de pesquisa $1"
   ],
   [
    "Live · (.+)",
