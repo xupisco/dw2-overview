@@ -589,7 +589,9 @@
   .gicon .gi-here, body.goshift .gicon .gi-game { display: none; }
   body.goshift .gicon .gi-here { display: inline; }
   body.goshift { user-select: none; }
-  .scard small { color: var(--mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* 2px of room below (given back by the margin): the system name's dotted underline sits at the edge, and the
+     overflow kept for the ellipsis cut it in some cards, by the rounding of where they start */
+  .scard small { color: var(--mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 2px; margin-bottom: -2px; }
   .scard .scab { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
   .scard .scab .pb { flex: 1; height: 3px; }
   .scard .scab .pb > i { box-shadow: none; }
