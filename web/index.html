@@ -903,16 +903,19 @@
   .rvcost { font-size: 12px; color: var(--mut); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .rvcost .lchip { font-size: 12px; }
   .rvcost .rvbr { flex-basis: 100%; height: 0; }
-  .rvcols { display: grid; grid-template-columns: 250px minmax(0, 1fr) 380px; grid-template-areas: "groups avail side"; gap: 12px 8px; margin-top: 12px; align-items: start; }
+  .rvcols { display: grid; grid-template-columns: 270px minmax(0, 1fr) 380px; grid-template-areas: "groups avail side"; gap: 12px 8px; margin-top: 12px; align-items: start; }
   #rvGroups { grid-area: groups; min-width: 0; }
   /* The groups as Diplomacy's list; the middle as its detail */
   .rvglist { display: flex; flex-direction: column; gap: 2px; }
   .diprow.rvgrow { box-shadow: none; }
-  .diprow.rvgrow { grid-template-columns: minmax(0, 1fr) auto 28px; align-items: center; gap: 0 10px; padding: 8px 12px 9px; }
+  .diprow.rvgrow { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 10px; padding: 8px 12px 9px; }
   .diprow.rvgrow b.n { font-size: 15px; }
   .diprow.rvgrow .dsub { grid-column: 2; grid-row: 1; padding-left: 0; gap: 6px; flex-wrap: nowrap; }
   .diprow.rvgrow .lv { grid-column: 3; grid-row: 1; font-size: 17px; }
-  .diprow.rvgrow .dvbar { left: 0; width: calc(100% * var(--w) / 100); }
+  .diprow.rvgrow .rvgb { grid-column: 2; grid-row: 1; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
+  .diprow.rvgrow .dvbar { left: 0; width: calc(100% * var(--w) / 100); height: 2px; }
+  .diprow.rvgrow.act .dvbar { background: var(--acc); }
+  .diprow.rvgrow.inq .dvbar { background: color-mix(in srgb, var(--acc) 45%, var(--track)); }
   /* The right column without panels: titles and cards on the page itself */
   #rvSide .rvpanel { background: none; clip-path: none; }
   /* Titles as the Diplomacy page's (h5): grey, condensed, uppercase; the note beside them in plain text */
@@ -1014,7 +1017,7 @@
   .rvdetail .rvtblock.quiet .rvthead b { color: var(--mut); }
   #rvAvail { grid-area: avail; min-width: 0; }
   #rvSide { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  @media (max-width: 1180px) { .rvcols { grid-template-columns: 220px minmax(0, 1fr) 340px; } }
+  @media (max-width: 1180px) { .rvcols { grid-template-columns: 240px minmax(0, 1fr) 340px; } }
   @media (max-width: 980px) {
     .rvcols { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "groups" "avail"; }
     .rvsidecol { position: static; max-height: none; overflow: visible; margin-left: 0; padding-left: 0; padding-right: 0; }
@@ -9327,22 +9330,29 @@ function closeRvPath() {
 }
 
 /**
- * The research tree's groups as Diplomacy lists the empires: the name, what can be queued now as the big number (the
- * group's research speed bonus under it), how far you are on the line below and as the thin bar at the foot.
+ * The research tree's groups as Diplomacy lists the empires: the name, the group's research speed bonus, how far you are
+ * as the big number and the thin bar at the foot (blue while one of its projects is researched, faded with one queued).
+ * What can be queued now and what is queued are in the tooltip.
  */
 function rvGroupsHtml(d, allNext, names) {
   const groups = d.groups || [];
-  const count = name => allNext.filter(r => (r.group || 'Other') === name).length;
-  const row = (key, label, n, done, seen, bonus, tip) => `<div class="diprow rvgrow${rvGroup === key ? ' on' : ''}" data-rvgroup="${esc(key)}" title="${esc(tip)}" style="--c:${n ? 'var(--acc)' : 'var(--line-2)'}">
+  const inGroup = name => r => name === 'all' || (r.group || 'Other') === name;
+  const row = (key, label, done, seen, bonus) => {
+    const n = allNext.filter(inGroup(key)).length;
+    const queued = (d.items || []).filter(r => r.state === 'queued' && inGroup(key)(r)).length;
+    const active = (d.items || []).some(r => r.state === 'active' && inGroup(key)(r));
+    const tip = [`${n} available`, queued ? `${queued} queued` : '', `${done} of ${seen} researched`, bonus ? `research speed ${rvPct(bonus)}` : ''].filter(Boolean).join(' · ');
+    return `<div class="diprow rvgrow${rvGroup === key ? ' on' : ''}${active ? ' act' : queued ? ' inq' : ''}" data-rvgroup="${esc(key)}" title="${esc(tip)}">
       ${seen ? `<span class="dvbar" style="--w:${(done / seen * 100).toFixed(1)}"></span>` : ''}
       <b class="n">${esc(label)}</b>
-      <span class="lv${n ? '' : ' mut'}">${n}</span>
-      <span class="dsub"><span>${done}/${seen}</span>${bonus ? `<span class="good">${rvPct(bonus)}</span>` : ''}</span>
+      ${bonus ? `<span class="rvgb">${rvPct(bonus)}</span>` : ''}
+      <span class="lv">${done}/${seen}</span>
     </div>`;
+  };
   const done = groups.reduce((t, g) => t + (g.researched || 0), 0), seen = groups.reduce((t, g) => t + (g.seen || 0), 0);
-  return `<div class="rvglist">${row('all', 'All', allNext.length, done, seen, 0, 'All')}${names.map(name => {
+  return `<div class="rvglist">${row('all', 'All', done, seen, 0)}${names.map(name => {
     const g = groups.find(x => x.name === name) || { researched: 0, seen: 0 };
-    return row(name, name, count(name), g.researched, g.seen, g.bonus, `${name}: ${g.researched} of the ${g.seen} projects you can see${g.bonus ? `; research speed ${rvPct(g.bonus)}` : ''}`);
+    return row(name, name, g.researched, g.seen, g.bonus);
   }).join('')}</div>`;
 }
 

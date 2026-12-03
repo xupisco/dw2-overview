@@ -950,6 +950,18 @@
   [
    "Projects after it: (\\d+)",
    "Projetos depois dele: $1"
+  ],
+  [
+   "(\\d+) queued",
+   "$1 na fila"
+  ],
+  [
+   "(\\d+) of (\\d+) researched",
+   "$1 de $2 pesquisados"
+  ],
+  [
+   "research speed (.+)",
+   "velocidade de pesquisa $1"
   ]
  ]
 }

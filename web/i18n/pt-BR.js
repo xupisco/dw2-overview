@@ -4242,6 +4242,14 @@ window.OV_PT = {
    "Projetos depois dele: $1"
   ],
   [
+   "(\\d+) of (\\d+) researched",
+   "$1 de $2 pesquisados"
+  ],
+  [
+   "research speed (.+)",
+   "velocidade de pesquisa $1"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],
@@ -4944,6 +4952,10 @@ window.OV_PT = {
   [
    "(.+): failed \\((.*)\\)",
    "$1: falhou ($2)"
+  ],
+  [
+   "(\\d+) queued",
+   "$1 na fila"
   ]
  ]
 };
