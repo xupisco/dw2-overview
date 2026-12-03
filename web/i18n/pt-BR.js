@@ -4250,6 +4250,14 @@ window.OV_PT = {
    "velocidade de pesquisa $1"
   ],
   [
+   "Stored at · (\\d+)",
+   "Guardado em · $1"
+  ],
+  [
+   "And (\\d+) more places, with less\\.",
+   "E mais $1 lugares, com menos."
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],

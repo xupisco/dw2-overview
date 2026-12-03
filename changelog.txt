@@ -1,5 +1,10 @@
 Empire Overview - changelog
 
+Next
+- Resource details: "Stored at", where the stock is now (colonies, mining
+  stations, spaceports, ships), the most first; a click goes there in the
+  game. A colony is 0 in the game while the stock waits at the stations.
+
 0.9.0-beta (2026-12-03)
 - Research, remade: the research panel's numbers on top (output against the
   potential and why they differ, population and labs, funding, research

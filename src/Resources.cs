@@ -39,6 +39,24 @@ internal sealed class ResourceRow
     /// <summary>Known deposits of this resource, and how many of them the empire mines.</summary>
     public int Deposits { get; set; }
     public int Mined { get; set; }
+    /// <summary>Where it is held: the colonies, bases and ships with some of it, the most first (at most StoredMax).</summary>
+    public List<StoredRow> Stored { get; set; }
+    /// <summary>How many more places hold some, past the ones in Stored.</summary>
+    public int StoredMore { get; set; }
+}
+
+/// <summary>A colony, base or ship holding some of a resource.</summary>
+internal sealed class StoredRow
+{
+    /// <summary>colony, base or ship.</summary>
+    public string Kind { get; set; }
+    /// <summary>The colony's OrbId, or the ShipId of a base or ship.</summary>
+    public int Id { get; set; }
+    public string Name { get; set; }
+    /// <summary>A base's or ship's role as the game names it; null for a colony.</summary>
+    public string RoleName { get; set; }
+    public string System { get; set; }
+    public double Amount { get; set; }
 }
 
 /// <summary>A known place with resources: a planet, moon or asteroid, mined or not.</summary>
@@ -197,27 +215,68 @@ internal static class ResourcesView
         var atColonies = new Dictionary<short, float>();
         var atBases = new Dictionary<short, float>();
         var onShips = new Dictionary<short, float>();
-        void AddCargo(Dictionary<short, float> into, CargoList cargo)
+        // Each place with some of a resource, for the details' "Stored at".
+        var stored = new Dictionary<short, List<StoredRow>>();
+        void AddCargo(Dictionary<short, float> into, CargoList cargo, Func<StoredRow> place)
         {
+            var here = new Dictionary<short, float>();
             foreach (var c in Copy(cargo))
             {
                 if (c.EmpireId == empire.EmpireId)
                 {
                     into[c.ResourceId] = into.GetValueOrDefault(c.ResourceId) + (float)c.Amount;
+                    here[c.ResourceId] = here.GetValueOrDefault(c.ResourceId) + (float)c.Amount;
                 }
             }
+            StoredRow at = null;
+            foreach (var (id, amount) in here)
+            {
+                if (amount < 1f)
+                {
+                    continue;
+                }
+                at ??= place();
+                if (!stored.TryGetValue(id, out var list))
+                {
+                    stored[id] = list = new List<StoredRow>();
+                }
+                list.Add(new StoredRow { Kind = at.Kind, Id = at.Id, Name = at.Name, RoleName = at.RoleName, System = at.System, Amount = Math.Round(amount) });
+            }
         }
+        // A colony and a base may hold the same cargo list (its spaceport): then it is counted once, at the colony,
+        // as the game's colony screen shows that stock.
+        var colonyCargo = new HashSet<CargoList>(ReferenceEqualityComparer.Instance);
         foreach (var orb in Copy(empire.Colonies))
         {
-            AddCargo(atColonies, Safe(() => orb.Colony?.Cargo));
+            var cargo = Safe(() => orb.Colony?.Cargo);
+            if (cargo != null)
+            {
+                colonyCargo.Add(cargo);
+            }
+            AddCargo(atColonies, cargo, () => new StoredRow { Kind = "colony", Id = orb.OrbId, Name = Safe(() => orb.Name), System = SystemName(galaxy, orb) });
         }
+        int shared = 0;
         foreach (var ship in Copy(empire.Ships))
         {
-            AddCargo(ship.IsBase ? atBases : onShips, Safe(() => ship.Cargo));
+            var cargo = Safe(() => ship.Cargo);
+            if (cargo != null && colonyCargo.Contains(cargo))
+            {
+                shared++;
+                continue;
+            }
+            AddCargo(ship.IsBase ? atBases : onShips, cargo, () => new StoredRow
+            {
+                Kind = ship.IsBase ? "base" : "ship",
+                Id = ship.ShipId,
+                Name = Safe(() => ship.Name),
+                RoleName = Safe(() => TextHelper.ResolveDescription(ship.Role)),
+                System = SystemName(galaxy, ship),
+            });
         }
         if (!stockLogged)
         {
             stockLogged = true;
+            Log.Info($"Stock: {shared} bases hold the same cargo list as a colony (counted at the colony).");
             foreach (var id in stock.Keys.OrderBy(k => k))
             {
                 Log.Info($"Stock {Safe(() => galaxy.Resources.GetById(id)?.Name) ?? id.ToString()}: total {stock[id]:0}, colonies {atColonies.GetValueOrDefault(id):0}, bases {atBases.GetValueOrDefault(id):0}, ships {onShips.GetValueOrDefault(id):0}.");
@@ -279,11 +338,14 @@ internal static class ResourcesView
                 Shortage = shortages.ContainsKey(id),
                 Deposits = depositCount,
                 Mined = deposits.Count(d => d.MinedBy != null && d.Resources.Any(r => r.Id == id)),
+                Stored = stored.TryGetValue(id, out var at) ? at.OrderByDescending(x => x.Amount).Take(StoredMax).ToList() : null,
+                StoredMore = at != null ? Math.Max(0, at.Count - StoredMax) : 0,
             });
         }
         return (rows, deposits);
     }
 
+    private const int StoredMax = 12;
     private static string lastShortages;
     private static string lastShipMining;
     private static bool stockLogged;

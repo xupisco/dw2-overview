@@ -589,6 +589,7 @@
   .scard .scab .pb { flex: 1; height: 3px; }
   .scard .scab .pb > i { box-shadow: none; }
   .scard .scab em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .scard .scab .lchip { cursor: inherit; }
   @media (max-width: 760px) {
     .rhead { display: none; }
     .rrow { grid-template-columns: 34px minmax(0, 1fr) auto; row-gap: 3px; }
@@ -3585,12 +3586,13 @@ function chipMark(surplus) {
 /**
  * A resource pill, the same everywhere (ship cargo, places, suggestions): the type as the left stripe, the name
  * coloured by the game's production mark (red short, yellow oversupply), then a value ("97%", "× 123").
- * A click opens the resource (data-res, or data-resname when only the name is known; see the handler on document).
+ * A click opens the resource (data-res, or data-resname when only the name is known; see the handler on document);
+ * link: false leaves both out, for a pill inside a card that goes somewhere else.
  */
-function resPill(name, value, { id, cat, note, unused } = {}) {
+function resPill(name, value, { id, cat, note, unused, link = true } = {}) {
   const mk = chipMark(resSurplus.get(name)), st = resKnow.get(name) || 'adequate';
   const tip = [name, human(cat || resCat.get(name) || ''), mk.note, st !== 'adequate' ? 'supply ' + st : '', note].filter(Boolean).join(' · ');
-  return `<span class="lchip ${mk.cls}${unused && !mk.cls ? ' unused' : ''}" data-cat="${esc(cat || resCat.get(name) || '')}"${id != null ? ` data-res="${id}"` : ` data-resname="${esc(name)}"`} title="${esc(tip)}"><span class="rn">${esc(name)}</span> ${value}</span>`;
+  return `<span class="lchip ${mk.cls}${unused && !mk.cls ? ' unused' : ''}" data-cat="${esc(cat || resCat.get(name) || '')}"${!link ? '' : id != null ? ` data-res="${id}"` : ` data-resname="${esc(name)}"`} title="${esc(tip)}"><span class="rn">${esc(name)}</span> ${value}</span>`;
 }
 /**
  * The resources at the places a message's task names (the site of a suggested mining station...), as the game's
@@ -5522,11 +5524,18 @@ function resExpand(r, withNums = true) {
     <small>${esc(human(x.d.kind))}${x.d.system ? ' · ' + galSysLink(x.d.system) : ''}${x.d.minedBy ? ' · ' + x.d.minedBy : ''}${x.ships.length ? ' · by ' + esc(x.ships.map(s => s.name).join(', ')) : ''}${x.d.stationBuilding != null ? ` · <span class="mk-warn">building ${Math.round(x.d.stationBuilding * 100)}%</span>` : ''}</small>
     <span class="scab"><i class="pb"><i style="width:${x.ab}%"></i></i><em>${x.ab}%</em></span></button>`;
   const cards = list => `<div class="scards">${list.map(site).join('')}</div>`;
+  // Where it is held now: colonies, bases (mining stations, spaceports) and ships, the most first, each going there.
+  const stored = r.stored || [];
+  const held = x => `<button type="button" class="scard" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}" title="Go to ${esc(x.name)}">
+    <span class="sctop"><b>${esc(x.name)}</b><span class="go">Go to ›</span></span>
+    <small>${esc(x.kind === 'colony' ? 'Colony' : x.roleName || human(x.kind))}${x.system ? ' · ' + galSysLink(x.system) : ''}</small>
+    <span class="scab">${resPill(r.name, `<span class="mut">×</span> <b>${fmt.big(x.amount)}</b>`, { cat: r.category, link: false })}</span></button>`;
   return `<div class="rexp">
     ${withNums ? resNums(r) : ''}
     <h4>Mined at · ${mined.length}</h4>${mined.length ? cards(mined) : `<div class="none">${ships.length ? 'No station mines it.' : 'Not mined anywhere.'}</div>`}
     ${ships.length ? `<h4>Mined by ships, no station · ${ships.length}</h4>${cards(ships)}` : ''}
     ${building.length ? `<h4>Station being built · ${building.length}</h4>${cards(building)}` : ''}
+    ${stored.length ? `<h4>Stored at · ${stored.length + (r.storedMore || 0)}</h4><div class="scards">${stored.map(held).join('')}</div>${r.storedMore ? `<div class="none">And ${r.storedMore} more places, with less.</div>` : ''}` : ''}
     <h4>Known deposits, not mined · ${free.length}</h4>${free.length ? cards(free) : '<div class="none">None known.</div>'}
     ${withNums ? `<div class="refmore">${refOpenLink(r)}</div>` : ''}
   </div>`;
@@ -5737,6 +5746,8 @@ $('resModalBody').addEventListener('click', e => {
   if (tb) { const id = +tb.dataset.trend; if (trendAddRemove(id)) tb.outerHTML = trendButton(id); return; }
   const rs = e.target.closest('[data-res]');
   if (rs) { e.preventDefault(); openResourceModal(+rs.dataset.res); return; }
+  const sg = e.target.closest('[data-stgo]');
+  if (sg) { e.preventDefault(); goTo(sg.dataset.stgo, +sg.dataset.id); return; }
   const pl = e.target.closest('[data-orb]');
   if (pl) { e.preventDefault(); goTo('orb', +pl.dataset.orb); }
 });
@@ -7212,6 +7223,8 @@ $('refDetail').addEventListener('click', e => {
     selectRef(key);
     return;
   }
+  const sg = e.target.closest('[data-stgo]');
+  if (sg) { e.preventDefault(); goTo(sg.dataset.stgo, +sg.dataset.id); return; }
   const go = e.target.closest('[data-goto], [data-orb]');
   if (go) { e.preventDefault(); goTo('orb', +(go.dataset.goto ?? go.dataset.orb)); return; }
   const rsb = e.target.closest('[data-research]');
