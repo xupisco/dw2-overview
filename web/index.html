@@ -844,7 +844,7 @@
   #tab-research .good, #rvPathModal .good, #rvStModal .good { color: var(--ok); } #tab-research .bad { color: var(--bad); } #tab-research .warnt, #rvPathModal .warnt { color: var(--warn); } #tab-research .acc, #rvPathModal .acc { color: var(--acc); }
   #tab-research .mut { color: var(--mut); }
   #tab-research .sep { color: var(--mut); opacity: .6; }
-  .rvkpis { margin-bottom: 2px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .rvkpis { margin-bottom: 2px; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .rvkpi { cursor: default; }
   .rvkpi:hover { background: var(--panel); }
   .rvkpi b em { font-style: normal; color: var(--mut); font-weight: 500; }
@@ -970,7 +970,9 @@
   .rvdetail .ovempty { padding: 0; }
   .rvdetail .rvcards { padding: 0; }
   .rvdetail .rvcards .rvthead { grid-column: 1 / -1; }
-  .rvdetail .rvcards .rvthead:not(:first-child) { margin-top: 6px; }
+  /* Cards: the group headings as the tree's, as tall as its lines and 10px from what is above */
+  .rvdetail .rvcards .rvthead.fold { margin: -4px -10px 0; padding: 0 10px; min-height: 34px; }
+  .rvdetail .rvcards .rvthead.fold:not(:first-child) { margin-top: 2px; }   /* with the grid's 8px */
   .rvdetail .rvcard { background: var(--panel); }
   .rvdetail .rvtstack { padding: 0; gap: 14px; }
   .rvdetail .rvtable { width: calc(100% + 20px); margin: 0 -10px; }
@@ -983,14 +985,14 @@
   .rvdetail .rvtable tbody tr.rvtr.done.kids td { background: none; }
   .rvdetail .rvtable tbody tr.rvtr.done.kids:hover td { background: var(--hover); }
   .rvdetail .rvtr.done.kids:hover .rvtn { color: var(--tx); }
-  .rvdetail .rvthead { padding: 0 0 4px; background: none; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); }
+  .rvdetail .rvthead { padding: 0 0 4px; background: none; font: 600 13px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); }
   .rvdetail .rvthead.fold:hover { background: none; color: var(--tx); }
   /* Tree: a group heading gets the same hover strip as the lines, at the table's width and without changing its height */
   .rvdetail .rvtblock .rvthead.fold { margin: -4px -10px 0; padding: 0 10px; min-height: 34px; }   /* as tall as the lines under it */
   /* An open group or branch keeps the white of its hover */
-  .rvdetail .rvtblock .rvthead.fold[data-open="1"], .rvdetail .rvtblock .rvthead.fold[data-open="1"] b { color: var(--tx); }
+  .rvdetail .rvthead.fold[data-open="1"], .rvdetail .rvthead.fold[data-open="1"] b { color: var(--tx); }
   .rvdetail .rvtr.kids.shown .rvtn { color: var(--tx); }
-  .rvdetail .rvtblock .rvthead.fold:hover { background: var(--hover); }
+  .rvdetail .rvtblock .rvthead.fold:hover, .rvdetail .rvcards .rvthead.fold:hover { background: var(--hover); }
   .rvdetail .rvtblock .rvtable .rvtname { margin-left: 16px; }   /* the lines one step in from their group heading */
   /* Tree: a bar at a line's edge for each open level it sits in, side by side, deeper ones stronger; an open line's own is the full accent */
   .rvdetail .rvtable tbody td:first-child { position: relative; overflow: visible; }
@@ -9580,7 +9582,7 @@ function renderResearch() {
       const folded = rvFold.has(g);
       // The tree's group head: the name, then what is available and how far you are
       const gi = groups.find(x => x.name === g);
-      cards += `<div class="rvthead fold" data-rvfold="${esc(g)}" title="${folded ? 'Expand' : 'Collapse'}"><span class="caret">${folded ? '▸' : '▾'}</span><b>${esc(g)}</b>
+      cards += `<div class="rvthead fold" data-rvfold="${esc(g)}" data-open="${folded ? 0 : 1}" title="${folded ? 'Expand' : 'Collapse'}"><span class="caret">${folded ? '▸' : '▾'}</span><b>${esc(g)}</b>
         <span class="rvtcount"><span class="acc">${by.get(g).length} available</span>${gi ? `<span class="sep"> · </span><span class="mut">${gi.researched}/${gi.seen} researched</span>` : ''}</span></div>`;
       if (!folded) cards += by.get(g).sort(byDays).map(rvCard).join('');
     }
