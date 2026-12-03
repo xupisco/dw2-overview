@@ -971,8 +971,8 @@
   .rvdetail .rvcards { padding: 0; }
   .rvdetail .rvcards .rvthead { grid-column: 1 / -1; }
   /* Cards: the group headings as the tree's, as tall as its lines and 10px from what is above */
-  .rvdetail .rvcards .rvthead.fold { margin: 0 -10px; padding: 0 10px; min-height: 34px; }
-  .rvdetail .rvcards .rvthead.fold:not(:first-child) { margin-top: 2px; }   /* with the grid's 8px */
+  .rvdetail .rvcards .rvthead.fold { margin: -4px -10px 0; padding: 0 10px; min-height: 34px; }
+  .rvdetail .rvcards .rvthead.fold:not(:first-child) { margin-top: -2px; }   /* 6px with the grid's 8px, as the tree */
   .rvdetail .rvcard { background: var(--panel); }
   .rvdetail .rvtstack { padding: 0; gap: 10px; }
   .rvdetail .rvtable { width: calc(100% + 20px); margin: 0 -10px; }
@@ -988,7 +988,7 @@
   .rvdetail .rvthead { padding: 0 0 4px; background: none; font: 600 13px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); }
   .rvdetail .rvthead.fold:hover { background: none; color: var(--tx); }
   /* Tree: a group heading gets the same hover strip as the lines, at the table's width and without changing its height */
-  .rvdetail .rvtblock .rvthead.fold { margin: 0 -10px; padding: 0 10px; min-height: 34px; }   /* as tall as the lines under it */
+  .rvdetail .rvtblock .rvthead.fold { margin: -4px -10px 0; padding: 0 10px; min-height: 34px; }   /* as tall as the lines under it */
   /* An open group or branch keeps the white of its hover */
   .rvdetail .rvthead.fold[data-open="1"], .rvdetail .rvthead.fold[data-open="1"] b { color: var(--tx); }
   .rvdetail .rvtr.kids.shown .rvtn { color: var(--tx); }
