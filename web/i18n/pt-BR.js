@@ -1772,7 +1772,9 @@ window.OV_PT = {
   "Cards of what is available now, or a table of the whole tree": "Cartões do que está disponível agora, ou uma tabela da árvore inteira",
   "or after": "ou depois de",
   "Show what comes after it": "Mostrar o que vem depois dele",
-  "Fold what comes after it": "Recolher o que vem depois dele"
+  "Fold what comes after it": "Recolher o que vem depois dele",
+  "All groups": "Todos os grupos",
+  "Research speed in this group": "Velocidade de pesquisa neste grupo"
  },
  "patterns": [
   [
