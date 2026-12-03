@@ -1015,6 +1015,9 @@
   .rvgives > span:not(.mut) { color: var(--tx); }
   .rvgives > :not(:first-child) { text-align: left; }
   .rvcact .rvacts { margin-left: 0; }
+  .rvqtop { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+  .rvqtop > .rvcat + .rvcact + .rvch { grid-column: 1 / -1; }
+  .rvqtop > .rvcact { margin: 0; padding: 0; }
   .rvqcard .rvcact { justify-content: flex-end; }
   .rvpathcards { padding: 4px 0 0; }
   .rvpathcard.latest { opacity: .65; }
@@ -9110,8 +9113,11 @@ function rvCrash(r) {
 function rvQCard(r, opts = {}) {
   const active = r.state === 'active';
   const pct = Math.round((r.progress || 0) * 100);
+  const acts = opts.acts === false ? '' : `<div class="rvcact">${rvActs(r, { pin: true })}</div>`;
+  // The buttons on the card's first line, at its right (the queue's cards), or at its foot
+  const head = rvHead(r, { group: true, order: active ? null : r.order });
   return `<div class="rvcard rvqcard${active ? ' active' : ''}">
-    ${rvHead(r, { group: true, order: active ? null : r.order })}
+    ${opts.top && acts ? `<div class="rvqtop">${head.includes('class="rvcat"') ? head.replace(/(<div class="rvcat">.*?<\/div>)/, (m) => m + acts) : head + acts}</div>` : head}
     ${active ? `<div class="pb rvpb"><i style="width:${pct}%"></i></div>` : ''}
     <div class="rvfacts">${active ? `<b class="acc">${pct}%</b><span class="sep"> · </span>` : ''}${rvFacts(r)}</div>
     ${active ? rvCrash(r) : ''}
@@ -9119,7 +9125,7 @@ function rvQCard(r, opts = {}) {
     ${rvCost(r.initiation)}
     ${rvGives(r, active ? 6 : 3)}
     ${opts.note || ''}
-    ${opts.acts === false ? '' : `<div class="rvcact">${rvActs(r, { pin: true })}</div>`}
+    ${opts.top ? '' : acts}
   </div>`;
 }
 
@@ -9411,7 +9417,7 @@ function renderResearch() {
   const side = [];
   const queueDays = [...active, ...queued].reduce((n, r) => n + (r.days || 0), 0);
   side.push(rvPanel('Researching', 'var(--acc)', queued.length ? `<span class="rvhx mut" title="The queue's days added up, one after another">queue ≈ ${rvDays(queueDays)}</span>` : '',
-    `<div class="rvqueue">${active.length ? active.map(r => rvQCard(r)).join('') : '<div class="ovempty warnt">Nothing is being researched: the queue is empty.</div>'}${queued.length ? `<h5 class="rvh5">In the queue</h5>${queued.map(r => rvQCard(r)).join('')}` : ''}</div>`));
+    `<div class="rvqueue">${active.length ? active.map(r => rvQCard(r, { top: true })).join('') : '<div class="ovempty warnt">Nothing is being researched: the queue is empty.</div>'}${queued.length ? `<h5 class="rvh5">In the queue</h5>${queued.map(r => rvQCard(r, { top: true })).join('')}` : ''}</div>`));
   const rec = d.recommended;
   if (rec) {
     const r = { ...(items.find(x => x.id === rec.id) || rec), id: rec.id, name: rec.name };
