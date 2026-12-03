@@ -1048,7 +1048,7 @@
   .rvqtop > .rvcat + .rvcact + .rvch { grid-column: 1 / -1; }
   .rvqtop > .rvcact { margin: 0; padding: 0; }
   .rvqcard .rvcact { justify-content: flex-end; }
-  .rvpathcards { padding: 4px 0 0; }
+  .rvpathcards { padding: 4px 0 0; grid-template-columns: minmax(0, 1fr); }   /* one step a line: the path is a sequence */
   .rvpathcard.latest { opacity: .65; }
   .rvpathsum { padding: 6px 12px; font-size: 12px; color: var(--mut); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .rvstep { display: flex; gap: 8px; padding: 4px 12px; font-size: 13px; }
