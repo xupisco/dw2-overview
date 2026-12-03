@@ -856,6 +856,7 @@
   .rvstr { font-size: 13px; }
   .rvstr b { font: 600 16px var(--cond); }
   .rvviewseg { margin-left: auto; }
+  .rvhgroup { margin-left: 10px; color: var(--mut); }
   .rvviewseg + .rvhx { margin-left: 10px; }
   .rvtable { width: 100%; border-collapse: collapse; font-size: 13px; }
   .rvtable th { text-align: left; font: 600 11px var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--mut); padding: 8px 8px 4px; }
@@ -9358,7 +9359,7 @@ function renderResearch() {
   // Cards (what can be queued now) or the table (the whole tree, indented under each project's parent)
   const viewSeg = `<span class="seg rvviewseg" title="Cards of what is available now, or a table of the whole tree">${[['cards', 'Cards'], ['table', 'Table']].map(([k, l]) => `<button type="button" data-rvview="${k}" class="${rvView === k ? 'on' : ''}">${l}</button>`).join('')}</span>`;
   const isTable = rvView === 'table';
-  $('rvAvail').innerHTML = rvPanel((isTable ? 'Research tree' : 'Available now') + foldAll, 'var(--acc)', viewSeg + (rvGroup !== 'all' ? `<span class="rvhx mut">${esc(rvGroup)}</span>` : ''),
+  $('rvAvail').innerHTML = rvPanel((isTable ? 'Research tree' : 'Available now') + (rvGroup !== 'all' ? `<span class="rvhgroup">${esc(rvGroup)}</span>` : '') + foldAll, 'var(--acc)', viewSeg,
     isTable ? rvTreeTable(d, q, names, byOrder)
     : cards ? `<div class="rvcards">${cards}</div>` : rvEmpty(q, allNext, [...active, ...queued].filter(r => rvGroup !== 'all' && groupOf(r) === rvGroup)));
 
