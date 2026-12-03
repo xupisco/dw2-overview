@@ -267,7 +267,6 @@
   "Best components": "Melhores componentes",
   "Only you know": "Só você conhece",
   "Add to queue": "Enfileirar",
-  "↑ First": "↑ Primeiro",
   "already queued": "já na fila",
   "crash program": "pesquisa acelerada",
   "Nothing is being researched: the queue is empty.": "Nada em pesquisa: a fila está vazia.",
@@ -309,8 +308,10 @@
   "The game did not answer": "O jogo não respondeu",
   "A scientist can make a breakthrough on": "Um cientista pode fazer um avanço em",
   "A scientist can recover the critical failure on": "Um cientista pode recuperar a falha crítica em",
-  "Your research as the game works it out. Click a project's name to open it in the game's research screen; Queue and ✕ change the game's queue. Pick any project under Path to see the steps to it.": "A sua pesquisa como o jogo a calcula. Clique no nome de um projeto para abri-lo na tela de pesquisa do jogo; Enfileirar e ✕ mudam a fila do jogo. Escolha qualquer projeto em Caminho para ver os passos até ele.",
-  "The game kept its queue as it was": "O jogo manteve a fila como estava"
+  "The game kept its queue as it was": "O jogo manteve a fila como estava",
+  "Move it up one place in the queue": "Sobe uma posição na fila",
+  "Move it down one place in the queue": "Desce uma posição na fila",
+  "Your research as the game works it out. Click a project's name to open it in the game's research screen; Add to queue, the arrows and ✕ change the game's queue. Pick any project under Path to see the steps to it.": "A sua pesquisa como o jogo a calcula. Clique no nome de um projeto para abri-lo na tela de pesquisa do jogo; Enfileirar, as setas e ✕ mudam a fila do jogo. Escolha qualquer projeto em Caminho para ver os passos até ele."
  },
  "patterns": [
   [

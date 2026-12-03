@@ -313,8 +313,8 @@ internal static class Server
         }
         if (path == "/api/researchqueue")
         {
-            // {"ids": [research project ids], "mode": "append" | "front" | "remove"}: the game's own queue task
-            if (body == null || body.Ids == null || body.Ids.Count == 0 || body.Ids.Count > 60 || body.Mode is not (null or "append" or "front" or "remove"))
+            // {"ids": [research project ids], "mode": "append" | "front" | "up" | "down" | "remove"}: the game's own queue task
+            if (body == null || body.Ids == null || body.Ids.Count == 0 || body.Ids.Count > 60 || body.Mode is not (null or "append" or "front" or "up" or "down" or "remove"))
             {
                 Send(response, 400, contentTypes[".json"], "{\"error\":\"expected {ids, mode}\"}");
                 return;

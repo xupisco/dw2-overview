@@ -871,6 +871,7 @@
   .rvbtn { height: 22px; padding: 0 8px; border: 0; background: var(--track); color: var(--tx); font-size: 12px; cursor: pointer; white-space: nowrap; }
   .rvbtn:hover { background: var(--hover); }
   .rvbtn.acc { background: var(--acc-d); color: var(--acc); }
+  .rvbtn.rvarrow { width: 22px; padding: 0; text-align: center; font-size: 13px; }
   .rvpb { height: 4px; margin: 8px 0 6px; }
   .rvfacts { display: block; font-size: 12px; color: var(--tx); }
   .rvben { margin-top: 4px; font-size: 12px; color: var(--mut); white-space: pre-line; }
@@ -2364,7 +2365,7 @@ const hints = {
   ships: 'Your ships and bases and what each is doing. Mission "Idle" = nothing to do. Click a ship to go to it, or its target to go there.',
   galaxy: 'The systems your empire knows, as the game shows them to you. Click a system on the map or in the list to open it, double-click to go there in the game. Drag the map to move it; after a click on it (or with Ctrl) the wheel zooms.',
   diplomacy: 'The empires you have met, as your empire knows them: how they feel about you and why, treaties, your strategy, what you know of them. Click an empire for the reasons; the chart compares them over time (recorded every game month).',
-  research: "Your research as the game works it out. Click a project's name to open it in the game's research screen; Queue and ✕ change the game's queue. Pick any project under Path to see the steps to it.",
+  research: "Your research as the game works it out. Click a project's name to open it in the game's research screen; Add to queue, the arrows and ✕ change the game's queue. Pick any project under Path to see the steps to it.",
 };
 
 function renderOther() {
@@ -8929,7 +8930,13 @@ function rvTop(d) {
 function rvActs(r, opts = {}) {
   const b = [];
   if (r.state === 'next' || r.state === 'path') b.push(`<button type="button" class="rvbtn acc" data-rvq="${r.id}" data-mode="append" title="Add it to the end of the research queue">Add to queue</button>`);
-  if (r.state === 'queued') b.push(`<button type="button" class="rvbtn" data-rvq="${r.id}" data-mode="front" title="Move it to the front of the queue">↑ First</button>`);
+  if (r.order) {
+    // The queue's arrows, as in the game's research screen; the first place is the one being researched.
+    const len = (rvData?.items || []).filter(i => i.order).length;
+    if (r.order > 2) b.push(`<button type="button" class="rvbtn rvarrow" data-rvq="${r.id}" data-mode="front" title="Move it to the front of the queue">⤒</button>`);
+    if (r.order > 1) b.push(`<button type="button" class="rvbtn rvarrow" data-rvq="${r.id}" data-mode="up" title="Move it up one place in the queue">↑</button>`);
+    if (r.order < len) b.push(`<button type="button" class="rvbtn rvarrow" data-rvq="${r.id}" data-mode="down" title="Move it down one place in the queue">↓</button>`);
+  }
   if (r.state === 'active' || r.state === 'queued') b.push(`<button type="button" class="rvbtn" data-rvq="${r.id}" data-mode="remove" title="Take it out of the queue">✕</button>`);
   b.push(`<button type="button" class="refopen" data-refopen="research:${r.id}" title="What it gives, its hulls and components, what it leads to">About ›</button>`);
   if (opts.pin) b.push(pinBtn('research', r.id, r.name));

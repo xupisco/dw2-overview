@@ -457,7 +457,7 @@ internal static class ResearchView
 
     /// <summary>
     /// Changes the research queue the way the game's screen does (its task, so the game's own rules apply):
-    /// "append" adds to the end, "front" puts the projects first (in the order given), "remove" takes them out.
+    /// "append" adds to the end, "front" puts the projects first (in the order given), "up"/"down" move each one place, "remove" takes them out.
     /// Projects already researched, unknown or not allowed in the queue are skipped. Runs on the game thread.
     /// </summary>
     public static object SetQueue(DWGame game, List<int> ids, string mode)
@@ -479,7 +479,7 @@ internal static class ResearchView
                 skipped.Add($"#{id}");
                 continue;
             }
-            if (mode != "remove" && (Safe(() => p.Researched) || !Safe(() => p.CanBeQueuedForResearch(research))))
+            if (mode is not ("remove" or "up" or "down") && (Safe(() => p.Researched) || !Safe(() => p.CanBeQueuedForResearch(research))))
             {
                 skipped.Add(Safe(() => p.Definition?.Name) ?? $"#{id}");
                 continue;
@@ -495,6 +495,32 @@ internal static class ResearchView
         {
             result.AddRange(wanted);
             result.AddRange(current.Where(q => !wanted.Any(w => w.ResearchProjectId == q.ResearchProjectId)));
+        }
+        else if (mode is "up" or "down")
+        {
+            // One place each, as the arrows of the game's queue; two picked next to each other move together.
+            result.AddRange(current);
+            bool Picked(ResearchProject p) => wanted.Any(w => w.ResearchProjectId == p.ResearchProjectId);
+            if (mode == "up")
+            {
+                for (int i = 1; i < result.Count; i++)
+                {
+                    if (Picked(result[i]) && !Picked(result[i - 1]))
+                    {
+                        (result[i - 1], result[i]) = (result[i], result[i - 1]);
+                    }
+                }
+            }
+            else
+            {
+                for (int i = result.Count - 2; i >= 0; i--)
+                {
+                    if (Picked(result[i]) && !Picked(result[i + 1]))
+                    {
+                        (result[i + 1], result[i]) = (result[i], result[i + 1]);
+                    }
+                }
+            }
         }
         else
         {
