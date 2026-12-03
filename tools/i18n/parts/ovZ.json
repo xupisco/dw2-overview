@@ -369,7 +369,9 @@
   "The project the game's Recommend next project picks": "O projeto que o botão Recomendar próximo projeto do jogo escolhe",
   "About when it ends": "Mais ou menos quando termina",
   "About when it ends, the queue one after another": "Mais ou menos quando termina, a fila um depois do outro",
-  "Not counted in the stock": "Não conta no estoque"
+  "Not counted in the stock": "Não conta no estoque",
+  "Shift+click: open it here": "Shift+clique: abrir aqui",
+  "between systems": "entre sistemas"
  },
  "patterns": [
   [
@@ -971,6 +973,14 @@
   [
    "And (\\d+) more places, with less\\.",
    "E mais $1 lugares, com menos."
+  ],
+  [
+   "(.+) is between systems",
+   "$1 está entre sistemas"
+  ],
+  [
+   "Go to (.+) · Shift\\+click: open it here",
+   "Ir para $1 · Shift+clique: abrir aqui"
   ]
  ]
 }
