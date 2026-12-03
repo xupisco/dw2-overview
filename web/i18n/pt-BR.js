@@ -1756,7 +1756,21 @@ window.OV_PT = {
   "In the queue": "Na fila",
   "Open in the Codex": "Abrir no Codex",
   "Nothing available in this group outside the queue.": "Nada disponível neste grupo fora da fila.",
-  "In the queue:": "Na fila:"
+  "In the queue:": "Na fila:",
+  "Research tree": "Árvore de pesquisa",
+  "Time": "Tempo",
+  "Gives": "Libera",
+  "locked": "bloqueado",
+  "also needs": "também precisa de",
+  "Place in the queue": "Posição na fila",
+  "Its parents are not researched yet": "Os projetos anteriores ainda não foram pesquisados",
+  "Expand": "Expandir",
+  "Collapse": "Recolher",
+  "The tree needs the newer mod.": "A árvore precisa da versão nova do mod.",
+  "No projects.": "Nenhum projeto.",
+  "Working on": "Pesquisando",
+  "Cards of what is available now, or a table of the whole tree": "Cartões do que está disponível agora, ou uma tabela da árvore inteira",
+  "or after": "ou depois de"
  },
  "patterns": [
   [

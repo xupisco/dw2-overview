@@ -159,6 +159,15 @@ internal static class ResearchView
         // ---- The groups: how far the empire is in each (only projects it can see) ----
         var perGroup = new Dictionary<string, (int done, int seen, float bonus)>();
         int visible = 0, researchedCount = 0;
+        // ---- The tree: every project the empire can see, with its parents and tier, for the page's tree table ----
+        // (the locked ones carry what the table shows; the others are in items)
+        var treeRows = new List<object>();
+        var queuePos = new Dictionary<int, int>();
+        foreach (var q in Copy(Safe(() => research.ResearchQueue)))
+        {
+            queuePos[q.ResearchProjectId] = queuePos.Count + 1;
+        }
+        var nextIds = Copy(Safe(() => research.NextProjects)).Select(x => (int)x.ResearchProjectId).ToHashSet();
         foreach (var p in Copy(Safe(() => research.Projects)))
         {
             if (!Safe(() => p.Enabled) || !(Safe(() => p.Visible) || Safe(() => p.Researched)))
@@ -167,6 +176,27 @@ internal static class ResearchView
             }
             visible++;
             var (gname, cat) = GroupOf(galaxy, tree, p);
+            int pid = p.ResearchProjectId;
+            bool isDone = Safe(() => p.Researched);
+            int qpos = queuePos.GetValueOrDefault(pid);
+            string tstate = isDone ? "done" : qpos > 0 ? (qpos <= Math.Max(1, concurrent) ? "active" : "queued") : nextIds.Contains(pid) ? "next" : "locked";
+            var tdef = Safe(() => p.Definition);
+            bool locked = tstate == "locked";
+            treeRows.Add(new
+            {
+                id = pid,
+                name = Safe(() => tdef?.Name),
+                group = gname,
+                state = tstate,
+                order = qpos > 0 ? qpos : (int?)null,
+                level = Safe(() => tdef?.Column),
+                row = Num(Safe(() => tdef?.Row ?? float.NaN)),
+                parents = Copy(Safe(() => p.ParentProjects)).Select(x => (int)x).ToList(),
+                prereqs = Copy(Safe(() => p.PrerequisiteProjects)).Select(x => (int)x).ToList(),
+                size = locked ? Num(Safe(() => tdef?.CalculateResearchSize(Safe(() => p.RepeatCount)) ?? float.NaN)) : null,
+                days = locked ? Num(Safe(() => empire.CalculateDaysToResearch(p, true, true, out _))) : null,
+                benefit = locked ? Text(Safe(() => p.ResolveBenefitDescription(galaxy, "\n"))) : null,
+            });
             var g = perGroup.GetValueOrDefault(gname);
             g.seen++;
             if (Safe(() => p.Researched))
@@ -337,6 +367,7 @@ internal static class ResearchView
             summary,
             items = rows,
             groups = groupRows,
+            tree = treeRows,
             recommended,
             stations,
             targets,
