@@ -862,18 +862,20 @@
   .rvsidecol { grid-area: side; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .rvcost { font-size: 12px; color: var(--mut); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .rvcost .lchip { font-size: 12px; }
-  .rvcols { display: grid; grid-template-columns: 210px minmax(0, 1fr) 380px; grid-template-areas: "groups avail side"; gap: 12px; margin-top: 12px; align-items: start; }
+  .rvcols { display: grid; grid-template-columns: 250px minmax(0, 1fr) 380px; grid-template-areas: "groups avail side"; gap: 12px; margin-top: 12px; align-items: start; }
   #rvGroups { grid-area: groups; min-width: 0; }
   #rvAvail { grid-area: avail; min-width: 0; }
   #rvSide { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  @media (max-width: 1180px) { .rvcols { grid-template-columns: 190px minmax(0, 1fr) 340px; } }
+  @media (max-width: 1180px) { .rvcols { grid-template-columns: 220px minmax(0, 1fr) 340px; } }
   @media (max-width: 980px) {
     .rvcols { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "groups" "avail"; }
     #rvGroups .rvgroups { flex-direction: row; flex-wrap: wrap; }
     #rvGroups .rvgrp { grid-template-columns: auto auto; }
-    #rvGroups .rvgrp i, #rvGroups .rvgrp .rvgp { display: none; }
+    #rvGroups .rvgrp .rvgl2 { display: none; }
   }
-  .rvgrp .rvgp { grid-column: 1 / -1; color: var(--mut); font-size: 11px; }
+  /* Second line: researched and the bonus, then the bar in the rest of the line */
+  .rvgrp .rvgl2 { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+  .rvgrp .rvgp { color: var(--mut); font-size: 11px; white-space: nowrap; flex: none; }
   .rvgrp .rvgp em { font-style: normal; }
   .rvgrp.zero .rvgn, .rvgrp.zero .rvgc { color: var(--mut); }
   .rvcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; padding: 10px 12px 12px; }
@@ -933,12 +935,13 @@
   .rvghead .caret { width: 10px; }
   .rvchips { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 12px; }
   .rvgroups { display: flex; flex-direction: column; padding: 6px 0; }
-  .rvgrp { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 5px 12px; border: 0; background: none; color: var(--tx); cursor: pointer; text-align: left; font-size: 13px; }
+  .rvgrp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 5px 12px; border: 0; background: none; color: var(--tx); cursor: pointer; text-align: left; font-size: 13px; }
   .rvgrp:hover { background: var(--panel-h); }
   .rvgrp.on { background: var(--acc-d); }
   .rvgrp .rvgc { color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; }
   .rvgrp .rvgc em { font-style: normal; }
-  .rvgrp i { grid-column: 1 / -1; height: 3px; background: var(--track); position: relative; }
+  .rvgrp .rvgn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rvgrp i { flex: 1; min-width: 30px; height: 3px; background: var(--track); position: relative; }
   .rvgrp i span { position: absolute; inset: 0 auto 0 0; background: var(--acc); }
   .rvpathin { position: relative; display: inline-flex; }
   .filters .rvpathin input { min-width: 200px; flex: 0 1 240px; }
@@ -9122,7 +9125,7 @@ function rvGroupsHtml(d, allNext, names) {
     const tip = g ? `${g.name}: ${g.researched} of the ${g.seen} projects you can see${g.bonus ? `; research speed ${rvPct(g.bonus)}` : ''}` : label;
     return `<button type="button" class="rvgrp${rvGroup === key ? ' on' : ''}${n ? '' : ' zero'}" data-rvgroup="${esc(key)}" title="${esc(tip)}">
       <span class="rvgn">${esc(label)}</span><span class="rvgc">${n}</span>
-      ${g ? `<small class="rvgp">${g.researched}/${g.seen} researched${g.bonus ? ` · <em class="good">${rvPct(g.bonus)}</em>` : ''}</small><i><span style="width:${Math.round((g.seen ? g.researched / g.seen : 0) * 100)}%"></span></i>` : ''}</button>`;
+      ${g ? `<span class="rvgl2"><small class="rvgp"><span>${g.researched}/${g.seen} researched</span>${g.bonus ? `<span class="sep"> · </span><em class="good">${rvPct(g.bonus)}</em>` : ''}</small><i><span style="width:${Math.round((g.seen ? g.researched / g.seen : 0) * 100)}%"></span></i></span>` : ''}</button>`;
   };
   return rvPanel('Groups', 'var(--acc)', '', `<div class="rvgroups">${row('all', 'All', allNext.length, null)}${names.map(name => row(name, name, count(name), groups.find(g => g.name === name))).join('')}</div>`);
 }
