@@ -1003,8 +1003,9 @@
   .rvdetail .rvtname .caret:hover { background: none; }   /* the whole line opens, not the chevron alone */
   .rvdetail .rvtr:hover .rvtname .caret, .rvdetail .rvtr.open .rvtname .caret { color: var(--tx); }
   /* The tree's last column: a square + to queue, and the same square greyed for a researched one */
-  .rvtable .rvsq { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 22px; padding: 0; vertical-align: middle; }
-  .rvtable button.rvsq { font-size: 16px; line-height: 1; }
+  .rvtable .rvsq, .rvcard .rvsq { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 22px; padding: 0; vertical-align: middle; }
+  .rvtable button.rvsq, .rvcard button.rvsq { font-size: 16px; line-height: 1; }
+  .rvcard .rvch .rvcq { margin-left: auto; flex: none; }   /* a card's + at its top right */
   .rvtable .rvdonebox { background: var(--track); color: var(--mut); font-size: 13px; cursor: default; }
   .rvtname .rvkids { flex: none; margin-left: 4px; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
   .rvtname .rvkids.acc { color: var(--acc); }
@@ -9241,7 +9242,7 @@ const rvCodexBtn = r => `<button type="button" class="rvcodex" data-refopen="res
 /** A card's head: the group on its own line (when asked), then the place in the queue, the name and the Codex. */
 function rvHead(r, opts = {}) {
   return `${opts.group && r.group ? `<div class="rvcat">${esc(r.group)}</div>` : ''}
-    <div class="rvch">${opts.order != null ? `<span class="rvord">${opts.order}</span>` : ''}<button type="button" class="rvname" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</button>${rvCodexBtn(r)}</div>`;
+    <div class="rvch">${opts.order != null ? `<span class="rvord">${opts.order}</span>` : ''}<button type="button" class="rvname" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</button>${rvCodexBtn(r)}${opts.add ? `<button type="button" class="rvbtn acc rvsq rvcq" data-rvq="${r.id}" data-mode="append" title="Add it to the end of the research queue" aria-label="Add to queue">+</button>` : ''}</div>`;
 }
 
 /** What it gives, as the game words it, one item each: a component opens in the Codex. */
@@ -9463,12 +9464,12 @@ function rvTreeBlocks(d, q, byOrder) {
 function rvCard(r) {
   const notes = rvNotes(r);
   return `<div class="rvcard">
-    ${rvHead(r)}
+    ${rvHead(r, { add: r.state === 'next' })}
     <div class="rvfacts"><span title="Time left, with the projects researched at once">${rvDays(r.days)}</span>${r.size != null ? `<span class="sep"> · </span><span class="mut">size ${rvN(r.size)}</span>` : ''}</div>
     ${rvCost(r.initiation)}
     ${notes ? `<div class="rvcnotes">${notes}</div>` : ''}
     ${rvGives(r, 3)}
-    <div class="rvcact">${rvActs(r)}</div>
+    ${r.state === 'next' ? '' : `<div class="rvcact">${rvActs(r)}</div>`}
   </div>`;
 }
 
