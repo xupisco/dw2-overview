@@ -1783,7 +1783,8 @@ window.OV_PT = {
   "Show in Bases →": "Ver nas Bases →",
   "The bases on the Ships page, research ones only": "As bases da página de Naves, só as de pesquisa",
   "only you know": "só você conhece",
-  "Your best": "Os seus melhores"
+  "Your best": "Os seus melhores",
+  "research": "pesquisa"
  },
  "patterns": [
   [
@@ -3849,6 +3850,14 @@ window.OV_PT = {
   [
    "([^·]+) · Shadow Net( ·)?",
    "$1 · ShadowNet$2"
+  ],
+  [
+   "(\\d+) stations · ([\\d.,]+) research",
+   "$1 estações · $2 de pesquisa"
+  ],
+  [
+   "1 station · ([\\d.,]+) research",
+   "1 estação · $1 de pesquisa"
   ],
   [
    "(\\d+)/(\\d+) researched",
