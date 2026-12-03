@@ -2088,10 +2088,12 @@
   .galsrows .srow .sname { min-width: 0; }
   .galsrows .srow .sname.one { flex-direction: column; align-items: flex-start; gap: 0; }
   .galsrows .srow .sname.one b, .galsrows .srow .sname.one small { max-width: 100%; min-width: 0; flex: none; }
-  .galsrows .srow.galbaserow { grid-template-columns: 30px minmax(160px, 1.2fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.4fr) 130px; }
+  /* The name gets the most (base names are long: "Danuur 6 Mining Station"), the kind on one line, the place short */
+  .galsrows .srow.galbaserow { grid-template-columns: 30px minmax(180px, 1.6fr) minmax(0, 1fr) minmax(0, .7fr) minmax(0, 1.1fr) 100px; }
   .gbcargo { min-width: 0; }
   .galship .gbcargo { margin-top: 3px; }
-  .galbaserow .gbkind { color: var(--mut); display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .galbaserow .gbkind { color: var(--mut); display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .galbaserow .gbkind > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .galbaserow .gbat { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .galsrows .srow .sname small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .galship { flex-direction: row; align-items: center; gap: 10px; }
@@ -8204,7 +8206,7 @@ function galBaseRow(b) {
   return `<div class="srow galbaserow" data-ship="${s.id}" title="${esc(goTip(s.name))}">
     <span class="sicon">${icon('Bases', 15)}</span>
     <span class="sname one"><b>${esc(s.name)}</b></span>
-    <span class="gbkind">${esc(kindText(s))}${built != null ? ` <span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : ''}</span>
+    <span class="gbkind"><span>${esc(kindText(s))}</span>${built != null ? ` <span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : ''}</span>
     <span class="gbat">${b.atId != null ? `<a class="go" href="#" data-galat="${b.atId}" title="Open ${esc(b.at)} here">${esc(b.at)}</a>` : '<span class="mut">in space</span>'}</span>
     <span class="gbcargo">${shipState(s).cargo}</span>
     <span class="swarncol">${shipState(s).warn}</span></div>`;
