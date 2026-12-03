@@ -11,6 +11,9 @@ Next
   with research bonuses; the best component you have per category; what only
   you know. Queue, move to the front and take out change the game's queue.
 - Dashboard: "Research below its potential" when the output falls short.
+- Follow panel: with the page open in two places (two browsers, a phone),
+  each keeps its pins; before, the last one to ask won and the other
+  showed "Loading…".
 - Ship and fleet missions: the time estimate keeps its space and its quieter
   look everywhere (ships list, fleets, PiP), also in Portuguese ("(88 seg)").
 - Resources: an "In stock" chip lists what the empire holds, whatever its

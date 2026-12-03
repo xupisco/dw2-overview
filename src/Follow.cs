@@ -32,7 +32,9 @@ internal static class Follow
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
     private static double lastRequest = double.NegativeInfinity;
-    private static volatile string keys = "";
+    /// <summary>Each key with when a page last asked for it: two pages (two browsers, a phone) each keep their pins.</summary>
+    private static readonly Dictionary<string, double> keys = new();
+    private const double KeepKeySeconds = 5.0;
     private static readonly List<Battle> battles = new();
     private static int battleSeq;
     private static bool logged;
@@ -42,8 +44,15 @@ internal static class Follow
     /// <summary>The page asked, with what it follows.</summary>
     public static void Touch(string list)
     {
-        keys = list ?? "";
-        Volatile.Write(ref lastRequest, clock.Elapsed.TotalSeconds);
+        double now = clock.Elapsed.TotalSeconds;
+        lock (keys)
+        {
+            foreach (string key in (list ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(MaxKeys))
+            {
+                keys[key] = now;
+            }
+        }
+        Volatile.Write(ref lastRequest, now);
         Snapshot.Touch();
     }
 
@@ -95,7 +104,17 @@ internal static class Follow
     {
         var sw = Stopwatch.StartNew();
         var items = new List<object>();
-        foreach (string key in keys.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().Take(MaxKeys))
+        List<string> wanted;
+        lock (keys)
+        {
+            double now = clock.Elapsed.TotalSeconds;
+            foreach (string old in keys.Where(kv => now - kv.Value > KeepKeySeconds).Select(kv => kv.Key).ToList())
+            {
+                keys.Remove(old);
+            }
+            wanted = keys.OrderByDescending(kv => kv.Value).Select(kv => kv.Key).Take(MaxKeys).ToList();
+        }
+        foreach (string key in wanted)
         {
             try
             {
