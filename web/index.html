@@ -937,6 +937,7 @@
   .rvdetail .rvtstack { padding: 0; gap: 14px; }
   .rvdetail .rvtable { width: calc(100% + 20px); margin: 0 -10px; }
   /* Each line a strip with 2px between, as the Ships rows (the gap is the block's own colour, so an open line keeps its details attached) */
+  .rvdetail .rvtable { border-collapse: separate; border-spacing: 0; }   /* each border in its own cell: opening a line does not move it */
   .rvdetail .rvtable tbody tr td { background: var(--panel); border-top: 2px solid var(--panel-h); }
   .rvdetail .rvtable tbody tr.rvtr:hover td { background: var(--hover); }
   .rvdetail .rvtable tr.rvtdet td { background: var(--panel) !important; border-top: 0; padding-top: 2px; }
