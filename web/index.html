@@ -9695,6 +9695,8 @@ document.addEventListener('click', e => {
   const fa = e.target.closest('[data-rvfoldall]');
   if (fa && fa.dataset.rvfoldall) {
     for (const g of new Set((rvData?.tree || []).map(t => t.group || 'Other'))) { rvFold.delete('to:' + g); rvFold.delete('tc:' + g); rvFold.add((fa.dataset.rvfoldall === 'open' ? 'to:' : 'tc:') + g); }
+    // Collapsing folds every branch too, so a group opened again shows its first lines only; expanding opens the groups alone
+    if (fa.dataset.rvfoldall === 'close') for (const t of rvData?.tree || []) for (const id of [...(t.parents || []), ...(t.prereqs || [])]) rvFold.add('t:' + id);
     lsSet('overview.rvFold', JSON.stringify([...rvFold])); rvSig = ''; renderResearch(); return;
   }
   const bl = e.target.closest('[data-rvblock]');
