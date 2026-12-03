@@ -325,7 +325,10 @@
   "The shortest way to any project in your tree, from what you have researched": "O caminho mais curto até qualquer projeto da sua árvore, a partir do que você já pesquisou",
   "research a year": "pesquisa por ano",
   "Dashed: the potential": "Tracejado: o potencial",
-  "A crash program spends cash to speed it up": "A pesquisa acelerada gasta dinheiro para andar mais rápido"
+  "A crash program spends cash to speed it up": "A pesquisa acelerada gasta dinheiro para andar mais rápido",
+  "Gives:": "Libera:",
+  "In the Codex: what it gives, its hulls and components, what it leads to": "No Codex: o que ele dá, seus cascos e componentes, a que ele leva",
+  "In the Codex": "No Codex"
  },
  "patterns": [
   [
