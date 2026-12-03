@@ -8,7 +8,9 @@ Next
   Shift+click opens it here (a place or base in the Galaxy tab, a ship in
   its system). A system's name goes to its star in the game the same way
   (in the Galaxy tab it still moves the map). Cards show an open-link
-  arrow instead of "Go to", a compass while Shift is down.
+  arrow instead of "Go to", a map pin while Shift is down.
+- Galaxy: your bases show what they hold, in cards and rows, as the Ships
+  tab does.
 - Cards: "Planet" and "Colony" were left in English in Portuguese.
 
 0.9.0-beta (2026-12-03)
