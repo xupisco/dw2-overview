@@ -9038,7 +9038,10 @@ function rvRef(d) {
   const latest = (d.items || []).filter(r => r.state === 'latest');
   if (latest.length) out.push(rvPanel('Recently researched', 'var(--mut)', '', `<div class="rvchips">${latest.map(r => `<button type="button" class="refopen" data-refopen="research:${r.id}" title="${esc(plain(r.benefit || ''))}">${esc(r.name)}</button>`).join('')}</div>`));
   const unc = d.uncommon || [];
-  if (unc.length) out.push(rvPanel('Only you know', 'var(--s5)', '', `<div class="rvchips">${unc.map(u => `<button type="button" class="refopen" data-refopen="research:${u.id}" title="Recently researched and rare among the empires: worth something in a trade">${esc(u.name)}</button>`).join('')}</div>`));
+  // No empire met knows any project shown here: nobody to compare with, so the game's list is just the recent ones.
+  const compared = (d.items || []).some(r => r.others > 0 || r.common);
+  if (unc.length && !compared) out.push(rvPanel('Only you know', 'var(--s5)', '', '<div class="ovempty">No empire you have met to compare with yet.</div>'));
+  else if (unc.length) out.push(rvPanel('Only you know', 'var(--s5)', '', `<div class="rvchips">${unc.map(u => `<button type="button" class="refopen" data-refopen="research:${u.id}" title="Recently researched and rare among the empires: worth something in a trade">${esc(u.name)}</button>`).join('')}</div>`));
   const st = d.stations || [], tg = d.targets || [];
   out.push(rvPanel('Research stations', 'var(--s3)', '',
     (st.length ? st.map(s => `<div class="rvst"><button type="button" class="reflink" data-rvgo="ship:${s.id}">${esc(s.name)}</button><small class="mut">${esc([s.site || s.system, s.research != null ? rvN(s.research) + ' research' : '', s.building ? 'being built' : ''].filter(Boolean).join(' · '))}</small>${s.project ? `<small>on ${esc(s.project)}</small>` : ''}${(s.bonuses || []).length ? `<small class="good">${s.bonuses.map(esc).join(' · ')}</small>` : ''}</div>`).join('') : '<div class="ovempty">No research stations.</div>')
