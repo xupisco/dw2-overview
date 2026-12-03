@@ -1,0 +1,587 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using DistantWorlds.Types;
+using DistantWorlds.UI;
+using DistantWorlds2;
+using static DW2Overview.Snapshot;
+
+namespace DW2Overview;
+
+/// <summary>
+/// The Research page (/api/researchview): the empire's research numbers as the game's panel shows them (potential,
+/// actual output and where the gap comes from), the queue and the projects available now with what the game's
+/// tooltip tells (days left, crash program, what it brings), the research tree's own groups, the project the
+/// game's "Recommend next project" button would pick, research stations and places with research bonuses, the
+/// best component the empire has in each category, and what only this empire knows. Read on the game thread,
+/// kept for 2 s. /api/researchpath?id= gives the shortest path to a project; POST /api/researchqueue changes the
+/// queue through the game's own task (Empire.ExecuteTaskSetResearchQueue).
+/// </summary>
+internal static class ResearchView
+{
+    private static readonly JsonSerializerOptions json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+    };
+    private static readonly object gate = new();
+    private static string cachedJson;
+    private static DateTime cachedAt;
+    private static bool logged;
+
+    // The game's recommendation is worked out at most every 10 s (it scores every available project).
+    private static int recommendedId = -1;
+    private static DateTime recommendedAt;
+
+    // The research tree's groups (its filter buttons), from the game's research screen; when the screen was never
+    // opened, from a tree made just to read them.
+    private static ResearchTree groupTree;
+    private static bool groupTreeTried;
+
+    public static string Json()
+    {
+        lock (gate)
+        {
+            if (cachedJson != null && (DateTime.UtcNow - cachedAt).TotalSeconds < 2)
+            {
+                return cachedJson;
+            }
+        }
+        var result = Commands.OnGameThread(game =>
+        {
+            var galaxy = game.Galaxy;
+            var empire = (game.Renderer as ScaledRenderer)?.PlayerEmpire;
+            return galaxy == null || empire == null ? null : Build(galaxy, empire);
+        }, 3000);
+        string text = result == null ? "{\"loaded\":false,\"items\":[]}" : JsonSerializer.Serialize(result, json);
+        lock (gate)
+        {
+            cachedJson = text;
+            cachedAt = DateTime.UtcNow;
+        }
+        return text;
+    }
+
+    /// <summary>A queue change from the page: drop the cached view so the next read shows it.</summary>
+    public static void Invalidate()
+    {
+        lock (gate)
+        {
+            cachedJson = null;
+        }
+        recommendedId = -1;
+    }
+
+    /// <summary>The numbers of the game's research panel, for the dashboard too (cheap: the game's cached values).</summary>
+    public static object Points(Empire empire)
+    {
+        float actual = Safe(() => empire.CalculateResearchPoints(true, true, out _, out _, out _, out _, out _));
+        float potential = Safe(() => empire.CalculateResearchPointsMaximum(true));
+        float unused = Safe(() => empire.CalculateUnutilizedResearchFromFunding(true));
+        return new { potential = Num(potential), actual = Num(actual), unfunded = Num(unused) };
+    }
+
+    private static object Build(Galaxy galaxy, Empire empire)
+    {
+        var research = Safe(() => empire.Research);
+        if (research == null)
+        {
+            return new { loaded = true, items = new List<object>() };
+        }
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var tree = Tree();
+        var groups = Groups(tree);
+        int concurrent = Safe(() => empire.ConcurrentResearchProjects);
+
+        // ---- The numbers of the game's research panel ----
+        float pop = 0, labs = 0, funding = 0, fundingMax = 0, fundingAvailable = 0;
+        float actual = Safe(() => empire.CalculateResearchPoints(true, true, out pop, out labs, out funding, out fundingMax, out fundingAvailable));
+        float potPop = 0, potLabs = 0;
+        float potential = Safe(() => empire.CalculateResearchPointsMaximum(true, out potPop, out potLabs));
+        float potentialBase = Safe(() => empire.CalculateResearchPointsMaximum(false));
+        float unfunded = Safe(() => empire.CalculateUnutilizedResearchFromFunding(true));
+        float costPerPoint = Safe(() => empire.CalculateResearchFundingCostPerPoint());
+        float maxFunding = Safe(() => empire.CalculateMaximumResearchFunding());
+        float fundingNow = Safe(() => empire.CalculateResearchFunding(true));
+        float fundAvail = 0, fundUsed = 0;
+        Safe(() => { empire.CalculateResearchFundingAvailableAndActualAmounts(true, out fundAvail, out fundUsed); return 0; });
+        var bonuses = BonusRows(Safe(() => empire.DetermineResearchBonuses(true, true)));
+        var summary = new
+        {
+            potential = Num(potential),
+            actual = Num(actual),
+            potentialBase = Num(potentialBase),
+            fromPopulation = Num(pop),
+            fromLabs = Num(labs),
+            potentialFromPopulation = Num(potPop),
+            potentialFromLabs = Num(potLabs),
+            funding = Num(funding),
+            fundingMax = Num(fundingMax),
+            fundingAvailable = Num(fundingAvailable),
+            fundingWanted = Num(maxFunding),
+            fundingNow = Num(fundingNow),
+            fundingUsed = Num(fundUsed),
+            unfunded = Num(unfunded),
+            costPerPoint = Num(costPerPoint),
+            concurrent,
+            difficulty = Num(Safe(() => empire.DifficultyResearchSpeed)),
+            cash = Num(Safe(() => empire.MoneyAvailable)),
+            bonuses,
+        };
+
+        // ---- Projects: the queue, the ones available now, the latest researched ----
+        var rows = new List<object>();
+        var listed = new HashSet<int>();
+        int order = 0;
+        foreach (var p in Copy(Safe(() => research.ResearchQueue)))
+        {
+            order++;
+            listed.Add(p.ResearchProjectId);
+            rows.Add(Row(galaxy, empire, research, tree, p, order <= Math.Max(1, concurrent) ? "active" : "queued", order, true));
+        }
+        foreach (var p in Copy(Safe(() => research.NextProjects)))
+        {
+            if (listed.Add(p.ResearchProjectId))
+            {
+                rows.Add(Row(galaxy, empire, research, tree, p, "next", null, true));
+            }
+        }
+        foreach (var p in Copy(Safe(() => research.LatestProjects)))
+        {
+            if (listed.Add(p.ResearchProjectId))
+            {
+                rows.Add(Row(galaxy, empire, research, tree, p, "latest", null, false));
+            }
+        }
+
+        // ---- The groups: how far the empire is in each (only projects it can see) ----
+        var perGroup = new Dictionary<string, (int done, int seen, float bonus)>();
+        int visible = 0, researchedCount = 0;
+        foreach (var p in Copy(Safe(() => research.Projects)))
+        {
+            if (!Safe(() => p.Enabled) || !(Safe(() => p.Visible) || Safe(() => p.Researched)))
+            {
+                continue;
+            }
+            visible++;
+            var (gname, cat) = GroupOf(galaxy, tree, p);
+            var g = perGroup.GetValueOrDefault(gname);
+            g.seen++;
+            if (Safe(() => p.Researched))
+            {
+                g.done++;
+                researchedCount++;
+            }
+            if (g.bonus == 0 && cat != ComponentCategory.Undefined)
+            {
+                g.bonus = Safe(() => empire.CalculateResearchBonusesForCategory(cat, true, true));
+            }
+            perGroup[gname] = g;
+        }
+        var groupOrder = groups.Select(g => g.name).ToList();
+        var groupRows = perGroup
+            .OrderBy(kv => groupOrder.IndexOf(kv.Key) is int i && i >= 0 ? i : 999).ThenBy(kv => kv.Key)
+            .Select(kv => new { name = kv.Key, researched = kv.Value.done, seen = kv.Value.seen, bonus = NonZero(kv.Value.bonus) })
+            .ToList();
+
+        // ---- The game's own recommendation (its "Recommend next project" button) ----
+        object recommended = null;
+        var screenPick = Safe(() => tree?.SuggestedProject);
+        if (screenPick != null)
+        {
+            recommendedId = screenPick.ResearchProjectId;
+            recommendedAt = DateTime.UtcNow;
+        }
+        else if (recommendedId < 0 || (DateTime.UtcNow - recommendedAt).TotalSeconds > 10)
+        {
+            var pick = Safe(() => empire.SelectNextResearchProject(research.NextProjects, false, false, true));
+            recommendedId = pick?.ResearchProjectId ?? -1;
+            recommendedAt = DateTime.UtcNow;
+        }
+        if (recommendedId >= 0)
+        {
+            var p = Project(research, recommendedId);
+            if (p != null && !Safe(() => p.Researched))
+            {
+                bool queued = Copy(Safe(() => research.ResearchQueue)).Any(q => q.ResearchProjectId == recommendedId);
+                recommended = new { id = recommendedId, name = Safe(() => p.Definition?.Name), queued };
+            }
+        }
+
+        // ---- Research stations, and the places the game would put one ----
+        var stations = new List<object>();
+        var stationIds = new HashSet<int>();
+        foreach (var s in Copy(Safe(() => empire.ResearchStations)))
+        {
+            stationIds.Add(s.ShipId);
+            var assigned = Copy(Safe(() => research.Projects)).FirstOrDefault(p => p.AssignedResearchStationId == s.ShipId);
+            stations.Add(new
+            {
+                id = s.ShipId,
+                name = Safe(() => s.Name),
+                system = SystemName(galaxy, s),
+                site = Safe(() => (s.Parent.Resolve(galaxy) as Orb)?.Name),
+                research = Num(Safe(() => s.Summary.Research)),
+                building = Safe(() => s.IsUnderConstructionOrRepair) ? true : (bool?)null,
+                project = assigned == null ? null : Safe(() => assigned.Definition?.Name),
+                projectId = assigned?.ResearchProjectId,
+                bonuses = Texts(Safe(() => s.Bonuses), b => Bonus.ResearchTypes.Contains(b.Type)),
+            });
+        }
+        var queuedTargets = Copy(Safe(() => empire.QueuedResearchTargets)).Select(o => o.OrbId).ToHashSet();
+        var targets = new List<object>();
+        foreach (var t in Copy(Safe(() => (IEnumerable<PrioritizedTarget>)empire.ResearchTargets)).OrderByDescending(t => t.PriorityFactor).Take(12))
+        {
+            if (t.StellarObject is not Orb orb)
+            {
+                continue;
+            }
+            var known = Safe(() => orb.GetKnownBonusesByType(empire, BonusAppliesTo.Item, Bonus.ResearchSceneryTypes, false));
+            if (Copy(known).Count == 0)
+            {
+                known = Safe(() => orb.GetKnownBonusesByType(empire, BonusAppliesTo.Undefined, Bonus.ResearchSceneryTypes, false));
+            }
+            targets.Add(new
+            {
+                id = orb.OrbId,
+                name = Safe(() => orb.Name),
+                system = SystemName(galaxy, orb),
+                priority = Num(t.PriorityFactor),
+                distance = Num(t.Distance),
+                queued = queuedTargets.Contains(orb.OrbId) ? true : (bool?)null,
+                bonuses = Texts(known, null),
+            });
+        }
+
+        // ---- The best component the empire has per category (what new designs use) ----
+        var best = new List<object>();
+        var bestArray = Safe(() => research.BestComponentsPerCategory);
+        for (int i = 0; bestArray != null && i < bestArray.Length; i++)
+        {
+            var comp = bestArray[i];
+            if (comp == null)
+            {
+                continue;
+            }
+            var cat = (ComponentCategory)i;
+            best.Add(new
+            {
+                category = cat.ToString(),
+                categoryText = Safe(() => TextHelper.ResolveDescription(cat)) ?? cat.ToString(),
+                name = Safe(() => comp.Name),
+                id = (int)comp.ComponentId,
+                level = (int)comp.Level,
+            });
+        }
+
+        // ---- What only this empire knows (worth something in a trade), and the scientists' events ----
+        var uncommon = Copy(Safe(() => research.ResolveUncommonLatestProjects(galaxy, empire)))
+            .Select(p => new { id = (int)p.ResearchProjectId, name = Safe(() => p.Definition?.Name) }).ToList();
+        object breakthrough = null;
+        if (Safe(() => empire.CanSpendScientistCrashBreakthrough(out var bp, out _) ? bp : null) is ResearchProject crash)
+        {
+            breakthrough = new { id = (int)crash.ResearchProjectId, name = Safe(() => crash.Definition?.Name) };
+        }
+        object failure = null;
+        if (Safe(() => empire.CanSpendScientistCriticalFailure(out var fp, out _) ? fp : null) is ResearchProject failed)
+        {
+            failure = new { id = (int)failed.ResearchProjectId, name = Safe(() => failed.Definition?.Name) };
+        }
+        sw.Stop();
+
+        if (!logged)
+        {
+            logged = true;
+            Log.Info($"Research view ({sw.Elapsed.TotalMilliseconds:0.0} ms): actual {actual} (population {pop}, labs {labs}, funding {funding}, funding max {fundingMax}, available {fundingAvailable}); "
+                + $"potential {potential} (population {potPop}, labs {potLabs}; without bonuses {potentialBase}); unfunded {unfunded}; cost per point {costPerPoint}; max funding {maxFunding}; "
+                + $"funding now {fundingNow} (available {fundAvail}, used {fundUsed}); difficulty {Safe(() => empire.DifficultyResearchSpeed)}; bonuses [{string.Join("; ", bonuses.Select(b => b.text))}]");
+            Log.Info($"Research groups (tree from the {(ReferenceEquals(tree, UserInterfaceController.ResearchScreen) ? "screen" : tree == null ? "nowhere" : "mod")}): "
+                + string.Join(", ", groups.Select(g => $"{g.name}=[{string.Join(" ", g.categories)}]")) + "; per group: "
+                + string.Join(", ", groupRows.Select(g => $"{g.name} {g.researched}/{g.seen} bonus {g.bonus}")) + $"; visible {visible}, researched {researchedCount}");
+            Log.Info($"Research recommended: {recommendedId} (screen {screenPick?.ResearchProjectId}); stations {stations.Count}; targets {targets.Count}; best components {best.Count}; uncommon {uncommon.Count}; "
+                + $"breakthrough {(breakthrough != null)}, failure {(failure != null)}");
+        }
+
+        return new
+        {
+            loaded = true,
+            collectedAt = DateTime.Now.ToString("HH:mm:ss"),
+            ms = Math.Round(sw.Elapsed.TotalMilliseconds, 1),
+            concurrent,
+            summary,
+            items = rows,
+            groups = groupRows,
+            recommended,
+            stations,
+            targets,
+            best,
+            uncommon,
+            breakthrough,
+            failure,
+            visible,
+            researched = researchedCount,
+        };
+    }
+
+    /// <summary>One project as the game's tooltip tells it; "full" adds what needs working out (days, crash program).</summary>
+    private static object Row(Galaxy galaxy, Empire empire, ResearchSystem research, ResearchTree tree, ResearchProject p, string state, int? order, bool full)
+    {
+        var def = Safe(() => p.Definition);
+        var (group, cat) = GroupOf(galaxy, tree, p);
+        float days = full ? Safe(() => empire.CalculateDaysToResearch(p, true, true, out _)) : float.NaN;
+        float crashCost = full ? Safe(() => p.CalculateCrashResearchProgramCost(galaxy, empire)) : float.NaN;
+        float crashMin = float.NaN, crashMax = float.NaN;
+        if (full)
+        {
+            Safe(() => { p.CalculateCrashResearchBonusRange(galaxy, empire, out crashMin, out crashMax); return 0; });
+        }
+        float others = full ? Safe(() => p.CalculateOthersResearchedRatio(galaxy, empire)) : float.NaN;
+        float common = full ? Safe(() => empire.CalculateResearchSpeedupForCommon(galaxy, p)) : float.NaN;
+        List<string> problems = null;
+        if (full && state == "next")
+        {
+            List<string> reasons = null;
+            bool can = Safe(() => research.CanEmpireResearch(galaxy, empire, p, true, true, true, out reasons));
+            problems = can ? null : Copy(reasons).Where(r => !string.IsNullOrWhiteSpace(r)).ToList() is { Count: > 0 } list ? list : null;
+        }
+        var station = p.AssignedResearchStationId > 0 ? Safe(() => galaxy.Ships.GetById(p.AssignedResearchStationId)) : null;
+        var init = Safe(() => def?.InitiationCost);
+        int repeat = Safe(() => p.RepeatCount), repeatLimit = Safe(() => def?.RepeatableTechLimit ?? 0);
+        return new
+        {
+            id = (int)p.ResearchProjectId,
+            name = Safe(() => def?.Name),
+            state,
+            order,
+            progress = Num(Safe(() => p.ProgressRatio)),
+            size = Num(Safe(() => def?.CalculateResearchSize(repeat) ?? float.NaN)),
+            speed = Num(Safe(() => p.Speed)),
+            group,
+            category = cat == ComponentCategory.Undefined ? null : cat.ToString(),
+            level = Safe(() => def?.Column),
+            days = Num(days),
+            crashCost = Num(crashCost),
+            crashMin = Num(crashMin),
+            crashMax = Num(crashMax),
+            crashAttempts = Safe(() => p.CrashAttempts) is int ca && ca > 0 ? ca : (int?)null,
+            rushing = Safe(() => p.Rushing) ? true : (bool?)null,
+            station = station == null ? null : Safe(() => station.Name),
+            stationId = station?.ShipId,
+            others = NonZero(others),
+            common = common > 1.0001f ? Num(common) : null,
+            initiation = Safe(() => init != null && init.HasPrice ? TextHelper.ResolveDescription(init, ", ") : null),
+            repeat = repeatLimit != 0 ? repeat : (int?)null,
+            repeatLimit = repeatLimit != 0 ? repeatLimit : (int?)null,
+            benefit = Text(Safe(() => p.ResolveBenefitDescription(galaxy, "\n"))),
+            problems,
+        };
+    }
+
+    /// <summary>The shortest path from what is researched to a project, as the game works it out (only projects the empire can see).</summary>
+    public static string PathJson(int id)
+    {
+        var result = Commands.OnGameThread<object>(game =>
+        {
+            var galaxy = game.Galaxy;
+            var empire = (game.Renderer as ScaledRenderer)?.PlayerEmpire;
+            var research = Safe(() => empire?.Research);
+            if (galaxy == null || research == null)
+            {
+                return null;
+            }
+            var target = Project(research, id);
+            if (target == null)
+            {
+                return new { loaded = true, id, error = "unknown project", items = new List<object>() };
+            }
+            var tree = Tree();
+            var path = Copy(Safe(() => research.ResolveShortestPathToProjectFromResearched(target, galaxy, empire, false, true, true, true)));
+            var queue = Copy(Safe(() => research.ResearchQueue)).Select(q => (int)q.ResearchProjectId).ToList();
+            int concurrent = Safe(() => empire.ConcurrentResearchProjects);
+            var steps = path.Select(p =>
+            {
+                int pos = queue.IndexOf(p.ResearchProjectId);
+                string state = Safe(() => p.Researched) ? "latest" : pos >= 0 ? (pos < Math.Max(1, concurrent) ? "active" : "queued") : "path";
+                return Row(galaxy, empire, research, tree, p, state, pos >= 0 ? pos + 1 : null, true);
+            }).ToList();
+            bool targetIncluded = path.Any(p => p.ResearchProjectId == id);
+            Log.Info($"Research path to {Safe(() => target.Definition?.Name)}: {path.Count} steps (target included {targetIncluded}): {string.Join(" > ", path.Select(p => Safe(() => p.Definition?.Name)))}");
+            return new
+            {
+                loaded = true,
+                id,
+                name = Safe(() => target.Definition?.Name),
+                researched = Safe(() => target.Researched),
+                visible = Safe(() => target.Visible),
+                targetIncluded,
+                items = steps,
+            };
+        }, 3000);
+        return result == null ? "{\"loaded\":false,\"items\":[]}" : JsonSerializer.Serialize(result, json);
+    }
+
+    /// <summary>
+    /// Changes the research queue the way the game's screen does (its task, so the game's own rules apply):
+    /// "append" adds to the end, "front" puts the projects first (in the order given), "remove" takes them out.
+    /// Projects already researched, unknown or not allowed in the queue are skipped. Runs on the game thread.
+    /// </summary>
+    public static object SetQueue(DWGame game, List<int> ids, string mode)
+    {
+        var empire = (game.Renderer as ScaledRenderer)?.PlayerEmpire;
+        var research = Safe(() => empire?.Research);
+        if (game.Galaxy == null || research == null)
+        {
+            return new { done = false, error = "no game loaded" };
+        }
+        var current = Copy(research.ResearchQueue);
+        var wanted = new List<ResearchProject>();
+        var skipped = new List<string>();
+        foreach (int id in ids.Distinct())
+        {
+            var p = Project(research, id);
+            if (p == null)
+            {
+                skipped.Add($"#{id}");
+                continue;
+            }
+            if (mode != "remove" && (Safe(() => p.Researched) || !Safe(() => p.CanBeQueuedForResearch(research))))
+            {
+                skipped.Add(Safe(() => p.Definition?.Name) ?? $"#{id}");
+                continue;
+            }
+            wanted.Add(p);
+        }
+        var result = new List<ResearchProject>();
+        if (mode == "remove")
+        {
+            result.AddRange(current.Where(q => !wanted.Any(w => w.ResearchProjectId == q.ResearchProjectId)));
+        }
+        else if (mode == "front")
+        {
+            result.AddRange(wanted);
+            result.AddRange(current.Where(q => !wanted.Any(w => w.ResearchProjectId == q.ResearchProjectId)));
+        }
+        else
+        {
+            result.AddRange(current);
+            result.AddRange(wanted.Where(w => !current.Any(q => q.ResearchProjectId == w.ResearchProjectId)));
+        }
+        var list = new ResearchProjectList();
+        foreach (var p in result)
+        {
+            list.Add(p);
+        }
+        empire.ExecuteTaskSetResearchQueue(list);
+        var after = Copy(research.ResearchQueue);
+        Log.Info($"Research queue {mode} [{string.Join(", ", ids)}]: asked {list.Count} → now {after.Count}: {string.Join(" > ", after.Select(p => Safe(() => p.Definition?.Name)))}"
+            + (skipped.Count > 0 ? $"; skipped {string.Join(", ", skipped)}" : ""));
+        Invalidate();
+        return new { done = true, queue = after.Count, skipped };
+    }
+
+    private static ResearchProject Project(ResearchSystem research, int id) =>
+        Copy(Safe(() => research.Projects)).FirstOrDefault(p => p.ResearchProjectId == id);
+
+    private static ResearchTree Tree()
+    {
+        var screen = Safe(() => UserInterfaceController.ResearchScreen);
+        if (screen != null && Safe(() => screen.GroupCategories?.Count ?? 0) > 0)
+        {
+            return screen;
+        }
+        if (!groupTreeTried)
+        {
+            groupTreeTried = true;
+            try
+            {
+                var t = new ResearchTree();
+                t.GenerateFilterCategories();
+                groupTree = t.GroupCategories?.Count > 0 ? t : null;
+                Log.Info($"Research groups: a tree made by the mod has {t.GroupCategories?.Count ?? 0} groups.");
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Research groups: could not make a tree to read them: " + e.Message);
+            }
+        }
+        return screen ?? groupTree;
+    }
+
+    private sealed record GroupDef(string name, List<string> categories);
+
+    private static List<GroupDef> Groups(ResearchTree tree)
+    {
+        var list = new List<GroupDef>();
+        var cats = Safe(() => tree?.GroupCategories);
+        var names = Safe(() => tree?.GroupCategoryNames);
+        for (int i = 0; cats != null && i < cats.Count; i++)
+        {
+            string name = names != null && i < names.Count ? names[i] : null;
+            list.Add(new GroupDef(string.IsNullOrWhiteSpace(name) ? $"Group {i + 1}" : name, Copy(cats[i]).Select(c => c.ToString()).ToList()));
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// A project's group as the research tree's filter has it (from the category of what it brings); without the
+    /// tree's groups, the game's research field for that category ("Weapons Research"...).
+    /// </summary>
+    private static (string name, ComponentCategory category) GroupOf(Galaxy galaxy, ResearchTree tree, ResearchProject p)
+    {
+        var cat = Safe(() => p.Definition?.GetFirstComponentCategory(galaxy) ?? ComponentCategory.Undefined);
+        if (tree != null)
+        {
+            string name = null;
+            var group = Safe(() => tree.GetGroupCategory(cat, out name));
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                return (name, cat);
+            }
+            var cats = Safe(() => tree.GroupCategories);
+            var names = Safe(() => tree.GroupCategoryNames);
+            for (int i = 0; cats != null && names != null && i < cats.Count && i < names.Count; i++)
+            {
+                if (cats[i] != null && (cats[i].Contains(cat) || cats[i].Contains(group)))
+                {
+                    return (names[i], cat);
+                }
+            }
+        }
+        if (cat == ComponentCategory.Undefined)
+        {
+            return ("Other", cat);
+        }
+        var bonus = Safe(() => ResearchSystem.ResolveResearchBonusTypeForComponentCategory(cat));
+        return (Text(Safe(() => TextHelper.ResolveDescription(bonus))) ?? bonus.ToString(), cat);
+    }
+
+    private sealed record BonusRow(string text, string type, double? amount, List<string[]> sources);
+
+    private static List<BonusRow> BonusRows(BonusList bonuses)
+    {
+        var rows = new List<BonusRow>();
+        foreach (var b in Copy(bonuses))
+        {
+            var sources = new List<string[]>();
+            var names = Copy(Safe(() => b.Sources));
+            var amounts = Safe(() => b.SourceAmounts);
+            for (int i = 0; i < names.Count; i++)
+            {
+                float a = amounts != null && i < amounts.Count ? amounts[i] : float.NaN;
+                sources.Add(new[] { names[i], float.IsFinite(a) ? a.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) : null });
+            }
+            rows.Add(new BonusRow(Text(Safe(() => TextHelper.ResolveDescription(b))) ?? $"{b.Type} {b.Amount:0.##}", b.Type.ToString(), Num(b.Amount), sources.Count > 0 ? sources : null));
+        }
+        return rows;
+    }
+
+    private static List<string> Texts(BonusList bonuses, Func<Bonus, bool> keep)
+    {
+        var list = Copy(bonuses).Where(b => keep == null || keep(b)).Select(b => Text(Safe(() => TextHelper.ResolveDescription(b)))).Where(t => t != null).ToList();
+        return list.Count > 0 ? list : null;
+    }
+
+    private static string Text(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+    private static double? Num(float value) => float.IsFinite(value) && Math.Abs(value) < 1e12f ? Math.Round(value, 4) : null;
+    private static double? NonZero(float value) => float.IsFinite(value) && Math.Abs(value) > 0.0001f ? Math.Round(value, 4) : null;
+}

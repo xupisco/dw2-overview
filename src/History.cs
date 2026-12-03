@@ -15,7 +15,7 @@ namespace DW2Overview;
 /// did not happen in the game now being played.
 ///
 /// A point: {"d": star date, "cash", "flow" (cashflow a year), "priv" (private sector cash), "pop", "cols",
-///           "res" (research a year),
+///           "res" (research a year), "resmax" (the most it could be with full funding; from 2026-12-03),
 ///           "r": {"resource id": [stock, rate in /s, rate used /s, level to maintain, sell price]},
 ///           "e": {"empire id": [their evaluation of us, ours of them, known colonies, their population, known money, known military strength,
 ///                  and for the empires in the game's victory screen: victory progress, share of the galaxy's economy, population, colonies]},
@@ -195,6 +195,7 @@ internal static class History
         }
         w.Append(",\"pop\":").Append(pop).Append(",\"cols\":").Append(cols);
         Field(w, "res", Safe(() => empire.CalculateResearchPoints(true, true)), 1);
+        Field(w, "resmax", Safe(() => empire.CalculateResearchPointsMaximum(true)), 1);
         var victory = DiplomacyView.VictoryById(galaxy);
         if (victory.TryGetValue(empire.EmpireId, out var mine))
         {

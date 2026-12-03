@@ -12,7 +12,7 @@ window.OV_PT = {
   "Fighter Board Carrier": "Embarcar no Porta-Naves",
   "Overview blocks": "Blocos da Visão Geral",
   "Reset to default": "Restaurar o padrão",
-  "Show these; click more to add; none chosen shows all; right click: all but this": "Mostrar estes; clique em outros para somar; sem escolha, mostra todos; clique direito: todos menos este",
+  "Show these; click more to add; none chosen shows all": "Mostrar estes; clique em outros para somar; sem escolha, mostra todos",
   "Built by": "Construído por",
   "Fuel": "Combustível",
   "All": "Todos",
@@ -219,19 +219,6 @@ window.OV_PT = {
   "latest": "pesquisado",
   "next": "disponível",
   "building": "construindo",
-  "Not completely explored yet": "Ainda não completamente explorado",
-  "mining": "minerando",
-  "exploring": "explorando",
-  "colonizing": "colonizando",
-  "founding an outpost": "fundando um posto avançado",
-  "attacking": "atacando",
-  "bombarding": "bombardeando",
-  "invading": "invadindo",
-  "capturing": "capturando",
-  "raiding": "saqueando",
-  "blockading": "bloqueando",
-  "not investigated": "não investigada",
-  "another empire": "outro império",
   "facility": "instalação",
   "idle": "ocioso",
   "en route": "a caminho",
@@ -739,7 +726,7 @@ window.OV_PT = {
   "No resource in the chart yet.": "Nenhum recurso no gráfico ainda.",
   "Every line is hidden: click a name above to show it.": "Todas as linhas estão ocultas: clique em um nome acima para mostrá-la.",
   "1 critical": "1 crítico",
-  "Places with a resource of this type; click more to add; none chosen shows all; right click: all but this": "Locais com um recurso deste tipo; clique em mais para somar; nenhum escolhido mostra todos; clique direito: todos menos este",
+  "Places with a resource of this type; click more to add; none chosen shows all": "Locais com um recurso deste tipo; clique em mais para somar; nenhum escolhido mostra todos",
   "Mined": "Minerados",
   "Not mined": "Não minerados",
   "Not found": "Não encontrados",
@@ -1688,7 +1675,67 @@ window.OV_PT = {
   "Codex entries": "Entradas do Codex",
   "No battle yet": "Nenhuma batalha ainda",
   "Show only its battles": "Mostrar só as batalhas dele",
-  "Battle at deep space": "Batalha no espaço profundo"
+  "Battle at deep space": "Batalha no espaço profundo",
+  "Research output": "Produção de pesquisa",
+  "From": "Origem",
+  "population + research labs": "população + laboratórios",
+  "Funding": "Financiamento",
+  "At once": "Simultâneos",
+  "project at a time": "projeto por vez",
+  "projects at a time": "projetos por vez",
+  "Research bonuses": "Bônus de pesquisa",
+  "The game recommends": "O jogo recomenda",
+  "its Recommend next project": "o \"Recomendar próximo projeto\" dele",
+  "Available now": "Disponíveis agora",
+  "Recently researched": "Pesquisados recentemente",
+  "Path to a project": "Caminho até um projeto",
+  "Research stations": "Estações de pesquisa",
+  "Places with research bonuses": "Locais com bônus de pesquisa",
+  "Best components": "Melhores componentes",
+  "Only you know": "Só você conhece",
+  "Add to queue": "Enfileirar",
+  "↑ First": "↑ Primeiro",
+  "already queued": "já na fila",
+  "crash program": "pesquisa acelerada",
+  "Nothing is being researched: the queue is empty.": "Nada em pesquisa: a fila está vazia.",
+  "Nothing available outside the queue.": "Nada disponível fora da fila.",
+  "No research stations.": "Nenhuma estação de pesquisa.",
+  "Already researched.": "Já pesquisado.",
+  "The game finds no path to it from what you have researched (or it is not in your tree yet).": "O jogo não acha caminho até ele a partir do que você pesquisou (ou ele ainda não está na sua árvore).",
+  "Working out the path…": "Calculando o caminho…",
+  "Pick any project in your tree: the game works out the shortest way there from what you have researched.": "Escolha qualquer projeto da sua árvore: o jogo calcula o caminho mais curto até ele a partir do que você pesquisou.",
+  "A project to reach…": "Um projeto a alcançar…",
+  "Clear": "Limpar",
+  "being built": "em construção",
+  "station ordered": "estação encomendada",
+  "all queued": "tudo na fila",
+  "at its potential": "no potencial",
+  "1 day": "1 dia",
+  "< 1 day": "< 1 dia",
+  "1 step": "1 passo",
+  "Add it to the end of the research queue": "Põe no fim da fila de pesquisa",
+  "Move it to the front of the queue": "Passa para o início da fila",
+  "Take it out of the queue": "Tira da fila",
+  "Research a year, as the research panel shows it: the actual output against the most it could be": "Pesquisa por ano, como o painel de pesquisa mostra: a produção real contra o máximo possível",
+  "Maximum concurrent projects": "Máximo de projetos simultâneos",
+  "Projects researched, out of the ones your research tree shows": "Projetos pesquisados, entre os que a sua árvore de pesquisa mostra",
+  "The queue's days added up, one after another": "Os dias da fila somados, um projeto depois do outro",
+  "The pick of the research screen's Recommend next project button": "A escolha do botão \"Recomendar próximo projeto\" da tela de pesquisa",
+  "Other empires already know it: the game researches it faster": "Outros impérios já o conhecem: o jogo pesquisa mais rápido",
+  "Share of the empires you have met that know it": "Parte dos impérios que você conhece que já o têm",
+  "Paid when the project starts": "Pago quando o projeto começa",
+  "As the game's tooltip counts it, with the projects researched at once": "Como o tooltip do jogo conta, com os projetos pesquisados ao mesmo tempo",
+  "Add the steps not queued yet to the end of the queue, in order": "Põe no fim da fila, em ordem, os passos que ainda não estão nela",
+  "Recently researched and rare among the empires: worth something in a trade": "Pesquisado há pouco e raro entre os impérios: vale algo numa troca",
+  "The steps from what you have researched to this project": "Os passos do que você já pesquisou até este projeto",
+  "Path to it in Research ›": "Caminho até ele na Pesquisa ›",
+  "Research below its potential": "Pesquisa abaixo do potencial",
+  "No project with that name": "Nenhum projeto com esse nome",
+  "This needs the newer mod (research queue)": "Isto precisa do mod mais novo (fila de pesquisa)",
+  "The game did not answer": "O jogo não respondeu",
+  "A scientist can make a breakthrough on": "Um cientista pode fazer um avanço em",
+  "A scientist can recover the critical failure on": "Um cientista pode recuperar a falha crítica em",
+  "Your research as the game works it out. Click a project's name to open it in the game's research screen; Queue and ✕ change the game's queue. Pick any project under Path to see the steps to it.": "A sua pesquisa como o jogo a calcula. Clique no nome de um projeto para abri-lo na tela de pesquisa do jogo; Enfileirar e ✕ mudam a fila do jogo. Escolha qualquer projeto em Caminho para ver os passos até ele."
  },
  "patterns": [
   [
@@ -3756,6 +3803,106 @@ window.OV_PT = {
    "$1 · ShadowNet$2"
   ],
   [
+   "(.+): (\\d+) of the (\\d+) projects you can see\\. Click to show only it below\\.",
+   "$1: $2 dos $3 projetos visíveis. Clique para mostrar só ele abaixo."
+  ],
+  [
+   "(.+): (\\d+) of the (\\d+) projects you can see; research speed (.+)\\. Click to show only it below\\.",
+   "$1: $2 dos $3 projetos visíveis; velocidade de pesquisa $4. Clique para mostrar só ele abaixo."
+  ],
+  [
+   "Not queued: (.+)",
+   "Fora da fila: $1"
+  ],
+  [
+   "cost per research point (.+)",
+   "custo por ponto de pesquisa $1"
+  ],
+  [
+   "available ([\\d.,]+)",
+   "disponível $1"
+  ],
+  [
+   "Funding used (.+) of the most it can use, (.+)",
+   "Financiamento usado $1 do máximo que pode usar, $2"
+  ],
+  [
+   "Potential: population (.+), labs (.+); without bonuses (.+)",
+   "Potencial: população $1, laboratórios $2; sem bônus $3"
+  ],
+  [
+   "([\\d.,]+) unfunded",
+   "$1 sem verba"
+  ],
+  [
+   "([\\d.,]+) research",
+   "$1 de pesquisa"
+  ],
+  [
+   "(\\d+) queued · (\\d+) available",
+   "$1 na fila · $2 disponíveis"
+  ],
+  [
+   "about 1 day one after another",
+   "cerca de 1 dia"
+  ],
+  [
+   "about ([\\d.]+) years one after another",
+   "cerca de $1 anos, um depois do outro"
+  ],
+  [
+   "about (\\d+) days one after another",
+   "cerca de $1 dias, um depois do outro"
+  ],
+  [
+   "Crash program ([\\d,]+) credits",
+   "Pesquisa acelerada: $1 créditos"
+  ],
+  [
+   "costs (.+) to start",
+   "custa $1 para começar"
+  ],
+  [
+   "repeatable (.+)",
+   "repetível $1"
+  ],
+  [
+   "(\\d+)% of empires met know it",
+   "$1% dos impérios conhecidos já o têm"
+  ],
+  [
+   "\\+(\\d+)% speed, known elsewhere",
+   "+$1% de velocidade, já conhecido por outros"
+  ],
+  [
+   "queue ≈ ([\\d.]+) years",
+   "fila ≈ $1 anos"
+  ],
+  [
+   "queue ≈ (\\d+) days",
+   "fila ≈ $1 dias"
+  ],
+  [
+   "of (\\d+) you can see",
+   "de $1 visíveis"
+  ],
+  [
+   "of ([\\d.,]+) it can use",
+   "de $1 que pode usar"
+  ],
+  [
+   "([\\d.,]+) below the potential",
+   "$1 abaixo do potencial"
+  ],
+  [
+   "([\\d.,]+) a year unfunded",
+   "$1 por ano sem verba"
+  ],
+  [
+   "of ([\\d.,]+) potential",
+   "de $1 de potencial"
+  ],
+  [
    "Live · updated (\\S+) \\(collected in ([\\d.]+) ms\\) · click to freeze",
    "Ao vivo · atualizado às $1 (coletado em $2 ms) · clique para congelar"
   ],
@@ -4514,6 +4661,34 @@ window.OV_PT = {
   [
    "([^·]+) · Story( ·)?",
    "$1 · História$2"
+  ],
+  [
+   "([\\d.,]+) of ([\\d.,]+) a year",
+   "$1 de $2 por ano"
+  ],
+  [
+   "queued #(\\d+)",
+   "na fila, nº $1"
+  ],
+  [
+   "Queue (\\d+)",
+   "Enfileirar $1"
+  ],
+  [
+   "(\\d+) steps",
+   "$1 passos"
+  ],
+  [
+   "size (.+)",
+   "tamanho $1"
+  ],
+  [
+   "([\\d.]+) years",
+   "$1 anos"
+  ],
+  [
+   "(\\d+) days",
+   "$1 dias"
   ],
   [
    "(\\d+) years",

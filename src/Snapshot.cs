@@ -341,7 +341,7 @@ internal static class Snapshot
             });
             ConstructionJson = Serialize(new { loaded = true, collectedAt, items });
             ColoniesJson = Serialize(new { loaded = true, collectedAt, items = colonies, targets = newColonies });
-            ResearchJson = Serialize(new { loaded = true, collectedAt, concurrent, items = research });
+            ResearchJson = Serialize(new { loaded = true, collectedAt, concurrent, points = ResearchView.Points(empire), items = research });
             MessagesJson = Serialize(new { loaded = true, collectedAt, items = messages, gameFilter });
 
             // Advisor suggestions waiting for a decision: logged whenever the set changes, to learn their shape.

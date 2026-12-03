@@ -127,6 +127,18 @@ internal static class Server
                     Snapshot.Touch();
                     Send(response, 200, contentTypes[".json"], Snapshot.ResearchJson);
                     return;
+                case "/api/researchview":
+                    Snapshot.Touch();
+                    Send(response, 200, contentTypes[".json"], ResearchView.Json());
+                    return;
+                case "/api/researchpath":
+                {
+                    // ?id=<research project id>: the shortest path to it from what is researched
+                    Snapshot.Touch();
+                    int rid = int.TryParse(request.QueryString["id"], out int r) ? r : -1;
+                    Send(response, 200, contentTypes[".json"], ResearchView.PathJson(rid));
+                    return;
+                }
                 case "/api/messages":
                     Snapshot.Touch();
                     Send(response, 200, contentTypes[".json"], Snapshot.MessagesJson);
@@ -251,7 +263,7 @@ internal static class Server
             Send(response, 403, contentTypes[".json"], "{\"error\":\"forbidden\"}");
             return;
         }
-        if (path != "/api/goto" && path != "/api/key" && path != "/api/suggestion" && path != "/api/audio" && path != "/api/research" && path != "/api/msgpreset")
+        if (path != "/api/goto" && path != "/api/key" && path != "/api/suggestion" && path != "/api/audio" && path != "/api/research" && path != "/api/researchqueue" && path != "/api/msgpreset")
         {
             Send(response, 404, contentTypes[".json"], "{\"error\":\"unknown command\"}");
             return;
@@ -260,7 +272,7 @@ internal static class Server
         using (var reader = new StreamReader(request.InputStream, Encoding.UTF8))
         {
             string text = reader.ReadToEnd();
-            body = text.Length <= 1024 ? JsonSerializer.Deserialize<GoToRequest>(text, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) : null;
+            body = text.Length <= 2048 ? JsonSerializer.Deserialize<GoToRequest>(text, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) : null;
         }
         if (path == "/api/suggestion")
         {
@@ -297,6 +309,18 @@ internal static class Server
             }
             bool ok = Commands.OnGameThread(_ => MessageFilter.SetPreset(body.Id));
             Send(response, ok ? 200 : 503, contentTypes[".json"], ok ? "{\"done\":true}" : "{\"error\":\"the game's message panel is not ready\"}");
+            return;
+        }
+        if (path == "/api/researchqueue")
+        {
+            // {"ids": [research project ids], "mode": "append" | "front" | "remove"}: the game's own queue task
+            if (body == null || body.Ids == null || body.Ids.Count == 0 || body.Ids.Count > 60 || body.Mode is not (null or "append" or "front" or "remove"))
+            {
+                Send(response, 400, contentTypes[".json"], "{\"error\":\"expected {ids, mode}\"}");
+                return;
+            }
+            var done = Commands.OnGameThread(game => ResearchView.SetQueue(game, body.Ids, body.Mode ?? "append"), 3000);
+            Send(response, done == null ? 503 : 200, contentTypes[".json"], JsonSerializer.Serialize(done ?? new { error = "game busy" }, apiJson));
             return;
         }
         if (path == "/api/research")
@@ -372,6 +396,8 @@ internal static class Server
         public string Button { get; set; }
         public bool? Mute { get; set; }
         public float? Music { get; set; }
+        public List<int> Ids { get; set; }
+        public string Mode { get; set; }
     }
 
     private static void ServeFile(HttpListenerResponse response, string urlPath)

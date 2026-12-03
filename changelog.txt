@@ -1,6 +1,16 @@
 Empire Overview - changelog
 
 Next
+- Research, remade: the research panel's numbers on top (output against the
+  potential and why they differ, population and labs, funding, research
+  bonuses with their sources, a chart over time); the queue with days left,
+  the crash program's cost and bonus, what each project gives; the project
+  the game's own "Recommend next project" picks; what is available now in
+  the research tree's groups, with how far you are in each; the shortest
+  path to any project (also from the Codex); research stations and places
+  with research bonuses; the best component you have per category; what only
+  you know. Queue, move to the front and take out change the game's queue.
+- Dashboard: "Research below its potential" when the output falls short.
 - Ship and fleet missions: the time estimate keeps its space and its quieter
   look everywhere (ships list, fleets, PiP), also in Portuguese ("(88 seg)").
 - Resources: an "In stock" chip lists what the empire holds, whatever its
