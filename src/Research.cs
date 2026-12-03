@@ -417,6 +417,16 @@ internal static class ResearchView
                 path.Add(target);
                 how = "available now";
             }
+            // Projects the tree does not show yet: the game gives no path, so walk their parents and prerequisites.
+            if (path.Count == 0 && !Safe(() => target.Researched))
+            {
+                var walked = WalkPath(Copy(Safe(() => research.Projects)).GroupBy(p => (int)p.ResearchProjectId).ToDictionary(g => g.Key, g => g.First()), target, new Dictionary<int, List<ResearchProject>>(), new HashSet<int>());
+                if (walked != null)
+                {
+                    path = walked;
+                    how = "parents";
+                }
+            }
             if (path.Count > 0 && !path.Any(p => p.ResearchProjectId == id) && !Safe(() => target.Researched))
             {
                 path.Add(target);
@@ -516,6 +526,79 @@ internal static class ResearchView
             + (skipped.Count > 0 ? $"; skipped {string.Join(", ", skipped)}" : "") + (done ? "" : " (not as asked)"));
         Invalidate();
         return new { done, queue = after.Count, skipped, error = done ? null : "The game kept its queue as it was" };
+    }
+
+    /// <summary>
+    /// The fewest projects from what is researched to this one: one of its parents (ParentProjects) and all its
+    /// prerequisites (PrerequisiteProjects), each by its own shortest way; dependencies come first. Null if none reaches it.
+    /// </summary>
+    private static List<ResearchProject> WalkPath(Dictionary<int, ResearchProject> byId, ResearchProject p, Dictionary<int, List<ResearchProject>> memo, HashSet<int> visiting)
+    {
+        int id = p.ResearchProjectId;
+        if (Safe(() => p.Researched))
+        {
+            return new List<ResearchProject>();
+        }
+        if (memo.TryGetValue(id, out var known))
+        {
+            return known;
+        }
+        if (!Safe(() => p.Enabled) || !visiting.Add(id))
+        {
+            return null;
+        }
+        List<ResearchProject> needs = new();
+        bool blocked = false;
+        foreach (int pre in Copy(Safe(() => p.PrerequisiteProjects)))
+        {
+            var preProject = byId.GetValueOrDefault(pre);
+            var prePath = preProject == null ? null : WalkPath(byId, preProject, memo, visiting);
+            if (prePath == null)
+            {
+                blocked = true;
+                break;
+            }
+            Merge(needs, prePath);
+        }
+        List<ResearchProject> best = null;
+        if (!blocked)
+        {
+            var parents = Copy(Safe(() => p.ParentProjects));
+            if (parents.Count == 0)
+            {
+                best = new List<ResearchProject>(needs);
+            }
+            foreach (int parent in parents)
+            {
+                var parentProject = byId.GetValueOrDefault(parent);
+                var parentPath = parentProject == null ? null : WalkPath(byId, parentProject, memo, visiting);
+                if (parentPath == null)
+                {
+                    continue;
+                }
+                var candidate = new List<ResearchProject>(parentPath);
+                Merge(candidate, needs);
+                if (best == null || candidate.Count < best.Count)
+                {
+                    best = candidate;
+                }
+            }
+            best?.Add(p);
+        }
+        visiting.Remove(id);
+        memo[id] = best;
+        return best;
+    }
+
+    private static void Merge(List<ResearchProject> into, List<ResearchProject> more)
+    {
+        foreach (var m in more)
+        {
+            if (!into.Any(x => x.ResearchProjectId == m.ResearchProjectId))
+            {
+                into.Add(m);
+            }
+        }
     }
 
     private static bool SameOrder(List<ResearchProject> a, List<ResearchProject> b) =>
