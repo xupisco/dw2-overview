@@ -929,8 +929,9 @@
   #rvSide .rvst { padding: 6px 0; }
   #rvSide .rvbest td { padding: 4px 12px 4px 0; }
   .rvgrow .lv.mut { color: var(--mut); }
-  .rvdetail .dh { align-items: center; }
-  .rvdetail .dh .rvfoldall { margin: 0; }
+  /* The switch and the fold icon on one line, at the title's height (Diplomacy's head aligns at the top) */
+  .rvdetail .dh .rvviewseg, .rvdetail .dh .rvfoldall { margin-top: 1px; }
+  .rvdetail .dh .rvfoldall { height: 26px; display: inline-flex; align-items: center; }
   .rvdetail .ovempty { padding: 0; }
   .rvdetail .rvcards { padding: 0; }
   .rvdetail .rvcards .rvthead { grid-column: 1 / -1; }
