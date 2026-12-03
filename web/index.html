@@ -8453,11 +8453,11 @@ function galBaseCard(b) {
 /**
  * How much of what the explorer shows is explored: a small ring after the name (a system: its bodies; a place: it,
  * its moons and what is around it), with the counts in its tooltip. Completely explored is the game's own mark
- * (galUnexplored). Bodies the empire never saw are not listed, as in the game. One body alone has the mark only.
+ * (galUnexplored). Bodies the empire never saw are not listed, as in the game. It stands for the unexplored mark there.
  */
 function galExploreRing(bodies) {
   const list = [...new Set(bodies)].filter(x => x && x.category !== 'Star');
-  if (list.length < 2) return '';
+  if (!list.length) return '';
   const done = list.filter(x => x.complete === true).length, p = done / list.length, C = 2 * Math.PI * 7;
   // The tooltip by kind: "Planets: 10/12", "Asteroids: 160/178"...
   const KIND = { Planet: 'Planets', Moon: 'Moons', Asteroid: 'Asteroids' }, by = new Map(Object.values(KIND).map(k => [k, [0, 0]]));
@@ -8474,7 +8474,7 @@ function galOrbHtml(sys, o) {
   const kind = o.category === 'Star' ? esc(o.type || 'Star') : o.type ? refNameLink('planet', o.type) : esc(human(o.category));
   const meta = [kind, o.category !== 'Star' && o.type ? esc(o.category) : '', o.quality != null ? 'quality ' + fmt.pct(o.quality) : '',
     `in ${galSysLink(sys.name)}`].filter(Boolean);
-  let html = `<div class="galbig">${o.category === 'Star' ? `<span class="stardot big" style="--c:${esc(o.starColor || '#ffd')}"></span>` : galThumb(o)}<div><h3>${esc(o.name)}${galUnexplored(o)}${galExploreRing(galPlaceBodies(sys, o))}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div></div></div>`;
+  let html = `<div class="galbig">${o.category === 'Star' ? `<span class="stardot big" style="--c:${esc(o.starColor || '#ffd')}"></span>` : galThumb(o)}<div><h3>${esc(o.name)}${galExploreRing(galPlaceBodies(sys, o)) || galUnexplored(o)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div></div></div>`;
   const c = o.colony;
   if (c) {
     const e = galEmp(c.empire);
