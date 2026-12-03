@@ -913,7 +913,18 @@
   #rvGroups { grid-area: groups; min-width: 0; }
   /* The groups as Diplomacy's list; the middle as its detail */
   .rvglist { display: flex; flex-direction: column; gap: 2px; }
-  .rvgrow .dsub { padding-left: 0; }
+  .diprow.rvgrow { box-shadow: none; }
+  .diprow.rvgrow .dsub { padding-left: 0; }
+  .diprow.rvgrow .dvbar { left: 0; width: calc(100% * var(--w) / 100); }
+  /* The right column without panels: titles and cards on the page itself */
+  #rvSide .rvpanel { background: none; clip-path: none; }
+  #rvSide .ovhead { background: none; padding: 6px 0; }
+  #rvSide .rvqueue { padding: 4px 0 0; }
+  #rvSide .rvchips { padding: 4px 0 0; }
+  #rvSide .ovempty { padding: 4px 0 0; }
+  #rvSide .rvh5 { padding: 10px 0 2px; }
+  #rvSide .rvst { padding: 6px 0; }
+  #rvSide .rvbest td { padding: 4px 12px 4px 0; }
   .rvgrow .lv.mut { color: var(--mut); }
   .rvdetail .dh .rvfoldall { margin: 8px 0 0; }
   .rvdetail .ovempty { padding: 0; }
