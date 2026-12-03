@@ -8,8 +8,9 @@ Empire Overview - changelog
   In the middle, what can be started now as cards, or the whole tree, each
   group a block, each project under the one it comes after, a click opening
   its details; below, what was researched lately, marking what only you
-  know. On the right, the queue (days left, crash program, what each project
-  gives) and the project the game's own "Recommend next project" picks. Add
+  know. On the right, a line in time: the project researched now (days
+  left, crash program, what it gives), the queue with about when each one
+  ends, and the project the game's own "Recommend next project" picks. Add
   to queue, the arrows and ✕ change the game's queue.
 - Research: the shortest path to any project, step by step, with a button
   that queues the steps (also from the Codex).
