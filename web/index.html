@@ -850,6 +850,7 @@
   .rvkpi b em { font-style: normal; color: var(--mut); font-weight: 500; }
   .rvkpi small { color: var(--mut); }
   .rvtrend { justify-content: space-between; }
+  .rvwarn { color: var(--warn); margin-right: 14px; }
   /* As tall as the other cards' numbers, so the chart does not make the row taller */
   .rvtrend .rvspark { height: 24px; }
   .rvspark { width: 100%; height: 34px; }
@@ -8942,7 +8943,7 @@ const chWhere = c => c.destination
 // From /api/researchview (the mod reads the game's own calculations). With an older mod the page falls back to
 // the plain table of /api/research (rvOld).
 let rvData = null, rvOld = false, rvSig = '', rvGroup = lsGet('overview.rvGroup', 'all'), rvPath = null, rvPathId = -1, rvPathSig = '';
-let rvFold = new Set(), rvCatAsked = false;
+let rvFold = new Set(), rvCatAsked = false, rvShortText = '';
 try { const f = JSON.parse(localStorage.getItem('overview.rvFold')); if (Array.isArray(f)) rvFold = new Set(f); } catch (e) { }
 /** Research points: whole numbers from 100 on, one decimal below. */
 const rvN = v => v == null ? '–' : Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : String(+v.toFixed(1));
@@ -8982,7 +8983,9 @@ function rvTop(d) {
   const short = gap != null && gap > Math.max(0.5, (s.potential || 0) * 0.01);
   // The labs work as far as research is funded: the gap is funding below what they could use.
   const underFunded = s.funding != null && s.fundingMax > 0 && s.funding < s.fundingMax - 0.5;
+  rvShortText = '';
   const why = short ? (underFunded ? `${rvN(gap)} short: funding ${Math.round(s.funding / s.fundingMax * 100)}%` : `${rvN(gap)} below the potential`) : 'at its potential';
+  if (short) rvShortText = why;
   const fundTip = [`Funding used ${rvMoney(s.funding)} of the most it can use, ${rvMoney(s.fundingMax)}`, s.fundingAvailable != null ? `Available ${rvMoney(s.fundingAvailable)}` : '',
     s.costPerPoint ? `Cost per research point ${fmt.num(s.costPerPoint)}` : ''].filter(Boolean).join('\n');
   const kpi = (label, value, sub, tip, cls = '') => `<div class="kpi rvkpi ${cls}" title="${esc(tip || '')}"><span>${label}</span>${value}<small>${sub || ''}</small></div>`;
@@ -8991,7 +8994,7 @@ function rvTop(d) {
   if (d.failure) notes.push(`<div class="rvnote bad">A scientist can recover the critical failure on <button type="button" class="reflink" data-rvopen="${d.failure.id}">${esc(d.failure.name)}</button></div>`);
   const bonuses = (s.bonuses || []).map(b => `<span class="chip rvbonus" title="${esc((b.sources || []).map(([n, a]) => `${n}${a != null ? ': ' + rvPct(+a) : ''}`).join('\n') || b.text)}">${esc(b.text)}</span>`).join('');
   return `<div class="kpis rvkpis">
-      ${kpi('Research output', `<b class="${short ? 'warnt' : ''}">${rvN(s.actual)}</b>`, `<span>of ${rvN(s.potential)} potential</span><span class="sep"> · </span><span>${why}</span>`, 'Actual research a year against the most it could be')}
+      ${kpi('Research output', `<b class="${short ? 'warnt' : ''}">${rvN(s.actual)}</b>`, `of ${rvN(s.potential)} potential`, 'Actual research a year against the most it could be')}
       ${kpi('From', `<b>${rvN(s.fromPopulation)} <em>+</em> ${rvN(s.fromLabs)}</b>`, 'population + research labs', `Potential: population ${rvN(s.potentialFromPopulation)}, labs ${rvN(s.potentialFromLabs)}; without bonuses ${rvN(s.potentialBase)}`)}
       ${kpi('Funding', `<b>${rvMoney(s.funding)}</b>`, s.fundingMax != null ? `of ${rvMoney(s.fundingMax)} it can use` : '', fundTip)}
       ${kpi('At once', `<b>${s.concurrent ?? d.concurrent ?? '–'}</b>`, s.concurrent === 1 ? 'project at a time' : 'projects at a time', 'Maximum concurrent projects')}
@@ -9207,8 +9210,10 @@ function renderResearch() {
   const groups = d.groups || [];
   if (rvGroup !== 'all' && !groups.some(g => g.name === rvGroup) && !allNext.some(r => groupOf(r) === rvGroup)) rvGroup = 'all';
   const next = allNext.filter(r => hit(r) && (rvGroup === 'all' || groupOf(r) === rvGroup));
-  $('count').textContent = `${active.length + queued.length} queued · ${allNext.length} available`;
   $('rvTop').innerHTML = rvTop(d);
+  // Output below the potential: a warning in the header, before the counts
+  $('count').innerHTML = (rvShortText ? `<span class="rvwarn" title="Research below its potential"><span aria-hidden="true">⚠</span> <span>${esc(rvShortText)}</span></span>` : '')
+    + `<span>${active.length + queued.length} queued · ${allNext.length} available</span>`;
   // The cost pills need the resources' names and supply
   refreshResKnow();
   if (!refCat && !rvCatAsked) { rvCatAsked = true; loadRefCatalog().then(ok => { if (ok) { rvSig = ''; renderResearch(); } }); }
