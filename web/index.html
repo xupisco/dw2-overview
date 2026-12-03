@@ -857,14 +857,16 @@
   .rvbonus { cursor: help; color: var(--tx); }
   .rvnote { margin-top: 6px; padding: 6px 10px; background: var(--panel); font-size: 13px; border-left: 3px solid currentColor; }
   /* Research: the tree's groups (left), what is available (cards), the queue and what you look up (right) */
-  .rvbar { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
-  .rvbar .rvpathin { display: flex; align-items: center; gap: 8px; padding: 0; width: min(460px, 100%); margin: 0; }
-  .rvbar .rvpathin > span { color: var(--mut); font: 600 11px var(--cond); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
-  .rvcols { display: grid; grid-template-columns: 210px minmax(0, 1fr) 340px; grid-template-areas: "groups avail side"; gap: 12px; margin-top: 12px; align-items: start; }
+  .rvsidecol { grid-area: side; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .rvpathside { padding: 0; }
+  .rvpathside input { height: 30px; background: var(--panel); }
+  .rvcost { font-size: 12px; color: var(--mut); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .rvcost .lchip { font-size: 12px; }
+  .rvcols { display: grid; grid-template-columns: 210px minmax(0, 1fr) 380px; grid-template-areas: "groups avail side"; gap: 12px; margin-top: 12px; align-items: start; }
   #rvGroups { grid-area: groups; min-width: 0; }
   #rvAvail { grid-area: avail; min-width: 0; }
-  #rvSide { grid-area: side; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  @media (max-width: 1180px) { .rvcols { grid-template-columns: 190px minmax(0, 1fr) 300px; } }
+  #rvSide { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  @media (max-width: 1180px) { .rvcols { grid-template-columns: 190px minmax(0, 1fr) 340px; } }
   @media (max-width: 980px) {
     .rvcols { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "groups" "avail"; }
     #rvGroups .rvgroups { flex-direction: row; flex-wrap: wrap; }
@@ -2146,7 +2148,7 @@
 <div id="tab-characters" hidden>
   <div class="dipmain"><div id="chList" class="diplist"></div><div class="dipside"><article id="chDetail" class="dipdetail chdetail"></article></div></div>
 </div>
-<div id="tab-research" hidden><div id="rvTop"></div><div class="rvbar"><label class="rvpathin"><span>Path to a project</span><input id="rvPathIn" list="rvPathList" placeholder="A project to reach…" autocomplete="off"><datalist id="rvPathList"></datalist></label></div><div class="rvcols"><div id="rvGroups"></div><div id="rvAvail"></div><aside id="rvSide"></aside></div></div>
+<div id="tab-research" hidden><div id="rvTop"></div><div class="rvcols"><div id="rvGroups"></div><div id="rvAvail"></div><aside class="rvsidecol"><div class="rvpathin rvpathside"><input id="rvPathIn" list="rvPathList" placeholder="Path to a project…" title="Pick any project in your tree: the game works out the shortest way there from what you have researched" autocomplete="off"><datalist id="rvPathList"></datalist></div><div id="rvSide"></div></aside></div></div>
 <div id="tab-wars" hidden><div id="dipWars"></div></div>
 <div id="tab-diplomacy" hidden>
   <div id="dipMain" class="dipmain"><div id="dipList" class="diplist"></div><div class="dipside"><article id="dipDetail" class="dipdetail"></article><div id="dipVersus" class="dipvs" hidden></div></div></div>
@@ -3387,6 +3389,7 @@ async function refreshResKnow() {
     if (sig() === before) return;
     if (tab === 'construction') render();
     else if (tab === 'colonies' && colTab === 'new') renderNewColonies();
+    else if (tab === 'research') { rvSig = ''; renderResearch(); }
   } catch (e) { }
 }
 
@@ -8994,7 +8997,6 @@ function rvFacts(r) {
   if (r.station) f.push(`<span>at <button type="button" class="reflink" data-rvgo="ship:${r.stationId}">${esc(r.station)}</button></span>`);
   if (r.rushing) f.push('<span class="acc">crash program</span>');
   if (r.repeat != null) f.push(`<span class="mut">repeatable ${r.repeat}${r.repeatLimit > 0 ? '/' + r.repeatLimit : ''}</span>`);
-  if (r.initiation) f.push(`<span class="warnt" title="Paid when the project starts">costs ${esc(r.initiation)} to start</span>`);
   return f.join('<span class="sep"> · </span>');
 }
 
@@ -9012,6 +9014,7 @@ function rvActive(r) {
     <div class="rvah"><button type="button" class="rvname" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</button><span class="tag">${esc(r.group || '')}</span>${rvActs(r, { pin: true })}</div>
     <div class="pb rvpb"><i style="width:${Math.round((r.progress || 0) * 100)}%"></i></div>
     <div class="rvfacts"><b class="acc">${Math.round((r.progress || 0) * 100)}%</b><span class="sep"> · </span>${rvFacts(r)}${crash ? `<span class="sep"> · </span>${crash}` : ''}</div>
+    ${rvCost(r.initiation)}
     ${rvBenefit(r, 6)}
   </div>`;
 }
@@ -9022,6 +9025,7 @@ function rvRow(r, showGroup) {
     <span class="rvmain2"><button type="button" class="rvname" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</button>
       <small class="rvfacts">${r.group && showGroup === true ? `<span class="tag">${esc(r.group)}</span> ` : ''}${rvFacts(r)}</small>
       ${(r.problems || []).length ? `<small class="warnt">${r.problems.map(esc).join(' · ')}</small>` : ''}
+      ${rvCost(r.initiation)}
       ${rvBenefit(r, 2)}</span>
     ${rvActs(r, { pin: r.state === 'queued' })}
   </div>`;
@@ -9077,6 +9081,7 @@ function rvCard(r) {
   return `<div class="rvcard">
     <div class="rvch"><button type="button" class="rvname" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</button></div>
     <div class="rvfacts"><span title="As the game's tooltip counts it, with the projects researched at once">${rvDays(r.days)}</span>${r.size != null ? `<span class="sep"> · </span><span class="mut">size ${rvN(r.size)}</span>` : ''}</div>
+    ${rvCost(r.initiation)}
     ${notes ? `<div class="rvcnotes">${notes}</div>` : ''}
     ${rvBenefit(r, 3)}
     <div class="rvcact"><button type="button" class="rvbtn acc" data-rvq="${r.id}" data-mode="append" title="Add it to the end of the research queue">Add to queue</button><button type="button" class="refopen" data-refopen="research:${r.id}" title="What it gives, its hulls and components, what it leads to">About ›</button></div>
@@ -9106,10 +9111,22 @@ function rvRef(d) {
   return out.join('');
 }
 
+/**
+ * What a project costs to start, as the game words it ("300 créditos, 60 Polímero, 60 Aço"): the resources as the
+ * page's pills (a click opens the resource, with how much you have), the rest as text.
+ */
+function rvCost(text) {
+  if (!text) return '';
+  const parts = text.split(/,\s*/).map(part => {
+    const m = /^([\d.,]+)\s+(.+)$/.exec(part.trim());
+    return m && resCat.has(m[2]) ? resPill(m[2], m[1]) : `<span>${esc(part.trim())}</span>`;
+  });
+  return `<div class="rvcost" title="Paid when the project starts"><span>To start:</span>${parts.join('')}</div>`;
+}
+
 /** What a card's notes line says: what it costs to start, how known it is, the game's problems with it. */
 function rvNotes(r) {
   const f = [];
-  if (r.initiation) f.push(`<span class="warnt" title="Paid when the project starts">costs ${esc(r.initiation)} to start</span>`);
   if (r.common) f.push(`<span class="good" title="Other empires already know it: the game researches it faster">${rvPct(r.common - 1)} speed, known elsewhere</span>`);
   else if (r.others) f.push(`<span title="Share of the empires you have met that know it">${Math.round(r.others * 100)}% of empires met know it</span>`);
   if (r.repeat != null) f.push(`<span>repeatable ${r.repeat}${r.repeatLimit > 0 ? '/' + r.repeatLimit : ''}</span>`);
@@ -9136,6 +9153,8 @@ function renderResearch() {
   const next = allNext.filter(r => hit(r) && (rvGroup === 'all' || groupOf(r) === rvGroup));
   $('count').textContent = `${active.length + queued.length} queued · ${allNext.length} available`;
   $('rvTop').innerHTML = rvTop(d);
+  // The cost pills need the resources' names and supply
+  refreshResKnow();
 
   const order = groups.map(g => g.name);
   const byOrder = (a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999) || a.localeCompare(b);
@@ -9154,7 +9173,9 @@ function renderResearch() {
       if (!folded) cards += by.get(g).sort(byDays).map(rvCard).join('');
     }
   } else cards = next.sort(byDays).map(rvCard).join('');
-  $('rvAvail').innerHTML = rvPanel('Available now', 'var(--s1)', rvGroup !== 'all' ? `<span class="rvhx mut">${esc(rvGroup)}</span>` : '',
+  const allFolded = rvGroup === 'all' && names.every(g => rvFold.has(g));
+  $('rvAvail').innerHTML = rvPanel('Available now', 'var(--acc)', rvGroup !== 'all' ? `<span class="rvhx mut">${esc(rvGroup)}</span>`
+    : `<button type="button" class="rvfoldbtn" data-rvfoldall title="${allFolded ? 'Open every group' : 'Fold every group'}">${allFolded ? 'Expand all' : 'Collapse all'}</button>`,
     cards ? `<div class="rvcards">${cards}</div>` : `<div class="ovempty">${allNext.length ? 'Nothing matches the filter.' : 'Nothing available outside the queue.'}</div>`);
 
   // The queue and the game's pick, then what you look up
@@ -9168,7 +9189,7 @@ function renderResearch() {
     const r = items.find(x => x.id === rec.id) || rec;
     side.push(rvPanel('The game recommends', 'var(--s6)', '<span class="rvhx mut" title="The pick of the research screen\'s Recommend next project button">its Recommend next project</span>',
       `<div class="rvrec"><div class="rvah"><button type="button" class="rvname" data-rvopen="${rec.id}">${esc(rec.name)}</button>${r.group ? `<span class="tag">${esc(r.group)}</span>` : ''}${rec.queued ? '<span class="mut">already queued</span>' : rvActs({ ...r, state: r.state || 'next' })}</div>
-        <div class="rvfacts">${rvFacts(r)}</div>${rvBenefit(r, 3)}</div>`));
+        <div class="rvfacts">${rvFacts(r)}</div>${rvCost(r.initiation)}${rvBenefit(r, 3)}</div>`));
   }
   $('rvSide').innerHTML = side.join('') + rvRef(d);
   rvPathRefresh(d);
@@ -9215,6 +9236,11 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rvqpath]') && rvPath) { rvQueue((rvPath.items || []).filter(s => s.state === 'path').map(s => s.id), 'append'); return; }
   const g = e.target.closest('[data-rvgroup]');
   if (g) { rvGroup = rvGroup === g.dataset.rvgroup && g.classList.contains('rvgrp') ? 'all' : g.dataset.rvgroup; lsSet('overview.rvGroup', rvGroup); rvSig = ''; renderResearch(); return; }
+  if (e.target.closest('[data-rvfoldall]')) {
+    const names = [...new Set([...(rvData?.groups || []).map(g => g.name), ...(rvData?.items || []).filter(r => r.state === 'next').map(r => r.group || 'Other')])];
+    if (names.every(g => rvFold.has(g))) names.forEach(g => rvFold.delete(g)); else names.forEach(g => rvFold.add(g));
+    lsSet('overview.rvFold', JSON.stringify([...rvFold])); rvSig = ''; renderResearch(); return;
+  }
   const f = e.target.closest('[data-rvfold]');
   if (f) { const k = f.dataset.rvfold; rvFold.has(k) ? rvFold.delete(k) : rvFold.add(k); lsSet('overview.rvFold', JSON.stringify([...rvFold])); rvSig = ''; renderResearch(); return; }
   const o = e.target.closest('[data-rvopen]');

@@ -316,7 +316,13 @@
   "Hide what it gives": "Esconde o que ele dá",
   "No empire you have met to compare with yet.": "Nenhum império conhecido para comparar ainda.",
   "Not in your research tree in this game.": "Não está na sua árvore de pesquisa neste jogo.",
-  "Hide": "Esconder"
+  "Hide": "Esconder",
+  "To start:": "Para começar:",
+  "Collapse all": "Recolher tudo",
+  "Expand all": "Abrir tudo",
+  "Open every group": "Abre todos os grupos",
+  "Fold every group": "Recolhe todos os grupos",
+  "Path to a project…": "Caminho até um projeto…"
  },
  "patterns": [
   [
