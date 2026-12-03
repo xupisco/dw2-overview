@@ -696,14 +696,13 @@ internal static class ResearchView
             }
             var starts = typeof(ResearchTree).GetField("_GroupRowStarts", priv)?.GetValue(tree) as List<List<int>>;
             var rows = typeof(ResearchTree).GetField("_ProjectDisplayRows", priv)?.GetValue(tree) as int[];
-            string Cell(int a, int b) => cells != null && a >= 0 && a < cells.Length && cells[a] != null && b >= 0 && b < cells[a].Length ? cells[a][b].ToString() : "-";
             Log.Info($"Research cells ({(computed ? "computed by the mod" : "as the tree has them")}): {(cells == null ? "none" : $"{cells.Length} outer, inner lengths [{string.Join(",", cells.Take(40).Select(c => c?.Length ?? -1))}]")}; "
                 + $"row starts {(starts == null ? "none" : string.Join(" | ", starts.Select(l => string.Join(",", l))))}; display rows {(rows == null ? "none" : $"{rows.Length}: {string.Join(",", rows.Take(60))}")}");
             var names = new HashSet<string> { "Naves Civis Básicas", "Naves Civis Expandidas", "Estações Espaciais Básicas", "Estações Espaciais Expandidas", "Estações de Monitoramento", "Escoltas Aprimoradas", "Bases Defensivas", "Construção Aprimorada", "Destróieres Interestelares", "Armamentos de Feixe Iniciais", "Forças de Choque", "Blindagem" };
             foreach (var p in Copy(Safe(() => research.Projects)).Where(p => names.Contains(Safe(() => p.Definition?.Name) ?? "")))
             {
                 var d = p.Definition;
-                int col = Safe(() => d.Column), row = (int)Safe(() => d.Row);
+                int col = Safe(() => d.Column);
                 Log.Info($"Research cell of {d.Name} #{p.ResearchProjectId}: column {col}, row {Safe(() => d.Row)}; cell {CellCategory(tree, p)?.ToString() ?? "none"} → group {GroupOf(galaxy, tree, p).name}; first category {Safe(() => d.GetFirstComponentCategory(galaxy))}; "
                     + $"hulls {Safe(() => d.ShipHulls?.Count ?? 0)}, components {Safe(() => d.Components?.Count ?? 0)}, facilities {Safe(() => d.PlanetaryFacilityIds?.Count ?? 0)}");
             }
