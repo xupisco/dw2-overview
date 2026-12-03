@@ -4236,6 +4236,10 @@ window.OV_PT = {
    "$1 disponíveis"
   ],
   [
+   "Projects after it: (\\d+)",
+   "Projetos depois dele: $1"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],

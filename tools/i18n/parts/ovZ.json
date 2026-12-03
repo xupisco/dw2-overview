@@ -944,6 +944,10 @@
   [
    "(\\d+) available",
    "$1 disponíveis"
+  ],
+  [
+   "Projects after it: (\\d+)",
+   "Projetos depois dele: $1"
   ]
  ]
 }

@@ -866,8 +866,6 @@
   .rvtname .rvtn { overflow: hidden; text-overflow: ellipsis; }
   .rvtname .rvcodex { padding-top: 0; }
   .rvtr:hover .rvcodex { opacity: 1; }
-  .rvtr.done .rvtn, .rvtr.locked .rvtn { color: var(--mut); }
-  .rvtr.done .rvtn:hover, .rvtr.locked .rvtn:hover { color: var(--acc); }
   .rvtr.active td:first-child { box-shadow: inset 2px 0 0 var(--acc); }
   .rvtr.open td { background: var(--hover); }
   .rvtable tr.rvtdet td { white-space: normal; padding: 6px 12px 10px 10px; cursor: default; }
@@ -997,10 +995,11 @@
   .rvdetail .rvtblock .rvthead.fold::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: color-mix(in srgb, var(--acc) 30%, var(--panel-h)); opacity: 0; pointer-events: none; }
   .rvdetail .rvtblock .rvthead.fold[data-open="1"]::before, .rvdetail .rvtblock .rvthead.fold:hover::before { opacity: 1; }
   .rvdetail .rvtable .rvg.l0 { background: color-mix(in srgb, var(--acc) 30%, var(--panel-h)); }
-  .rvdetail .rvtable .rvg.l1 { background: color-mix(in srgb, var(--acc) 50%, var(--panel-h)); }
-  .rvdetail .rvtable .rvg.l2 { background: color-mix(in srgb, var(--acc) 70%, var(--panel-h)); }
-  .rvdetail .rvtable .rvg.l3 { background: color-mix(in srgb, var(--acc) 85%, var(--panel-h)); }
-  .rvdetail .rvtable .rvg.self { background: var(--acc); }
+  .rvdetail .rvtable .rvg.l1 { background: color-mix(in srgb, var(--acc) 55%, var(--panel-h)); }
+  .rvdetail .rvtable .rvg.l2 { background: color-mix(in srgb, var(--acc) 80%, var(--panel-h)); }
+  .rvdetail .rvtable .rvg.l3 { background: var(--acc); }
+  .rvtname .rvkids { flex: none; margin-left: 4px; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
+  .rvtname .rvkids.acc { color: var(--acc); }
   .rvdetail .rvthead .caret { width: 14px; }
   .rvdetail .rvthead .rvtcount { font: 12px Barlow, system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
   .rvdetail .rvtblock.quiet .rvthead b { color: var(--mut); }
@@ -9369,12 +9368,12 @@ function rvTreeBlocks(d, q, byOrder) {
   // (in the all-groups tree), each project it sits under, and the line itself when it is open (full accent) or shows
   // what comes after it
   const one = rvGroup !== 'all';
-  const bars = (depth, own, shown) => {
+  const bars = (depth, shown) => {
     const x = i => (one ? 0 : 4) + 4 * i, lv = i => Math.min((one ? 0 : 1) + i, 3);
     let h = one ? '' : '<i class="rvg l0" style="left:0"></i>';
     for (let i = 0; i < depth; i++) h += `<i class="rvg l${lv(i)}" style="left:${x(i)}px"></i>`;
-    // The line's own: kept while it is open or shows what comes after it, else only on hover
-    h += `<i class="rvg ${own === 'kids' ? 'l' + lv(depth) : 'self'}${shown ? '' : ' hov'}" style="left:${x(depth)}px"></i>`;
+    // The line's own: kept while it is open (it holds its details and the projects after it), else only on hover
+    h += `<i class="rvg l${lv(depth)}${shown ? '' : ' hov'}" style="left:${x(depth)}px"></i>`;
     return h;
   };
   const details = (r, primary, depth) => {
@@ -9382,21 +9381,25 @@ function rvTreeBlocks(d, q, byOrder) {
     const alts = done ? [] : (r.parents || []).filter(p => p !== primary);
     const needs = done ? [] : (r.prereqs || []).filter(p => p !== primary && all.get(p)?.state !== 'done');
     const facts = rvFacts({ ...r, days: null, size: null });
-    return `<tr class="child rvtdet"><td colspan="4">${bars(depth, 'open', true)}<div class="rvtname rvtdwrap" style="padding-left:${depth * 16}px">${depth ? '<span class="rvtgap rvtarr">↳</span>' : '<span class="caret blank"></span>'}<div class="rvtdbody"><div class="rvtdcol">
-      ${facts ? `<div class="rvfacts">${facts}</div>` : ''}
+    if (done && !facts && !r.benefit) return '';
+    // A researched project has only what it gave: in the first column, not after an empty one
+    const left = `${facts ? `<div class="rvfacts">${facts}</div>` : ''}
       ${alts.length ? `<div class="rvfacts"><span class="mut">or after</span> ${links(alts)}</div>` : ''}
       ${needs.length ? `<div class="rvfacts"><span class="mut">also needs</span> ${links(needs)}</div>` : ''}
       ${!done && (r.problems || []).length ? `<div class="rvfacts warnt">${r.problems.map(esc).join(' · ')}</div>` : ''}
-      ${done ? '' : rvCrash(r)}
-      ${done ? '' : rvCost(r.initiation)}</div>
-      <div class="rvtdcol">${rvGives(r, 99)}</div>
+      ${done ? rvGives(r, 99) : rvCrash(r) + rvCost(r.initiation)}`;
+    return `<tr class="child rvtdet"><td colspan="4">${bars(depth, true)}<div class="rvtname rvtdwrap" style="padding-left:${depth * 16}px"><span class="caret blank"></span><div class="rvtdbody"><div class="rvtdcol">${left}</div>
+      <div class="rvtdcol">${done ? '' : rvGives(r, 99)}</div>
       <div class="rvcact">${done ? '' : rvActs({ ...r, state: r.state === 'next' ? '' : r.state }, { pin: true })}</div>
     </div></div></td></tr>`;
   };
-  const row = (r, depth, kids, primary) => {
+  // Every line the same; one with projects after it shows how many (in the accent when one of them can be queued), and
+  // opening it shows its details and those projects under it
+  const row = (r, depth, n, avail, primary) => {
     const open = rvOpenRows.has(r.id);
-    return `<tr class="rvtr ${esc(r.state)}${open ? ' open' : ''}${kids ? ' kids' : ''}" data-rvrow="${r.id}">
-      <td>${bars(depth, kids && !open ? 'kids' : 'open', open || kids)}<div class="rvtname" style="padding-left:${depth * 16}px">${depth ? '<span class="mut rvtarr">↳</span>' : '<span class="caret blank"></span>'}<button type="button" class="rvname rvtn" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name || '')}</button>${rvCodexBtn(r)}</div></td>
+    const tip = `Projects after it: ${n}${avail ? ` · ${avail} available` : ''}`;
+    return `<tr class="rvtr ${esc(r.state)}${open ? ' open' : ''}" data-rvrow="${r.id}">
+      <td>${bars(depth, open)}<div class="rvtname" style="padding-left:${depth * 16}px"><span class="caret blank"></span><button type="button" class="rvname rvtn" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name || '')}</button>${n ? `<span class="rvkids${avail ? ' acc' : ''}" title="${tip}">›${n}</span>` : ''}${rvCodexBtn(r)}</div></td>
       <td class="num">${r.state === 'done' ? '' : rvDays(r.days)}</td>
       <td class="num mut">${r.state === 'done' || r.size == null ? '' : rvN(r.size)}</td>
       <td class="num">${stateCell(r)}</td>
@@ -9410,17 +9413,19 @@ function rvTreeBlocks(d, q, byOrder) {
   for (const g of groups) {
     const nodes = [...all.values()].filter(r => groupOf(r) === g);
     let rows = '';
-    if (q) rows = nodes.filter(hit).sort(byPlace).map(r => row(r, 0, false, null)).join('');
+    if (q) rows = nodes.filter(hit).sort(byPlace).map(r => row(r, 0, 0, 0, null)).join('');
     else {
       const primary = r => [...(r.parents || []), ...(r.prereqs || [])].find(p => all.get(p) && groupOf(all.get(p)) === g) ?? null;
       const kids = new Map();
       for (const r of nodes) { const p = primary(r); if (!kids.has(p)) kids.set(p, []); kids.get(p).push(r); }
+      const below = id => { const out = [], st = [...(kids.get(id) || [])], vis = new Set(); while (st.length) { const c = st.pop(); if (vis.has(c.id)) continue; vis.add(c.id); out.push(c); st.push(...(kids.get(c.id) || [])); } return out; };
       const seen = new Set();
       const walk = (r, depth) => {
         if (seen.has(r.id)) return '';
         seen.add(r.id);
         const ch = (kids.get(r.id) || []).sort(byPlace);
-        return row(r, depth, ch.length > 0, primary(r)) + ch.map(c => walk(c, depth + 1)).join('');
+        const avail = below(r.id).filter(c => c.state === 'next').length;
+        return row(r, depth, ch.length, avail, primary(r)) + (rvOpenRows.has(r.id) ? ch.map(c => walk(c, depth + 1)).join('') : '');
       };
       rows = (kids.get(null) || []).sort(byPlace).map(r => walk(r, 0)).join('');
     }
