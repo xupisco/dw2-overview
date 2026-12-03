@@ -936,10 +936,14 @@
   .rvdetail .rvcard { background: var(--panel); }
   .rvdetail .rvtstack { padding: 0; gap: 14px; }
   .rvdetail .rvtable { width: calc(100% + 20px); margin: 0 -10px; }
-  .rvdetail .rvtable { border-collapse: separate; border-spacing: 0 2px; }   /* each line a strip with 2px between, as the Ships rows */
-  .rvdetail .rvtable tbody tr td { background: var(--panel); }
-  .rvdetail .rvtable tbody tr.rvtr:hover td, .rvdetail .rvtr.open td { background: var(--hover); }
-  .rvdetail .rvtable tr.rvtdet td { background: var(--panel) !important; }
+  /* Each line a strip with 2px between, as the Ships rows (the gap is the block's own colour, so an open line keeps its details attached) */
+  .rvdetail .rvtable tbody tr td { background: var(--panel); border-top: 2px solid var(--panel-h); }
+  .rvdetail .rvtable tbody tr.rvtr:hover td { background: var(--hover); }
+  .rvdetail .rvtable tr.rvtdet td { background: var(--panel) !important; border-top: 0; padding-top: 2px; }
+  /* A researched project with others under it: a heading of its branch, as the Ships page's fleet heads (no strip) */
+  .rvdetail .rvtable tbody tr.rvtr.done.kids td { background: none; }
+  .rvdetail .rvtable tbody tr.rvtr.done.kids:hover td { background: none; }
+  .rvdetail .rvtr.done.kids:hover .rvtn { color: var(--tx); }
   .rvdetail .rvthead { padding: 0 0 4px; background: none; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); }
   .rvdetail .rvthead.fold:hover { background: none; color: var(--tx); }
   .rvdetail .rvthead .caret { width: 14px; }
