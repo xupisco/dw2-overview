@@ -903,7 +903,7 @@
   .rvbonus { cursor: help; color: var(--tx); }
   .rvnote { margin-top: 6px; padding: 6px 10px; background: var(--panel); font-size: 13px; border-left: 3px solid currentColor; }
   /* Research: the tree's groups (left), what is available (cards), the queue and what you look up (right) */
-  .rvsidecol { grid-area: side; display: flex; flex-direction: column; gap: 12px; min-width: 0; margin-left: 4px; padding-left: 8px; position: sticky; top: calc(var(--hdrh, 90px) + 12px); max-height: calc(100vh - var(--hdrh, 90px) - 24px); overflow-y: auto; scrollbar-width: thin; }
+  .rvsidecol { grid-area: side; display: flex; flex-direction: column; gap: 12px; min-width: 0; margin-left: 4px; padding-left: 8px; padding-right: 5px; position: sticky; top: calc(var(--hdrh, 90px) + 12px); max-height: calc(100vh - var(--hdrh, 90px) - 24px); overflow-y: auto; scrollbar-width: thin; }
   .rvcost { font-size: 12px; color: var(--mut); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .rvcost .lchip { font-size: 12px; }
   .rvcost .rvbr { flex-basis: 100%; height: 0; }
@@ -1000,7 +1000,7 @@
   @media (max-width: 1180px) { .rvcols { grid-template-columns: 220px minmax(0, 1fr) 340px; } }
   @media (max-width: 980px) {
     .rvcols { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "groups" "avail"; }
-    .rvsidecol { position: static; max-height: none; overflow: visible; margin-left: 0; padding-left: 0; }
+    .rvsidecol { position: static; max-height: none; overflow: visible; margin-left: 0; padding-left: 0; padding-right: 0; }
     .rvglist { flex-direction: row; flex-wrap: wrap; }
     .rvgrow .dsub { display: none; }
   }
