@@ -704,13 +704,49 @@ internal static class ResearchView
             {
                 var d = p.Definition;
                 int col = Safe(() => d.Column), row = (int)Safe(() => d.Row);
-                Log.Info($"Research cell of {d.Name} #{p.ResearchProjectId}: column {col}, row {Safe(() => d.Row)}; [col][row] {Cell(col, row)}, [row][col] {Cell(row, col)}; first category {Safe(() => d.GetFirstComponentCategory(galaxy))}; "
+                Log.Info($"Research cell of {d.Name} #{p.ResearchProjectId}: column {col}, row {Safe(() => d.Row)}; cell {CellCategory(tree, p)?.ToString() ?? "none"} → group {GroupOf(galaxy, tree, p).name}; first category {Safe(() => d.GetFirstComponentCategory(galaxy))}; "
                     + $"hulls {Safe(() => d.ShipHulls?.Count ?? 0)}, components {Safe(() => d.Components?.Count ?? 0)}, facilities {Safe(() => d.PlanetaryFacilityIds?.Count ?? 0)}");
             }
         }
         catch (Exception e)
         {
             Log.Warn("Research cells: " + e.Message);
+        }
+    }
+
+    private static readonly System.Reflection.FieldInfo cellsField = typeof(ResearchTree).GetField("_CellCategories", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+    private static readonly System.Reflection.FieldInfo displayRowsField = typeof(ResearchTree).GetField("_ProjectDisplayRows", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+    /// <summary>
+    /// The category of the tree cell a project sits in (seen 2026-12-03): Definition.Row goes through the tree's
+    /// _ProjectDisplayRows to the row shown, and _CellCategories[Definition.Column][that row] is the cell's category.
+    /// Null when the tree has no cells yet (its screen never laid them out) or the project is outside them.
+    /// </summary>
+    private static ComponentCategory? CellCategory(ResearchTree tree, ResearchProject p)
+    {
+        if (tree == null || cellsField == null || displayRowsField == null)
+        {
+            return null;
+        }
+        try
+        {
+            var cells = cellsField.GetValue(tree) as ComponentCategory[][];
+            var rows = displayRowsField.GetValue(tree) as int[];
+            var d = p.Definition;
+            if (cells == null || rows == null || d == null)
+            {
+                return null;
+            }
+            int row = (int)Math.Round(d.Row), col = d.Column;
+            if (row < 0 || row >= rows.Length || rows[row] < 0 || col < 0 || col >= cells.Length || cells[col] == null || rows[row] >= cells[col].Length)
+            {
+                return null;
+            }
+            return cells[col][rows[row]];
+        }
+        catch
+        {
+            return null;
         }
     }
 
@@ -743,6 +779,21 @@ internal static class ResearchView
     /// </summary>
     private static (string name, ComponentCategory category) GroupOf(Galaxy galaxy, ResearchTree tree, ResearchProject p)
     {
+        // As the game's tree places it: the category of its cell (the row label, "CONSTRUÇÃO"), its group by that.
+        var cell = CellCategory(tree, p);
+        if (cell is ComponentCategory cc)
+        {
+            if (cc == ComponentCategory.Undefined)
+            {
+                return ("Other", cc);
+            }
+            string cellName = null;
+            var cellGroup = Safe(() => tree.GetGroupCategory(cc, out cellName));
+            if (!string.IsNullOrWhiteSpace(cellName) && cellGroup != ComponentCategory.Undefined)
+            {
+                return (cellName, cc);
+            }
+        }
         var cat = Safe(() => p.Definition?.GetFirstComponentCategory(galaxy) ?? ComponentCategory.Undefined);
         // A project with no component category would land in the tree's "all projects" group (its only category is Undefined).
         if (tree != null && cat != ComponentCategory.Undefined)

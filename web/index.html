@@ -886,6 +886,7 @@
   .rvcact { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px; }
   .rvcact .refopen { margin-left: auto; }
   .rvfoldbtn { border: 0; background: none; color: var(--acc); cursor: pointer; font-size: 12px; padding: 0; }
+  .rvfoldbtn.rvfoldall { margin-left: 8px; line-height: 0; vertical-align: middle; }
   #rvPathBody .rvstep { padding-left: 0; padding-right: 0; }
   /* In the narrow right column, a queued project's buttons go on their own line under it */
   #rvSide .rvrow { flex-wrap: wrap; }
@@ -9174,11 +9175,12 @@ function renderResearch() {
     }
   } else cards = next.sort(byDays).map(rvCard).join('');
   const allFolded = rvGroup === 'all' && names.every(g => rvFold.has(g));
-  $('rvAvail').innerHTML = rvPanel('Available now', 'var(--acc)', rvGroup !== 'all' ? `<span class="rvhx mut">${esc(rvGroup)}</span>`
-    // The Ships page's icon: arrows apart to open, together to fold
-    : `<button type="button" class="rvfoldbtn" data-rvfoldall title="${allFolded ? 'Expand all groups' : 'Collapse all groups'}" aria-label="${allFolded ? 'Expand all groups' : 'Collapse all groups'}">${allFolded
+  // The Ships page's icon, right after the title: arrows apart to open, together to fold
+  const foldAll = rvGroup !== 'all' ? ''
+    : `<button type="button" class="rvfoldbtn rvfoldall" data-rvfoldall title="${allFolded ? 'Expand all groups' : 'Collapse all groups'}" aria-label="${allFolded ? 'Expand all groups' : 'Collapse all groups'}">${allFolded
       ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>'
-      : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>'}</button>`,
+      : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>'}</button>`;
+  $('rvAvail').innerHTML = rvPanel('Available now' + foldAll, 'var(--acc)', rvGroup !== 'all' ? `<span class="rvhx mut">${esc(rvGroup)}</span>` : '',
     cards ? `<div class="rvcards">${cards}</div>` : `<div class="ovempty">${allNext.length ? 'Nothing matches the filter.' : 'Nothing available outside the queue.'}</div>`);
 
   // The queue and the game's pick, then what you look up
