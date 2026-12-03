@@ -914,7 +914,10 @@
   /* The groups as Diplomacy's list; the middle as its detail */
   .rvglist { display: flex; flex-direction: column; gap: 2px; }
   .diprow.rvgrow { box-shadow: none; }
-  .diprow.rvgrow .dsub { padding-left: 0; }
+  .diprow.rvgrow { grid-template-columns: minmax(0, 1fr) auto 28px; align-items: center; gap: 0 10px; padding: 8px 12px 9px; }
+  .diprow.rvgrow b.n { font-size: 15px; }
+  .diprow.rvgrow .dsub { grid-column: 2; grid-row: 1; padding-left: 0; gap: 6px; flex-wrap: nowrap; }
+  .diprow.rvgrow .lv { grid-column: 3; grid-row: 1; font-size: 17px; }
   .diprow.rvgrow .dvbar { left: 0; width: calc(100% * var(--w) / 100); }
   /* The right column without panels: titles and cards on the page itself */
   #rvSide .rvpanel { background: none; clip-path: none; }
@@ -1049,6 +1052,9 @@
   .rvqtop > .rvcact { margin: 0; padding: 0; }
   .rvqcard .rvcact { justify-content: flex-end; }
   .rvpathcards { padding: 4px 0 0; grid-template-columns: minmax(0, 1fr); }   /* one step a line: the path is a sequence */
+  .rvpathcard { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 4px 24px; align-items: start; }
+  .rvpathcard .rvgives { margin-top: 0; }
+  .rvpathcard > .rvcact { margin: 0; padding: 0; }
   .rvpathcard.latest { opacity: .65; }
   .rvpathsum { padding: 6px 12px; font-size: 12px; color: var(--mut); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .rvstep { display: flex; gap: 8px; padding: 4px 12px; font-size: 13px; }
@@ -2515,7 +2521,7 @@ const hints = {
   ships: 'Your ships and bases and what each is doing. Mission "Idle" = nothing to do. Click a ship to go to it, or its target to go there.',
   galaxy: 'The systems your empire knows, as the game shows them to you. Click a system on the map or in the list to open it, double-click to go there in the game. Drag the map to move it; after a click on it (or with Ctrl) the wheel zooms.',
   diplomacy: 'The empires you have met, as your empire knows them: how they feel about you and why, treaties, your strategy, what you know of them. Click an empire for the reasons; the chart compares them over time (recorded every game month).',
-  research: "Your research as the game works it out. Click a project's name to open it in the game's research screen; Add to queue, the arrows and ✕ change the game's queue. Pick any project under Path to see the steps to it.",
+  research: "Click a project's name to open it in the game's research screen; Add to queue, the arrows and ✕ change the game's queue. Pick any project under Path to see the steps to it.",
 };
 
 function renderOther() {
@@ -9179,11 +9185,11 @@ function rvPathBody() {
     const r = { ...(items.find(x => x.id === s.id) || {}), ...s };
     const st = state(s);
     return `<div class="rvcard rvpathcard ${esc(s.state)}">
-      ${rvHead(r, { group: true, order: i + 1 })}
+      <div class="rvtdcol">${rvHead(r, { group: true, order: i + 1 })}
       <div class="rvfacts">${st ? `<span class="acc">${st}</span>` : ''}${s.state !== 'latest' ? `${st ? '<span class="sep"> · </span>' : ''}${rvFacts(r)}` : ''}</div>
-      ${s.state === 'path' ? rvCost(r.initiation) : ''}
-      ${rvGives(r, 3)}
-      ${s.state === 'path' ? `<div class="rvcact">${rvActs(r)}</div>` : ''}
+      ${s.state === 'path' ? rvCost(r.initiation) : ''}</div>
+      <div class="rvtdcol">${rvGives(r, 6)}</div>
+      <div class="rvcact">${s.state === 'path' ? rvActs(r) : ''}</div>
     </div>`;
   };
   return `<div class="rvpathsum">${todo.length} step${todo.length === 1 ? '' : 's'} · about ${rvDays(days)} one after another${notQueued.length ? ` <button type="button" class="rvbtn acc" data-rvqpath title="Add the steps not queued yet to the end of the queue, in order">Queue ${notQueued.length}</button>` : ' · all queued'}</div>`
@@ -9212,8 +9218,8 @@ function rvGroupsHtml(d, allNext, names) {
   const row = (key, label, n, done, seen, bonus, tip) => `<div class="diprow rvgrow${rvGroup === key ? ' on' : ''}" data-rvgroup="${esc(key)}" title="${esc(tip)}" style="--c:${n ? 'var(--acc)' : 'var(--line-2)'}">
       ${seen ? `<span class="dvbar" style="--w:${(done / seen * 100).toFixed(1)}"></span>` : ''}
       <b class="n">${esc(label)}</b>
-      <span class="lv${n ? '' : ' mut'}">${n}${bonus ? `<small class="good">${rvPct(bonus)}</small>` : ''}</span>
-      <span class="dsub"><span>${done}/${seen} researched</span></span>
+      <span class="lv${n ? '' : ' mut'}">${n}</span>
+      <span class="dsub"><span>${done}/${seen}</span>${bonus ? `<span class="good">${rvPct(bonus)}</span>` : ''}</span>
     </div>`;
   const done = groups.reduce((t, g) => t + (g.researched || 0), 0), seen = groups.reduce((t, g) => t + (g.seen || 0), 0);
   return `<div class="rvglist">${row('all', 'All', allNext.length, done, seen, 0, 'All')}${names.map(name => {
