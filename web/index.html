@@ -909,13 +909,13 @@
   .rvcost { font-size: 12px; color: var(--mut); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .rvcost .lchip { font-size: 12px; }
   .rvcost .rvbr { flex-basis: 100%; height: 0; }
-  .rvcols { display: grid; grid-template-columns: 250px minmax(0, 1fr) 380px; grid-template-areas: "groups avail side"; gap: 12px; margin-top: 12px; align-items: start; }
+  .rvcols { display: grid; grid-template-columns: 250px minmax(0, 1fr) 380px; grid-template-areas: "groups avail side"; gap: 12px 8px; margin-top: 12px; align-items: start; }
   #rvGroups { grid-area: groups; min-width: 0; }
   /* The groups column without a panel: the list on the page itself */
   #rvGroups .rvpanel { background: none; clip-path: none; }
   #rvGroups .ovhead { background: none; padding: 6px 0; }
   #rvGroups .rvgroups { padding: 0; }
-  #rvGroups .rvgrp { margin: 0 -8px; padding: 5px 8px; }
+  #rvGroups .rvgrp { margin: 0 -4px; padding: 5px 4px; }
   #rvAvail { grid-area: avail; min-width: 0; }
   #rvSide { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   @media (max-width: 1180px) { .rvcols { grid-template-columns: 220px minmax(0, 1fr) 340px; } }
@@ -1355,7 +1355,7 @@
   .dhover { border-bottom: 1px dotted var(--mut); }
   .dhover .dpop { display: none; position: absolute; top: 100%; left: 0; z-index: 5; min-width: 360px; background: var(--panel-h); box-shadow: 0 4px 16px rgba(0,0,0,.35); padding: 10px 12px; }
   .dhover:hover .dpop { display: block; }
-  .dipmain { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .dipmain { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 8px; align-items: start; }
   .dipmain[hidden] { display: none; }
   /* The list stays in view under the header while the detail scrolls, with a scroll of its own when long (late game) */
   .diplist { display: flex; flex-direction: column; gap: 2px; position: sticky; top: calc(var(--hdrh, 90px) + 16px); max-height: calc(100vh - var(--hdrh, 90px) - 32px); overflow-y: auto; scrollbar-width: thin; }
