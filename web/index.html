@@ -596,8 +596,11 @@
   .scard .scab .pb { flex: 1; height: 3px; }
   .scard .scab .pb > i { box-shadow: none; }
   .scard .scab em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; }
-  .scard .scab .lchip { cursor: inherit; }
-  .scard .scab .scship { display: inline-flex; color: var(--mut); }
+  /* A long resource name ("Fibra de Mariposa Tassont") is cut, the amount and the ship mark stay */
+  .scard .scab .lchip { cursor: inherit; display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; flex: 0 1 auto; }
+  .scard .scab .lchip .rn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .scard .scab .lchip > :not(.rn) { flex: none; }
+  .scard .scab .scship { display: inline-flex; color: var(--mut); flex: none; }
   @media (max-width: 760px) {
     .rhead { display: none; }
     .rrow { grid-template-columns: 34px minmax(0, 1fr) auto; row-gap: 3px; }
