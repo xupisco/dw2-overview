@@ -932,7 +932,8 @@
   .rvdetail .dh .rvfoldall { margin: 8px 0 0; }
   .rvdetail .ovempty { padding: 0; }
   .rvdetail .rvcards { padding: 0; }
-  .rvdetail .rvcards .rvghead { padding: 6px 0 0; }
+  .rvdetail .rvcards .rvthead { grid-column: 1 / -1; }
+  .rvdetail .rvcards .rvthead:not(:first-child) { margin-top: 6px; }
   .rvdetail .rvcard { background: var(--panel); }
   .rvdetail .rvtstack { padding: 0; gap: 14px; }
   .rvdetail .rvtable { width: calc(100% + 20px); margin: 0 -10px; }
@@ -9443,7 +9444,10 @@ function renderResearch() {
     for (const r of next) { const g = groupOf(r); if (!by.has(g)) by.set(g, []); by.get(g).push(r); }
     for (const g of [...by.keys()].sort(byOrder)) {
       const folded = rvFold.has(g);
-      cards += `<button type="button" class="rvghead" data-rvfold="${esc(g)}"><span class="caret">${folded ? '▸' : '▾'}</span>${esc(g)}<em>${by.get(g).length}</em></button>`;
+      // The tree's group head: the name, then what is available and how far you are
+      const gi = groups.find(x => x.name === g);
+      cards += `<div class="rvthead fold" data-rvfold="${esc(g)}" title="${folded ? 'Expand' : 'Collapse'}"><span class="caret">${folded ? '▸' : '▾'}</span><b>${esc(g)}</b>
+        <span class="rvtcount"><span class="acc">${by.get(g).length} available</span>${gi ? `<span class="sep"> · </span><span class="mut">${gi.researched}/${gi.seen} researched</span>` : ''}</span></div>`;
       if (!folded) cards += by.get(g).sort(byDays).map(rvCard).join('');
     }
   } else cards = next.sort(byDays).map(rvCard).join('');
