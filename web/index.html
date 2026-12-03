@@ -3674,9 +3674,17 @@ document.addEventListener('click', e => {
   // Shift+click on a link would open a new window.
   if (e.target.closest?.('a[href="#"]')) e.preventDefault();
 }, true);
-/** The card's and row's icon for "go there": the game's crosshair, or with Shift the Galaxy folder. */
-const goIcon = '<span class="go gicon" aria-hidden="true"><svg class="gi-game" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><svg class="gi-here" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h6l2 2h10v10H3z"/></svg></span>';
+/**
+ * The card's icon for "go there": the game's crosshair, or with Shift the Galaxy folder. Its tooltip is the Shift
+ * instruction; the card itself has none (its name shows the whole name only when it is cut, see the mouseover below).
+ */
+const goIcon = '<span class="go gicon" aria-hidden="true" title="Shift+click: open it here"><svg class="gi-game" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><svg class="gi-here" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h6l2 2h10v10H3z"/></svg></span>';
 const goTip = name => `Go to ${name} · Shift+click: open it here`;
+document.addEventListener('mouseover', e => {
+  const b = e.target.closest?.('.sctop b');
+  if (!b) return;
+  if (b.scrollWidth > b.clientWidth) b.title = b.textContent; else b.removeAttribute('title');
+});
 /** Opens a place, base or ship here, in the Galaxy tab. False when there is nothing here for it (then the game). */
 async function openHere(type, id) {
   if (type === 'orb') { openGalaxy({ orb: id }); return true; }
@@ -5572,14 +5580,14 @@ document.addEventListener('click', e => {
 
 function resExpand(r, withNums = true) {
   const { mined, ships, building, free } = resSites(r);
-  const site = x => `<button type="button" class="scard" data-orb="${x.d.orbId}" title="${esc(goTip(x.d.name))}">
+  const site = x => `<button type="button" class="scard" data-orb="${x.d.orbId}" aria-label="Go to ${esc(x.d.name)}">
     <span class="sctop"><b>${esc(x.d.name)}</b>${goIcon}</span>
     <small><span>${esc(human(x.d.kind))}</span>${x.d.system ? ' · ' + galSysLink(x.d.system) : ''}${x.d.minedBy ? ' · ' + x.d.minedBy : ''}${x.ships.length ? ' · by ' + esc(x.ships.map(s => s.name).join(', ')) : ''}${x.d.stationBuilding != null ? ` · <span class="mk-warn">building ${Math.round(x.d.stationBuilding * 100)}%</span>` : ''}</small>
     <span class="scab"><i class="pb"><i style="width:${x.ab}%"></i></i><em>${x.ab}%</em></span></button>`;
   const cards = list => `<div class="scards">${list.map(site).join('')}</div>`;
   // Where it is held now: colonies, bases (mining stations, spaceports) and ships, the most first, each going there.
   const stored = r.stored || [];
-  const held = x => `<button type="button" class="scard" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}" title="${esc(goTip(x.name))}">
+  const held = x => `<button type="button" class="scard" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}" aria-label="Go to ${esc(x.name)}">
     <span class="sctop"><b>${esc(x.name)}</b>${goIcon}</span>
     <small><span>${esc(x.kind === 'colony' ? 'Colony' : x.roleName || human(x.kind))}</span>${x.system ? ' · ' + galSysLink(x.system) : x.kind === 'ship' ? ' · <span>between systems</span>' : ''}</small>
     <span class="scab">${resPill(r.name, `<span class="mut">×</span> <b>${fmt.big(x.amount)}</b>`, { cat: r.category, link: false })}${x.kind === 'ship' ? `<span class="scship" title="Not counted in the stock">${icon('Logistics', 12)}</span>` : ''}</span></button>`;
@@ -7196,12 +7204,12 @@ function refEmpireBox(e) {
   if (e.kind === 'planet') {
     const cols = refEmpire.colonies.filter(c => c.planetType === e.obj.name);
     if (!cols.length) return '';
-    return `${refEmpHead(`Your colonies of this type · ${cols.length}`)}<div class="scards">${cols.map(c => `<button type="button" class="scard" data-orb="${c.orbId}" title="${esc(goTip(c.name))}"><span class="sctop"><b>${esc(c.name)}</b>${goIcon}</span><small>${[c.planetType, c.race, fmt.big(c.population), c.quality != null ? 'quality ' + fmt.pct(c.quality) : '', c.system].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('')}</div>`;
+    return `${refEmpHead(`Your colonies of this type · ${cols.length}`)}<div class="scards">${cols.map(c => `<button type="button" class="scard" data-orb="${c.orbId}" aria-label="Go to ${esc(c.name)}"><span class="sctop"><b>${esc(c.name)}</b>${goIcon}</span><small>${[c.planetType, c.race, fmt.big(c.population), c.quality != null ? 'quality ' + fmt.pct(c.quality) : '', c.system].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('')}</div>`;
   }
   if (e.kind === 'race') {
     const cols = refEmpire.colonies.filter(c => c.race === e.obj.name || (c.races || []).some(x => x.name === e.obj.name));
     if (!cols.length) return '';
-    return `${refEmpHead(`Your colonies with ${esc(e.obj.name)} · ${cols.length}`)}<div class="scards">${cols.map(c => `<button type="button" class="scard" data-orb="${c.orbId}" title="${esc(goTip(c.name))}"><span class="sctop"><b>${esc(c.name)}</b>${goIcon}</span><small>${[c.planetType, c.race, fmt.big(c.population), c.quality != null ? 'quality ' + fmt.pct(c.quality) : '', c.system].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('')}</div>`;
+    return `${refEmpHead(`Your colonies with ${esc(e.obj.name)} · ${cols.length}`)}<div class="scards">${cols.map(c => `<button type="button" class="scard" data-orb="${c.orbId}" aria-label="Go to ${esc(c.name)}"><span class="sctop"><b>${esc(c.name)}</b>${goIcon}</span><small>${[c.planetType, c.race, fmt.big(c.population), c.quality != null ? 'quality ' + fmt.pct(c.quality) : '', c.system].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('')}</div>`;
   }
   return '';
 }
@@ -8150,7 +8158,7 @@ function galShipCard(base, where) {
   const manual = s.automation === 'Manual' || s.manual;
   const built = s.progress != null ? Math.round(Math.max(0, Math.min(1, s.progress)) * 100) : null;
   const prog = built != null ? `<span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : '';
-  return `<div class="scard galship" data-ship="${s.id}" title="${esc(goTip(s.name))}"><span class="sicon">${icon(shipCategory(s), 15)}</span>
+  return `<div class="scard galship" data-ship="${s.id}" aria-label="Go to ${esc(s.name)}"><span class="sicon">${icon(shipCategory(s), 15)}</span>
     <span class="gsbody"><span class="sctop"><b>${esc(s.name)}</b>${goIcon}</span>
     <small>${manual ? '<span title="Under manual orders">✋</span> ' : ''}${esc(kindText(s))}${where ? ' · ' + esc(where) : ''}</small>
     <small class="gsmission"><i style="background:${color}"></i><span class="gsmtext">${missionHtml(s, bucket, phrase, target)}</span>${prog}</small>${warn ? `<small>${warn}</small>` : ''}</span></div>`;
@@ -8183,7 +8191,7 @@ function galBaseCard2(b) {
   const s = galShipRows.get(b.id) || { id: b.id, name: b.name, roleName: b.roleName, kind: 'Base ' + (b.role || ''), isBase: true, progress: b.building };
   const built = s.progress != null && s.progress < 1 ? Math.round(Math.max(0, s.progress) * 100) : null;
   const warn = shipState(s).warn;
-  return `<div class="scard galship" data-ship="${s.id}" title="${esc(goTip(s.name))}"><span class="sicon">${icon('Bases', 15)}</span>
+  return `<div class="scard galship" data-ship="${s.id}" aria-label="Go to ${esc(s.name)}"><span class="sicon">${icon('Bases', 15)}</span>
     <span class="gsbody"><span class="sctop"><b>${esc(s.name)}</b>${goIcon}</span>
     <small>${esc(kindText(s))}${built != null ? ` · <span class="mk-warn">building ${built}%</span>` : ''}${b.own === false ? ' · ' + esc(galEmp(b.empire)?.name || 'another empire') : ''}</small>
     <small>${b.atId != null ? `at <a class="galat" href="#" data-galat="${b.atId}" title="Open ${esc(b.at)} here">${esc(b.at)}</a>` : 'in space'}</small>${warn ? `<small>${warn}</small>` : ''}</span></div>`;
@@ -8389,7 +8397,7 @@ function galSystemHtml(sys) {
 
 function galBaseCard(b) {
   const e = galEmp(b.empire);
-  return `<button type="button" class="scard" data-ship="${b.id}" title="${esc(goTip(b.name))}"><span class="sctop"><b>${esc(b.name)}</b>${goIcon}</span>
+  return `<button type="button" class="scard" data-ship="${b.id}" aria-label="Go to ${esc(b.name)}"><span class="sctop"><b>${esc(b.name)}</b>${goIcon}</span>
     <small>${esc(b.roleName || human(b.role))} · ${b.own ? 'yours' : esc(e?.name || 'another empire')}${b.building != null ? ` · <span class="mk-warn">building ${Math.round(b.building * 100)}%</span>` : ''}</small></button>`;
 }
 
