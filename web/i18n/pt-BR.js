@@ -1754,7 +1754,8 @@ window.OV_PT = {
   "A crash program spends cash to speed it up": "A pesquisa acelerada gasta dinheiro para andar mais rápido",
   "Gives:": "Libera:",
   "In the Codex: what it gives, its hulls and components, what it leads to": "No Codex: o que ele dá, seus cascos e componentes, a que ele leva",
-  "In the Codex": "No Codex"
+  "In the Codex": "No Codex",
+  "In the queue": "Na fila"
  },
  "patterns": [
   [

@@ -949,7 +949,8 @@
   .filters .rvsug .rvsugi.on, .filters .rvsug .rvsugi:hover { background: var(--hover); }
   .rvsugnone { padding: 8px 10px; color: var(--mut); font-size: 12px; }
   .rvcat { font: 600 11px var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--mut); }
-  .rvch .rvord { width: auto; padding: 0 4px 0 0; text-align: left; }
+  .rvch .rvord { width: auto; min-width: 20px; padding: 0 6px; text-align: center; background: var(--track); color: var(--tx); font: 600 12px/20px var(--cond); }
+  .rvqueue .rvh5 { padding: 4px 0 0; }
   .rvcodex { border: 0; background: none; padding: 0 2px; color: var(--mut); cursor: pointer; line-height: 0; flex: none; padding-top: 3px; opacity: 0; }
   .rvcard:hover .rvcodex, .rvcodex:focus-visible { opacity: 1; }
   .rvcodex:hover { color: var(--acc); }
@@ -9238,7 +9239,7 @@ function renderResearch() {
   const side = [];
   const queueDays = [...active, ...queued].reduce((n, r) => n + (r.days || 0), 0);
   side.push(rvPanel('Researching', 'var(--acc)', queued.length ? `<span class="rvhx mut" title="The queue's days added up, one after another">queue ≈ ${rvDays(queueDays)}</span>` : '',
-    `<div class="rvqueue">${active.length ? active.map(r => rvQCard(r)).join('') : '<div class="ovempty warnt">Nothing is being researched: the queue is empty.</div>'}${queued.map(r => rvQCard(r)).join('')}</div>`));
+    `<div class="rvqueue">${active.length ? active.map(r => rvQCard(r)).join('') : '<div class="ovempty warnt">Nothing is being researched: the queue is empty.</div>'}${queued.length ? `<h5 class="rvh5">In the queue</h5>${queued.map(r => rvQCard(r)).join('')}` : ''}</div>`));
   const rec = d.recommended;
   if (rec) {
     const r = { ...(items.find(x => x.id === rec.id) || rec), id: rec.id, name: rec.name };
