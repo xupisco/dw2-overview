@@ -1002,6 +1002,10 @@
   .rvdetail .rvtable .rvg.l3 { background: var(--acc); }
   .rvdetail .rvtname .caret:hover { background: none; }   /* the whole line opens, not the chevron alone */
   .rvdetail .rvtr:hover .rvtname .caret, .rvdetail .rvtr.open .rvtname .caret { color: var(--tx); }
+  /* The tree's last column: a square + to queue, and the same square greyed for a researched one */
+  .rvtable .rvsq { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 22px; padding: 0; vertical-align: middle; }
+  .rvtable button.rvsq { font-size: 16px; line-height: 1; }
+  .rvtable .rvdonebox { background: var(--track); color: var(--mut); font-size: 13px; cursor: default; }
   .rvtname .rvkids { flex: none; margin-left: 4px; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
   .rvtname .rvkids.acc { color: var(--acc); }
   .rvdetail .rvthead .caret { width: 14px; }
@@ -9367,10 +9371,10 @@ function rvTreeBlocks(d, q, byOrder) {
   const hit = r => [r.name, r.group, r.benefit].some(v => v && v.toLowerCase().includes(q));
   const links = ids => ids.map(p => `<button type="button" class="reflink" data-rvopen="${p}">${esc(name(p))}</button>`).join(', ');
 
-  const stateCell = r => r.state === 'done' ? '<span class="good" title="Already researched.">✓</span>'
+  const stateCell = r => r.state === 'done' ? '<span class="rvsq rvdonebox" title="Already researched.">✓</span>'
     : r.state === 'active' ? '<span class="tag active">researching</span>'
     : r.state === 'queued' ? `<span class="rvqpill" title="Place in the queue">${r.order}</span>`
-    : r.state === 'next' ? `<button type="button" class="rvbtn acc" data-rvq="${r.id}" data-mode="append" title="Add it to the end of the research queue">Add to queue</button>`
+    : r.state === 'next' ? `<button type="button" class="rvbtn acc rvsq" data-rvq="${r.id}" data-mode="append" title="Add it to the end of the research queue" aria-label="Add to queue">+</button>`
     : '<span class="tag" title="Its parents are not researched yet">locked</span>';
   // A bar at the line's edge for each open level it sits in, side by side and chained, deeper ones stronger: the group
   // (in the all-groups tree), each project it sits under, and the line itself when it is open (full accent) or shows
