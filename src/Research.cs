@@ -218,12 +218,15 @@ internal static class ResearchView
         // ---- Research stations, and the places the game would put one ----
         var stations = new List<object>();
         var stationIds = new HashSet<int>();
-        // As the game's research stations list: every base with research output (a spaceport with labs counts), most first
+        // As the game's research stations list: every research station and every other base with research labs (a
+        // spaceport counts), most first. Empire.ResearchStations and Ship.Summary are rebuilt as the game runs, so right
+        // after a load they can miss a station or read low: the role and CalculateTotalResearch() do not wait for that.
         var researchBases = Copy(Safe(() => empire.ResearchStations))
-            .Concat(Copy(Safe(() => empire.Ships)).Where(s => s != null && s.IsBase && (Safe(() => s.Summary.Research) > 0)))
+            .Concat(Copy(Safe(() => empire.Ships)).Where(s => s != null && s.IsBase
+                && (s.Role == ShipRole.ResearchStation || Safe(() => s.CalculateTotalResearch()) > 0)))
             .Where(s => s != null)
             .GroupBy(s => s.ShipId).Select(g => g.First())
-            .OrderByDescending(s => Safe(() => s.Summary.Research));
+            .OrderByDescending(s => Safe(() => s.CalculateTotalResearch()));
         foreach (var s in researchBases)
         {
             stationIds.Add(s.ShipId);
@@ -234,7 +237,7 @@ internal static class ResearchView
                 name = Safe(() => s.Name),
                 system = SystemName(galaxy, s),
                 site = Safe(() => (s.Parent.Resolve(galaxy) as Orb)?.Name),
-                research = Num(Safe(() => s.Summary.Research)),
+                research = Num(Safe(() => s.CalculateTotalResearch())),
                 // Being built only: IsUnderConstructionOrRepair also holds while it is repaired, which the game does not show
                 building = Safe(() => s.IsBeingBuiltByConstructionShip()) ? true : (bool?)null,
                 project = assigned == null ? null : Safe(() => assigned.Definition?.Name),
