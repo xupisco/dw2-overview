@@ -160,7 +160,7 @@ internal static class ResearchView
         var perGroup = new Dictionary<string, (int done, int seen, float bonus)>();
         int visible = 0, researchedCount = 0;
         // ---- The tree: every project the empire can see, with its parents and tier, for the page's tree table ----
-        // (the locked ones carry what the table shows; the others are in items)
+        // (the locked and researched ones carry what the table shows; the others are in items)
         var treeRows = new List<object>();
         var queuePos = new Dictionary<int, int>();
         foreach (var q in Copy(Safe(() => research.ResearchQueue)))
@@ -195,7 +195,8 @@ internal static class ResearchView
                 prereqs = Copy(Safe(() => p.PrerequisiteProjects)).Select(x => (int)x).ToList(),
                 size = locked ? Num(Safe(() => tdef?.CalculateResearchSize(Safe(() => p.RepeatCount)) ?? float.NaN)) : null,
                 days = locked ? Num(Safe(() => empire.CalculateDaysToResearch(p, true, true, out _))) : null,
-                benefit = locked ? Text(Safe(() => p.ResolveBenefitDescription(galaxy, "\n"))) : null,
+                // The researched ones too: items has only the latest of them, and the page opens every line
+                benefit = locked || isDone ? Text(Safe(() => p.ResolveBenefitDescription(galaxy, "\n"))) : null,
             });
             var g = perGroup.GetValueOrDefault(gname);
             g.seen++;
