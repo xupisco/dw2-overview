@@ -851,6 +851,7 @@
   .rvkpi small { color: var(--mut); }
   .rvtrend { justify-content: space-between; }
   .rvwarn { color: var(--warn); margin-right: 14px; }
+  .rvqin { margin-top: 4px; }
   /* As tall as the other cards' numbers, so the chart does not make the row taller */
   .rvtrend .rvspark { height: 24px; }
   .rvspark { width: 100%; height: 34px; }
@@ -9133,6 +9134,14 @@ function rvGroupsHtml(d, allNext, names) {
   return rvPanel('Groups', 'var(--acc)', '', `<div class="rvgroups">${row('all', 'All', allNext.length, null)}${names.map(name => row(name, name, count(name), groups.find(g => g.name === name))).join('')}</div>`);
 }
 
+/** Available now, when empty: a text filter that finds nothing, or a group with nothing outside the queue (and what of it is queued). */
+function rvEmpty(q, allNext, groupQueued) {
+  if (q) return '<div class="ovempty">Nothing matches the filter.</div>';
+  if (rvGroup === 'all') return `<div class="ovempty">${allNext.length ? 'Nothing matches the filter.' : 'Nothing available outside the queue.'}</div>`;
+  return `<div class="ovempty"><span>Nothing available in this group outside the queue.</span>${groupQueued.length
+    ? `<div class="rvqin"><span>In the queue:</span> ${groupQueued.map(r => `<button type="button" class="reflink" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</button>`).join(', ')}</div>` : ''}</div>`;
+}
+
 /** One available project. */
 function rvCard(r) {
   const notes = rvNotes(r);
@@ -9242,7 +9251,7 @@ function renderResearch() {
       ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>'
       : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>'}</button>`;
   $('rvAvail').innerHTML = rvPanel('Available now' + foldAll, 'var(--acc)', rvGroup !== 'all' ? `<span class="rvhx mut">${esc(rvGroup)}</span>` : '',
-    cards ? `<div class="rvcards">${cards}</div>` : `<div class="ovempty">${allNext.length ? 'Nothing matches the filter.' : 'Nothing available outside the queue.'}</div>`);
+    cards ? `<div class="rvcards">${cards}</div>` : rvEmpty(q, allNext, [...active, ...queued].filter(r => rvGroup !== 'all' && groupOf(r) === rvGroup)));
 
   // The queue and the game's pick, then what you look up
   const side = [];
