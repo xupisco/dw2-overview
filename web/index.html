@@ -922,6 +922,8 @@
   #rvSide .ovhead { background: none; padding: 0 0 6px; align-items: baseline; }
   #rvSide .ovhead > span { font: 600 12px var(--cond); letter-spacing: .1em; color: var(--mut); }
   #rvSide .ovhead .rvhx { font: 12px Barlow, system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: var(--mut); }
+  /* Researching: the column's title, as the middle block's (h3) */
+  #rvSide .rvnow .ovhead > span:first-child { font: 600 24px var(--cond); letter-spacing: .02em; text-transform: none; color: var(--tx); }
   #rvSide .rvqueue { padding: 0; }
   #rvSide .ovempty { padding: 0; }
   #rvSide .rvh5 { padding: 10px 0 0; letter-spacing: .1em; }
@@ -9539,7 +9541,7 @@ function renderResearch() {
   const side = [];
   const queueDays = [...active, ...queued].reduce((n, r) => n + (r.days || 0), 0);
   side.push(rvPanel('Researching', 'var(--acc)', queued.length ? `<span class="rvhx mut" title="The queue's days added up, one after another">queue ≈ ${rvDays(queueDays)}</span>` : '',
-    `<div class="rvqueue">${active.length ? active.map(r => rvQCard(r, { top: true })).join('') : '<div class="ovempty warnt">Nothing is being researched: the queue is empty.</div>'}${queued.length ? `<h5 class="rvh5">In the queue</h5>${queued.map(r => rvQCard(r, { top: true })).join('')}` : ''}</div>`));
+    `<div class="rvqueue">${active.length ? active.map(r => rvQCard(r, { top: true })).join('') : '<div class="ovempty warnt">Nothing is being researched: the queue is empty.</div>'}${queued.length ? `<h5 class="rvh5">In the queue</h5>${queued.map(r => rvQCard(r, { top: true })).join('')}` : ''}</div>`, 'rvnow'));
   const rec = d.recommended;
   if (rec) {
     const r = { ...(items.find(x => x.id === rec.id) || rec), id: rec.id, name: rec.name };
