@@ -222,8 +222,10 @@ internal static class ResearchView
         // spaceport counts), most first. Empire.ResearchStations and Ship.Summary are rebuilt as the game runs, so right
         // after a load they can miss a station or read low: the role does not wait for that. The number is the larger of
         // the summary and CalculateTotalResearch(): the summary reads 0 after a load, the calculation reads 0 while it is
-        // being built (and both read 14.4 for a spaceport the game's list shows as 17: logged below, not understood yet).
-        float StationResearch(Ship x) => Math.Max(Safe(() => x.Summary.Research), Safe(() => x.CalculateTotalResearch()));
+        // being built. While it is built the game's list shows what its design will give (Design.Summary), as here.
+        bool StationBuilding(Ship x) => Safe(() => x.IsUnderConstructionOrRepair);
+        float StationResearch(Ship x) => Math.Max(Math.Max(Safe(() => x.Summary.Research), Safe(() => x.CalculateTotalResearch())),
+            StationBuilding(x) ? Safe(() => x.GetDesign()?.Summary?.Research ?? 0f) : 0f);
         var stationLog = new List<string>();
         var researchBases = Copy(Safe(() => empire.ResearchStations))
             .Concat(Copy(Safe(() => empire.Ships)).Where(s => s != null && s.IsBase
@@ -233,7 +235,7 @@ internal static class ResearchView
             .OrderByDescending(StationResearch);
         foreach (var s in researchBases)
         {
-            stationLog.Add($"{Safe(() => s.Name)} ({s.Role}) summary {Safe(() => s.Summary.Research)} calc {Safe(() => s.CalculateTotalResearch())} mission {Safe(() => s.Mission?.Type.ToString())}");
+            stationLog.Add($"{Safe(() => s.Name)} ({s.Role}) summary {Safe(() => s.Summary.Research)} calc {Safe(() => s.CalculateTotalResearch())} design {Safe(() => s.GetDesign()?.Summary?.Research)} mission {Safe(() => s.Mission?.Type.ToString())}");
             stationIds.Add(s.ShipId);
             var assigned = Copy(Safe(() => research.Projects)).FirstOrDefault(p => p.AssignedResearchStationId == s.ShipId);
             stations.Add(new
@@ -243,8 +245,8 @@ internal static class ResearchView
                 system = SystemName(galaxy, s),
                 site = Safe(() => (s.Parent.Resolve(galaxy) as Orb)?.Name),
                 research = Num(StationResearch(s)),
-                // Being built only: IsUnderConstructionOrRepair also holds while it is repaired, which the game does not show
-                building = Safe(() => s.IsBeingBuiltByConstructionShip()) ? true : (bool?)null,
+                // Being built or repaired (IsUnderConstructionOrRepair, the "UnderConstruction" the ships page shows)
+                building = StationBuilding(s) ? true : (bool?)null,
                 project = assigned == null ? null : Safe(() => assigned.Definition?.Name),
                 projectId = assigned?.ResearchProjectId,
                 // The place's research bonus the station uses (the base panel's; Ship.Bonuses has none).

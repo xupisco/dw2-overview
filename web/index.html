@@ -2758,6 +2758,7 @@ function setTab(name, fromHistory) {
   $('resfilters').hidden = tab !== 'resources';
   $('cfilters').hidden = tab !== 'construction';
   $('rfilters').hidden = tab !== 'research' || !rvOld;
+  $('rvfilters').hidden = tab !== 'research' || rvOld;
   $('mfilters').hidden = tab !== 'messages';
   $('gfilters').innerHTML = '';
   $('gfilters').dataset.sig = '';
