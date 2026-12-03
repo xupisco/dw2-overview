@@ -967,7 +967,7 @@
   .rvdetail .dh .rvviewseg, .rvdetail .dh .rvfoldall { margin-top: 1px; }
   .rvdetail .dh .rvfoldall { height: 26px; display: inline-flex; align-items: center; }
   .rvdetail .ovempty { padding: 0; }
-  .rvdetail .rvcards { padding: 0; }
+  .rvdetail .rvcards { padding: 0; grid-template-columns: repeat(auto-fill, minmax(max(210px, calc((100% - 16px) / 3)), 1fr)); }   /* three a row at most */
   .rvdetail .rvcards .rvthead { grid-column: 1 / -1; }
   /* Cards: the group headings as the tree's, as tall as its lines and 10px from what is above */
   .rvdetail .rvcards .rvthead.fold { margin: -4px -10px 0; padding: 0 10px; min-height: 34px; }
