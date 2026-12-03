@@ -222,10 +222,10 @@ internal static class ResearchView
         // spaceport counts), most first. Empire.ResearchStations and Ship.Summary are rebuilt as the game runs, so right
         // after a load they can miss a station or read low: the role does not wait for that. The number is the larger of
         // the summary and CalculateTotalResearch(): the summary reads 0 after a load, the calculation reads 0 while it is
-        // being built. While it is built the game's list shows what its design will give (Design.Summary), as here.
+        // being built. Neither is the design's number (Design.Summary: 28 for a station the game's list showed as 17), so a
+        // station being built with no number yet shows as being built, without one; the game fills it in as it runs.
         bool StationBuilding(Ship x) => Safe(() => x.IsUnderConstructionOrRepair);
-        float StationResearch(Ship x) => Math.Max(Math.Max(Safe(() => x.Summary.Research), Safe(() => x.CalculateTotalResearch())),
-            StationBuilding(x) ? Safe(() => x.GetDesign()?.Summary?.Research ?? 0f) : 0f);
+        float StationResearch(Ship x) => Math.Max(Safe(() => x.Summary.Research), Safe(() => x.CalculateTotalResearch()));
         var stationLog = new List<string>();
         var researchBases = Copy(Safe(() => empire.ResearchStations))
             .Concat(Copy(Safe(() => empire.Ships)).Where(s => s != null && s.IsBase
@@ -244,7 +244,7 @@ internal static class ResearchView
                 name = Safe(() => s.Name),
                 system = SystemName(galaxy, s),
                 site = Safe(() => (s.Parent.Resolve(galaxy) as Orb)?.Name),
-                research = Num(StationResearch(s)),
+                research = StationResearch(s) is var sr && (sr > 0 || !StationBuilding(s)) ? Num(sr) : null,
                 // Being built or repaired (IsUnderConstructionOrRepair, the "UnderConstruction" the ships page shows)
                 building = StationBuilding(s) ? true : (bool?)null,
                 project = assigned == null ? null : Safe(() => assigned.Definition?.Name),
