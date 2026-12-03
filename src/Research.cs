@@ -218,7 +218,13 @@ internal static class ResearchView
         // ---- Research stations, and the places the game would put one ----
         var stations = new List<object>();
         var stationIds = new HashSet<int>();
-        foreach (var s in Copy(Safe(() => empire.ResearchStations)))
+        // As the game's research stations list: every base with research output (a spaceport with labs counts), most first
+        var researchBases = Copy(Safe(() => empire.ResearchStations))
+            .Concat(Copy(Safe(() => empire.Ships)).Where(s => s != null && s.IsBase && (Safe(() => s.Summary.Research) > 0)))
+            .Where(s => s != null)
+            .GroupBy(s => s.ShipId).Select(g => g.First())
+            .OrderByDescending(s => Safe(() => s.Summary.Research));
+        foreach (var s in researchBases)
         {
             stationIds.Add(s.ShipId);
             var assigned = Copy(Safe(() => research.Projects)).FirstOrDefault(p => p.AssignedResearchStationId == s.ShipId);
@@ -229,7 +235,8 @@ internal static class ResearchView
                 system = SystemName(galaxy, s),
                 site = Safe(() => (s.Parent.Resolve(galaxy) as Orb)?.Name),
                 research = Num(Safe(() => s.Summary.Research)),
-                building = Safe(() => s.IsUnderConstructionOrRepair) ? true : (bool?)null,
+                // Being built only: IsUnderConstructionOrRepair also holds while it is repaired, which the game does not show
+                building = Safe(() => s.IsBeingBuiltByConstructionShip()) ? true : (bool?)null,
                 project = assigned == null ? null : Safe(() => assigned.Definition?.Name),
                 projectId = assigned?.ResearchProjectId,
                 // The place's research bonus the station uses (the base panel's; Ship.Bonuses has none).
