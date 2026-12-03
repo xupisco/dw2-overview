@@ -879,7 +879,7 @@
   .rvcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; padding: 10px 12px 12px; }
   .rvcards .rvghead { grid-column: 1 / -1; padding: 6px 0 0; }
   .rvcard { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; background: var(--panel-h); min-width: 0; }
-  .rvcard .rvch { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .rvcard .rvch { display: flex; align-items: flex-start; gap: 6px; }
   .rvcard .rvfacts, .rvcard .rvcnotes { font-size: 12px; }
   .rvcard .rvcnotes { color: var(--mut); }
   .rvcard .rvben { margin-top: 2px; }
@@ -950,7 +950,7 @@
   .rvsugnone { padding: 8px 10px; color: var(--mut); font-size: 12px; }
   .rvcat { font: 600 11px var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--mut); }
   .rvch .rvord { width: auto; padding: 0 4px 0 0; text-align: left; }
-  .rvcodex { border: 0; background: none; padding: 0 2px; color: var(--mut); cursor: pointer; line-height: 0; align-self: center; opacity: 0; }
+  .rvcodex { border: 0; background: none; padding: 0 2px; color: var(--mut); cursor: pointer; line-height: 0; flex: none; padding-top: 3px; opacity: 0; }
   .rvcard:hover .rvcodex, .rvcodex:focus-visible { opacity: 1; }
   .rvcodex:hover { color: var(--acc); }
   @media (hover: none) { .rvcodex { opacity: 1; } }
