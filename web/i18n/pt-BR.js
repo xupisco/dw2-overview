@@ -1784,6 +1784,10 @@ window.OV_PT = {
   "The bases on the Ships page, research ones only": "As bases da página de Naves, só as de pesquisa",
   "only you know": "só você conhece",
   "Your best": "Os seus melhores",
+  "Your best components →": "Seus melhores componentes →",
+  "Your best components": "Seus melhores componentes",
+  "The best component of each kind your empire has": "O melhor componente de cada tipo que o seu império tem",
+  "No components yet.": "Nenhum componente ainda.",
   "research": "pesquisa"
  },
  "patterns": [
