@@ -961,8 +961,9 @@
   .rvqcard.active { box-shadow: inset 2px 0 0 var(--acc); }
   .rvqcard .rvpb { margin: 4px 0 2px; }
   .rvcrash { font-size: 12px; }
-  .rvgives { font-size: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 2px; }
+  .rvgives { font-size: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 2px; }
   .rvgives > span:not(.mut) { color: var(--tx); }
+  .rvgives > :not(:first-child) { padding-left: 8px; text-align: left; }
   .rvcact .rvacts { margin-left: 0; }
   .rvqcard .rvcact { justify-content: flex-end; }
   .rvpathcards { padding: 4px 0 0; }
