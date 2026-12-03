@@ -858,23 +858,26 @@
   .rvviewseg { margin-left: auto; }
   .rvhgroup { margin-left: 10px; color: var(--mut); }
   .rvviewseg + .rvhx { margin-left: 10px; }
-  .rvtable { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .rvtable th { text-align: left; font: 600 11px var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--mut); padding: 8px 8px 4px; }
-  .rvtable td { padding: 4px 8px; border-top: 1px solid var(--line); vertical-align: top; white-space: normal; }
-  .rvtable .rvtd { white-space: nowrap; text-align: right; }
-  .rvtable th.rvtd { text-align: right; }
-  .rvtable .rvts { white-space: nowrap; text-align: right; width: 1%; }
-  .rvtname { display: flex; align-items: flex-start; gap: 4px; }
-  .rvtcaret { flex: none; width: 14px; border: 0; background: none; padding: 0; color: var(--mut); cursor: pointer; font-size: 11px; line-height: 20px; }
-  .rvtable tr:hover .rvcodex { opacity: 1; }
-  .rvtalso { font-size: 11px; color: var(--mut); }
-  .rvtg2 { font-size: 12px; color: var(--mut); }
-  .rvtg2 span { display: block; }
-  .rvtr.done .rvname, .rvtr.done .rvtg2 { color: var(--mut); font-weight: 400; }
-  .rvtr.locked .rvname { color: var(--mut); }
-  .rvtr.active { box-shadow: inset 2px 0 0 var(--acc); }
-  .rvtgroup td { padding: 8px 8px 2px; border-top: 0; }
-  @media (max-width: 1500px) { .rvtable .rvtsz, .rvtable .rvtg2, .rvtable .rvthg { display: none; } }
+  .rvtstack { display: flex; flex-direction: column; gap: 12px; }
+  .rvtable { table-layout: fixed; font-size: 13px; }
+  .rvtable th { cursor: default; }
+  .rvtable th:hover { color: var(--mut); }
+  .rvtable td { vertical-align: middle; overflow: hidden; text-overflow: ellipsis; }
+  .rvtr td { height: 34px; padding-top: 4px; padding-bottom: 4px; }
+  .rvtable .rvtcd { width: 96px; }
+  .rvtable .rvtcs { width: 64px; }
+  .rvtable .rvtca { width: 124px; }
+  .rvtname { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .rvtname .rvtn { overflow: hidden; text-overflow: ellipsis; }
+  .rvtname .rvcodex { padding-top: 0; }
+  .rvtr:hover .rvcodex { opacity: 1; }
+  .rvtr.done { cursor: default; }
+  .rvtr.done .rvtn, .rvtr.locked .rvtn { color: var(--mut); }
+  .rvtr.active td:first-child { box-shadow: inset 2px 0 0 var(--acc); }
+  .rvtr.open td { background: var(--hover); }
+  .rvtdet td { white-space: normal; padding: 8px 12px 10px 30px; cursor: default; }
+  .rvtdbody { display: flex; flex-direction: column; gap: 4px; }
+  .rvtdbody .rvcact { padding-top: 4px; }
   .rvqpill { display: inline-block; min-width: 20px; padding: 0 6px; text-align: center; background: var(--track); color: var(--tx); font: 600 12px/20px var(--cond); }
   /* As tall as the other cards' numbers, so the chart does not make the row taller */
   .rvtrend .rvspark { height: 24px; }
@@ -9167,77 +9170,97 @@ function rvEmpty(q, allNext, groupQueued) {
     ? `<div class="rvqin"><span>In the queue:</span> ${groupQueued.map(r => `<button type="button" class="reflink" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name)}</button>`).join(', ')}</div>` : ''}</div>`;
 }
 
+// The tree's group blocks: opened or closed by hand, else open when the group has something to queue or queued
+const rvBlockOpen = (g, busy) => rvFold.has('to:' + g) ? true : rvFold.has('tc:' + g) ? false : busy;
+// The Ships page's icon: arrows apart to open, together to fold
+const rvFoldIcon = folded => folded
+  ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>'
+  : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>';
+let rvOpenRows = new Set();
+
 /**
- * The tree as a table: each group's projects under the one they come after, indented a step per level, as the game's
- * tree draws its arrows (both kinds: any one parent opens a project, every prerequisite is needed). A project sits under
- * its first parent or prerequisite in the same group; the other parents read "or after", the prerequisites not
- * researched yet "also needs". Researched ones are dimmed, locked ones grey. With a text filter: the matches, flat.
+ * The tree, a block per group: each project under the one it comes after, as the game's tree draws its arrows (both
+ * kinds: any one parent opens a project, every prerequisite is needed). A project sits under its first parent or
+ * prerequisite in the same group, marked ↳ as the Construction tab's rows. One line each, the same height; a click opens
+ * what the cards tell (cost, what it gives, the crash program, the other parents). With a text filter: the matches, flat.
  */
-function rvTreeTable(d, q, groupNames, byOrder) {
+function rvTreeBlocks(d, q, byOrder, head) {
   const tree = d.tree;
-  if (!tree) return '<div class="ovempty">The tree needs the newer mod.</div>';
+  if (!tree) return rvPanel(head.title, 'var(--acc)', head.extra, '<div class="ovempty">The tree needs the newer mod.</div>');
   const items = new Map((d.items || []).map(r => [r.id, r]));
   const all = new Map(tree.map(t => [t.id, { ...t, ...(items.get(t.id) || {}), state: t.state, order: t.order }]));
   const name = id => all.get(id)?.name || refCat?.research?.find(x => x.id === id)?.name || `#${id}`;
   const groupOf = r => r.group || 'Other';
   const byPlace = (a, b) => (a.level ?? 0) - (b.level ?? 0) || (a.row ?? 0) - (b.row ?? 0) || (a.name || '').localeCompare(b.name || '');
   const hit = r => [r.name, r.group, r.benefit].some(v => v && v.toLowerCase().includes(q));
+  const links = ids => ids.map(p => `<button type="button" class="reflink" data-rvopen="${p}">${esc(name(p))}</button>`).join(', ');
 
   const stateCell = r => r.state === 'done' ? '<span class="good" title="Already researched.">✓</span>'
-    : r.state === 'active' ? '<span class="acc">researching</span>'
+    : r.state === 'active' ? '<span class="tag active">researching</span>'
     : r.state === 'queued' ? `<span class="rvqpill" title="Place in the queue">${r.order}</span>`
     : r.state === 'next' ? `<button type="button" class="rvbtn acc" data-rvq="${r.id}" data-mode="append" title="Add it to the end of the research queue">Add to queue</button>`
-    : '<span class="mut" title="Its parents are not researched yet">locked</span>';
-  const row = (r, depth, kids, primary) => {
-    const folded = rvFold.has('t:' + r.id);
+    : '<span class="tag" title="Its parents are not researched yet">locked</span>';
+  const details = (r, primary) => {
     const alts = (r.parents || []).filter(p => p !== primary);
     const needs = (r.prereqs || []).filter(p => p !== primary && all.get(p)?.state !== 'done');
-    const links = ids => ids.map(p => `<button type="button" class="reflink" data-rvopen="${p}">${esc(name(p))}</button>`).join(', ');
-    const caret = kids ? `<button type="button" class="rvtcaret" data-rvfold="t:${r.id}" aria-label="${folded ? 'Expand' : 'Collapse'}">${folded ? '▸' : '▾'}</button>` : '<span class="rvtcaret"></span>';
-    const gives = r.benefit ? r.benefit.split('\n').map(l => l.trim()).filter(Boolean) : [];
-    return `<tr class="rvtr ${esc(r.state)}">
-      <td class="rvtn"><div class="rvtname" style="padding-left:${depth * 18}px">${caret}<button type="button" class="rvname" data-rvopen="${r.id}" title="Open it in the game's research screen">${esc(r.name || '')}</button>${rvCodexBtn(r)}</div>
-        ${alts.length ? `<div class="rvtalso" style="padding-left:${depth * 18 + 18}px"><span>or after</span> ${links(alts)}</div>` : ''}
-        ${needs.length ? `<div class="rvtalso" style="padding-left:${depth * 18 + 18}px"><span>also needs</span> ${links(needs)}</div>` : ''}</td>
-      <td class="rvtd">${r.state === 'done' ? '' : rvDays(r.days)}</td>
-      <td class="rvtd rvtsz mut">${r.state === 'done' || r.size == null ? '' : rvN(r.size)}</td>
-      <td class="rvtg2" title="${esc(gives.map(plain).join('\n'))}">${r.state === 'done' ? '' : gives.slice(0, 2).map(t => `<span>${esc(plain(t))}</span>`).join('')}${gives.length > 2 && r.state !== 'done' ? `<span class="mut">+${gives.length - 2}</span>` : ''}</td>
-      <td class="rvts">${stateCell(r)}</td>
-    </tr>`;
+    const facts = rvFacts({ ...r, days: null, size: null });
+    return `<tr class="child rvtdet"><td colspan="4"><div class="rvtdbody">
+      ${facts ? `<div class="rvfacts">${facts}</div>` : ''}
+      ${alts.length ? `<div class="rvfacts"><span class="mut">or after</span> ${links(alts)}</div>` : ''}
+      ${needs.length ? `<div class="rvfacts"><span class="mut">also needs</span> ${links(needs)}</div>` : ''}
+      ${(r.problems || []).length ? `<div class="rvfacts warnt">${r.problems.map(esc).join(' · ')}</div>` : ''}
+      ${rvCost(r.initiation)}
+      ${rvCrash(r)}
+      ${rvGives(r, 99)}
+      <div class="rvcact">${rvActs({ ...r, state: r.state === "next" ? "" : r.state }, { pin: true })}<button type="button" class="rvbtn" data-rvopen="${r.id}" title="Open it in the game's research screen">↗</button></div>
+    </div></td></tr>`;
   };
+  const row = (r, depth, kids, primary) => {
+    const folded = rvFold.has('t:' + r.id);
+    const open = rvOpenRows.has(r.id);
+    const caret = kids ? `<span class="caret" data-rvfold="t:${r.id}" title="${folded ? 'Show' : 'Fold'} what comes after it">${folded ? '▸' : '▾'}</span>` : '<span class="caret blank"></span>';
+    return `<tr class="rvtr ${esc(r.state)}${open ? ' open' : ''}" data-rvrow="${r.id}">
+      <td><div class="rvtname" style="padding-left:${depth * 16}px">${caret}${depth ? '<span class="mut">↳</span>' : ''}<span class="rvtn">${esc(r.name || '')}</span>${rvCodexBtn(r)}</div></td>
+      <td class="num">${r.state === 'done' ? '' : rvDays(r.days)}</td>
+      <td class="num mut">${r.state === 'done' || r.size == null ? '' : rvN(r.size)}</td>
+      <td class="num">${stateCell(r)}</td>
+    </tr>${open ? details(r, primary) : ''}`;
+  };
+  const table = rows => `<table class="rvtable"><colgroup><col><col class="rvtcd"><col class="rvtcs"><col class="rvtca"></colgroup>
+    <thead><tr><th>Project</th><th class="num">Time</th><th class="num">Size</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 
-  let body = '';
-  const groups = [...new Set([...all.values()].map(groupOf))].filter(g => rvGroup === 'all' || g === rvGroup).sort(byOrder);
+  const one = rvGroup !== 'all';
+  const groups = [...new Set([...all.values()].map(groupOf))].filter(g => !one || g === rvGroup).sort(byOrder);
+  const blocks = [];
   for (const g of groups) {
     const nodes = [...all.values()].filter(r => groupOf(r) === g);
-    let html = '';
-    if (q) {
-      html = nodes.filter(hit).sort(byPlace).map(r => row(r, 0, false, null)).join('');
-      if (!html) continue;
-    } else {
-      // Under the first parent of the same group; the others are roots
+    let rows = '';
+    if (q) rows = nodes.filter(hit).sort(byPlace).map(r => row(r, 0, false, null)).join('');
+    else {
       const primary = r => [...(r.parents || []), ...(r.prereqs || [])].find(p => all.get(p) && groupOf(all.get(p)) === g) ?? null;
       const kids = new Map();
       for (const r of nodes) { const p = primary(r); if (!kids.has(p)) kids.set(p, []); kids.get(p).push(r); }
-      const walk = (r, depth, seen) => {
+      const seen = new Set();
+      const walk = (r, depth) => {
         if (seen.has(r.id)) return '';
         seen.add(r.id);
         const ch = (kids.get(r.id) || []).sort(byPlace);
-        return row(r, depth, ch.length > 0, primary(r)) + (rvFold.has('t:' + r.id) ? '' : ch.map(c => walk(c, depth + 1, seen)).join(''));
+        return row(r, depth, ch.length > 0, primary(r)) + (rvFold.has('t:' + r.id) ? '' : ch.map(c => walk(c, depth + 1)).join(''));
       };
-      const seen = new Set();
-      html = (kids.get(null) || []).sort(byPlace).map(r => walk(r, 0, seen)).join('');
+      rows = (kids.get(null) || []).sort(byPlace).map(r => walk(r, 0)).join('');
     }
-    const open = nodes.filter(r => r.state !== 'done').length;
-    if (rvGroup === 'all') {
-      const folded = rvFold.has(g);
-      body += `<tr class="rvtgroup"><td colspan="5"><button type="button" class="rvghead" data-rvfold="${esc(g)}"><span class="caret">${folded ? '▸' : '▾'}</span>${esc(g)}<em>${nodes.length - open}/${nodes.length}</em></button></td></tr>`;
-      if (folded) continue;
-    }
-    body += html;
+    if (q && !rows) continue;
+    const done = nodes.filter(r => r.state === 'done').length;
+    const avail = nodes.filter(r => r.state === 'next').length;
+    const busy = nodes.some(r => r.state === 'next' || r.state === 'queued' || r.state === 'active');
+    if (one) { blocks.push(table(rows)); continue; }
+    const open = q ? true : rvBlockOpen(g, busy);
+    const fold = q ? '' : `<button type="button" class="rvfoldbtn rvfoldall" data-rvblock="${esc(g)}" data-open="${open ? 1 : 0}" title="${open ? 'Collapse' : 'Expand'}" aria-label="${open ? 'Collapse' : 'Expand'}">${rvFoldIcon(!open)}</button>`;
+    const extra = `<span class="rvhx mut">${avail ? `<span>${avail} available</span><span class="sep"> · </span>` : ''}<span>${done}/${nodes.length} researched</span></span>`;
+    blocks.push(rvPanel(esc(g) + fold, busy ? 'var(--acc)' : 'var(--mut)', extra, open ? table(rows) : ''));
   }
-  if (!body) return `<div class="ovempty">${q ? 'Nothing matches the filter.' : 'No projects.'}</div>`;
-  return `<table class="rvtable"><thead><tr><th>Project</th><th class="rvtd">Time</th><th class="rvtd rvtsz">Size</th><th class="rvthg">Gives</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  if (one) return rvPanel(head.title, 'var(--acc)', head.extra, blocks[0] || '<div class="ovempty">No projects.</div>');
+  return `<div class="rvtstack">${rvPanel(head.title, 'var(--acc)', head.extra, '')}${blocks.join('') || `<section class="ovpanel rvpanel"><div class="ovempty">${q ? 'Nothing matches the filter.' : 'No projects.'}</div></section>`}</div>`;
 }
 
 /** One available project. */
@@ -9314,7 +9337,7 @@ function renderResearch() {
   const d = rvData;
   if (!d || !d.loaded) { for (const id of ['rvTop', 'rvGroups', 'rvSide']) $(id).innerHTML = ''; $('rvAvail').innerHTML = '<div class="empty">No game loaded.</div>'; rvSig = ''; return; }
   const q = $('search').value.trim().toLowerCase();
-  const sig = JSON.stringify([rvView, d.tree, d.summary, d.items, d.groups, d.recommended, d.stations, d.targets, d.best, d.uncommon, d.breakthrough, d.failure, rvGroup, q, [...rvFold], hist.points.length]);
+  const sig = JSON.stringify([rvView, [...rvOpenRows], d.tree, d.summary, d.items, d.groups, d.recommended, d.stations, d.targets, d.best, d.uncommon, d.breakthrough, d.failure, rvGroup, q, [...rvFold], hist.points.length]);
   if (sig === rvSig) { rvPathRefresh(d); return; }
   rvSig = sig;
   const items = d.items || [];
@@ -9350,18 +9373,20 @@ function renderResearch() {
       if (!folded) cards += by.get(g).sort(byDays).map(rvCard).join('');
     }
   } else cards = next.sort(byDays).map(rvCard).join('');
-  const allFolded = rvGroup === 'all' && names.every(g => rvFold.has(g));
+  const isTable = rvView === 'table';
+  const treeGroups = [...new Map((d.tree || []).map(t => [t.group || 'Other', 0])).keys()];
+  const treeBusy = g => (d.tree || []).some(t => (t.group || 'Other') === g && ['next', 'queued', 'active'].includes(t.state));
+  const allFolded = rvGroup === 'all' && (isTable ? !treeGroups.some(g => rvBlockOpen(g, treeBusy(g))) : names.every(g => rvFold.has(g)));
   // The Ships page's icon, right after the title: arrows apart to open, together to fold
-  const foldAll = rvGroup !== 'all' ? ''
-    : `<button type="button" class="rvfoldbtn rvfoldall" data-rvfoldall title="${allFolded ? 'Expand all groups' : 'Collapse all groups'}" aria-label="${allFolded ? 'Expand all groups' : 'Collapse all groups'}">${allFolded
+  const foldAll = rvGroup !== 'all' || (isTable && q) ? ''
+    : `<button type="button" class="rvfoldbtn rvfoldall" data-rvfoldall="${isTable ? (allFolded ? 'open' : 'close') : ''}" title="${allFolded ? 'Expand all groups' : 'Collapse all groups'}" aria-label="${allFolded ? 'Expand all groups' : 'Collapse all groups'}">${allFolded
       ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>'
       : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>'}</button>`;
   // Cards (what can be queued now) or the table (the whole tree, indented under each project's parent)
   const viewSeg = `<span class="seg rvviewseg" title="Cards of what is available now, or a table of the whole tree">${[['cards', 'Cards'], ['table', 'Table']].map(([k, l]) => `<button type="button" data-rvview="${k}" class="${rvView === k ? 'on' : ''}">${l}</button>`).join('')}</span>`;
-  const isTable = rvView === 'table';
-  $('rvAvail').innerHTML = rvPanel((isTable ? 'Research tree' : 'Available now') + (rvGroup !== 'all' ? `<span class="rvhgroup">${esc(rvGroup)}</span>` : '') + foldAll, 'var(--acc)', viewSeg,
-    isTable ? rvTreeTable(d, q, names, byOrder)
-    : cards ? `<div class="rvcards">${cards}</div>` : rvEmpty(q, allNext, [...active, ...queued].filter(r => rvGroup !== 'all' && groupOf(r) === rvGroup)));
+  const availTitle = (isTable ? 'Research tree' : 'Available now') + (rvGroup !== 'all' ? `<span class="rvhgroup">${esc(rvGroup)}</span>` : '') + foldAll;
+  $('rvAvail').innerHTML = isTable ? rvTreeBlocks(d, q, byOrder, { title: availTitle, extra: viewSeg })
+    : rvPanel(availTitle, 'var(--acc)', viewSeg, cards ? `<div class="rvcards">${cards}</div>` : rvEmpty(q, allNext, [...active, ...queued].filter(r => rvGroup !== 'all' && groupOf(r) === rvGroup)));
 
   // The queue and the game's pick, then what you look up
   const side = [];
@@ -9423,7 +9448,18 @@ document.addEventListener('click', e => {
   if (g) { rvGroup = rvGroup === g.dataset.rvgroup && g.classList.contains('rvgrp') ? 'all' : g.dataset.rvgroup; lsSet('overview.rvGroup', rvGroup); rvSig = ''; renderResearch(); return; }
   const vw = e.target.closest('[data-rvview]');
   if (vw) { rvView = vw.dataset.rvview; lsSet('overview.rvView', rvView); rvSig = ''; renderResearch(); return; }
-  if (e.target.closest('[data-rvfoldall]')) {
+  const fa = e.target.closest('[data-rvfoldall]');
+  if (fa && fa.dataset.rvfoldall) {
+    for (const g of new Set((rvData?.tree || []).map(t => t.group || 'Other'))) { rvFold.delete('to:' + g); rvFold.delete('tc:' + g); rvFold.add((fa.dataset.rvfoldall === 'open' ? 'to:' : 'tc:') + g); }
+    lsSet('overview.rvFold', JSON.stringify([...rvFold])); rvSig = ''; renderResearch(); return;
+  }
+  const bl = e.target.closest('[data-rvblock]');
+  if (bl) {
+    const g = bl.dataset.rvblock, open = bl.dataset.open === "1";
+    rvFold.delete('to:' + g); rvFold.delete('tc:' + g); rvFold.add((open ? 'tc:' : 'to:') + g);
+    lsSet('overview.rvFold', JSON.stringify([...rvFold])); rvSig = ''; renderResearch(); return;
+  }
+  if (fa) {
     const names = [...new Set([...(rvData?.groups || []).map(g => g.name), ...(rvData?.items || []).filter(r => r.state === 'next').map(r => r.group || 'Other')])];
     if (names.every(g => rvFold.has(g))) names.forEach(g => rvFold.delete(g)); else names.forEach(g => rvFold.add(g));
     lsSet('overview.rvFold', JSON.stringify([...rvFold])); rvSig = ''; renderResearch(); return;
@@ -9432,6 +9468,10 @@ document.addEventListener('click', e => {
   if (f) { const k = f.dataset.rvfold; rvFold.has(k) ? rvFold.delete(k) : rvFold.add(k); lsSet('overview.rvFold', JSON.stringify([...rvFold])); rvSig = ''; renderResearch(); return; }
   const o = e.target.closest('[data-rvopen]');
   if (o) { openResearch(+o.dataset.rvopen); return; }
+  const row = e.target.closest('tr[data-rvrow]');
+  if (row && !row.classList.contains('done') && !e.target.closest('button, a, [data-refopen]')) {
+    const id = +row.dataset.rvrow; rvOpenRows.has(id) ? rvOpenRows.delete(id) : rvOpenRows.add(id); rvSig = ''; renderResearch(); return;
+  }
   const go = e.target.closest('[data-rvgo]');
   if (go) { const [type, id] = go.dataset.rvgo.split(':'); goTo(type, +id); }
 });

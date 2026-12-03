@@ -1770,7 +1770,9 @@ window.OV_PT = {
   "No projects.": "Nenhum projeto.",
   "Working on": "Pesquisando",
   "Cards of what is available now, or a table of the whole tree": "Cartões do que está disponível agora, ou uma tabela da árvore inteira",
-  "or after": "ou depois de"
+  "or after": "ou depois de",
+  "Show what comes after it": "Mostrar o que vem depois dele",
+  "Fold what comes after it": "Recolher o que vem depois dele"
  },
  "patterns": [
   [
@@ -4200,6 +4202,10 @@ window.OV_PT = {
   [
    "Cost per research point ([\\d.,]+)",
    "Custo por ponto de pesquisa $1"
+  ],
+  [
+   "(\\d+) available",
+   "$1 disponíveis"
   ],
   [
    "Live · (.+)",
