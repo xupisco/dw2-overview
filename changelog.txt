@@ -13,8 +13,9 @@ Next
   fold, as the Galaxy tab's sections; folded ones are remembered.
 - Galaxy: your bases show what they hold, in cards and rows, as the Ships
   tab does.
-- Galaxy: a ring after the open system's or place's name shows how much of
-  what is listed there is completely explored; its tooltip splits it into
+- Galaxy: a mark after the open system's or place's name shows how much of
+  what is listed there is completely explored: a radar, grey when none and
+  green when all, a ring of the share between. Its tooltip splits it into
   planets, moons and asteroids.
 - Cards: "Planet" and "Colony" were left in English in Portuguese.
 

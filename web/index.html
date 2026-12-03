@@ -2130,13 +2130,15 @@
   .galres { display: flex; flex-wrap: wrap; gap: 4px; }
   .galsplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 24px; }
   .galbig { display: flex; gap: 14px; align-items: center; }
-  /* The explored ring after the name: the track, and the explored part in the accent (green when all of it) */
-  .galexp { display: inline-flex; vertical-align: middle; margin-left: -4px; position: relative; top: 2px; }
-  .galexp svg { display: block; }
-  .galexp circle { fill: none; stroke-width: 2.5; }
+  /* The explored mark after the name: a radar, grey when none, green when all, its ring the share between */
+  .galexp { display: inline-flex; vertical-align: middle; margin-left: -4px; position: relative; top: 2px; color: var(--acc); }
+  .galexp svg { display: block; overflow: visible; }
+  .galexp.none { color: var(--mut); }
+  .galexp.full { color: var(--ok); }
+  .galexp path { fill: currentColor; }
+  .galexp circle { fill: none; stroke-width: 2.7; }
   .galexp .tr { stroke: var(--track); }
-  .galexp .ar { stroke: var(--acc); stroke-linecap: round; }
-  .galexp.full .ar { stroke: var(--ok); }
+  .galexp .ar { stroke: currentColor; stroke-linecap: round; }
   .galbig .cthumb { width: 64px; height: 64px; }
   .gallink { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
   .galopen { border: 0; background: none; padding: 0 2px; color: var(--mut); cursor: pointer; vertical-align: -1px; }
@@ -8451,19 +8453,25 @@ function galBaseCard(b) {
 }
 
 /**
- * How much of what the explorer shows is explored: a small ring after the name (a system: its bodies; a place: it,
- * its moons and what is around it), with the counts in its tooltip. Completely explored is the game's own mark
+ * How much of what the explorer shows is explored: a small radar after the name (a system: its bodies; a place: it,
+ * its moons and what is around it), grey when none, green when all, its ring the share between; the counts in its
+ * tooltip. Completely explored is the game's own mark
  * (galUnexplored). Bodies the empire never saw are not listed, as in the game. It stands for the unexplored mark there.
  */
+/** The radar of galExploreRing, 24 by 24: its outer ring is the band from radius 10.5 to 12. */
+const GALEXP_RADAR = 'M12 0C18.6274 0 24 5.37258 24 12C23.9998 18.6272 18.6273 24 12 24C5.37273 24 0.0002309 18.6272 0 12C0 5.37258 5.37258 0 12 0ZM12 1.5C6.20101 1.5 1.5 6.20101 1.5 12C1.50023 17.7988 6.20115 22.5 12 22.5C17.7988 22.5 22.4998 17.7988 22.5 12C22.5 10.1211 22.0032 8.35885 21.1387 6.83301C21.1192 6.8485 21.0995 6.86408 21.0781 6.87793L18.9502 8.25488C19.5396 9.35887 19.875 10.6191 19.875 11.958C19.875 16.3073 16.3492 19.833 12 19.833C7.65076 19.833 4.125 16.3073 4.125 11.958C4.125 7.60877 7.65076 4.08301 12 4.08301C13.3509 4.08301 14.6224 4.42313 15.7334 5.02246L17.1299 2.90137C17.14 2.88605 17.1512 2.87172 17.1621 2.85742C15.6374 1.99464 13.8769 1.5 12 1.5ZM12 4.83301C8.06497 4.83301 4.875 8.02298 4.875 11.958C4.875 15.893 8.06497 19.083 12 19.083C15.935 19.083 19.125 15.893 19.125 11.958C19.125 10.7696 18.832 9.6502 18.3174 8.66504L16.417 9.89551C16.7101 10.5221 16.875 11.2206 16.875 11.958C16.875 14.6504 14.6924 16.833 12 16.833C9.30761 16.833 7.125 14.6504 7.125 11.958C7.125 9.26562 9.30761 7.08301 12 7.08301C12.7419 7.08301 13.4447 7.24945 14.0742 7.5459L15.3193 5.65332C14.3279 5.13028 13.1989 4.83301 12 4.83301ZM12 7.83301C9.72183 7.83301 7.875 9.67983 7.875 11.958C7.875 14.2362 9.72183 16.083 12 16.083C14.2782 16.083 16.125 14.2362 16.125 11.958C16.125 11.3713 16.0011 10.8139 15.7803 10.3086L13.4893 11.792C13.4954 11.8472 13.5 11.9031 13.5 11.96C13.5 12.7884 12.8284 13.46 12 13.46C11.1716 13.46 10.5 12.7884 10.5 11.96C10.5 11.1316 11.1716 10.46 12 10.46C12.0514 10.46 12.1023 10.4618 12.1523 10.4668L13.6572 8.18066C13.1499 7.95777 12.5896 7.83301 12 7.83301Z';
 function galExploreRing(bodies) {
   const list = [...new Set(bodies)].filter(x => x && x.category !== 'Star');
   if (!list.length) return '';
-  const done = list.filter(x => x.complete === true).length, p = done / list.length, C = 2 * Math.PI * 7;
+  const done = list.filter(x => x.complete === true).length, p = done / list.length, C = 2 * Math.PI * 10.65;
   // The tooltip by kind: "Planets: 10/12", "Asteroids: 160/178"...
   const KIND = { Planet: 'Planets', Moon: 'Moons', Asteroid: 'Asteroids' }, by = new Map(Object.values(KIND).map(k => [k, [0, 0]]));
   for (const x of list) { const k = KIND[x.category] || human(x.category); const c = by.get(k) || [0, 0]; c[1]++; if (x.complete === true) c[0]++; by.set(k, c); }
   const tip = [`Explored ${Math.round(p * 100)}%`, ...[...by].filter(([, [, n]]) => n).map(([k, [d, n]]) => `${k}: ${d}/${n}`)].join('\n');
-  return `<span class="galexp${p >= 1 ? ' full' : ''}" title="${esc(tip)}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle class="tr" cx="9" cy="9" r="7"/>${done ? `<circle class="ar" cx="9" cy="9" r="7" stroke-dasharray="${(p * C).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 9 9)"/>` : ''}</svg></span>`;
+  // None or all: the whole radar. Between: the ring alone, the explored part on the track
+  const body = !done || p >= 1 ? `<path d="${GALEXP_RADAR}"/>`
+    : `<circle class="tr" cx="12" cy="12" r="10.65"/><circle class="ar" cx="12" cy="12" r="10.65" stroke-dasharray="${(p * C).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 12 12)"/>`;
+  return `<span class="galexp${!done ? ' none' : p >= 1 ? ' full' : ''}" title="${esc(tip)}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">${body}</svg></span>`;
 }
 /** A place and what the explorer lists with it: its moons and the places at its location. */
 const galPlaceBodies = (sys, o) => [o, ...(o.loc ? sys.orbs.filter(x => x.loc === o.loc) : []), ...sys.orbs.filter(m => m.category === 'Moon' && m.parent === o.id)];
