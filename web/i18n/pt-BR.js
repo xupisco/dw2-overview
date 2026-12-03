@@ -4273,6 +4273,14 @@ window.OV_PT = {
    "Ir para $1 · Shift+clique: abrir aqui"
   ],
   [
+   "Explored (\\d+)%",
+   "Explorado $1%"
+  ],
+  [
+   "Asteroids: (\\d+/\\d+)",
+   "Asteroides: $1"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],
@@ -4979,6 +4987,14 @@ window.OV_PT = {
   [
    "(\\d+) queued",
    "$1 na fila"
+  ],
+  [
+   "Planets: (\\d+/\\d+)",
+   "Planetas: $1"
+  ],
+  [
+   "Moons: (\\d+/\\d+)",
+   "Luas: $1"
   ]
  ]
 };

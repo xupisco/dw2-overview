@@ -2130,6 +2130,13 @@
   .galres { display: flex; flex-wrap: wrap; gap: 4px; }
   .galsplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 24px; }
   .galbig { display: flex; gap: 14px; align-items: center; }
+  /* The explored ring after the name: the track, and the explored part in the accent (green when all of it) */
+  .galexp { display: inline-flex; vertical-align: middle; margin-left: 10px; position: relative; top: -2px; }
+  .galexp svg { display: block; }
+  .galexp circle { fill: none; stroke-width: 2.5; }
+  .galexp .tr { stroke: var(--track); }
+  .galexp .ar { stroke: var(--acc); stroke-linecap: round; }
+  .galexp.full .ar { stroke: var(--ok); }
   .galbig .cthumb { width: 64px; height: 64px; }
   .gallink { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
   .galopen { border: 0; background: none; padding: 0 2px; color: var(--mut); cursor: pointer; vertical-align: -1px; }
@@ -8397,7 +8404,7 @@ function galSystemHtml(sys) {
   }
   const asteroids = sys.orbs.filter(o => o.category === 'Asteroid');
   const meta = [esc(listed?.star || stars[0]?.type || ''), esc(GAL_STATUS[sys.status] || ''), sys.owner != null ? empChip(sys.owner) : sys.status === 'unknown' ? '' : 'no known owner', sys.danger ? '<span class="tag flag">dangerous</span>' : ''].filter(Boolean);
-  let html = `<h3>${stars[0] ? `<span class="stardot big" style="--c:${esc(stars[0].starColor || '#ffd')}"></span>` : ''}${esc(sys.name)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div>${viewNote}`;
+  let html = `<h3>${stars[0] ? `<span class="stardot big" style="--c:${esc(stars[0].starColor || '#ffd')}"></span>` : ''}${esc(sys.name)}${galExploreRing(sys.orbs)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div>${viewNote}`;
   if (sys.status === 'unknown') return html + '<p class="galnote">Not explored yet: your empire knows its name and where it is, nothing more.</p>';
   if (!sys.orbs.some(o => o.category !== 'Star')) html += `<p class="galnote">${sys.status === 'unexplored' ? 'Not explored yet: an exploration ship will tell what is here.' : 'Nothing explored here besides the star.'}</p>`;
   // Order (the Leandro's): what is here and what is yours first (resources, your ships, your bases), then the
@@ -8443,13 +8450,31 @@ function galBaseCard(b) {
     <small>${esc(b.roleName || human(b.role))} · ${b.own ? 'yours' : esc(e?.name || 'another empire')}${b.building != null ? ` · <span class="mk-warn">building ${Math.round(b.building * 100)}%</span>` : ''}</small></button>`;
 }
 
+/**
+ * How much of what the explorer shows is explored: a small ring after the name (a system: its bodies; a place: it,
+ * its moons and what is around it), with the counts in its tooltip. Completely explored is the game's own mark
+ * (galUnexplored). Bodies the empire never saw are not listed, as in the game. One body alone has the mark only.
+ */
+function galExploreRing(bodies) {
+  const list = [...new Set(bodies)].filter(x => x && x.category !== 'Star');
+  if (list.length < 2) return '';
+  const done = list.filter(x => x.complete === true).length, p = done / list.length, C = 2 * Math.PI * 7;
+  // The tooltip by kind: "Planets: 10/12", "Asteroids: 160/178"...
+  const KIND = { Planet: 'Planets', Moon: 'Moons', Asteroid: 'Asteroids' }, by = new Map(Object.values(KIND).map(k => [k, [0, 0]]));
+  for (const x of list) { const k = KIND[x.category] || human(x.category); const c = by.get(k) || [0, 0]; c[1]++; if (x.complete === true) c[0]++; by.set(k, c); }
+  const tip = [`Explored ${Math.round(p * 100)}%`, ...[...by].filter(([, [, n]]) => n).map(([k, [d, n]]) => `${k}: ${d}/${n}`)].join('\n');
+  return `<span class="galexp${p >= 1 ? ' full' : ''}" title="${esc(tip)}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle class="tr" cx="9" cy="9" r="7"/>${done ? `<circle class="ar" cx="9" cy="9" r="7" stroke-dasharray="${(p * C).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 9 9)"/>` : ''}</svg></span>`;
+}
+/** A place and what the explorer lists with it: its moons and the places at its location. */
+const galPlaceBodies = (sys, o) => [o, ...(o.loc ? sys.orbs.filter(x => x.loc === o.loc) : []), ...sys.orbs.filter(m => m.category === 'Moon' && m.parent === o.id)];
+
 /** One planet, moon, asteroid or star: who holds it, its bases, its resources, its moons. */
 function galOrbHtml(sys, o) {
   if (!o) return '<div class="empty">Your empire has not explored this place.</div>';
   const kind = o.category === 'Star' ? esc(o.type || 'Star') : o.type ? refNameLink('planet', o.type) : esc(human(o.category));
   const meta = [kind, o.category !== 'Star' && o.type ? esc(o.category) : '', o.quality != null ? 'quality ' + fmt.pct(o.quality) : '',
     `in ${galSysLink(sys.name)}`].filter(Boolean);
-  let html = `<div class="galbig">${o.category === 'Star' ? `<span class="stardot big" style="--c:${esc(o.starColor || '#ffd')}"></span>` : galThumb(o)}<div><h3>${esc(o.name)}${galUnexplored(o)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div></div></div>`;
+  let html = `<div class="galbig">${o.category === 'Star' ? `<span class="stardot big" style="--c:${esc(o.starColor || '#ffd')}"></span>` : galThumb(o)}<div><h3>${esc(o.name)}${galUnexplored(o)}${galExploreRing(galPlaceBodies(sys, o))}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div></div></div>`;
   const c = o.colony;
   if (c) {
     const e = galEmp(c.empire);

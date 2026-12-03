@@ -985,6 +985,22 @@
   [
    "Go to (.+) · Shift\\+click: open it here",
    "Ir para $1 · Shift+clique: abrir aqui"
+  ],
+  [
+   "Explored (\\d+)%",
+   "Explorado $1%"
+  ],
+  [
+   "Planets: (\\d+/\\d+)",
+   "Planetas: $1"
+  ],
+  [
+   "Moons: (\\d+/\\d+)",
+   "Luas: $1"
+  ],
+  [
+   "Asteroids: (\\d+/\\d+)",
+   "Asteroides: $1"
   ]
  ]
 }
