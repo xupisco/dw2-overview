@@ -783,9 +783,9 @@
   .crbar .seg button svg { margin-right: 4px; vertical-align: -1px; }
   .crbar .seg button em { margin-left: 5px; font-style: normal; color: var(--mut); }
   .crbar .seg { background: var(--track); }
-  .crbar .seg button { height: 26px; border: 0; background: transparent; color: var(--mut); padding: 0 10px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; }
-  .crbar .seg button:hover { color: var(--tx); }
-  .crbar .seg button.on { background: var(--acc-d); color: var(--acc); }
+  .crbar .seg button, .rvdetail .dh .seg button { height: 26px; border: 0; background: transparent; color: var(--mut); padding: 0 10px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; }
+  .crbar .seg button:hover, .rvdetail .dh .seg button:hover { color: var(--tx); }
+  .crbar .seg button.on, .rvdetail .dh .seg button.on { background: var(--acc-d); color: var(--acc); }
   .crcol header .cysum b { color: var(--tx); font-weight: 500; }
   .crbody { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 14px; align-items: start; }
   .crbody:not(.across) .crmap { position: sticky; top: calc(var(--hdrh, 90px) + 8px); }
@@ -929,7 +929,8 @@
   #rvSide .rvst { padding: 6px 0; }
   #rvSide .rvbest td { padding: 4px 12px 4px 0; }
   .rvgrow .lv.mut { color: var(--mut); }
-  .rvdetail .dh .rvfoldall { margin: 8px 0 0; }
+  .rvdetail .dh { align-items: center; }
+  .rvdetail .dh .rvfoldall { margin: 0; }
   .rvdetail .ovempty { padding: 0; }
   .rvdetail .rvcards { padding: 0; }
   .rvdetail .rvcards .rvthead { grid-column: 1 / -1; }
@@ -2187,7 +2188,7 @@
     <option value="">Everything</option>
   </select>
   </span>
-  <span id="rvfilters" class="group" hidden><span id="rvview" class="seg" title="Table or cards"><button type="button" data-rvview="table">Table</button><button type="button" data-rvview="cards">Cards</button></span><span class="rvpathin"><input id="rvPathIn" type="search" placeholder="Path to a project…" title="The shortest way to any project in your tree, from what you have researched" autocomplete="off" spellcheck="false"><div id="rvPathSug" class="rvsug" hidden></div></span></span>
+  <span id="rvfilters" class="group" hidden><span class="rvpathin"><input id="rvPathIn" type="search" placeholder="Path to a project…" title="The shortest way to any project in your tree, from what you have researched" autocomplete="off" spellcheck="false"><div id="rvPathSug" class="rvsug" hidden></div></span></span>
   <span id="gfilters" class="group"></span>
   <span id="resfilters" class="group" hidden>
     <span id="resViews" class="seg" title="What to list"><button type="button" data-view="resources">Resources</button><button type="button" data-view="mined">Mined locations <em></em></button><button type="button" data-view="new">New locations <em></em></button></span>
@@ -9461,7 +9462,8 @@ function renderResearch() {
       ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>'
       : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>'}</button>`;
   // Cards (what can be queued now) or the table (the whole tree, indented under each project's parent)
-  document.querySelectorAll('#rvview button').forEach(b => b.classList.toggle('on', b.dataset.rvview === rvView));
+  // What the block shows (not how): what can be started now, or the whole tree
+  const viewSeg = `<span class="seg rvviewseg" title="What can be started now, or the whole tree">${[['cards', 'Available'], ['table', 'Tree']].map(([k, l]) => `<button type="button" data-rvview="${k}" class="${rvView === k ? 'on' : ''}">${l}</button>`).join('')}</span>`;
   const gi = groups.find(g => g.name === rvGroup);
   const gDone = rvGroup === 'all' ? groups.reduce((t, g) => t + (g.researched || 0), 0) : gi?.researched ?? 0;
   const gSeen = rvGroup === 'all' ? groups.reduce((t, g) => t + (g.seen || 0), 0) : gi?.seen ?? 0;
@@ -9469,7 +9471,7 @@ function renderResearch() {
   const dSub = [`<span>${gAvail} available</span>`, `<span>${gDone}/${gSeen} researched</span>`, gi?.bonus ? `<span class="good" title="Research speed in this group">${rvPct(gi.bonus)}</span>` : ''].filter(Boolean).join('<span class="sep"> · </span>');
   const body = isTable ? rvTreeBlocks(d, q, byOrder)
     : cards ? `<div class="rvcards">${cards}</div>` : rvEmpty(q, allNext, [...active, ...queued].filter(r => rvGroup !== 'all' && groupOf(r) === rvGroup));
-  $('rvAvail').innerHTML = `<article class="dipdetail rvdetail"><div class="dh"><div><h3>${esc(rvGroup === 'all' ? 'All groups' : rvGroup)}</h3><p>${dSub}</p></div>${foldAll}</div>${body}</article>`;
+  $('rvAvail').innerHTML = `<article class="dipdetail rvdetail"><div class="dh"><div><h3>${esc(rvGroup === 'all' ? 'All groups' : rvGroup)}</h3><p>${dSub}</p></div>${viewSeg}${foldAll}</div>${body}</article>`;
 
   // The queue and the game's pick, then what you look up
   const side = [];
@@ -9521,10 +9523,6 @@ async function rvQueue(ids, mode) {
   } catch (e) { notice('The game did not answer'); }
 }
 
-$('rvview').addEventListener('click', e => {
-  const b = e.target.closest('[data-rvview]');
-  if (b) { rvView = b.dataset.rvview; lsSet('overview.rvView', rvView); rvSig = ''; renderResearch(); }
-});
 document.addEventListener('click', e => {
   const root = e.target.closest('#tab-research, #rvPathModal');
   if (!root) return;
@@ -9533,6 +9531,8 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rvqpath]') && rvPath) { rvQueue((rvPath.items || []).filter(s => s.state === 'path').map(s => s.id), 'append'); return; }
   const g = e.target.closest('[data-rvgroup]');
   if (g) { rvGroup = rvGroup === g.dataset.rvgroup && g.classList.contains('rvgrow') ? 'all' : g.dataset.rvgroup; lsSet('overview.rvGroup', rvGroup); rvSig = ''; renderResearch(); return; }
+  const vw = e.target.closest('[data-rvview]');
+  if (vw) { rvView = vw.dataset.rvview; lsSet('overview.rvView', rvView); rvSig = ''; renderResearch(); return; }
   const fa = e.target.closest('[data-rvfoldall]');
   if (fa && fa.dataset.rvfoldall) {
     for (const g of new Set((rvData?.tree || []).map(t => t.group || 'Other'))) { rvFold.delete('to:' + g); rvFold.delete('tc:' + g); rvFold.add((fa.dataset.rvfoldall === 'open' ? 'to:' : 'tc:') + g); }

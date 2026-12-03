@@ -1774,7 +1774,10 @@ window.OV_PT = {
   "Show what comes after it": "Mostrar o que vem depois dele",
   "Fold what comes after it": "Recolher o que vem depois dele",
   "All groups": "Todos os grupos",
-  "Research speed in this group": "Velocidade de pesquisa neste grupo"
+  "Research speed in this group": "Velocidade de pesquisa neste grupo",
+  "Available": "Disponíveis",
+  "Tree": "Árvore",
+  "What can be started now, or the whole tree": "O que dá para começar agora, ou a árvore inteira"
  },
  "patterns": [
   [
