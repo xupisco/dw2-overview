@@ -908,14 +908,20 @@
   /* The groups as Diplomacy's list; the middle as its detail */
   .rvglist { display: flex; flex-direction: column; gap: 2px; }
   .diprow.rvgrow { box-shadow: none; }
-  .diprow.rvgrow { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 10px; padding: 8px 12px 9px; }
+  .diprow.rvgrow { grid-template-columns: 8px minmax(0, 1fr) auto auto; align-items: center; gap: 0 8px; padding: 8px 12px 9px; }
   .diprow.rvgrow b.n { font-size: 15px; }
   .diprow.rvgrow .dsub { grid-column: 2; grid-row: 1; padding-left: 0; gap: 6px; flex-wrap: nowrap; }
-  .diprow.rvgrow .lv { grid-column: 3; grid-row: 1; font-size: 17px; }
-  .diprow.rvgrow .rvgb { grid-column: 2; grid-row: 1; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
-  .diprow.rvgrow .dvbar { left: 0; width: calc(100% * var(--w) / 100); height: 2px; }
-  .diprow.rvgrow.act .dvbar { background: var(--acc); }
-  .diprow.rvgrow.inq .dvbar { background: color-mix(in srgb, var(--acc) 45%, var(--track)); }
+  .diprow.rvgrow b.n { grid-column: 2; }
+  .diprow.rvgrow .lv { grid-column: 4; grid-row: 1; font-size: 17px; }
+  .diprow.rvgrow .rvgb { grid-column: 3; grid-row: 1; font-size: 12px; color: var(--ok); font-variant-numeric: tabular-nums; }
+  /* How far the group is: the row filled from the left in a very dark blue (also under hover and the picked one) */
+  .diprow.rvgrow, .diprow.rvgrow:hover, .diprow.rvgrow.on { background-image: linear-gradient(90deg, color-mix(in srgb, var(--acc) 12%, transparent) var(--w), transparent var(--w)); }
+  .diprow.rvgrow.on { box-shadow: inset 3px 0 0 var(--acc); }
+  /* The dot before the name: pulsing for the group being researched, faded for one with something queued */
+  .rvgdot { grid-column: 1; width: 8px; height: 8px; border-radius: 50%; }
+  .rvgdot.act { background: var(--acc); animation: rvpulse 2.4s ease-in-out infinite; }
+  .rvgdot.inq { background: color-mix(in srgb, var(--acc) 45%, var(--track)); }
+  @media (prefers-reduced-motion: reduce) { .rvgdot.act { animation: none; } }
   /* The right column without panels: titles and cards on the page itself */
   #rvSide .rvpanel { background: none; clip-path: none; }
   /* Titles as the Diplomacy page's (h5): grey, condensed, uppercase; the note beside them in plain text */
@@ -9330,8 +9336,8 @@ function closeRvPath() {
 }
 
 /**
- * The research tree's groups as Diplomacy lists the empires: the name, the group's research speed bonus, how far you are
- * as the big number and the thin bar at the foot (blue while one of its projects is researched, faded with one queued).
+ * The research tree's groups as Diplomacy lists the empires: a dot (pulsing while one of its projects is researched, faded
+ * with one queued), the name, the group's research speed bonus, how far you are as the big number and as the row's fill.
  * What can be queued now and what is queued are in the tooltip.
  */
 function rvGroupsHtml(d, allNext, names) {
@@ -9342,8 +9348,8 @@ function rvGroupsHtml(d, allNext, names) {
     const queued = (d.items || []).filter(r => r.state === 'queued' && inGroup(key)(r)).length;
     const active = (d.items || []).some(r => r.state === 'active' && inGroup(key)(r));
     const tip = [`${n} available`, queued ? `${queued} queued` : '', `${done} of ${seen} researched`, bonus ? `research speed ${rvPct(bonus)}` : ''].filter(Boolean).join(' · ');
-    return `<div class="diprow rvgrow${rvGroup === key ? ' on' : ''}${active ? ' act' : queued ? ' inq' : ''}" data-rvgroup="${esc(key)}" title="${esc(tip)}">
-      ${seen ? `<span class="dvbar" style="--w:${(done / seen * 100).toFixed(1)}"></span>` : ''}
+    return `<div class="diprow rvgrow${rvGroup === key ? ' on' : ''}" data-rvgroup="${esc(key)}" title="${esc(tip)}" style="--w:${seen ? (done / seen * 100).toFixed(1) : 0}%">
+      <i class="rvgdot${active ? ' act' : queued ? ' inq' : ''}"></i>
       <b class="n">${esc(label)}</b>
       ${bonus ? `<span class="rvgb">${rvPct(bonus)}</span>` : ''}
       <span class="lv">${done}/${seen}</span>
