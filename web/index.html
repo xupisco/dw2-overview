@@ -1812,6 +1812,9 @@
   .refitem .rt small.note-critical { color: var(--bad); } .refitem .rt small.note-low { color: var(--warn); } .refitem .rt small.note-researching, .refitem .rt small.note-your { color: var(--acc); }
   .refdetail { background: var(--panel); padding: 14px 18px 18px; min-height: 200px; min-width: 0; }
   .refdetail.rvcompbox { background: none; padding: 0; min-height: 0; }
+  /* A component: its block from the top, Close kept at the corner over it */
+  #rvStModal.comp .mbox { position: relative; }
+  #rvStModal.comp .mhead { position: absolute; top: 14px; right: 16px; }
   .refdetail h3 { margin: 4px 0 6px; font: 600 24px var(--cond); letter-spacing: .02em; }
   .refdetail h4 { margin: 18px 0 6px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
   .refdetail h5 { margin: 14px 0 4px; font: 600 15px var(--cond); letter-spacing: .03em; color: var(--tx); }
@@ -9478,6 +9481,7 @@ let rvStMode = 'stations', rvStComp = null, rvStCompShown = null;
 function rvRenderStations() {
   const d = rvData || {};
   $('rvStTitle').hidden = rvStMode === 'comp';
+  $('rvStModal').classList.toggle('comp', rvStMode === 'comp');
   if (rvStMode === 'comp') return rvRenderComp();
   rvStCompShown = null;
   if (rvStMode === 'best') return rvRenderBest(d);
