@@ -9244,7 +9244,7 @@ function renderResearch() {
   const rec = d.recommended;
   if (rec) {
     const r = { ...(items.find(x => x.id === rec.id) || rec), id: rec.id, name: rec.name };
-    side.push(rvPanel('The game recommends', 'var(--s6)', '<span class="rvhx mut" title="The pick of the research screen\'s Recommend next project button">its Recommend next project</span>',
+    side.push(rvPanel('The game recommends', 'var(--s6)', '',
       `<div class="rvqueue">${rec.queued
         ? rvQCard({ ...r, state: 'rec', order: null, crashCost: null }, { acts: false, note: '<div class="rvfacts mut">already queued</div>' })
         : rvQCard({ ...r, state: r.state || 'next' })}</div>`));
