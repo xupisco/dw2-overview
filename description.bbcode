@@ -2,25 +2,18 @@
 
 [h1]Your empire as a web page for a second screen: what needs you, what is being built and why, your wars and your story. Click anything to go to it in the game.[/h1]
 
-[h2]/========== BETA ==========\[/h2]
-Every screen is in place and it is played with every day, but there may still be rough edges, and numbers that do not match the game in every case.
-
-[h2]/========== FEEDBACK WELCOME ==========\[/h2]
-I'm fairly new to Distant Worlds 2 and built this while learning it. If something looks off, or you miss something you check all the time, tell me in the comments or open an issue: [url=https://github.com/xupisco/dw2-overview/issues]github.com/xupisco/dw2-overview[/url]. A screenshot next to the game's own screen helps the most.
-
-[h2]/========== REQUIREMENTS ==========\[/h2]
+[h2]Requirements[/h2]
 [list]
 [*][url=https://github.com/lucky-wolf/DW2-Mod-Launcher/releases]DW2 Mod Launcher[/url] (to load the mod)
 [*]Any web browser, on the same computer as the game
-[*]Tested with Distant Worlds 2 version 1.3.8.4
+[*]Tested with Distant Worlds 2 version 1.3.8.8
 [/list]
 
-[h2]/========== WHAT IT IS ==========\[/h2]
+[h2]What it does[/h2]
 The mod runs a small web server inside the game. Open [b]http://localhost:4722[/b] in any browser while the game is running and keep it next to the game, on a second monitor for example. Nothing else to install.
 
 It is a helper, not a second game: each screen answers "what needs me?" or "what is happening?", and anything you click selects and centers it in the game.
 
-[h2]/========== WHAT IT SHOWS ==========\[/h2]
 [h3]Dash[/h3]
 [list]
 [*][b]At a glance:[/b] cash, population, yards, research, idle ships, wars.
@@ -29,7 +22,7 @@ It is a helper, not a second game: each screen answers "what needs me?" or "what
 [/list]
 
 [h3]Ships[/h3]
-In views: [i]Military[/i] (each fleet's strength, admiral and make-up), [i]Work[/i], [i]Exploration[/i], [i]Bases[/i] and [i]All[/i].
+In views: [i]Military[/i] (each fleet's strength, admiral and make-up), [i]Work[/i], [i]Exploration[/i], [i]Bases[/i] and [i]Everything[/i].
 
 [h3]Economy[/h3]
 [list]
@@ -57,37 +50,38 @@ The systems you know on a map, beside an explorer. Map modes: Owners, Resources,
 [h3]Codex[/h3]
 A searchable manual of the game, read from what it has loaded (other mods included): resources, planet types, races, governments, components, research and the Galactopedia, with your empire's side of each.
 
-[h2]/========== WHILE YOU PLAY ==========\[/h2]
+[h3]While you play[/h3]
 [list]
 [*][b]PiP:[/b] a floating panel with what you pin (a ship, fleet, colony, research or war), live. Your battles show up in it by themselves: both sides, hull and shields, losses, and who is ahead.
 [*][b]Alerts:[/b] new game messages as toasts (or Windows notifications), and watches for when the game paused, research stopped, a yard or ship went idle, a colony became unhappy or a resource critical.
 [*][b]Command palette (Ctrl+K):[/b] find any ship, base, colony, fleet, resource, page or Codex entry; type [b]>[/b] to run the game's own commands.
 [*][b]Game controls:[/b] play / pause (the edges glow while paused), mute, music volume.
 [*][b]Ctrl+Alt+9[/b] in the game opens the page.
-[*][b]Português:[/b] the menu at the top shows the page in Brazilian Portuguese.
 [/list]
 
-[h2]/========== PRIVACY AND PERFORMANCE ==========\[/h2]
+[h2]Settings[/h2]
 [list]
+[*][b]Web page port[/b] (4722 by default), on the mod's settings page in the DW2 Mod Launcher. Change it if another program already uses 4722.
+[*][b]On the page,[/b] in the menu at the top: music, the page's theme (Dark, Deep space or Light) and its language (English or Brazilian Portuguese).
+[/list]
+
+[h2]Good to know[/h2]
+[list]
+[*][b]Beta:[/b] every screen is in place and it is played with every day, but there may still be rough edges, and numbers that do not match the game in every case.
 [*][b]Nothing leaves your computer.[/b] The server answers only on this machine (localhost), and the page loads nothing from the internet. No telemetry, no accounts.
 [*][b]Other websites can't use it:[/b] they cannot read its answers, and commands need a per-session token.
 [*][b]Light on the game:[/b] it reads the game at most once a second, only while a page is open.
-[/list]
-
-[h2]/========== GOOD TO KNOW ==========\[/h2]
-[list]
-[*][b]Port:[/b] 4722. If another program already uses it, change [i]Web page port[/i] in the mod's settings in the DW2 Mod Launcher.
 [*][b]Log and history:[/b] data\Logs\DW2Overview, in the game folder: the log, and small files per game for the trends, battles and chronicle. Delete them to start over (saves are not touched); an earlier save drops what came after it.
 [/list]
 
-[h2]/========== COMPATIBILITY ==========\[/h2]
+[h2]Compatibility[/h2]
 [list]
 [*][b]Doesn't change any game data or saves.[/b] It only reads the game, and acts only when you click (go to, answer a suggestion, pause, open a screen).
 [*][b]Works in existing saves.[/b] Safe to add or remove at any time.
 [*][b]Other mods:[/b] it adds nothing to the game's data, so it should sit fine next to content and UI mods.
 [/list]
 
-[h2]/========== HOW TO USE THIS MOD ==========\[/h2]
+[h2]How to use it[/h2]
 [olist]
 [*]Install the [url=https://github.com/lucky-wolf/DW2-Mod-Launcher/releases]DW2 Mod Launcher[/url] if you don't have it.
 [*]Subscribe to this mod here in Steam Workshop.
@@ -95,6 +89,15 @@ A searchable manual of the game, read from what it has loaded (other mods includ
 [*]Load a game, then press [b]Ctrl+Alt+9[/b] (or open [b]http://localhost:4722[/b] in your browser).
 [/olist]
 
-[h2]/========== CREDITS ==========\[/h2]
+[h2]Feedback welcome[/h2]
+I'm fairly new to Distant Worlds 2 and built this while learning it. If something looks off, or you miss something you check all the time, tell me in the comments or open an issue: [url=https://github.com/xupisco/dw2-overview/issues]github.com/xupisco/dw2-overview[/url]. A screenshot next to the game's own screen helps the most.
+
+[h2]Also by me[/h2]
+[list]
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3845713174]UI Themes[/url]: new colors for the game's interface, solid panels, a choice of fonts and smoother map controls.
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848883367]Português do Brasil (pt-BR)[/url]: the game in Brazilian Portuguese.
+[/list]
+
+[h2]Credits[/h2]
 Made by Leandro with the help of Claude, Anthropic's AI assistant, which wrote much of the code and the documentation.
 Source code (MIT license): [url=https://github.com/xupisco/dw2-overview]github.com/xupisco/dw2-overview[/url]
