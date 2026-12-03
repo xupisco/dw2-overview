@@ -911,6 +911,11 @@
   .rvcost .rvbr { flex-basis: 100%; height: 0; }
   .rvcols { display: grid; grid-template-columns: 250px minmax(0, 1fr) 380px; grid-template-areas: "groups avail side"; gap: 12px; margin-top: 12px; align-items: start; }
   #rvGroups { grid-area: groups; min-width: 0; }
+  /* The groups column without a panel: the list on the page itself */
+  #rvGroups .rvpanel { background: none; clip-path: none; }
+  #rvGroups .ovhead { background: none; padding: 6px 0; }
+  #rvGroups .rvgroups { padding: 0; }
+  #rvGroups .rvgrp { margin: 0 -8px; padding: 5px 8px; }
   #rvAvail { grid-area: avail; min-width: 0; }
   #rvSide { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   @media (max-width: 1180px) { .rvcols { grid-template-columns: 220px minmax(0, 1fr) 340px; } }
@@ -9130,7 +9135,7 @@ function rvQCard(r, opts = {}) {
 }
 
 function rvPanel(title, color, extra, body, cls = '') {
-  return `<section class="ovpanel rvpanel ${cls}"><div class="ovhead"><span style="--c:${color}"><i></i>${title}</span>${extra || ''}</div>${body}</section>`;
+  return `<section class="ovpanel rvpanel ${cls}"><div class="ovhead"><span style="--c:${color}">${title}</span>${extra || ''}</div>${body}</section>`;
 }
 
 /** The path's steps, in the modal: the page's own cards, numbered, from what is researched to the project picked. */
