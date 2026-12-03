@@ -9024,6 +9024,7 @@ function rvPathPanel() {
     const days = todo.reduce((n, s) => n + (s.days || 0), 0);
     const notQueued = todo.filter(s => s.state === 'path');
     if (p.researched) body += '<div class="ovempty">Already researched.</div>';
+    else if (p.enabled === false) body += '<div class="ovempty">Not in your research tree in this game.</div>';
     else if (!steps.length) body += '<div class="ovempty">The game finds no path to it from what you have researched (or it is not in your tree yet).</div>';
     else body += `<div class="rvpathsum">${todo.length} step${todo.length === 1 ? '' : 's'} · about ${rvDays(days)} one after another${notQueued.length ? ` <button type="button" class="rvbtn acc" data-rvqpath title="Add the steps not queued yet to the end of the queue, in order">Queue ${notQueued.length}</button>` : ' · all queued'}</div>`
       + steps.map((s, i) => `<div class="rvstep ${esc(s.state)}"><span class="rvord">${i + 1}</span><span><button type="button" class="rvname" data-rvopen="${s.id}">${esc(s.name)}</button><small class="rvfacts">${s.state === 'latest' ? 'researched' : s.state === 'active' ? 'researching' : s.state === 'queued' ? `queued #${s.order}` : ''}${s.state !== 'latest' && s.days != null ? `${s.state === 'path' ? '' : ' · '}${rvDays(s.days)}` : ''}</small></span></div>`).join('');
@@ -9201,15 +9202,19 @@ document.addEventListener('click', e => {
 // The path's target: any project in the Codex's catalog, picked by name.
 document.addEventListener('focusin', async e => {
   if (e.target.id !== 'rvPathIn') return;
-  if (!(await loadRefCatalog())) return;
+  // This empire's tree when the mod sends it; the Codex lists every race's projects.
+  const list = rvData?.reachable || ((await loadRefCatalog()) ? refCat.research : null);
   const dl = $('rvPathList');
-  if (dl && !dl.childElementCount) dl.innerHTML = (refCat.research || []).map(r => r.name).filter(Boolean).sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">`).join('');
+  if (list && dl && !dl.childElementCount) dl.innerHTML = [...new Set(list.map(r => r.name).filter(Boolean))].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">`).join('');
 });
-document.addEventListener('change', e => {
+document.addEventListener('change', async e => {
   if (e.target.id !== 'rvPathIn') return;
   const name = e.target.value.trim().toLowerCase();
-  const hit = (refCat?.research || []).find(r => (r.name || '').toLowerCase() === name);
-  if (hit) rvSetPath(hit.id, hit.name); else if (name) notice('No project with that name');
+  if (!rvData?.reachable && !refCat) await loadRefCatalog();
+  const find = list => (list || []).find(r => (r.name || '').toLowerCase() === name);
+  const hit = find(rvData?.reachable) || find(refCat?.research);
+  // Out of the input: the panel is not redrawn while it has the focus, so the path would not show.
+  if (hit) { e.target.blur(); rvSetPath(hit.id, hit.name); } else if (name) notice('No project with that name');
 });
 // From a project in the Codex: plan the path to it on this page.
 document.addEventListener('click', e => {

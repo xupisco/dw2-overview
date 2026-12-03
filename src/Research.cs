@@ -308,6 +308,7 @@ internal static class ResearchView
                 + string.Join(", ", groupRows.Select(g => $"{g.name} {g.researched}/{g.seen} bonus {g.bonus}")) + $"; visible {visible}, researched {researchedCount}");
             Log.Info($"Research recommended: {recommendedId} (screen {screenPick?.ResearchProjectId}); stations {stations.Count}; targets {targets.Count}; best components {best.Count}; uncommon {uncommon.Count}; "
                 + $"breakthrough {(breakthrough != null)}, failure {(failure != null)}");
+            CellProbe(galaxy, tree, research);
         }
 
         return new
@@ -328,6 +329,9 @@ internal static class ResearchView
             failure,
             visible,
             researched = researchedCount,
+            // What the path can aim at: this empire's tree, not every project of every race the Codex lists.
+            reachable = Copy(Safe(() => research.Projects)).Where(p => Safe(() => p.Enabled) && !Safe(() => p.Researched))
+                .Select(p => new { id = (int)p.ResearchProjectId, name = Safe(() => p.Definition?.Name) }).Where(p => p.name != null).ToList(),
         };
     }
 
@@ -440,6 +444,12 @@ internal static class ResearchView
                 return Row(galaxy, empire, research, tree, p, state, pos >= 0 ? pos + 1 : null, true);
             }).ToList();
             bool targetIncluded = path.Any(p => p.ResearchProjectId == id);
+            if (path.Count == 0 && !Safe(() => target.Researched))
+            {
+                string Show(int x) { var q = Project(research, x); return q == null ? $"#{x}?" : $"{Safe(() => q.Definition?.Name)}{(Safe(() => q.Researched) ? " (researched)" : "")}{(Safe(() => q.Enabled) ? "" : " (disabled)")}"; }
+                Log.Info($"Research path to {Safe(() => target.Definition?.Name)}: none; enabled {Safe(() => target.Enabled)}, visible {Safe(() => target.Visible)}; "
+                    + $"parents [{string.Join(", ", Copy(Safe(() => target.ParentProjects)).Select(Show))}], prerequisites [{string.Join(", ", Copy(Safe(() => target.PrerequisiteProjects)).Select(Show))}]");
+            }
             Log.Info($"Research path to {Safe(() => target.Definition?.Name)} ({how}): {path.Count} steps (target included {targetIncluded}):{string.Join(" > ", path.Select(p => Safe(() => p.Definition?.Name)))}");
             return new
             {
@@ -448,6 +458,8 @@ internal static class ResearchView
                 name = Safe(() => target.Definition?.Name),
                 researched = Safe(() => target.Researched),
                 visible = Safe(() => target.Visible),
+                // Not in this empire's tree (another race's, or left out when the tree was made).
+                enabled = Safe(() => target.Enabled),
                 targetIncluded,
                 items = steps,
             };
@@ -656,6 +668,50 @@ internal static class ResearchView
             }
         }
         return screen ?? groupTree;
+    }
+
+    /// <summary>
+    /// Probe (2026-12-03): the game's tree puts each project in a cell (Definition.Column = level, Row) and labels rows
+    /// by category ("CONSTRUÇÃO"), which is not the first category of what the project gives. Logs the tree's private
+    /// cell categories and row starts next to some projects' Column/Row, to see how to read the game's own grouping.
+    /// </summary>
+    private static void CellProbe(Galaxy galaxy, ResearchTree tree, ResearchSystem research)
+    {
+        try
+        {
+            if (tree == null)
+            {
+                Log.Info("Research cells: no tree.");
+                return;
+            }
+            const System.Reflection.BindingFlags priv = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var cellField = typeof(ResearchTree).GetField("_CellCategories", priv);
+            var cells = cellField?.GetValue(tree) as ComponentCategory[][];
+            bool computed = false;
+            if (cells == null && !ReferenceEquals(tree, UserInterfaceController.ResearchScreen))
+            {
+                Safe(() => { tree.CalculateCategoryGroupsPerCell(research); return 0; });
+                cells = cellField?.GetValue(tree) as ComponentCategory[][];
+                computed = true;
+            }
+            var starts = typeof(ResearchTree).GetField("_GroupRowStarts", priv)?.GetValue(tree) as List<List<int>>;
+            var rows = typeof(ResearchTree).GetField("_ProjectDisplayRows", priv)?.GetValue(tree) as int[];
+            string Cell(int a, int b) => cells != null && a >= 0 && a < cells.Length && cells[a] != null && b >= 0 && b < cells[a].Length ? cells[a][b].ToString() : "-";
+            Log.Info($"Research cells ({(computed ? "computed by the mod" : "as the tree has them")}): {(cells == null ? "none" : $"{cells.Length} outer, inner lengths [{string.Join(",", cells.Take(40).Select(c => c?.Length ?? -1))}]")}; "
+                + $"row starts {(starts == null ? "none" : string.Join(" | ", starts.Select(l => string.Join(",", l))))}; display rows {(rows == null ? "none" : $"{rows.Length}: {string.Join(",", rows.Take(60))}")}");
+            var names = new HashSet<string> { "Naves Civis Básicas", "Naves Civis Expandidas", "Estações Espaciais Básicas", "Estações Espaciais Expandidas", "Estações de Monitoramento", "Escoltas Aprimoradas", "Bases Defensivas", "Construção Aprimorada", "Destróieres Interestelares", "Armamentos de Feixe Iniciais", "Forças de Choque", "Blindagem" };
+            foreach (var p in Copy(Safe(() => research.Projects)).Where(p => names.Contains(Safe(() => p.Definition?.Name) ?? "")))
+            {
+                var d = p.Definition;
+                int col = Safe(() => d.Column), row = (int)Safe(() => d.Row);
+                Log.Info($"Research cell of {d.Name} #{p.ResearchProjectId}: column {col}, row {Safe(() => d.Row)}; [col][row] {Cell(col, row)}, [row][col] {Cell(row, col)}; first category {Safe(() => d.GetFirstComponentCategory(galaxy))}; "
+                    + $"hulls {Safe(() => d.ShipHulls?.Count ?? 0)}, components {Safe(() => d.Components?.Count ?? 0)}, facilities {Safe(() => d.PlanetaryFacilityIds?.Count ?? 0)}");
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn("Research cells: " + e.Message);
+        }
     }
 
     private sealed record GroupDef(string name, List<string> categories);
