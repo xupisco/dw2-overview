@@ -220,15 +220,20 @@ internal static class ResearchView
         var stationIds = new HashSet<int>();
         // As the game's research stations list: every research station and every other base with research labs (a
         // spaceport counts), most first. Empire.ResearchStations and Ship.Summary are rebuilt as the game runs, so right
-        // after a load they can miss a station or read low: the role and CalculateTotalResearch() do not wait for that.
+        // after a load they can miss a station or read low: the role does not wait for that. The number is the larger of
+        // the summary and CalculateTotalResearch(): the summary reads 0 after a load, the calculation reads 0 while it is
+        // being built (and both read 14.4 for a spaceport the game's list shows as 17: logged below, not understood yet).
+        float StationResearch(Ship x) => Math.Max(Safe(() => x.Summary.Research), Safe(() => x.CalculateTotalResearch()));
+        var stationLog = new List<string>();
         var researchBases = Copy(Safe(() => empire.ResearchStations))
             .Concat(Copy(Safe(() => empire.Ships)).Where(s => s != null && s.IsBase
-                && (s.Role == ShipRole.ResearchStation || Safe(() => s.CalculateTotalResearch()) > 0)))
+                && (s.Role == ShipRole.ResearchStation || StationResearch(s) > 0)))
             .Where(s => s != null)
             .GroupBy(s => s.ShipId).Select(g => g.First())
-            .OrderByDescending(s => Safe(() => s.CalculateTotalResearch()));
+            .OrderByDescending(StationResearch);
         foreach (var s in researchBases)
         {
+            stationLog.Add($"{Safe(() => s.Name)} ({s.Role}) summary {Safe(() => s.Summary.Research)} calc {Safe(() => s.CalculateTotalResearch())} mission {Safe(() => s.Mission?.Type.ToString())}");
             stationIds.Add(s.ShipId);
             var assigned = Copy(Safe(() => research.Projects)).FirstOrDefault(p => p.AssignedResearchStationId == s.ShipId);
             stations.Add(new
@@ -237,7 +242,7 @@ internal static class ResearchView
                 name = Safe(() => s.Name),
                 system = SystemName(galaxy, s),
                 site = Safe(() => (s.Parent.Resolve(galaxy) as Orb)?.Name),
-                research = Num(Safe(() => s.CalculateTotalResearch())),
+                research = Num(StationResearch(s)),
                 // Being built only: IsUnderConstructionOrRepair also holds while it is repaired, which the game does not show
                 building = Safe(() => s.IsBeingBuiltByConstructionShip()) ? true : (bool?)null,
                 project = assigned == null ? null : Safe(() => assigned.Definition?.Name),
@@ -317,7 +322,7 @@ internal static class ResearchView
                 + string.Join(", ", groups.Select(g => $"{g.name}=[{string.Join(" ", g.categories)}]")) + "; per group: "
                 + string.Join(", ", groupRows.Select(g => $"{g.name} {g.researched}/{g.seen} bonus {g.bonus}")) + $"; visible {visible}, researched {researchedCount}");
             Log.Info($"Research recommended: {recommendedId} (screen {screenPick?.ResearchProjectId}); stations {stations.Count}; targets {targets.Count}; best components {best.Count}; uncommon {uncommon.Count}; "
-                + $"breakthrough {(breakthrough != null)}, failure {(failure != null)}");
+                + $"breakthrough {(breakthrough != null)}, failure {(failure != null)}; stations: {string.Join(" | ", stationLog)}");
             CellProbe(galaxy, tree, research);
         }
 
