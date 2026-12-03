@@ -874,7 +874,12 @@
   .rvtr.done .rvtn:hover, .rvtr.locked .rvtn:hover { color: var(--acc); }
   .rvtr.active td:first-child { box-shadow: inset 2px 0 0 var(--acc); }
   .rvtr.open td { background: var(--hover); }
-  .rvtdet td { white-space: normal; padding: 8px 12px 10px 30px; cursor: default; }
+  .rvtable tr.rvtdet td { white-space: normal; padding: 6px 12px 10px 10px; cursor: default; }
+  .rvtdwrap { align-items: flex-start; }
+  .rvtdwrap .rvtdbody { flex: 1; min-width: 0; }
+  .rvtgap { visibility: hidden; }
+  .rvtname > span { flex: none; }
+  .rvtable th:first-child { padding-left: 32px; }
   .rvtdbody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4px 24px; align-items: start; }
   .rvtdcol { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .rvtdcol .rvgives { margin-top: 0; }
@@ -9212,7 +9217,7 @@ function rvTreeBlocks(d, q, byOrder, head) {
     const alts = (r.parents || []).filter(p => p !== primary);
     const needs = (r.prereqs || []).filter(p => p !== primary && all.get(p)?.state !== 'done');
     const facts = rvFacts({ ...r, days: null, size: null });
-    return `<tr class="child rvtdet"><td colspan="4"><div class="rvtdbody" style="padding-left:${depth * 16 + 22}px"><div class="rvtdcol">
+    return `<tr class="child rvtdet"><td colspan="4"><div class="rvtname rvtdwrap" style="padding-left:${depth * 16}px"><span class="caret blank"></span>${depth ? '<span class="rvtgap">↳</span>' : ''}<div class="rvtdbody"><div class="rvtdcol">
       ${facts ? `<div class="rvfacts">${facts}</div>` : ''}
       ${alts.length ? `<div class="rvfacts"><span class="mut">or after</span> ${links(alts)}</div>` : ''}
       ${needs.length ? `<div class="rvfacts"><span class="mut">also needs</span> ${links(needs)}</div>` : ''}
@@ -9221,7 +9226,7 @@ function rvTreeBlocks(d, q, byOrder, head) {
       ${rvCrash(r)}</div>
       <div class="rvtdcol">${rvGives(r, 99)}</div>
       <div class="rvcact">${rvActs({ ...r, state: r.state === 'next' ? '' : r.state }, { pin: true })}</div>
-    </div></td></tr>`;
+    </div></div></td></tr>`;
   };
   const row = (r, depth, kids, primary) => {
     const folded = rvFold.has('t:' + r.id);
