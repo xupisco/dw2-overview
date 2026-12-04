@@ -1894,6 +1894,7 @@
   .reftable.refcmp th.mine { box-shadow: inset 0 -2px 0 var(--acc); }
   .reftable.refcmp td { padding: 3px 16px 3px 8px; vertical-align: top; white-space: nowrap; }
   .reftable.refcmp td.lbl { color: var(--mut); }
+  .reftable.refcmp .refpills { flex-direction: column; align-items: flex-start; }
   .reftable.refcmp td.best, .reftable.refcmp td.best b { color: var(--ok); }
   .reftable.refcmp td.note { white-space: normal; font-style: italic; color: var(--mut); font-size: 13px; min-width: 140px; }
   .refdetail details.refmore summary { cursor: pointer; color: var(--acc); margin: 4px 0 8px; }
@@ -7104,7 +7105,7 @@ function refComponent(x) {
     ${x.description ? refMarkup(x.description) : ''}
     ${catText ? `<h4>About ${esc(x.category)}</h4>${refMarkup(catText)}` : ''}
     <div class="refkv"><span>Size <b>${x.size}</b></span>${x.price != null ? `<span>Price <b>${fmt.num(x.price)}</b></span>` : ''}${x.levels > 1 ? `<span>Tech levels <b>${x.levels}</b></span>` : ''}${x.family ? `<span>Family <b>${esc(x.family)}</b></span>` : ''}</div>
-    ${(x.resources || []).length ? `<h4>Needs</h4><div class="refpills">${x.resources.map(r => `<button type="button" class="refpill" data-ref="resource:${r.id}">${esc(r.name)}<em>×${r.amount != null ? +r.amount.toFixed(1) : '?'}</em></button>`).join('')}</div>` : ''}
+    ${(x.resources || []).length ? `<h4>Needs</h4><div class="refpills">${x.resources.map(r => resPill(r.name, `<span class="mut">×</span> <b>${r.amount != null ? +r.amount.toFixed(1) : '?'}</b>`, { id: r.id })).join('')}</div>` : ''}
     ${refBonuses(x.bonuses)}
     ${refStats(x)}
     ${research.length ? `<h4>Research</h4><table class="reftable"><tbody>${research.map(r => `<tr><td class="lvl">${r.amount ? 'Level ' + r.amount : 'Unlocks it'}</td><td>${refLink('research', r.id, r.name)}</td><td>${refResearchState(r.id)}</td></tr>`).join('')}</tbody></table>` : ''}`;
@@ -7170,7 +7171,7 @@ function refHullTable(hulls) {
     const best = dir && hulls.length > 1 && new Set(values).size > 1 ? (dir > 0 ? Math.max(...values) : Math.min(...values)) : null;
     return `<td class="${best != null && get(h) === best ? 'best' : ''}">${html(h)}</td>`;
   };
-  const needs = h => (h.resources || []).map(r => `<button type="button" class="reflink" data-ref="resource:${r.id}">${esc(r.name)}</button> <span class="none">${r.amount != null ? +r.amount.toFixed(1) : '?'}</span>`).join('<br>');
+  const needs = h => `<div class="refpills">${(h.resources || []).map(r => resPill(r.name, `<span class="mut">×</span> <b>${r.amount != null ? +r.amount.toFixed(1) : '?'}</b>`, { id: r.id })).join('')}</div>`;
   const bonuses = h => (h.bonuses || []).map(b => `<span class="good">${esc(b)}</span>`).join('<br>');
   const anyBonus = hulls.some(h => (h.bonuses || []).length), anyNote = hulls.some(h => h.description);
   return `<div class="refcmpwrap"><table class="reftable refcmp"><thead><tr><th></th>${hulls.map(h => `<th class="${h.raceId === info.raceId ? 'mine' : ''}"><b>${esc(h.name || h.role)}</b><small>${esc([h.race, h.level ? 'level ' + h.level : ''].filter(Boolean).join(' · '))}</small></th>`).join('')}</tr></thead>
