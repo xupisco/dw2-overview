@@ -1627,15 +1627,14 @@
   @media (max-width: 900px) { .dipmain { grid-template-columns: 1fr; } .diplist { position: static; max-height: none; } }
   .slegend.roles svg, .slegend.sline svg { color: var(--acc); }
   /* Cards: name, mission, orders and place, fuel and energy in one block, so the eye stays on one ship */
-  .shipcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; margin-top: 4px; }   /* + the list's 2px gap = the 6px between cards */
+  .shipcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; margin: 4px 0; }   /* + the list's 2px gap = the 6px between cards, above and below them too */
   .shipcard { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; background: var(--panel); cursor: pointer; min-width: 0; }
   .shipcard:hover { background: var(--hover); }
   .shipcard.flash { background: var(--acc-d); }
   .shipcard .schead { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .shipcard .schead .sname { flex: 1; }
   .shipcard .scmeta { color: var(--mut); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .shipcard .sfuel { flex-direction: row; flex-wrap: wrap; gap: 3px 16px; }
-  .shipcard .sfuel .mline small { width: auto; }
+  .shipcard .sfuel { flex-direction: row; flex-wrap: wrap; gap: 3px 16px; }  .shipcard .sfuel .mline small { width: auto; }
   .slegend button.zero { opacity: .45; }
   .slist { display: flex; flex-direction: column; gap: 2px; }
   .sgroup { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--panel-h); cursor: pointer; margin-top: 8px; }
