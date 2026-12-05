@@ -44,6 +44,7 @@ Empire Overview - changelog
   collapse all beside it, not in the bar shared by every view. Clear filters
   works in every view and clears that view's filters; it no longer stays on
   after a switch to a view without them.
+- Ships, Exploration: Exploring and Idle chips, to show only those.
 
 0.9.1-beta (2026-12-03)
 - Resource details: "Stored at", where the stock is now (colonies, mining

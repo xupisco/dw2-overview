@@ -2679,9 +2679,9 @@ function syncFilters() {
   const chips = (tab === 'ships' && shipViewFilters().some(f => f.size)) || (tab === 'resources' && (resSupply || resTypeFilter.size || resAvailFilter.size || resStockFilter)) || (tab === 'reference' && refKind !== 'all');
   $('clearFilters').hidden = !(marks.length || chips || (tab === 'construction' && buildChips));
 }
-/** The chip filters of the ship view on screen: Military its roles, Work its categories, Bases its types, Everything both rows. */
+/** The chip filters of the ship view on screen: Military its roles, Work its categories, Exploration its states, Bases its types, Everything both rows. */
 function shipViewFilters() {
-  return shipMode === 'fleets' ? [shipFleetRoleFilter] : shipMode === 'work' ? [workCatFilter] : shipMode === 'bases' ? [baseTypeFilter]
+  return shipMode === 'fleets' ? [shipFleetRoleFilter] : shipMode === 'work' ? [workCatFilter] : shipMode === 'bases' ? [baseTypeFilter] : shipMode === 'explore' ? [exploreStateFilter]
     : shipMode === 'all' ? [shipBucketFilter, shipRoleFilter] : [];
 }
 function clearFilters() {
@@ -4812,16 +4812,28 @@ function renderWorkView() {
   syncFoldAll();
 }
 
-/** Exploration: the idle ones first (they wait for a target), then the ones exploring, then the yard. */
+/**
+ * Exploration: the idle ones first (they wait for a target), then the ones exploring, then the yard. Its chips,
+ * Exploring and Idle, show only those (the yard goes while one is chosen).
+ */
+const EXPLORE_STATES = [
+  { k: 'busy', label: 'Exploring', color: 'var(--acc)', has: s => !['idle', 'yard'].includes(shipBucket(s)) },
+  { k: 'idle', label: 'Idle', color: 'var(--warn)', has: s => shipBucket(s) === 'idle' },
+];
+const exploreStateFilter = new Set();
 function renderExploreView() {
   const all = other.rows.filter(s => !s.isBase && shipCategory(s) === 'Exploration');
   const q = $('search').value.trim().toLowerCase();
+  const lit = k => !exploreStateFilter.size || exploreStateFilter.has(k);
   const rows = all.filter(s => shipMatches(s, q));
-  const groups = [['explore:idle', 'Idle ships', rows.filter(s => shipBucket(s) === 'idle')],
-    ['explore:busy', 'Exploring', rows.filter(s => !['idle', 'yard'].includes(shipBucket(s)))]];
-  const yard = rows.filter(s => shipBucket(s) === 'yard');
+  const groups = [['explore:idle', 'Idle ships', lit('idle') ? rows.filter(EXPLORE_STATES[1].has) : []],
+    ['explore:busy', 'Exploring', lit('busy') ? rows.filter(EXPLORE_STATES[0].has) : []]];
+  const yard = exploreStateFilter.size ? [] : rows.filter(s => shipBucket(s) === 'yard');
   const lowFuel = all.filter(s => shipBucket(s) !== 'yard' && s.fuel != null && s.fuel < 0.25).length;
-  $('shipStatus').innerHTML = `<div class="slegend sline"><span class="fsum"><span>${all.length} ship${all.length === 1 ? '' : 's'}</span>${lowFuel ? ` · <span class="flag">${lowFuel} low on fuel</span>` : ''}</span><span class="lsep"></span><button type="button" class="foldall" data-foldall></button></div>`;
+  $('shipStatus').innerHTML = `<div class="slegend sline"><span class="fsum"><span>${all.length} ship${all.length === 1 ? '' : 's'}</span>${lowFuel ? ` · <span class="flag">${lowFuel} low on fuel</span>` : ''}</span><span class="lsep"></span>${EXPLORE_STATES.map(st => {
+    const n = all.filter(st.has).length;
+    return `<button type="button" data-xstate="${st.k}" class="${lit(st.k) ? '' : 'off'}${!n ? ' zero' : ''}" title="Show these; click more to add; none chosen shows all; right click: all but this"><i style="background:${st.color}"></i>${st.label} <em>${n}</em></button>`;
+  }).join('')}<span class="lsep"></span><button type="button" class="foldall" data-foldall></button></div>`;
   shipRowsShown = [];
   shipFoldKeys = [];
   let html = '';
@@ -4840,7 +4852,7 @@ function renderExploreView() {
     if (!yfolded) { const items = sortedBy(SHIP_ORDERS, shipSort, yard).map(s => shipItemHtml(s)).join(''); html += shipView === 'cards' ? `<div class="shipcards">${items}</div>` : items; }
   }
   $('shipList').innerHTML = html || `<div class="empty">${all.length ? 'Nothing matches the filters.' : 'No exploration ships (or no game loaded).'}</div>`;
-  $('count').textContent = `${rows.length} of ${all.length}`;
+  $('count').textContent = `${groups.reduce((n, g) => n + g[2].length, 0) + yard.length} of ${all.length}`;
   syncFoldAll();
 }
 
@@ -4957,6 +4969,7 @@ const FILTER_CHIPS = [
   ['frole', () => shipFleetRoleFilter, () => renderShips()],
   ['wcat', () => workCatFilter, () => renderShips()],
   ['btype', () => baseTypeFilter, () => renderShips()],
+  ['xstate', () => exploreStateFilter, () => renderShips()],
   ['role', () => shipRoleFilter, () => { if (shipRoleFilter.has('Bases')) shipCollapsed.delete('role:Bases'); renderShips(); }],
   ['bucket', () => shipBucketFilter, () => renderShips()],
   ['rtype', () => resTypeFilter, () => renderResources()],
@@ -4994,6 +5007,8 @@ $('shipStatus').addEventListener('click', e => {
   if (fr) { toggleFilter(shipFleetRoleFilter, fr, 'frole'); renderShips(); return; }
   const wc = e.target.closest('[data-wcat]');
   if (wc) { toggleFilter(workCatFilter, wc, 'wcat'); renderShips(); return; }
+  const xs = e.target.closest('[data-xstate]');
+  if (xs) { toggleFilter(exploreStateFilter, xs, 'xstate'); renderShips(); return; }
   const bt = e.target.closest('[data-btype]');
   if (bt) { toggleFilter(baseTypeFilter, bt, 'btype'); renderShips(); return; }
   const r = e.target.closest('[data-role]');
