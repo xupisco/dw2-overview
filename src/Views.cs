@@ -311,6 +311,8 @@ internal sealed class IndexRow
     public bool Own { get; set; }
     /// <summary>Own ships only: the current mission, or "Idle".</summary>
     public string Mission { get; set; }
+    /// <summary>Places only: the bonuses the empire knows there, in the game's words (GalaxyView.KnownBonuses).</summary>
+    public List<string> Bonuses { get; set; }
 }
 
 internal static class Views
@@ -487,6 +489,7 @@ internal static class Views
                 System = SystemName(galaxy, obj),
                 Own = obj is Ship ship ? ship.EmpireId == empire.EmpireId : kind == "Colony",
                 Mission = obj is Ship own && own.EmpireId == empire.EmpireId ? MissionName(own) : null,
+                Bonuses = PlaceBonuses(empire, obj),
             });
         }
     }
@@ -829,6 +832,10 @@ internal static class Views
     /// The game's own "Search Known Items" for one query: it returns nothing for an empty query, so the
     /// palette asks per search. Runs on the game thread (through Commands.OnGameThread).
     /// </summary>
+    /// <summary>A place's known bonuses for the palette's row (as the Galaxy tab's), null for anything else.</summary>
+    private static List<string> PlaceBonuses(Empire empire, StellarObject obj) =>
+        obj is Orb orb ? GalaxyView.KnownBonuses(empire, orb, Safe(() => empire.ExplorationMap.CheckExplorationLevel(orb))) : null;
+
     public static List<IndexRow> Search(Galaxy galaxy, Empire empire, string query, int limit)
     {
         var rows = new List<IndexRow>();
@@ -853,6 +860,7 @@ internal static class Views
                 },
                 System = SystemName(galaxy, obj),
                 Own = obj is Ship ship ? ship.EmpireId == empire.EmpireId : Safe(() => (obj as Orb)?.Colony?.Empire.Id == empire.EmpireId),
+                Bonuses = PlaceBonuses(empire, obj),
             });
             if (rows.Count >= limit)
             {

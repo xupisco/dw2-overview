@@ -659,7 +659,10 @@ window.OV_PT = {
   "Mined by ship at": "Minerado por nave em",
   "· by ship at": "· por nave em",
   "Not mined.": "Não minerado.",
-  "Best known:": "Melhor conhecido:",
+  "Best deposit:": "Melhor depósito:",
+  "independent colony": "colônia independente",
+  "An independent colony lives here": "Uma colônia independente vive aqui",
+  "Another empire has a colony here": "Outro império tem uma colônia aqui",
   "No known deposit": "Nenhum depósito conhecido",
   "Stock / maintain": "Estoque / manter",
   "Cargo on freighters and mining ships, not counted in the stock until it is delivered": "Carga em cargueiros e naves mineradoras, fora do estoque até ser entregue",
@@ -763,9 +766,9 @@ window.OV_PT = {
   "Search components…  ( / )": "Buscar componentes…  ( / )",
   "Search research projects…  ( / )": "Buscar projetos de pesquisa…  ( / )",
   "Search galactopedia…  ( / )": "Buscar na galactopédia…  ( / )",
-  "The mod running in the game is older than this page and has no reference data. Restart the game with the updated mod.": "O mod rodando no jogo é mais antigo que esta página e não tem dados de referência. Reinicie o jogo com o mod atualizado.",
-  "No game loaded: the reference reads what the game has loaded, so load a save first.": "Nenhum jogo carregado: a referência lê o que o jogo carregou, então carregue um jogo salvo primeiro.",
-  "Could not read the reference from the game. It retries in a moment.": "Não foi possível ler a referência do jogo. Nova tentativa em instantes.",
+  "The mod running in the game is older than this page and has no Codex data. Restart the game with the updated mod.": "O mod rodando no jogo é mais antigo que esta página e não tem os dados do Codex. Reinicie o jogo com o mod atualizado.",
+  "No game loaded: the Codex reads what the game has loaded, so load a save first.": "Nenhum jogo carregado: o Codex lê o que o jogo carregou, então carregue um jogo salvo primeiro.",
+  "Could not read the Codex from the game. It retries in a moment.": "Não foi possível ler o Codex do jogo. Nova tentativa em instantes.",
   "Reading the game's definitions…": "Lendo as definições do jogo…",
   "Your empire has this": "Seu império tem isto",
   "your race": "sua raça",
@@ -885,7 +888,8 @@ window.OV_PT = {
   "· luxury ·": "· luxo ·",
   "· other": "· outro",
   "· other ·": "· outro ·",
-  "in sight": "à vista",
+  "visible": "visível",
+  "seen before": "visto antes",
   "explored": "explorado",
   "not explored": "não explorado",
   "known": "conhecido",
@@ -1447,6 +1451,8 @@ window.OV_PT = {
   "Queue Base (Research Station)": "Construir Base (Estação de Pesquisa)",
   "Queue Base (Monitoring Station)": "Construir Base (Estação de Monitoramento)",
   "Queue Base (Resort Base)": "Construir Base (Base de Lazer)",
+  "Location bonus": "Bônus de localização",
+  "Location bonuses": "Bônus de localização",
   "Colonization suitability": "Adequação à colonização",
   "For each race of your empire:": "Para cada raça do seu império:",
   "Existing population at independent colony is already suitable for this location.": "A população da colônia independente já é adequada a este local.",
@@ -3474,16 +3480,16 @@ window.OV_PT = {
    "$1não explorado"
   ],
   [
-   "(.+ · )?in sight · (\\d+) explored",
-   "$1à vista · $2 explorados"
+   "(.+ · )?visible · (\\d+) explored",
+   "$1visível · $2 explorados"
   ],
   [
-   "(.+ · )?explored · (\\d+) explored",
-   "$1explorado · $2 explorados"
+   "(.+ · )?seen before · (\\d+) explored",
+   "$1visto antes · $2 explorados"
   ],
   [
-   "(.+ · )explored",
-   "$1explorado"
+   "(.+ · )seen before",
+   "$1visto antes"
   ],
   [
    "(.+ · )?known · (\\d+) explored",
@@ -4686,8 +4692,8 @@ window.OV_PT = {
    "Como em $1 ($2)"
   ],
   [
-   "(.+ · )in sight",
-   "$1à vista"
+   "(.+ · )visible",
+   "$1visível"
   ],
   [
    "(.+ · )known",

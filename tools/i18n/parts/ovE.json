@@ -1,6 +1,7 @@
 {
  "text": {
-  "in sight": "à vista",
+  "visible": "visível",
+  "seen before": "visto antes",
   "explored": "explorado",
   "not explored": "não explorado",
   "known": "conhecido",
@@ -550,20 +551,20 @@
    "$1não explorado"
   ],
   [
-   "(.+ · )?in sight · (\\d+) explored",
-   "$1à vista · $2 explorados"
+   "(.+ · )?visible · (\\d+) explored",
+   "$1visível · $2 explorados"
   ],
   [
-   "(.+ · )in sight",
-   "$1à vista"
+   "(.+ · )visible",
+   "$1visível"
   ],
   [
-   "(.+ · )?explored · (\\d+) explored",
-   "$1explorado · $2 explorados"
+   "(.+ · )?seen before · (\\d+) explored",
+   "$1visto antes · $2 explorados"
   ],
   [
-   "(.+ · )explored",
-   "$1explorado"
+   "(.+ · )seen before",
+   "$1visto antes"
   ],
   [
    "(.+ · )?known · (\\d+) explored",

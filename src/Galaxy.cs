@@ -551,6 +551,7 @@ internal static class GalaxyView
             {
                 row.Resources = ResourcesView.KnownResources(empire, orb, map).OrderByDescending(r => r.Abundance).ToList();
             }
+            row.Bonuses = KnownBonuses(empire, orb, level);
             var colony = Safe(() => orb.Colony);
             if (colony != null && (isOwnColony || knownColonies.Contains(orb.OrbId)))
             {
@@ -711,6 +712,45 @@ internal static class GalaxyView
 
     private static bool warLogged;
 
+    /// <summary>
+    /// A place's bonuses as the game's "Location Bonus" tooltip on it (JP393: +27% Shields Research, from its
+    /// "Powerful Magnetic Storms"): Orb.Bonuses, as far as the empire has explored it (each bonus has its
+    /// DiscoveryLevel, as the resources). The game's own known-bonus calls are logged next to it, a few places a
+    /// session, to check the choice.
+    /// </summary>
+    private static readonly HashSet<int> bonusLogged = new();
+    internal static List<string> KnownBonuses(Empire empire, Orb orb, byte level)
+    {
+        var all = Copy(Safe(() => orb.Bonuses)).Where(b => b != null).ToList();
+        if (all.Count == 0)
+        {
+            return null;
+        }
+        var known = new BonusList();
+        foreach (var b in all)
+        {
+            if (b.DiscoveryLevel <= level)
+            {
+                known.Add(b);
+            }
+        }
+        if (bonusLogged.Count < 15 && bonusLogged.Add(orb.OrbId))
+        {
+            string calc = Safe(() => TextHelper.ResolveDescription(orb.CalculateBonuses(empire, BonusAppliesTo.Item, true, false, false), " | ", true));
+            string calcEmpire = Safe(() => TextHelper.ResolveDescription(orb.CalculateBonuses(empire, BonusAppliesTo.Empire, true, false, false), " | ", true));
+            Log.Info($"Galaxy bonuses at {Safe(() => orb.Name)} (level {level}): "
+                + string.Join("; ", all.Select(b => $"{b.Type} {b.Amount} applies={b.AppliesTo} lvl={b.DiscoveryLevel} src=[{string.Join(", ", b.Sources ?? new List<string>())}]"))
+                + $" || shown: {Safe(() => TextHelper.ResolveDescription(known, " | ", true))} || CalculateBonuses(Item): {calc} || (Empire): {calcEmpire}");
+        }
+        if (known.Count == 0)
+        {
+            return null;
+        }
+        string text = Safe(() => TextHelper.ResolveDescription(known, "\n", false));
+        var lines = (text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        return lines.Count > 0 ? lines : null;
+    }
+
     internal sealed class OrbRow
     {
         public int Id { get; set; }
@@ -741,6 +781,8 @@ internal static class GalaxyView
         public ColonyInfo Colony { get; set; }
         public List<BaseRow> Bases { get; set; }
         public List<DepositResource> Resources { get; set; }
+        /// <summary>The place's bonuses the empire knows, one line each in the game's words ("+27% Shields Research").</summary>
+        public List<string> Bonuses { get; set; }
         public List<object> Ruins { get; set; }
         /// <summary>Own ships whose mission is about this place (mining, building, colonizing...), with the mission type.</summary>
         public List<OnRow> On { get; set; }

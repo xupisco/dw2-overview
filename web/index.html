@@ -2068,6 +2068,9 @@
   .galrow .nm b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .galrow .nm small { color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .galrow .side { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; align-items: center; max-width: 340px; }
+  .galrow.star { cursor: default; }
+  .chip.galbonus { color: var(--acc); }
+  .chip.galbonus em { font-style: normal; color: var(--mut); }
   .lchip.notmined { opacity: .5; }
   .lchip.notmined:hover { opacity: 1; }
   .galreslbl { font-size: 12px; color: var(--mut); margin: 8px 0 4px; }
@@ -2099,9 +2102,25 @@
   .galsrows .srow .sname { min-width: 0; }
   .galsrows .srow .sname.one { flex-direction: column; align-items: flex-start; gap: 0; }
   .galsrows .srow .sname.one b, .galsrows .srow .sname.one small { max-width: 100%; min-width: 0; flex: none; }
-  /* The name gets the most (base names are long: "Danuur 6 Mining Station"), the kind on one line, the place short */
-  .galsrows .srow.galbaserow { grid-template-columns: 30px minmax(180px, 1.6fr) minmax(0, 1fr) minmax(0, .7fr) minmax(0, 1.1fr) 100px; }
+  /* One line a base, all the same height: the name (long: "Danuur 6 Mining Station"), the kind, the place short,
+     and the cargo on one line with the warnings after it (most bases have none, so no column kept for them) */
+  .galsrows .srow.galbaserow { grid-template-columns: 30px minmax(180px, 1.4fr) minmax(0, .9fr) minmax(0, .6fr) minmax(0, 2fr); }
   .gbcargo { min-width: 0; }
+  .galbaserow .gbcargo { display: flex; align-items: center; gap: 10px; overflow: hidden; }
+  /* The pills keep their size (galFitCargo hides the ones that do not fit); only a first one too long shortens its name */
+  .galbaserow .gbpills { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; overflow: hidden; }
+  .galbaserow .gbpills .lchip { display: inline-flex; align-items: baseline; gap: 4px; flex: none; }
+  .galbaserow .gbpills .lchip:first-child { flex: 0 1 auto; min-width: 0; }
+  .galbaserow .gbpills.fitting .lchip:first-child { flex: none; }
+  .galbaserow .gbpills .lchip .rn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .galbaserow .gbpills .lchip > :not(.rn) { flex: none; }
+  .galbaserow .gbmore { flex: none; margin-left: -4px; border: 0; color: var(--mut); cursor: pointer; font: inherit; font-size: 12px; }
+  .galbaserow .gbmore:hover { color: var(--tx); }
+  .galbaserow .gbmore[hidden] { display: none; }
+  /* Opened: the whole cargo, wrapping */
+  .galbaserow.open .gbcargo { align-items: flex-start; }
+  .galbaserow.open .gbpills { flex-wrap: wrap; overflow: visible; }
+  .galbaserow .swarn { flex-wrap: nowrap; flex: none; margin-left: auto; gap: 10px; white-space: nowrap; font-size: 12px; }
   .galship .gbcargo { margin-top: 3px; }
   .galbaserow .gbkind { color: var(--mut); display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
   .galbaserow .gbkind > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -5429,6 +5448,11 @@ function resSites(r) {
   };
 }
 
+/** Someone else's colony on a deposit (no mining station there while it stays): a warning after sep, or nothing. */
+const depHeld = (d, sep = '') => !d.colony ? '' : sep + (d.colony === 'independent'
+  ? '<span class="mk-warn" title="An independent colony lives here">independent colony</span>'
+  : `<span class="mk-warn" title="Another empire has a colony here">${esc(d.colonyEmpire || 'another empire')} colony</span>`);
+
 /** The row's next step, in one line: where it comes from, or the best place it could come from. */
 function resNext(r) {
   const st = resStatus(r), { mined, ships, building, free } = resSites(r);
@@ -5456,7 +5480,7 @@ function resNext(r) {
     return `${byShip}${alsoBest}`;
   }
   if (best) {
-    return `<span class="${st !== 'adequate' ? 'mk-warn' : ''}">Not mined.</span> Best known: ${go(best)} (${best.ab}%)${free.length > 1 ? ` · ${free.length - 1} more` : ''}`;
+    return `<span class="${st !== 'adequate' ? 'mk-warn' : ''}">Not mined.</span> Best deposit: ${go(best)} (${best.ab}%)${depHeld(best.d, ' · ')}${free.length > 1 ? ` · ${free.length - 1} more` : ''}`;
   }
   return '<span class="none">No known deposit</span>';   // the card's or row's colour already says how short it is
 }
@@ -5632,7 +5656,7 @@ function resExpand(r, withNums = true) {
   const { mined, ships, building, free } = resSites(r);
   const site = x => `<button type="button" class="scard" data-orb="${x.d.orbId}" aria-label="Go to ${esc(x.d.name)}">
     <span class="sctop"><b>${esc(x.d.name)}</b>${goIcon}</span>
-    <small><span>${esc(human(x.d.kind))}</span>${x.d.system ? ' · ' + galSysLink(x.d.system) : ''}${x.d.minedBy ? ' · ' + x.d.minedBy : ''}${x.ships.length ? ' · by ' + esc(x.ships.map(s => s.name).join(', ')) : ''}${x.d.stationBuilding != null ? ` · <span class="mk-warn">building ${Math.round(x.d.stationBuilding * 100)}%</span>` : ''}</small>
+    <small><span>${esc(human(x.d.kind))}</span>${x.d.system ? ' · ' + galSysLink(x.d.system) : ''}${x.d.minedBy ? ' · ' + x.d.minedBy : ''}${depHeld(x.d, ' · ')}${x.ships.length ? ' · by ' + esc(x.ships.map(s => s.name).join(', ')) : ''}${x.d.stationBuilding != null ? ` · <span class="mk-warn">building ${Math.round(x.d.stationBuilding * 100)}%</span>` : ''}</small>
     <span class="scab"><i class="pb"><i style="width:${x.ab}%"></i></i><em>${x.ab}%</em></span></button>`;
   const cards = list => `<div class="scards">${list.map(site).join('')}</div>`;
   // Where it is held now: colonies, bases (mining stations, spaceports) and ships, the most first, each going there.
@@ -6445,7 +6469,7 @@ function paletteResults() {
       } else if (r.ref) {
         html += `<div class="pitem${on}" data-n="${n}">
           <span class="pname">${highlight(r.label, r.hits)}</span>
-          <span class="pmeta">reference · ${esc(REF_KIND[r.ref.kind])}${r.ref.sub && r.ref.kind !== 'article' ? ' · ' + esc(r.ref.sub) : ''}</span>
+          <span class="pmeta">codex · ${esc(REF_KIND[r.ref.kind])}${r.ref.sub && r.ref.kind !== 'article' ? ' · ' + esc(r.ref.sub) : ''}</span>
           <span class="pkey">Enter</span></div>`;
       } else if (r.page) {
         html += `<div class="pitem${on}" data-n="${n}">
@@ -6460,8 +6484,9 @@ function paletteResults() {
       } else {
         const it = r.item;
         const dep = it.type === 'orb' ? palette.deposits?.get(it.id) : null;
-        // Who is on the place (station being built, a ship on its way, miners) beside the name; its resources below.
-        const tags = dep ? depTags(dep) : '', chips = dep ? depChips(dep, palette.resById || new Map()) : '';
+        // Who is on the place (station being built, a ship on its way, miners) beside the name; its bonuses and resources below.
+        const bonuses = (it.bonuses || []).map(b => `<span class="chip galbonus" title="Location bonus">${esc(b)}</span>`).join('');
+        const tags = dep ? depTags(dep) : '', chips = bonuses + (dep ? depChips(dep, palette.resById || new Map()) : '');
         html += `<div class="pitem${on}${chips ? ' hasplace' : ''}" data-n="${n}">
           <span class="pname${tags ? ' withtags' : ''}">${tags ? `<span class="pnm">${highlight(it.name, r.hits)}</span>${tags}` : highlight(it.name, r.hits)}</span>
           <span class="pmeta">${it.own ? '<span class="own">own</span> · ' : ''}<span class="ptype">${esc(kindText(it) || it.type)}</span>${it.type === 'resource' ? ` · ${esc(human(it.category))}${it.status !== 'adequate' ? ` · <span class="${it.status === 'critical' ? 'flag' : 'mk-warn'}">${esc(it.status)}</span>` : ''}${it.stock != null ? ' · stock ' + fmt.big(Math.round(it.stock)) : ''}` : ''}${it.mission ? ` · <span class="${it.mission === 'Idle' ? 'flag' : ''}">${esc(human(it.mission))}</span>` : ''}${it.system ? ' · ' + esc(it.system) : ''}</span>
@@ -6871,9 +6896,9 @@ function renderReference() {
     list.innerHTML = '';
     const info = refEmpire.info;
     detail.innerHTML = `<div class="empty">${refError === 'old'
-      ? 'The mod running in the game is older than this page and has no reference data. Restart the game with the updated mod.'
-      : info && !info.loaded ? 'No game loaded: the reference reads what the game has loaded, so load a save first.'
-      : refError ? 'Could not read the reference from the game. It retries in a moment.' : 'Reading the game\'s definitions…'}</div>`;
+      ? 'The mod running in the game is older than this page and has no Codex data. Restart the game with the updated mod.'
+      : info && !info.loaded ? 'No game loaded: the Codex reads what the game has loaded, so load a save first.'
+      : refError ? 'Could not read the Codex from the game. It retries in a moment.' : 'Reading the game\'s definitions…'}</div>`;
     $('count').textContent = '';
     return;
   }
@@ -7397,12 +7422,13 @@ function galColor(e) {
 }
 const galEmp = id => id == null ? null : (gal?.empires || []).find(e => e.id === id) || (galSys?.empires || []).find(e => e.id === id);
 const galSysById = id => (gal?.systems || []).find(s => s.id === id);
-function empChip(id) {
+/** An empire as a chip; yours as "You", or with full set as on the map's legend: "Betas (you)". */
+function empChip(id, full) {
   const e = galEmp(id);
   if (!e) return '';
-  return `<span class="empchip${e.own ? ' own' : ''}" style="--c:${esc(galColor(e) || '')}" title="${esc(e.name)}${e.own ? ' (your empire)' : e.met ? '' : ' (not met yet)'}"><i></i>${esc(e.own ? 'You' : e.name)}</span>`;
+  return `<span class="empchip${e.own ? ' own' : ''}" style="--c:${esc(galColor(e) || '')}" title="${esc(e.name)}${e.own ? ' (your empire)' : e.met ? '' : ' (not met yet)'}"><i></i>${esc(e.own ? (full ? e.name + ' (you)' : 'You') : e.name)}</span>`;
 }
-const GAL_STATUS = { visible: 'in sight', explored: 'explored', unexplored: 'not explored', known: 'known', unknown: 'not explored' };
+const GAL_STATUS = { visible: 'visible', explored: 'seen before', unexplored: 'not explored', known: 'known', unknown: 'not explored' };
 
 /** Moves the explorer to a place: the galaxy (no system), a system, or an orb in it. */
 function galGo(loc, how = 'push') {
@@ -8085,7 +8111,7 @@ function renderGalExplorer() {
   else html = galFold(galSystemHtml(galSys), 'sys');
   const crumbs = galCrumbs(!/data-gal(sec|grp)="[^"]*" aria-expanded="false"/.test(html) || /data-gal(sec|grp)="[^"]*" aria-expanded="true"/.test(html));
   if ($('galCrumbs').innerHTML !== crumbs) $('galCrumbs').innerHTML = crumbs;
-  if (html !== galBodySig) { galBodySig = html; body.innerHTML = html; }
+  if (html !== galBodySig) { galBodySig = html; body.innerHTML = html; galFitCargo(body); }
   $('count').textContent = gal ? `${tabCounts.galaxy ?? '?'} of ${gal.systems.length} systems known · ${(gal.orbs || []).length} places explored` : '';
 }
 
@@ -8246,17 +8272,44 @@ function galBaseCard2(b) {
     <small>${esc(kindText(s))}${built != null ? ` · <span class="mk-warn">building ${built}%</span>` : ''}${b.own === false ? ' · ' + esc(galEmp(b.empire)?.name || 'another empire') : ''}</small>
     <small>${b.atId != null ? `at <a class="galat" href="#" data-galat="${b.atId}" title="Open ${esc(b.at)} here">${esc(b.at)}</a>` : 'in space'}</small>${cargo ? `<span class="gbcargo">${cargo}</span>` : ''}${warn ? `<small>${warn}</small>` : ''}</span></div>`;
 }
+/**
+ * A base as a row, all of one line: its whole cargo is written, galFitCargo keeps the pills that fit whole and
+ * puts the rest behind a "+N" that opens the row (the cargo then wraps); the bases opened are kept while the page is.
+ */
+const galBaseOpen = new Set();
 function galBaseRow(b) {
   const s = galShipRows.get(b.id) || { id: b.id, name: b.name, roleName: b.roleName, kind: 'Base ' + (b.role || ''), isBase: true, progress: b.building };
   const built = s.progress != null && s.progress < 1 ? Math.round(Math.max(0, s.progress) * 100) : null;
-  return `<div class="srow galbaserow" data-ship="${s.id}" aria-label="Go to ${esc(s.name)}">
+  const { warn } = shipState(s);
+  const open = galBaseOpen.has(s.id);
+  const pills = (s.cargo || []).map(c => resPill(c.name, `<span class="mut">×</span> <b>${fmt.big(c.amount)}</b>`, { cat: c.category, note: 'cargo' })).join('');
+  const cargo = pills ? `<span class="scargo gbpills">${pills}</span><button type="button" class="more gbmore" data-gbmore="${s.id}"${open ? ' title="Collapse"' : ' hidden'}>${open ? '▾' : ''}</button>` : '';
+  return `<div class="srow galbaserow${open ? ' open' : ''}" data-ship="${s.id}" aria-label="Go to ${esc(s.name)}">
     <span class="sicon">${icon('Bases', 15)}</span>
     <span class="sname one"><b>${esc(s.name)}</b></span>
     <span class="gbkind"><span>${esc(kindText(s))}</span>${built != null ? ` <span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : ''}</span>
     <span class="gbat">${b.atId != null ? `<a class="go" href="#" data-galat="${b.atId}" title="Open ${esc(b.at)} here">${esc(b.at)}</a>` : '<span class="mut">in space</span>'}</span>
-    <span class="gbcargo">${shipState(s).cargo}</span>
-    <span class="swarncol">${shipState(s).warn}</span></div>`;
+    <span class="gbcargo">${cargo}${warn}</span></div>`;
 }
+/** The pills of each folded base row that fit whole on its line; the others are counted on its "+N" (named in its tip). */
+function galFitCargo(root) {
+  root.querySelectorAll('.galbaserow:not(.open) .gbpills').forEach(box => {
+    const pills = [...box.children], more = box.nextElementSibling;
+    pills.forEach(p => { p.style.display = ''; });
+    more.hidden = true;
+    box.classList.add('fitting');   // all at their full size while counting; then a lone first pill may shorten
+    let n = pills.length;
+    while (n > 1 && box.scrollWidth > box.clientWidth + 1) {
+      pills[--n].style.display = 'none';
+      more.hidden = false;
+      more.textContent = '+' + (pills.length - n);
+    }
+    box.classList.remove('fitting');
+    if (!more.hidden) more.title = ['Show all', ...pills.slice(n).map(p => p.textContent.replace(/\s+/g, ' ').trim())].join('\n');
+  });
+}
+// The list wider or narrower (the window, the tab shown again): the pills that fit change.
+if (window.ResizeObserver && $('galBody')) new ResizeObserver(() => galFitCargo($('galBody'))).observe($('galBody'));
 /** Ships as rows (the default) or cards, and the kinds shown (none chosen = all), kept in this browser. */
 let galShipView = 'rows';
 const galShipCats = new Set();
@@ -8378,9 +8431,17 @@ const galUnexplored = o => o.complete === false ? `<span class="galunex" title="
 function galOrbRow(o, sys, moon) {
   const meta = [o.type || human(o.category), o.quality != null ? 'quality ' + fmt.pct(o.quality) : '', o.colony?.own && o.colony.population ? fmt.big(o.colony.population) + ' people' : ''].filter(Boolean).join(' · ');
   const here = galHere(o, sys);
-  return `<button type="button" class="galrow${moon ? ' moon' : ''}" data-galorbrow="${o.id}"><span class="fold">▸</span><span class="thumb">${galThumb(o)}</span>
+  // A star is its system (galFetchSystem): its row opens nothing, it only shows the star and its bonuses.
+  const star = o.category === 'Star';
+  return `<button type="button" class="galrow${moon ? ' moon' : ''}${star ? ' star' : ''}" data-galorbrow="${o.id}"><span class="fold">${star ? '' : '▸'}</span><span class="thumb">${galThumb(o)}</span>
     <span class="nm"><b>${esc(o.name)}${galUnexplored(o)}</b><small>${esc(meta)}</small>${here.length ? `<span class="here" title="${esc(galHereTip(o, sys))}">${here.join('<em>·</em>')}</span>` : ''}</span>
-    <span class="side">${galResChips(o, 4)}</span></button>`;
+    <span class="side">${galBonusChip(o)}${galResChips(o, 4)}</span></button>`;
+}
+/** A place's bonuses (the game's "Location Bonus" on it): the first as a chip, all of them in its tip. */
+function galBonusChip(o) {
+  const bs = o.bonuses || [];
+  if (!bs.length) return '';
+  return `<span class="chip galbonus" title="${esc(['Location bonus', ...bs].join('\n'))}">${esc(bs[0])}${bs.length > 1 ? ` <em>+${bs.length - 1}</em>` : ''}</span>`;
 }
 
 /** A system's folder: the star(s), then each planet with its moons under it, then the asteroids. */
@@ -8405,7 +8466,7 @@ function galSystemHtml(sys) {
     else loose.push(m);
   }
   const asteroids = sys.orbs.filter(o => o.category === 'Asteroid');
-  const meta = [esc(listed?.star || stars[0]?.type || ''), esc(GAL_STATUS[sys.status] || ''), sys.owner != null ? empChip(sys.owner) : sys.status === 'unknown' ? '' : 'no known owner', sys.danger ? '<span class="tag flag">dangerous</span>' : ''].filter(Boolean);
+  const meta = [esc(listed?.star || stars[0]?.type || ''), esc(GAL_STATUS[sys.status] || ''), sys.owner != null ? empChip(sys.owner, true) : sys.status === 'unknown' ? '' : 'no known owner', sys.danger ? '<span class="tag flag">dangerous</span>' : ''].filter(Boolean);
   let html = `<h3>${stars[0] ? `<span class="stardot big" style="--c:${esc(stars[0].starColor || '#ffd')}"></span>` : ''}${esc(sys.name)}${galExploreRing(sys.orbs)}</h3><div class="galmeta">${meta.map(m => `<span>${m}</span>`).join('')}</div>${viewNote}`;
   if (sys.status === 'unknown') return html + '<p class="galnote">Not explored yet: your empire knows its name and where it is, nothing more.</p>';
   if (!sys.orbs.some(o => o.category !== 'Star')) html += `<p class="galnote">${sys.status === 'unexplored' ? 'Not explored yet: an exploration ship will tell what is here.' : 'Nothing explored here besides the star.'}</p>`;
@@ -8462,7 +8523,8 @@ function galBaseCard(b) {
 const GALEXP_RADAR = 'M12 0C18.6274 0 24 5.37258 24 12C23.9998 18.6272 18.6273 24 12 24C5.37273 24 0.0002309 18.6272 0 12C0 5.37258 5.37258 0 12 0ZM12 1.5C6.20101 1.5 1.5 6.20101 1.5 12C1.50023 17.7988 6.20115 22.5 12 22.5C17.7988 22.5 22.4998 17.7988 22.5 12C22.5 10.1211 22.0032 8.35885 21.1387 6.83301C21.1192 6.8485 21.0995 6.86408 21.0781 6.87793L18.9502 8.25488C19.5396 9.35887 19.875 10.6191 19.875 11.958C19.875 16.3073 16.3492 19.833 12 19.833C7.65076 19.833 4.125 16.3073 4.125 11.958C4.125 7.60877 7.65076 4.08301 12 4.08301C13.3509 4.08301 14.6224 4.42313 15.7334 5.02246L17.1299 2.90137C17.14 2.88605 17.1512 2.87172 17.1621 2.85742C15.6374 1.99464 13.8769 1.5 12 1.5ZM12 4.83301C8.06497 4.83301 4.875 8.02298 4.875 11.958C4.875 15.893 8.06497 19.083 12 19.083C15.935 19.083 19.125 15.893 19.125 11.958C19.125 10.7696 18.832 9.6502 18.3174 8.66504L16.417 9.89551C16.7101 10.5221 16.875 11.2206 16.875 11.958C16.875 14.6504 14.6924 16.833 12 16.833C9.30761 16.833 7.125 14.6504 7.125 11.958C7.125 9.26562 9.30761 7.08301 12 7.08301C12.7419 7.08301 13.4447 7.24945 14.0742 7.5459L15.3193 5.65332C14.3279 5.13028 13.1989 4.83301 12 4.83301ZM12 7.83301C9.72183 7.83301 7.875 9.67983 7.875 11.958C7.875 14.2362 9.72183 16.083 12 16.083C14.2782 16.083 16.125 14.2362 16.125 11.958C16.125 11.3713 16.0011 10.8139 15.7803 10.3086L13.4893 11.792C13.4954 11.8472 13.5 11.9031 13.5 11.96C13.5 12.7884 12.8284 13.46 12 13.46C11.1716 13.46 10.5 12.7884 10.5 11.96C10.5 11.1316 11.1716 10.46 12 10.46C12.0514 10.46 12.1023 10.4618 12.1523 10.4668L13.6572 8.18066C13.1499 7.95777 12.5896 7.83301 12 7.83301Z';
 function galExploreRing(bodies) {
   const list = [...new Set(bodies)].filter(x => x && x.category !== 'Star');
-  if (!list.length) return '';
+  // Only the star known (JP393): nothing explored yet, as a system whose places are known but unexplored.
+  if (!list.length) return bodies.some(x => x?.category === 'Star') ? `<span class="galexp none" title="Explored 0%"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="${GALEXP_RADAR}"/></svg></span>` : '';
   const done = list.filter(x => x.complete === true).length, p = done / list.length, C = 2 * Math.PI * 10.65;
   // The tooltip by kind: "Planets: 10/12", "Asteroids: 160/178"...
   const KIND = { Planet: 'Planets', Moon: 'Moons', Asteroid: 'Asteroids' }, by = new Map(Object.values(KIND).map(k => [k, [0, 0]]));
@@ -8486,13 +8548,14 @@ function galOrbHtml(sys, o) {
   const c = o.colony;
   if (c) {
     const e = galEmp(c.empire);
-    html += `<h4>${c.own ? 'Your colony' : 'Colony'}</h4><div class="galmeta">${empChip(c.empire)}${c.own ? [c.population ? `<span>${fmt.big(c.population)} people</span>` : '', c.race ? `<span>${refNameLink('race', c.race)}</span>` : ''].join('') : `<span>${esc(e?.name || 'Another empire')}</span>`}</div>`;
+    html += `<h4>${c.own ? 'Your colony' : 'Colony'}</h4><div class="galmeta">${empChip(c.empire, true)}${c.own ? [c.population ? `<span>${fmt.big(c.population)} people</span>` : '', c.race ? `<span>${refNameLink('race', c.race)}</span>` : ''].join('') : `<span>${esc(e?.name || 'Another empire')}</span>`}</div>`;
     // Ruins and wonders are facilities found, not built: they show in their own section, not again here.
     const found = new Set((o.ruins || []).map(r => r.name));
     const built = (c.facilities || []).filter(f => !found.has(f));
     if (built.length) html += `<h4>Facilities · ${built.length}</h4><div class="refchips">${built.map(f => `<span class="chip">${esc(f)}</span>`).join('')}</div>`;
   }
   // What the place has, next to the colony's facilities: its ruins and wonders.
+  if ((o.bonuses || []).length) html += `<h4>Location bonuses · ${o.bonuses.length}</h4><div class="refchips">${o.bonuses.map(b => `<span class="chip galbonus">${esc(b)}</span>`).join('')}</div>`;
   if ((o.ruins || []).length) html += `<h4>Ruins and wonders · ${o.ruins.length}</h4><div class="refchips">${o.ruins.map(r => `<span class="chip">${esc(r.name)}${r.investigated ? '' : ' · not investigated'}</span>`).join('')}</div>`;
   // Everything at its location, as the game's overview panel shows it: the bases (at it or at the asteroids
   // around it), your ships there or working on it, and the other places of the location.
@@ -8574,6 +8637,13 @@ $('galBody').addEventListener('click', e => {
   }
   const sc = e.target.closest('[data-galshipcat]');
   if (sc) { toggleFilter(galShipCats, sc, 'galshipcat'); galShipCatsChanged(); return; }
+  const gm = e.target.closest('[data-gbmore]');
+  if (gm) {
+    const id = +gm.dataset.gbmore;
+    galBaseOpen.has(id) ? galBaseOpen.delete(id) : galBaseOpen.add(id);
+    galBodySig = ''; renderGalExplorer();
+    return;
+  }
   const bv = e.target.closest('[data-galbaseview]');
   if (bv) {
     galBaseView = bv.dataset.galbaseview;
@@ -8593,6 +8663,11 @@ $('galBody').addEventListener('click', e => {
   const clearSearch = () => { if ($('search').value) { $('search').value = ''; syncFilters(); } };
   if (orb) {
     const id = +orb.dataset.galorbrow, inSys = galSys && !galSys.missing && galSys.orbs.some(o => o.id === id);
+    // A star is its system: from the system's list it stays here (it used to open and come back a second later).
+    if (inSys && galSys.orbs.find(o => o.id === id)?.category === 'Star') {
+      if (galLoc.orb != null || galLoc.sys !== galSys.id) { clearSearch(); galGo({ sys: galSys.id }); }
+      return;
+    }
     clearSearch();
     galGo({ sys: inSys ? galSys.id : null, orb: id });
     return;

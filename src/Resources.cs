@@ -76,6 +76,12 @@ internal sealed class DepositRow
     public bool Queued { get; set; }
     public List<DepositResource> Resources { get; set; }
     /// <summary>
+    /// Someone else's colony is on it: "independent" (the galaxy's independent empire) or "empire" (another
+    /// empire's, named in ColonyEmpire). The empire cannot put a mining station there while it stays (Ehewosser, 2026-12-05).
+    /// </summary>
+    public string Colony { get; set; }
+    public string ColonyEmpire { get; set; }
+    /// <summary>
     /// Mining ships mining here right now (mission Mine/MineLoad on this orb): ships mine without a station,
     /// so the game still lists the place under New Mining Locations.
     /// </summary>
@@ -186,8 +192,12 @@ internal static class ResourcesView
             {
                 continue;
             }
+            var colony = minedByColony.Contains(orb.OrbId) ? null : Safe(() => orb.Colony);
+            bool independent = colony != null && Safe(() => colony.EmpireId == galaxy.GetIndependentEmpire()?.EmpireId);
             deposits.Add(new DepositRow
             {
+                Colony = colony == null ? null : independent ? "independent" : "empire",
+                ColonyEmpire = colony == null || independent ? null : Safe(() => galaxy.Empires.GetById(colony.EmpireId)?.Name),
                 OrbId = orb.OrbId,
                 Name = Safe(() => orb.Name),
                 Kind = orb.Category.ToString(),
