@@ -602,7 +602,7 @@
   .cmcard .pb > i { box-shadow: none; }
   .cmbonus { font-size: 13px; }
   .cmbonus small { display: block; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
-  .cmbuilds { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px; }
+  .cmbuilds { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px; }
   .cmbuilds .bcard { background: var(--panel-h); }
   .cmbuilds .bcard:hover { background: var(--hover); }
   @media (max-width: 620px) { .cmgame { grid-template-columns: minmax(0, 1fr); } }
@@ -610,11 +610,10 @@
   #resModalMeta .abtn { margin-left: 6px; }
   .cmcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
   .cmcols > div { display: flex; flex-direction: column; min-width: 0; }
-  .cmchars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .cmchars { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px; }
   .cmchars .diprow { background: var(--panel-h); padding: 6px 10px; }
   .cmchars .diprow:hover { background: var(--hover); }
   @media (max-width: 760px) { .cmcols { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 520px) { .cmchars { grid-template-columns: minmax(0, 1fr); } }
   .lchip b { font-weight: 500; }
   .lchip.st-short .rn { color: var(--bad); }
   .lchip.st-over .rn { color: var(--warn); }
@@ -3569,7 +3568,7 @@ function render() {
   $('buildCards').hidden = !cards;
   if (cards) {
     rowItems = shown;
-    $('buildCards').innerHTML = shown.map(buildCard).join('');
+    $('buildCards').innerHTML = shown.map((i, n) => buildCard(i, n)).join('');
     $('count').textContent = `${shown.length} of ${items.length}`;
     $('empty').hidden = shown.length > 0;
     $('empty').textContent = items.length ? 'Nothing matches the filters.' : 'Nothing under construction (or no game loaded).';
@@ -3622,15 +3621,19 @@ function roleCell(i) {
 // Construction as cards (Rows | Cards, kept in this browser; cards by default on a phone).
 let buildLayout = 'rows';
 try { buildLayout = localStorage.getItem('overview.buildLayout') || (innerWidth <= 760 ? 'cards' : 'rows'); } catch (e) { }
-/** One build as a card: state, name (and its site), progress, then role, design, work, who builds it and the queue. */
-function buildCard(i, n) {
+/**
+ * One build as a card: state, name (and its site), progress, then role, design, work, who builds it and the queue.
+ * here: on the builder's own page (the colony modal), so no "by" and no empty bar on a queued build.
+ */
+function buildCard(i, n, { here } = {}) {
   const pct = i.progress != null ? Math.round(Math.max(0, Math.min(1, i.progress)) * 100) : null;
-  const by = i.state === 'planned' ? 'waiting for a construction ship' : i.where ? `by ${esc(i.where)}` : '';
+  const by = i.state === 'planned' ? 'waiting for a construction ship' : i.where && !here ? `by ${esc(i.where)}` : '';
+  const bar = pct != null && !(here && pct === 0 && i.state === 'queued');
   const meta = [i.state === 'idle' ? '' : roleCell(i), i.design ? esc(i.design) : '', i.work && !['Construction', 'Build'].includes(i.work) ? esc(human(i.work)) : '', by, i.queue ? `queue #${i.queue}` : '']
     .filter(x => x && !/class="none"/.test(x)).join(' · ');
   return `<div class="bcard st-${esc(i.state)}" data-n="${n}" title="Go to ${esc(i.where || i.site || '')}">
     <div class="bchead"><span class="tag ${esc(i.state)}">${esc(STATE_LABEL[i.state] || i.state)}</span><span class="bname">${nameCell(i)}</span>${pct != null ? `<em>${pct}%</em>` : ''}</div>
-    ${pct != null ? `<span class="pb"><i style="width:${pct}%"></i></span>` : ''}
+    ${bar ? `<span class="pb"><i style="width:${pct}%"></i></span>` : ''}
     ${meta ? `<div class="bcmeta">${meta}</div>` : ''}
   </div>`;
 }
@@ -6680,9 +6683,9 @@ function openPlaceModal(orbId, item) {
 let colModalOrb = null, colModalBuilds = [];
 /**
  * A colony in a modal, after the game's colony panel: its card, the panel's two tables as the game lays them out
- * (repeating some of the card), the reasons behind its approval coloured as the game colours them, then its troops
- * and facilities as the game's tooltips list them, its characters (the Characters tab's cards) and what is being
- * built there (the Construction tab's cards).
+ * (repeating some of the card); then the reasons behind its approval, coloured as the game colours them, beside its
+ * troops and facilities as the game's tooltips list them; then, across the whole width, its characters (the
+ * Characters tab's cards) and what is being built there (the Construction tab's cards).
  */
 async function openColonyModal(c) {
   colModalOrb = c.orbId;
@@ -6767,8 +6770,8 @@ async function openColonyModal(c) {
   const charSec = chars.length ? sec(`Characters · ${chars.length}`, `<div class="cmchars">${chars.map(ch => chRowHtml(ch, false, true)).join('')}</div>`) : '';
   // A yard with nothing in it (idle, no name) is not something being built; facilities have their own list.
   colModalBuilds = builds.filter(i => i.whereType === 'orb' && i.whereId === c.orbId && i.category !== 'facility' && i.state !== 'idle' && (i.name || i.design));
-  const buildSec = colModalBuilds.length ? sec(`Being built here · ${colModalBuilds.length}`, `<div class="bcards cmbuilds">${colModalBuilds.map(buildCard).join('')}</div>`) : '';
-  $('resModalBody').innerHTML = `${card}${stats}<div class="cmcols"><div>${approvalSec}${facSec}</div><div>${troopSec}${charSec}${buildSec}</div></div>`;
+  const buildSec = colModalBuilds.length ? sec(`Being built here · ${colModalBuilds.length}`, `<div class="bcards cmbuilds">${colModalBuilds.map((i, n) => buildCard(i, n, { here: true })).join('')}</div>`) : '';
+  $('resModalBody').innerHTML = `${card}${stats}<div class="cmcols"><div>${approvalSec}</div><div>${troopSec}${facSec}</div></div>${charSec}${buildSec}`;
 }
 
 function searchRemote(q) {
