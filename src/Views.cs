@@ -930,7 +930,8 @@ internal static class Views
                 OrbId = orb.OrbId,
                 Race = Safe(() => colony.Population?.DominantRace?.Name),
                 Population = Safe(() => (long?)colony.Population?.TotalAmount),
-                MaxPopulation = colony.MaximumPopulation,
+                // The colony panel's "Max Pop." (Mooca: 6670M) is the planet's own, not Colony.MaximumPopulation (6,022M there).
+                MaxPopulation = Safe(() => orb.CalculateMaximumPopulation()) is long mp && mp > 0 ? mp : colony.MaximumPopulation,
                 Growth = Num(Safe(() => colony.CalculateGrowthRate(orb, empire))),
                 Development = Num(Safe(() => colony.DevelopmentLevel)),
                 Approval = Num(colony.EmpireApprovalRating),

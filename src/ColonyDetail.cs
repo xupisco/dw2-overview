@@ -59,8 +59,8 @@ internal static class ColonyDetail
             .ToList();
 
         // As the game's troop tooltip: type, attack, defense, readiness, upkeep, status. Troops of one name are one
-        // row (sums; readiness the lowest of them). Attack and defense are the factored strengths, with the raw ones
-        // logged to check against the tooltip (Mooca's 1st brigade: 126 / 189).
+        // row (sums; readiness the lowest of them). Attack and defense are the factored strengths (Mooca's 1st
+        // brigade: 126 / 189, as its tooltip; the raw ones are the same there).
         var troops = Copy(Safe(() => colony.Troops)).Where(t => t != null)
             .GroupBy(t => Safe(() => t.Name) ?? t.Type.ToString())
             .Select(g => new
@@ -71,8 +71,6 @@ internal static class ColonyDetail
                 count = g.Count(),
                 attack = Num(g.Sum(t => Safe(() => t.AttackStrengthFactored))),
                 defend = Num(g.Sum(t => Safe(() => t.DefendStrengthFactored))),
-                attackRaw = Num(g.Sum(t => t.AttackStrength)),
-                defendRaw = Num(g.Sum(t => t.DefendStrength)),
                 readiness = Num(g.Min(t => t.Readiness)),
                 maintenance = Num(g.Sum(t => t.MaintenanceCost)),
                 recruiting = g.Count(t => t.Recruiting) is int r and > 0 ? r : (int?)null,
@@ -108,36 +106,12 @@ internal static class ColonyDetail
             })
             .ToList();
 
-        // The panel's "Max Pop." (Mooca: 6670M) is not Colony.MaximumPopulation (6.0B there): candidates, logged.
-        var race = Safe(() => colony.Population?.DominantRace);
-        long maxResearch = Safe(() => race == null ? 0L : empire.Research.GetOrbMaximumPopulation(orb, race));
-        long maxRace = Safe(() => race == null ? 0L : race.GetOrbMaximumPopulation(orb));
-        long maxPopulation = maxResearch > 0 ? maxResearch : maxRace > 0 ? maxRace : colony.MaximumPopulation;
-        // Mooca (2026-12-05): field and research 6,022M, race 12,136M, the panel 6,670M. More candidates, until one matches.
-        var candidates = new Dictionary<string, double>
-        {
-            ["field"] = colony.MaximumPopulation,
-            ["research"] = maxResearch,
-            ["race"] = maxRace,
-            ["orb"] = Safe(() => orb.CalculateMaximumPopulation()),
-            ["orbQuality"] = Safe(() => orb.CalculateMaximumPopulation(orb.Quality)),
-            ["orbQualityRaw"] = Safe(() => orb.CalculateMaximumPopulation(orb.QualityRaw)),
-            ["quality"] = Safe(() => orb.Quality),
-            ["qualityRaw"] = Safe(() => orb.QualityRaw),
-            ["qualityBoost"] = colony.QualityBoost,
-            ["qualityBoostExtra"] = colony.QualityBoostExtra,
-            ["qualityReduction"] = colony.QualityReduction,
-        };
-        foreach (var p in Copy(Safe(() => colony.Population)).Where(p => p?.Race != null))
-        {
-            candidates["research:" + p.Race.Name] = Safe(() => empire.Research.GetOrbMaximumPopulation(orb, p.Race));
-            candidates["race:" + p.Race.Name] = Safe(() => p.Race.GetOrbMaximumPopulation(orb));
-        }
+        // The panel's "Max Pop." (Mooca, 2026-12-05: 6670M) is Orb.CalculateMaximumPopulation() (6,669,617,152), not
+        // Colony.MaximumPopulation (6,022M, the research's figure for the race) nor Race.GetOrbMaximumPopulation (12,136M).
+        long maxPopulation = Safe(() => orb.CalculateMaximumPopulation()) is long mp && mp > 0 ? mp : colony.MaximumPopulation;
 
         if (logged.Add(orb.OrbId))
         {
-            Log.Info($"Colony detail {Safe(() => orb.Name)}: max population candidates " + string.Join(", ", candidates.Select(c => $"{c.Key} {c.Value:0.###}")));
-            Log.Info($"Colony detail {Safe(() => orb.Name)}: troops " + string.Join(", ", troops.Select(t => $"{t.name} attack {t.attack}/{t.attackRaw} defend {t.defend}/{t.defendRaw} readiness {t.readiness}")));
             Log.Info($"Colony detail {Safe(() => orb.Name)}: revenue pre {pre:0} corruption {losses:0} after {afterCorruption:0} support {support:0} tax {taxRate:0.###} gross {gross:0} net {gross - support:0}; " +
                 $"CalculateAnnualTaxIncome {taxIncome:0} (support {taxIncomeSupport:0}); approval {approval:0.##} (field {colony.EmpireApprovalRating:0.##}), {reasons.Count} reasons: " +
                 string.Join(" | ", reasons.Select(r => $"{r.text} {r.value}")) +
@@ -151,7 +125,6 @@ internal static class ColonyDetail
             name = Safe(() => orb.Name),
             size = orb.Diameter,
             maxPopulation = maxPopulation > 0 ? maxPopulation : (long?)null,
-            maxPopulationCandidates = candidates,
             money = new
             {
                 revenue = Num(pre),

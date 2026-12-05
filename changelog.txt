@@ -34,9 +34,10 @@ Empire Overview - changelog
   the Construction tab's cards. "Go to … in the game" sits next to its
   title; the colony's name on its card still goes there too.
 - Colonies: population in millions, as the game writes it (3,477M of
-  6,670M). Resources on a colony's card as the standard resource pills,
-  coloured without a visit to Resources first and without a second
-  background behind the name.
+  6,670M), and the maximum is the colony panel's (it was lower).
+  Resources on a colony's card as the standard resource pills, coloured
+  without a visit to Resources first and without a second background
+  behind the name.
 - Characters: a spy's mission and its "(completed …)" date are no longer
   glued together.
 
