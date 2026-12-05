@@ -42,9 +42,9 @@ Empire Overview - changelog
   glued together.
 - Ships: Group is on its own line above the Everything view's filters, not
   in the bar shared by every view. In Bases the count being built comes
-  first, as the other views' summaries. Clear filters
-  works in every view and clears that view's filters; it no longer stays on
-  after a switch to a view without them.
+  first, as the other views' summaries. Clear filters works in every view
+  and clears that view's filters; it no longer stays on after a switch to a
+  view without them.
 - Ships, Exploration: Exploring and Idle chips, to show only those.
 
 0.9.1-beta (2026-12-03)
