@@ -1451,6 +1451,7 @@ window.OV_PT = {
   "Queue Base (Research Station)": "Construir Base (Estação de Pesquisa)",
   "Queue Base (Monitoring Station)": "Construir Base (Estação de Monitoramento)",
   "Queue Base (Resort Base)": "Construir Base (Base de Lazer)",
+  "From the game": "Do jogo",
   "Location bonus": "Bônus de localização",
   "Location bonuses": "Bônus de localização",
   "Colonization suitability": "Adequação à colonização",

@@ -16,6 +16,16 @@ internal static class MessageFilter
     /// <summary>The panel's presets, in its order (as the game's dropdown lists them).</summary>
     public static readonly string[] Presets = { "All Types", "Default", "Focussed", "Priority" };
 
+    /// <summary>
+    /// The presets as the panel names them, in the game's language: with a translation the panel says "Padrão", which
+    /// the English names never matched (the page then listed it twice). A name the game has no text for stays English.
+    /// </summary>
+    public static string[] PresetNames() => Presets.Select(p =>
+    {
+        string t = Safe(() => TextResolver.GetText(p));
+        return string.IsNullOrWhiteSpace(t) || t.StartsWith("KEY NOT FOUND", StringComparison.Ordinal) ? p : t;
+    }).ToArray();
+
     private static string lastLogged;
 
     /// <summary>The settings the panel works on (the game's own), else the game's.</summary>
@@ -57,7 +67,7 @@ internal static class MessageFilter
             Log.Info($"Message filter: preset '{Safe(() => DWRendererBase.MessageFilterPanel?.Presets?.Text)}', panel category {Safe(() => DWRendererBase.MessageFilterPanel?.Category.ToString())}, " +
                 $"{shown} of {log.Count} shown; per category {string.Join(", ", perCategory)}; MessageFiltersAll ({subTypes.Count}) {string.Join(",", subTypes)}");
         }
-        return new { preset, presets = Presets, shown, total = log.Count, subTypes };
+        return new { preset, presets = PresetNames(), shown, total = log.Count, subTypes };
     }
 
     /// <summary>Picks one of the panel's presets, as its dropdown does (on the game thread). False without the panel.</summary>

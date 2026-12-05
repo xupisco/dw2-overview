@@ -21,6 +21,9 @@ Empire Overview - changelog
   Codex's loading and error messages.
 - Codex: a component's and a hull's resources as the standard resource
   pills.
+- Messages: the game's filter presets keep the names the game gives them, so
+  with a translation the current one is no longer listed twice. The log's
+  filter button is shorter ("From the game").
 
 0.9.1-beta (2026-12-03)
 - Resource details: "Stored at", where the stock is now (colonies, mining
