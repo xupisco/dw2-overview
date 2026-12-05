@@ -24,6 +24,11 @@ Empire Overview - changelog
 - Messages: the game's filter presets keep the names the game gives them, so
   with a translation the current one is no longer listed twice. The log's
   filter button is shorter ("From the game").
+- Colonies: a click on a colony (card or row) opens it in a modal, after the
+  game's colony panel: its card with all its resources, the money from
+  revenue down to net taxes, the reasons behind its approval with their
+  weight, its troops, characters, facilities (with their bonuses) and what is
+  being built there. The colony's name still goes there in the game.
 
 0.9.1-beta (2026-12-03)
 - Resource details: "Stored at", where the stock is now (colonies, mining

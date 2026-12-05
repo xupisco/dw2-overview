@@ -191,6 +191,14 @@ internal static class Server
                     Send(response, 200, contentTypes[".json"], GalaxyView.SystemJson(sid, oid));
                     return;
                 }
+                case "/api/colony":
+                {
+                    // ?orb=<orb id of one of our colonies>: the colony modal's detail
+                    Snapshot.Touch();
+                    int cid = int.TryParse(request.QueryString["orb"], out int c) ? c : -1;
+                    Send(response, 200, contentTypes[".json"], ColonyDetail.Json(cid));
+                    return;
+                }
                 case "/api/probe/exploration":
                     Send(response, 200, contentTypes[".json"], ExplorationProbe.Json(request.QueryString["system"]));
                     return;

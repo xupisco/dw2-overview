@@ -571,6 +571,19 @@
   /* Lighter than the track, so it shows on a hovered card or row too (both use --hover) */
   .lchip[data-res]:hover, .lchip[data-resname]:hover { background: color-mix(in srgb, var(--tx) 18%, transparent); }
   #resModalBody .plgo { margin-top: 16px; }
+  /* The colony modal: its card as on the Colonies tab (not a button here), then label / value lists */
+  .colcard.inmodal { cursor: default; padding: 0 0 4px; background: none; box-shadow: none; }
+  .colcard.inmodal:hover { background: none; }
+  .cmkv, .cmreasons { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 14px; font-size: 13px; }
+  .cmkv b, .cmreasons b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cmkv b.net { color: var(--ok); }
+  .cmkv b.down, .cmreasons b.down { color: var(--bad); }
+  .cmreasons b.up { color: var(--ok); }
+  .cmreasons b.mut { color: var(--mut); font-weight: 500; }
+  .cmkv em, .cmreasons em, .cmfacs em { font-style: normal; color: var(--mut); font-size: 12px; }
+  .cmfacs { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .cmfacs b { font-weight: 600; }
+  .cmfacs small { display: block; color: var(--mut); font-size: 12px; }
   .lchip b { font-weight: 500; }
   .lchip.st-short .rn { color: var(--bad); }
   .lchip.st-over .rn { color: var(--warn); }
@@ -2731,7 +2744,7 @@ function renderOther() {
   $('tab-other').hidden = cards;
   $('colCards').hidden = !cards;
   document.querySelectorAll('#colview button').forEach(b => b.classList.toggle('on', b.dataset.view === colView));
-  if (cards) $('colCards').innerHTML = rows.map(colonyCard).join('') || `<div class="empty">${other.rows.length ? 'Nothing matches the search.' : 'No colonies (or no game loaded).'}</div>`;
+  if (cards) $('colCards').innerHTML = rows.map((c, n) => colonyCard(c, n)).join('') || `<div class="empty">${other.rows.length ? 'Nothing matches the search.' : 'No colonies (or no game loaded).'}</div>`;
   $('count').textContent = `${rows.length} of ${other.rows.length}` + (tab === 'research' && other.concurrent ? ` · ${other.concurrent} at once` : '');
   $('oempty').hidden = rows.length > 0;
   $('oempty').textContent = other.rows.length ? 'Nothing matches the search.' : 'Nothing to show (or no game loaded).';
@@ -2815,7 +2828,8 @@ function colEventChip(e, colony) {
   return `<span class="cev${e.bad ? ' bad' : ' good'}" title="${esc(colEventTip(e, colony))}">${esc(e.name)}${e.yearsLeft != null ? ` <em>${e.yearsLeft < 1 ? Math.max(1, Math.round(e.yearsLeft * 12)) + ' mo' : e.yearsLeft.toFixed(1) + ' yr'}</em>` : ''}</span>`;
 }
 
-function colonyCard(c, n) {
+/** A colony's card: on the Colonies tab (n = its index there, a click opens its modal) or on top of the modal (inModal: all its resources, no click). */
+function colonyCard(c, n, inModal) {
   const attacked = (c.attackers || 0) > 0 || (c.invaders || 0) > 0;
   const trouble = c.rebelling || attacked ? 'ctrouble-bad' : (c.approval != null && c.approval < 0) || (c.unrest || 0) > 0 || colEventBad(c).length ? 'ctrouble-warn' : '';
   const apColor = c.rebelling || c.approval < 0 ? 'var(--bad)' : c.approval < 3 ? 'var(--warn)' : 'var(--ok)';
@@ -2834,13 +2848,13 @@ function colonyCard(c, n) {
     c.unrest ? `<span class="mk-warn">Unrest ${fmt.num(c.unrest)}</span>` : '',
     c.autoTax ? 'auto tax' : '',
   ].filter(Boolean).join(' · ');
-  return `<div class="colcard ${trouble}" data-n="${n}" title="${esc(goTip(c.name))}">
-    <div class="cchead">${planetSvg(c)}<span class="cname"><b>${esc(c.name)}</b><small>${place}</small></span>
+  return `<div class="colcard ${trouble}${inModal ? ' inmodal' : ''}"${inModal ? '' : ` data-n="${n}" title="${esc(c.name)}: colony details"`}>
+    <div class="cchead">${planetSvg(c)}<span class="cname"><b><a href="#" class="go" data-orb="${c.orbId}" title="Go to ${esc(c.name)} in the game">${esc(c.name)}</a></b><small>${place}</small></span>
       <span class="cflags">${pinBtn('colony', c.orbId, c.name)}${c.rebelling ? '<span class="flag">REBELLING</span>' : ''}${attacked ? `<span class="flag">UNDER ATTACK${c.invaders ? ' · invaded' : ''}</span>` : ''}</span></div>
     <div class="ccpop"><span><b>${fmt.big(c.population) ?? '–'}</b>${c.maxPopulation ? `<em>of ${fmt.big(c.maxPopulation)}</em>` : ''}${growth != null ? `<em class="grow${growth < 0 ? ' neg' : ''}">${growth >= 0 ? '+' : ''}${(growth * 100).toFixed(1)}%/yr</em>` : ''}<em class="races">${races}</em></span><i class="pb"><i style="width:${popPct}%"></i></i></div>
     <div class="cckpis">${kpi('Development', fmt.pct(c.development))}${kpi('Corruption', fmt.pct(c.corruption), c.corruption > 0.3 ? 'var(--warn)' : '')}${kpi('Tax', c.revenue != null ? `${fmt.big(Math.round(c.revenue))} @ ${fmt.pct(c.taxRate)}` : fmt.pct(c.taxRate))}${kpi('Approval', fmt.int(c.approval), apColor)}</div>
     ${(c.events || []).length ? `<div class="ccevents">${c.events.map(e => colEventChip(e, c.name)).join('')}</div>` : ''}
-    ${(c.resources || []).length ? `<div class="ccres">${c.resources.slice(0, 6).map(r => `<span>${esc(r.name)} <b>${r.abundance}%</b></span>`).join('')}</div>` : ''}
+    ${(c.resources || []).length ? `<div class="ccres">${c.resources.slice(0, inModal ? undefined : 6).map(r => `<span>${esc(r.name)} <b>${r.abundance}%</b></span>`).join('')}</div>` : ''}
     ${quiet ? `<div class="ccmeta">${quiet}</div>` : ''}
   </div>`;
 }
@@ -2848,9 +2862,10 @@ $('colCards').addEventListener('click', e => {
   const card = e.target.closest('.colcard');
   const c = card && otherShown[+card.dataset.n];
   if (!c) return;
-  goTo('orb', c.orbId);
-  card.classList.add('flash');
-  setTimeout(() => card.classList.remove('flash'), 400);
+  const name = e.target.closest('[data-orb]');
+  if (name) { e.preventDefault(); goTo('orb', c.orbId); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 400); return; }
+  if (e.target.closest('a, button, [data-galsys], [data-galorb], [data-refname], [data-res], [data-resname]')) return;
+  openColonyModal(c);
 });
 $('colview').addEventListener('click', e => {
   const b = e.target.closest('[data-view]');
@@ -4234,7 +4249,7 @@ $('orows').addEventListener('click', e => {
   const answer = e.target.closest('[data-answer]');
   if (answer) { answerSuggestion(row.key, answer.dataset.answer === 'accept'); return; }
   const tgt = e.target.closest('[data-tt]');
-  if (tab === 'colonies') goTo('orb', row.orbId);
+  if (tab === 'colonies') openColonyModal(row);
   else if (tab === 'research') openResearch(row.id);
   else if (tab === 'messages') openMessage(row);
   else if (tab === 'ships' && tgt) goTo(tgt.dataset.tt, +tgt.dataset.tid);
@@ -6609,6 +6624,61 @@ function openPlaceModal(orbId, item) {
     ${d ? `<div class="lres">${depChips(d, byId)}</div>` : '<div class="none">No resources known here (not explored, or none).</div>'}
     <div class="plgo"><button type="button" class="abtn" data-galorb="${orbId}" title="Its folder in the Galaxy tab: who holds it, its bases, the rest of its system">Open in Galaxy</button> <button type="button" class="abtn" data-orb="${orbId}">Go to ${esc(name)} in the game ›</button></div>`;
   $('resModal').hidden = false;
+}
+
+/**
+ * One of our colonies, after the game's colony panel: its card on top, then the money (revenue down to net taxes),
+ * why its people approve or not (the game's reasons, with their weight), its troops, characters, facilities and
+ * what is being built there. The detail comes from /api/colony when the modal opens; the card from the list.
+ */
+let colModalOrb = null;
+async function openColonyModal(c) {
+  colModalOrb = c.orbId;
+  $('resModalMeta').textContent = 'Colony';
+  $('resModalBody').innerHTML = `${colonyCard(c, 0, true)}<div class="none">Loading…</div>`;
+  $('resModal').hidden = false;
+  let d, builds = [];
+  try {
+    [d, builds] = await Promise.all([getJson('/api/colony?orb=' + c.orbId), getJson('/api/construction').then(x => x.items || []).catch(() => [])]);
+  } catch (e) { d = null; }
+  if (colModalOrb !== c.orbId || $('resModal').hidden) return;
+  const whole = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
+  const signed = v => v == null ? '' : `${v > 0 ? '+' : ''}${Math.abs(v) >= 10 || Number.isInteger(v) ? Math.round(v) : v.toFixed(1)}`;
+  const tone = v => v > 0 ? 'up' : v < 0 ? 'down' : 'mut';
+  let html = colonyCard(c, 0, true);
+  if (!d || !d.loaded || d.missing) {
+    html += `<div class="none">${d?.missing ? 'This colony is no longer ours.' : 'The game did not answer (paused on a menu, or loading).'}</div>`;
+  } else {
+    const m = d.money || {};
+    const row = (label, value, cls, tip) => `<span${tip ? ` title="${esc(tip)}"` : ''}>${label}</span><b class="${cls || ''}">${value}</b>`;
+    html += `<div class="rexp"><h4>Colony</h4><div class="cmkv">
+      ${row('Size', whole(d.size))}
+      ${row('Revenue', whole(m.revenue))}
+      ${row('Corruption', `-${whole(m.corruption)}${m.revenue ? ` (${(m.corruption / m.revenue * 100).toFixed(1)}%)` : ''}`, 'down')}
+      ${row('Base Revenue', whole(m.baseRevenue), '', 'Revenue less corruption')}
+      ${row('Gross Taxes', `${whole(m.grossTaxes)} <em>@ ${fmt.pct(m.taxRate)}</em>`, '', 'Base revenue times the tax rate')}
+      ${row('Support Costs', `-${whole(m.supportCosts)}`, 'down')}
+      ${row('Net Taxes', whole(m.netTaxes), 'net')}
+    </div></div>`;
+    const reasons = d.reasons || [];
+    html += `<div class="rexp"><h4>Approval ${signed(d.approval ?? c.approval)}</h4>${reasons.length
+      ? `<div class="cmreasons">${reasons.map(r => `<span>${esc(r.text)}</span><b class="${tone(r.value)}">${signed(r.value)}</b>`).join('')}</div>`
+      : '<div class="none">The game gives no reasons.</div>'}</div>`;
+    const troops = d.troops || [];
+    const chars = d.characters || [];
+    html += `<div class="rexp"><h4>Troops · ${troops.reduce((s, t) => s + t.count, 0)}</h4>${troops.length
+      ? `<div class="cmreasons">${troops.map(t => `<span>${esc(t.name)} <em>×${t.count}${t.recruiting ? ` · ${t.recruiting} recruiting` : ''}</em></span><b class="mut" title="Attack / defense, all of them">${whole(t.attack)} / ${whole(t.defend)}</b>`).join('')}</div>`
+      : '<div class="none">No troops.</div>'}</div>`;
+    if (chars.length) html += `<div class="rexp"><h4>Characters · ${chars.length}</h4><div class="cmreasons">${chars.map(ch => `<span><a href="#" class="go" data-chgo="${ch.id}" title="Open in the Characters tab">${esc(ch.name)}</a></span><b class="mut">${esc(ch.roleText || human(ch.role))}</b>`).join('')}</div></div>`;
+    const facs = d.facilities || [];
+    html += `<div class="rexp"><h4>Facilities · ${facs.length}</h4>${facs.length
+      ? `<div class="cmfacs">${facs.map(f => `<div><b>${esc(f.name)}</b>${f.progress != null ? ` <em>building, ${fmt.pct(f.progress)}</em>` : ''}${f.bonuses ? `<small>${f.bonuses.map(esc).join(' · ')}</small>` : ''}</div>`).join('')}</div>`
+      : '<div class="none">No facilities.</div>'}</div>`;
+    const here = builds.filter(i => i.whereType === 'orb' && i.whereId === c.orbId && i.category !== 'facility');
+    if (here.length) html += `<div class="rexp"><h4>Being built here · ${here.length}</h4><div class="cmreasons">${here.map(i => `<span>${esc(i.name || i.design || '?')}${i.roleName ? ` <em>${esc(i.roleName)}</em>` : ''}</span><b class="mut">${i.progress != null ? fmt.pct(i.progress) : esc(human(i.state || ''))}</b>`).join('')}</div></div>`;
+  }
+  html += `<div class="plgo"><button type="button" class="abtn" data-orb="${c.orbId}">Go to ${esc(c.name)} in the game ›</button></div>`;
+  $('resModalBody').innerHTML = html;
 }
 
 function searchRemote(q) {
@@ -10131,6 +10201,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-chgo]');
   if (!a) return;
   e.preventDefault(); e.stopPropagation();
+  $('resModal').hidden = true;   // from the colony modal
   chSel = +a.dataset.chgo; chRole = 'all'; chSig = ''; setTab('characters');
 }, true);
 

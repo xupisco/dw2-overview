@@ -1809,7 +1809,21 @@ window.OV_PT = {
   "Mined by ships, no station": "Minerado por naves, sem estação",
   "Station being built": "Estação em construção",
   "Stored at": "Guardado em",
-  "Known deposits, not mined": "Depósitos conhecidos, não minerados"
+  "Known deposits, not mined": "Depósitos conhecidos, não minerados",
+  "Revenue": "Receita",
+  "Base Revenue": "Receita Base",
+  "Gross Taxes": "Impostos Brutos",
+  "Support Costs": "Custos de Suporte",
+  "Net Taxes": "Impostos Líquidos",
+  "Revenue less corruption": "Receita menos a corrupção",
+  "Base revenue times the tax rate": "Receita base vezes a taxa de impostos",
+  "This colony is no longer ours.": "Esta colônia não é mais nossa.",
+  "The game did not answer (paused on a menu, or loading).": "O jogo não respondeu (pausado num menu, ou carregando).",
+  "The game gives no reasons.": "O jogo não dá motivos.",
+  "No troops.": "Nenhuma tropa.",
+  "No facilities.": "Nenhuma instalação.",
+  "Attack / defense, all of them": "Ataque / defesa, de todas",
+  "Open in the Characters tab": "Abrir na aba Personagens"
  },
  "patterns": [
   [
@@ -3877,6 +3891,34 @@ window.OV_PT = {
    "$1 · ShadowNet$2"
   ],
   [
+   "Characters · (\\d+)",
+   "Personagens · $1"
+  ],
+  [
+   "Facilities · (\\d+)",
+   "Instalações · $1"
+  ],
+  [
+   "Being built here · (\\d+)",
+   "Em construção aqui · $1"
+  ],
+  [
+   "×(\\d+) · (\\d+) recruiting",
+   "×$1 · $2 recrutando"
+  ],
+  [
+   "building, (\\d+%)",
+   "em construção, $1"
+  ],
+  [
+   "(.+): colony details",
+   "$1: detalhes da colônia"
+  ],
+  [
+   "Go to (.+) in the game",
+   "Ir para $1 no jogo"
+  ],
+  [
    "(\\d+) stations · ([\\d.,]+) research",
    "$1 estações · $2 de pesquisa"
   ],
@@ -4831,6 +4873,10 @@ window.OV_PT = {
   [
    "([^·]+) · Story( ·)?",
    "$1 · História$2"
+  ],
+  [
+   "Troops · (\\d+)",
+   "Tropas · $1"
   ],
   [
    "until ([\\d.]+)",
