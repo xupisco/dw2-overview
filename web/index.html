@@ -4875,10 +4875,11 @@ function renderBaseView() {
   const q = $('search').value.trim().toLowerCase();
   const lit = k => !baseTypeFilter.size || baseTypeFilter.has(k);
   const building = all.filter(s => s.progress != null).length;
-  $('shipStatus').innerHTML = `<div class="slegend sline">${BASE_TYPES.map(t => {
+  // The summary first, as in the other views, then the chips.
+  $('shipStatus').innerHTML = `<div class="slegend sline">${building ? `<span class="fsum">${building} being built</span><span class="lsep"></span>` : ''}${BASE_TYPES.map(t => {
     const n = all.filter(s => baseType(s) === t.k).length;
     return n ? `<button type="button" data-btype="${t.k}" class="${lit(t.k) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all; right click: all but this">${icon(t.icon, 12)}${esc(t.label)} <em>${n}</em></button>` : '';
-  }).join('')}${building ? `<span class="lsep"></span><span class="fsum">${building} being built</span>` : ''}<span class="lsep"></span><button type="button" class="foldall" data-foldall></button></div>`;
+  }).join('')}<span class="lsep"></span><button type="button" class="foldall" data-foldall></button></div>`;
 
   const rows = all.filter(s => lit(baseType(s)) && shipMatches(s, q));
   const groups = new Map();
