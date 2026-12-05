@@ -1448,6 +1448,11 @@
   .sbar > i { display: block; height: 100%; }
   .sbar.mini { width: 150px; height: 3px; margin-left: auto; }
   .slegend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .sgroupline { align-items: center; }
+  .sstatus .seg { background: var(--track); }
+  .sstatus .seg button { height: 26px; border: 0; background: transparent; color: var(--mut); padding: 0 10px; font-size: 12px; cursor: pointer; }
+  .sstatus .seg button:hover { color: var(--tx); }
+  .sstatus .seg button.on { background: var(--acc-d); color: var(--acc); }
   .slegend button { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 2px 4px; cursor: pointer; color: var(--tx); font-size: 12px; }
   .slegend button i { width: 8px; height: 8px; display: inline-block; }
   .slegend button em { font-style: normal; color: var(--mut); }
@@ -2387,9 +2392,6 @@
   </span>
   <span id="sfilters" class="group" hidden>
     <span id="smode" class="seg" title="What to look at"><span class="seglbl">View</span><button type="button" data-mode="fleets">Military</button><button type="button" data-mode="work">Work</button><button type="button" data-mode="explore">Exploration</button><button type="button" data-mode="bases">Bases</button><button type="button" data-mode="all">Everything</button></span>
-    <span id="sgroupby" class="seg" title="Group the ships by"><span class="seglbl">Group</span>
-      <button type="button" data-by="role">Role</button><button type="button" data-by="mission">Mission</button><button type="button" data-by="system">System</button><button type="button" data-by="fleet">Fleet</button><button type="button" data-by="flat">Flat</button>
-    </span>
     <span id="ssort" class="seg" title="Order inside each group; click the chosen one again to reverse it"></span>
     <span id="sview" class="seg" title="Table or cards"><button type="button" data-view="rows">Table</button><button type="button" data-view="cards">Cards</button></span>
   </span>
@@ -2674,8 +2676,13 @@ function syncFilters() {
   mark($('rstate'), tab === 'research' && $('rstate').value !== 'queue');
   mark($('mprio'), tab === 'messages' && $('mprio').value !== '0');
   document.querySelectorAll('#gfilters select').forEach(el => mark(el, el.value !== ''));
-  const chips = (tab === 'ships' && (shipBucketFilter.size || shipRoleFilter.size)) || (tab === 'resources' && (resSupply || resTypeFilter.size || resAvailFilter.size || resStockFilter)) || (tab === 'reference' && refKind !== 'all');
+  const chips = (tab === 'ships' && shipViewFilters().some(f => f.size)) || (tab === 'resources' && (resSupply || resTypeFilter.size || resAvailFilter.size || resStockFilter)) || (tab === 'reference' && refKind !== 'all');
   $('clearFilters').hidden = !(marks.length || chips || (tab === 'construction' && buildChips));
+}
+/** The chip filters of the ship view on screen: Military its roles, Work its categories, Bases its types, Everything both rows. */
+function shipViewFilters() {
+  return shipMode === 'fleets' ? [shipFleetRoleFilter] : shipMode === 'work' ? [workCatFilter] : shipMode === 'bases' ? [baseTypeFilter]
+    : shipMode === 'all' ? [shipBucketFilter, shipRoleFilter] : [];
 }
 function clearFilters() {
   $('search').value = '';
@@ -2684,7 +2691,7 @@ function clearFilters() {
   if (tab === 'messages') $('mprio').value = '0';
   filterValues[tab] = {};
   document.querySelectorAll('#gfilters select').forEach(el => { el.value = ''; });
-  if (tab === 'ships') { shipBucketFilter.clear(); shipRoleFilter.clear(); }
+  if (tab === 'ships') shipViewFilters().forEach(f => f.clear());
   if (tab === 'resources') { resSupply = null; resTypeFilter.clear(); resAvailFilter.clear(); resStockFilter = false; }
   if (tab === 'reference') setRefKind('all');
   renderOther();
@@ -4370,6 +4377,8 @@ const CATEGORY_ICON = {
 const icon = (cat, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${CATEGORY_ICON[cat] || CATEGORY_ICON.Other}</svg>`;
 
 let shipGroupBy = 'role';
+/** The Everything view's groupings, on their own line under its chips. */
+const SHIP_GROUPINGS = [['role', 'Role'], ['mission', 'Mission'], ['system', 'System'], ['fleet', 'Fleet'], ['flat', 'Flat']];
 try { shipGroupBy = localStorage.getItem('overview.shipGroupBy') || 'role'; } catch (e) { }
 const shipBucketFilter = new Set();     // empty = all buckets
 const shipRoleFilter = new Set();       // empty = all roles; click one: only it; click another: both
@@ -4475,7 +4484,6 @@ try { shipSort = JSON.parse(localStorage.getItem('overview.shipSort') || 'null')
 function renderShips() {
   refreshResKnow();   // cargo pills colour their names by the production mark
   setTimeout(syncFilters, 0);
-  $('sgroupby').hidden = shipMode !== 'all';
   $('ssort').hidden = shipMode === 'bases';
   $('sview').hidden = shipMode === 'bases';
   document.querySelectorAll('#smode button').forEach(b => b.classList.toggle('on', b.dataset.mode === shipMode));
@@ -4503,7 +4511,9 @@ function renderShips() {
   }).join('')}<span class="lsep"></span>${roles.map(c => {
     const n = all.filter(s => shipCategory(s) === c).length;
     return `<button type="button" data-role="${esc(c)}" class="${lit(shipRoleFilter, c) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all; right click: all but this">${icon(c, 12)}${esc(c)} <em>${n}</em></button>`;
-  }).join('')}${shipGroupBy !== 'flat' ? '<span class="lsep"></span><button type="button" class="foldall" data-foldall></button>' : ''}</div>`;
+  }).join('')}</div>
+    <div class="slegend sline sgroupline"><span class="seg" title="Group the ships by"><span class="seglbl">Group</span>${SHIP_GROUPINGS.map(([k, label]) =>
+      `<button type="button" data-by="${k}" class="${k === shipGroupBy ? 'on' : ''}">${label}</button>`).join('')}</span>${shipGroupBy !== 'flat' ? '<span class="lsep"></span><button type="button" class="foldall" data-foldall></button>' : ''}</div>`;
 
   // Groups
   const keyOf = s => shipGroupBy === 'role' ? shipCategory(s) : shipGroupBy === 'mission' ? shipBucket(s) : shipGroupBy === 'system' ? (s.system || '—') : shipGroupBy === 'fleet' ? (s.fleet || NO_FLEET) : 'all';
@@ -4559,7 +4569,6 @@ function renderShips() {
   html += abandonedGroup(q);
   $('shipList').innerHTML = html || `<div class="empty">${all.length ? 'Nothing matches the filters.' : 'No ships (or no game loaded).'}</div>`;
   $('count').textContent = `${rows.length} of ${all.length}`;
-  document.querySelectorAll('#sgroupby button').forEach(b => b.classList.toggle('on', b.dataset.by === shipGroupBy));
   document.querySelectorAll('#sview button').forEach(b => b.classList.toggle('on', b.dataset.view === shipView));
   $('ssort').innerHTML = orderButtons(SHIP_ORDERS, shipSort);
   syncFoldAll();
@@ -4968,6 +4977,13 @@ document.addEventListener('contextmenu', e => {
   }
 });
 $('shipStatus').addEventListener('click', e => {
+  const by = e.target.closest('[data-by]');
+  if (by) {
+    shipGroupBy = by.dataset.by;
+    try { localStorage.setItem('overview.shipGroupBy', shipGroupBy); } catch (er) { }
+    renderShips();
+    return;
+  }
   const f = e.target.closest('[data-foldall]');
   if (f) {
     for (const k of shipFoldKeys) setFolded(k, f.dataset.foldall !== 'open');
@@ -5010,13 +5026,6 @@ $('smode').addEventListener('click', e => {
   const b = e.target.closest('[data-mode]');
   if (!b) return;
   shipMode = shipModeChosen = b.dataset.mode;
-  renderShips();
-});
-$('sgroupby').addEventListener('click', e => {
-  const b = e.target.closest('[data-by]');
-  if (!b) return;
-  shipGroupBy = b.dataset.by;
-  try { localStorage.setItem('overview.shipGroupBy', shipGroupBy); } catch (er) { }
   renderShips();
 });
 $('shipList').addEventListener('click', e => {

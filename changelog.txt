@@ -40,6 +40,10 @@ Empire Overview - changelog
   behind the name.
 - Characters: a spy's mission and its "(completed …)" date are no longer
   glued together.
+- Ships: Group is on its own line under the Everything view's filters, with
+  collapse all beside it, not in the bar shared by every view. Clear filters
+  works in every view and clears that view's filters; it no longer stays on
+  after a switch to a view without them.
 
 0.9.1-beta (2026-12-03)
 - Resource details: "Stored at", where the stock is now (colonies, mining
