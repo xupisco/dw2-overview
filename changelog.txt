@@ -25,14 +25,20 @@ Empire Overview - changelog
   with a translation the current one is no longer listed twice. The log's
   filter button is shorter ("From the game").
 - Colonies: a click on a colony (card or row) opens it in a modal, after the
-  game's colony panel: its card with all its resources, the money from
-  revenue down to net taxes, the reasons behind its approval with their
-  weight, its troops, its characters as cards (a click opens them in the
-  Characters tab), facilities (with their bonuses) and what is being built
-  there. "Go to … in the game" sits next to its title; the colony's name on
-  its card still goes there too.
+  game's colony panel: its card with all its resources, the panel's two
+  tables as the game lays them out (size to approval and tax, revenue down
+  to net taxes), the reasons behind its approval in the game's colours, its
+  troops and facilities with what the game's tooltips show (strength,
+  readiness, upkeep; bombard and invasion resistance, location bonus), its
+  characters as the Characters tab's cards and what is being built there as
+  the Construction tab's cards. "Go to … in the game" sits next to its
+  title; the colony's name on its card still goes there too.
 - Colonies: population in millions, as the game writes it (3,477M of
-  6,670M). Resources on a colony's card as the standard resource pills.
+  6,670M). Resources on a colony's card as the standard resource pills,
+  coloured without a visit to Resources first and without a second
+  background behind the name.
+- Characters: a spy's mission and its "(completed …)" date are no longer
+  glued together.
 
 0.9.1-beta (2026-12-03)
 - Resource details: "Stored at", where the stock is now (colonies, mining

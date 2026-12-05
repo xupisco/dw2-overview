@@ -574,16 +574,38 @@
   /* The colony modal: its card as on the Colonies tab (not a button here), then label / value lists */
   .colcard.inmodal { cursor: default; padding: 0 0 4px; background: none; box-shadow: none; }
   .colcard.inmodal:hover { background: none; }
-  .cmkv, .cmreasons { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 14px; font-size: 13px; }
-  .cmkv b, .cmreasons b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .cmkv b.net { color: var(--ok); }
-  .cmkv b.down, .cmreasons b.down { color: var(--bad); }
-  .cmreasons b.up { color: var(--ok); }
-  .cmreasons b.mut { color: var(--mut); font-weight: 500; }
-  .cmkv em, .cmreasons em, .cmfacs em { font-style: normal; color: var(--mut); font-size: 12px; }
-  .cmfacs { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
-  .cmfacs b { font-weight: 600; }
-  .cmfacs small { display: block; color: var(--mut); font-size: 12px; }
+  /* The game panel's two tables: label on the right of its cell, the value beside it */
+  .cmgame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 12px; margin: 2px 0 6px; }
+  .cmstat { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 14px; }
+  .cmstat th, .cmstat td { padding: 4px 12px; background: var(--panel-h); }
+  .cmstat th { text-align: right; font-weight: 400; color: var(--mut); width: 55%; white-space: nowrap; }
+  .cmstat td { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cmstat td.up { color: var(--ok); }
+  .cmstat td.down { color: var(--bad); }
+  /* Approval reasons coloured as the game colours them (green for, red against) */
+  .cmreasons { display: flex; flex-direction: column; font-size: 13px; }
+  .cmreasons > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 3px 8px; }
+  .cmreasons > div:hover { background: var(--hover); }
+  .cmreasons b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cmreasons .up { color: var(--ok); }
+  .cmreasons .down { color: var(--bad); }
+  .cmreasons .mut { color: var(--mut); }
+  /* Troops and facilities, as the game's tooltips list them */
+  .cmcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px; }
+  .cmcard { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--panel-h); min-width: 0; }
+  .cmchead { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .cmchead b { flex: 1; min-width: 0; font-weight: 600; }
+  .cmchead em { font-style: normal; color: var(--mut); font-size: 12px; }
+  .cmcard .bcmeta { color: var(--mut); font-size: 12px; margin-top: -4px; }
+  .cmcard .rcnums { gap: 6px 18px; flex-wrap: wrap; }
+  .cmcard .pb { height: 3px; }
+  .cmcard .pb > i { box-shadow: none; }
+  .cmbonus { font-size: 13px; }
+  .cmbonus small { display: block; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
+  .cmbuilds { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px; }
+  .cmbuilds .bcard { background: var(--panel-h); }
+  .cmbuilds .bcard:hover { background: var(--hover); }
+  @media (max-width: 620px) { .cmgame { grid-template-columns: minmax(0, 1fr); } }
   #resModal.colony .mbox { width: min(940px, calc(100% - 32px)); }
   #resModalMeta .abtn { margin-left: 6px; }
   .cmcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
@@ -1459,8 +1481,6 @@
   .colcard .cckpis small { font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
   .colcard .cckpis b { font: 600 16px var(--cond); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .colcard .ccres { display: flex; flex-wrap: wrap; gap: 4px; }
-  .colcard .ccres span { font-size: 12px; background: var(--track); padding: 1px 6px; }
-  .colcard .ccres span b { font-weight: 500; }
   .colcard .ccevents { display: flex; flex-wrap: wrap; gap: 4px; }
   .cev { font-size: 12px; padding: 1px 7px; cursor: help; }
   .cev.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
@@ -2755,6 +2775,7 @@ function renderOther() {
   $('tab-other').hidden = cards;
   $('colCards').hidden = !cards;
   document.querySelectorAll('#colview button').forEach(b => b.classList.toggle('on', b.dataset.view === colView));
+  if (cards) refreshResKnow();   // the pills' colours, as on New colonies
   if (cards) $('colCards').innerHTML = rows.map((c, n) => colonyCard(c, n)).join('') || `<div class="empty">${other.rows.length ? 'Nothing matches the search.' : 'No colonies (or no game loaded).'}</div>`;
   $('count').textContent = `${rows.length} of ${other.rows.length}` + (tab === 'research' && other.concurrent ? ` · ${other.concurrent} at once` : '');
   $('oempty').hidden = rows.length > 0;
@@ -3692,6 +3713,7 @@ async function refreshResKnow() {
     if (sig() === before) return;
     if (tab === 'construction') render();
     else if (tab === 'colonies' && colTab === 'new') renderNewColonies();
+    else if (tab === 'colonies' && colView === 'cards') renderOther();
     else if (tab === 'research') { rvSig = ''; renderResearch(); }
   } catch (e) { }
 }
@@ -5904,6 +5926,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('rvPath
 $('resModal').addEventListener('mousedown', e => { if (e.target.id === 'resModal') closeResourceModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('resModal').hidden) closeResourceModal(); });
 $('resModalBody').addEventListener('click', e => {
+  const bc = e.target.closest('.cmbuilds .bcard');
+  if (bc) {
+    e.preventDefault();
+    const sh = e.target.closest('[data-ship]'), st = e.target.closest('[data-orb]'), it = colModalBuilds[+bc.dataset.n];
+    if (sh) goTo('ship', +sh.dataset.ship);
+    else if (st) goTo('orb', +st.dataset.orb);
+    else if (it) goTo(it.whereType, it.whereId);
+    return;
+  }
   const mm = e.target.closest('[data-rmm]');
   if (mm) { rmMeasure = mm.dataset.rmm; try { localStorage.setItem('overview.rmMeasure', rmMeasure); } catch (er) { } drawResourceChart(); return; }
   const tb = e.target.closest('[data-trend]');
@@ -6646,9 +6677,16 @@ function openPlaceModal(orbId, item) {
  * why its people approve or not (the game's reasons, with their weight), its troops, characters, facilities and
  * what is being built there. The detail comes from /api/colony when the modal opens; the card from the list.
  */
-let colModalOrb = null;
+let colModalOrb = null, colModalBuilds = [];
+/**
+ * A colony in a modal, after the game's colony panel: its card, the panel's two tables as the game lays them out
+ * (repeating some of the card), the reasons behind its approval coloured as the game colours them, then its troops
+ * and facilities as the game's tooltips list them, its characters (the Characters tab's cards) and what is being
+ * built there (the Construction tab's cards).
+ */
 async function openColonyModal(c) {
   colModalOrb = c.orbId;
+  colModalBuilds = [];
   $('resModalMeta').innerHTML = `<span>Colony</span><button type="button" class="abtn" data-orb="${c.orbId}">Go to ${esc(c.name)} in the game ›</button>`;
   $('resModal').classList.add('colony');
   $('resModalBody').innerHTML = `${colonyCard(c, 0, true)}<div class="none">Loading…</div>`;
@@ -6659,6 +6697,7 @@ async function openColonyModal(c) {
       getJson('/api/colony?orb=' + c.orbId),
       getJson('/api/construction').then(x => x.items || []).catch(() => []),
       getJson('/api/characters').then(x => x.items || []).catch(() => []),
+      refreshResKnow(),
     ]);
   } catch (e) { d = null; }
   if (colModalOrb !== c.orbId || $('resModal').hidden) return;
@@ -6666,43 +6705,70 @@ async function openColonyModal(c) {
   const whole = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
   const signed = v => v == null ? '' : `${Math.round(v) > 0 ? '+' : ''}${Math.round(v)}`;
   const tone = v => Math.round(v) > 0 ? 'up' : Math.round(v) < 0 ? 'down' : 'mut';
-  const card = colonyCard(d?.maxPopulation ? { ...c, maxPopulation: d.maxPopulation } : c, 0, true);
+  const cc = d?.maxPopulation ? { ...c, maxPopulation: d.maxPopulation } : c;
+  const card = colonyCard(cc, 0, true);
   if (!d || !d.loaded || d.missing) {
     $('resModalBody').innerHTML = card + `<div class="none">${d?.missing ? 'This colony is no longer ours.' : 'The game did not answer (paused on a menu, or loading).'}</div>`;
     return;
   }
   const sec = (title, body) => `<div class="rexp"><h4>${title}</h4>${body}</div>`;
   const m = d.money || {};
-  const row = (label, value, cls, tip) => `<span${tip ? ` title="${esc(tip)}"` : ''}>${label}</span><b class="${cls || ''}">${value}</b>`;
-  const money = sec('Colony', `<div class="cmkv">
-      ${row('Size', whole(d.size))}
-      ${row('Revenue', whole(m.revenue))}
-      ${row('Corruption', `-${whole(m.corruption)}${m.revenue ? ` (${(m.corruption / m.revenue * 100).toFixed(1)}%)` : ''}`, 'down')}
-      ${row('Base Revenue', whole(m.baseRevenue), '', 'Revenue less corruption')}
-      ${row('Gross Taxes', `${whole(m.grossTaxes)} <em>@ ${fmt.pct(m.taxRate)}</em>`, '', 'Base revenue times the tax rate')}
-      ${row('Support Costs', `-${whole(m.supportCosts)}`, 'down')}
-      ${row('Net Taxes', whole(m.netTaxes), 'net')}
-    </div>`);
+  const approval = d.approval ?? c.approval;
+  // The panel's two tables, row for row (Mooca: Size 4395 · Quality 88% · Max Pop. 6670M · Development 86% ·
+  // Approval +5 · Tax 23% | Revenue 103,886 · Corruption -37,496 (36.1%) · Base Revenue · Gross Taxes · Support
+  // Costs · Net Taxes).
+  const trow = (label, value, cls, tip) => `<tr${tip ? ` title="${esc(tip)}"` : ''}><th>${label}</th><td class="${cls || ''}">${value}</td></tr>`;
+  const stats = `<div class="cmgame">
+    <table class="cmstat"><tbody>
+      ${trow('Size', whole(d.size))}
+      ${trow('Quality', fmt.pct(cc.quality))}
+      ${trow('Max Pop.', fmt.popM(cc.maxPopulation) ?? '–')}
+      ${trow('Development', fmt.pct(cc.development))}
+      ${trow('Approval', signed(approval), tone(approval ?? 0))}
+      ${trow('Tax', fmt.pct(m.taxRate ?? cc.taxRate))}
+    </tbody></table>
+    <table class="cmstat"><tbody>
+      ${trow('Revenue', whole(m.revenue))}
+      ${trow('Corruption', `-${whole(m.corruption)}${m.revenue ? ` (${(m.corruption / m.revenue * 100).toFixed(1)}%)` : ''}`, 'down')}
+      ${trow('Base Revenue', whole(m.baseRevenue), '', 'Revenue less corruption')}
+      ${trow('Gross Taxes', whole(m.grossTaxes), '', 'Base revenue times the tax rate')}
+      ${trow('Support Costs', `-${whole(m.supportCosts)}`, 'down')}
+      ${trow('Net Taxes', whole(m.netTaxes), 'up')}
+    </tbody></table>
+  </div>`;
   const reasons = d.reasons || [];
-  const approval = sec(`Approval ${signed(d.approval ?? c.approval)}`, reasons.length
-    ? `<div class="cmreasons">${reasons.map(r => `<span>${esc(r.text)}</span><b class="${tone(r.value)}">${signed(r.value)}</b>`).join('')}</div>`
+  const approvalSec = sec(`Approval ${signed(approval)}`, reasons.length
+    ? `<div class="cmreasons">${reasons.map(r => `<div class="${tone(r.value)}"><span>${esc(r.text)}</span><b>${signed(r.value)}</b></div>`).join('')}</div>`
     : '<div class="none">The game gives no reasons.</div>');
+  const num = (label, value, tip) => `<span${tip ? ` title="${esc(tip)}"` : ''}><small>${label}</small><b>${value}</b></span>`;
   const troops = d.troops || [];
   const troopSec = sec(`Troops · ${troops.reduce((n, t) => n + t.count, 0)}`, troops.length
-    ? `<div class="cmreasons">${troops.map(t => `<span>${esc(t.name)} <em>×${t.count}${t.recruiting ? ` · ${t.recruiting} recruiting` : ''}</em></span><b class="mut" title="Attack / defense, all of them">${whole(t.attack)} / ${whole(t.defend)}</b>`).join('')}</div>`
+    ? `<div class="cmcards">${troops.map(t => `<div class="cmcard">
+        <div class="cmchead"><b>${esc(t.name)}</b>${t.count > 1 ? `<em>×${t.count}</em>` : ''}<span class="tag ${t.recruiting ? 'queued' : 'active'}">${t.recruiting ? `Recruiting${t.count > 1 ? ' ' + t.recruiting : ''}` : 'Available'}</span></div>
+        <div class="bcmeta">${esc(t.typeText || human(t.type))}</div>
+        <div class="rcnums">${num('Attack Strength', whole(t.attack))}${num('Defense Strength', whole(t.defend))}${num('Readiness', fmt.pct(t.readiness))}${num('Upkeep', whole(t.maintenance))}</div>
+      </div>`).join('')}</div>`
     : '<div class="none">No troops.</div>');
+  const facs = d.facilities || [];
+  const facSec = sec(`Facilities · ${facs.length}`, facs.length
+    ? `<div class="cmcards">${facs.map(f => {
+      const nums = [f.bombardResistance != null ? num('Bombard Resistance', fmt.pct(f.bombardResistance)) : '', f.invasionResistance != null ? num('Invasion Resistance', fmt.pct(f.invasionResistance)) : '', f.maintenance ? num('Upkeep', whole(f.maintenance)) : ''].join('');
+      return `<div class="cmcard">
+        <div class="cmchead"><b>${esc(f.name)}</b>${f.progress != null ? `<em>${fmt.pct(f.progress)}</em>` : ''}</div>
+        ${f.progress != null ? `<span class="pb"><i style="width:${Math.round(f.progress * 100)}%"></i></span>` : ''}
+        ${nums ? `<div class="rcnums">${nums}</div>` : ''}
+        ${f.bonuses ? `<div class="cmbonus"><small>${f.ruins ? 'Location Bonus' : 'Bonuses'}</small>${f.bonuses.map(esc).join(', ')}</div>` : ''}
+      </div>`;
+    }).join('')}</div>`
+    : '<div class="none">No facilities.</div>');
   // Characters as the Characters tab shows them (its data has what each is doing); a click opens them there.
   const byId = new Map(people.map(p => [p.id, p]));
   const chars = (d.characters || []).map(ch => byId.get(ch.id) || ch);
   const charSec = chars.length ? sec(`Characters · ${chars.length}`, `<div class="cmchars">${chars.map(ch => chRowHtml(ch, false, true)).join('')}</div>`) : '';
-  const facs = d.facilities || [];
-  const facSec = sec(`Facilities · ${facs.length}`, facs.length
-    ? `<div class="cmfacs">${facs.map(f => `<div><b>${esc(f.name)}</b>${f.progress != null ? ` <em>building, ${fmt.pct(f.progress)}</em>` : ''}${f.bonuses ? `<small>${f.bonuses.map(esc).join(' · ')}</small>` : ''}</div>`).join('')}</div>`
-    : '<div class="none">No facilities.</div>');
-  // A yard with nothing in it (idle, no name) is not something being built.
-  const here = builds.filter(i => i.whereType === 'orb' && i.whereId === c.orbId && i.category !== 'facility' && i.state !== 'idle' && (i.name || i.design));
-  const buildSec = here.length ? sec(`Being built here · ${here.length}`, `<div class="cmreasons">${here.map(i => `<span>${esc(i.name || i.design)}${i.roleName ? ` <em>${esc(i.roleName)}</em>` : ''}</span><b class="mut">${i.progress != null ? fmt.pct(i.progress) : esc(human(i.state || ''))}</b>`).join('')}</div>`) : '';
-  $('resModalBody').innerHTML = `${card}<div class="cmcols"><div>${money}${approval}</div><div>${troopSec}${charSec}${facSec}${buildSec}</div></div>`;
+  // A yard with nothing in it (idle, no name) is not something being built; facilities have their own list.
+  colModalBuilds = builds.filter(i => i.whereType === 'orb' && i.whereId === c.orbId && i.category !== 'facility' && i.state !== 'idle' && (i.name || i.design));
+  const buildSec = colModalBuilds.length ? sec(`Being built here · ${colModalBuilds.length}`, `<div class="bcards cmbuilds">${colModalBuilds.map(buildCard).join('')}</div>`) : '';
+  $('resModalBody').innerHTML = `${card}${stats}<div class="cmcols"><div>${approvalSec}${facSec}</div><div>${troopSec}${charSec}${buildSec}</div></div>`;
 }
 
 function searchRemote(q) {

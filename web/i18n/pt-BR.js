@@ -1823,7 +1823,16 @@ window.OV_PT = {
   "No troops.": "Nenhuma tropa.",
   "No facilities.": "Nenhuma instalação.",
   "Attack / defense, all of them": "Ataque / defesa, de todas",
-  "Open in the Characters tab": "Abrir na aba Personagens"
+  "Open in the Characters tab": "Abrir na aba Personagens",
+  "Max Pop.": "Pop. Máx.",
+  "Recruiting": "Recrutando",
+  "Attack Strength": "Força de Ataque",
+  "Defense Strength": "Força de Defesa",
+  "Readiness": "Prontidão",
+  "Upkeep": "Manutenção",
+  "Bombard Resistance": "Resistência a Bombardeio",
+  "Invasion Resistance": "Resistência a Invasão",
+  "Location Bonus": "Bônus de Localização"
  },
  "patterns": [
   [
@@ -3903,14 +3912,6 @@ window.OV_PT = {
    "Em construção aqui · $1"
   ],
   [
-   "×(\\d+) · (\\d+) recruiting",
-   "×$1 · $2 recrutando"
-  ],
-  [
-   "building, (\\d+%)",
-   "em construção, $1"
-  ],
-  [
    "(.+): colony details",
    "$1: detalhes da colônia"
   ],
@@ -4329,6 +4330,10 @@ window.OV_PT = {
   [
    "Asteroids: (\\d+/\\d+)",
    "Asteroides: $1"
+  ],
+  [
+   "Recruiting (\\d+)",
+   "Recrutando $1"
   ],
   [
    "Live · (.+)",

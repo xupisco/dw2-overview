@@ -86,7 +86,8 @@ internal static class CharactersView
                 destinationId = destId,
                 transferDays = destName == null ? (double?)null : Math.Round(Safe(() => c.TransferTimeRemaining) / (Constants.YearDateUnits / 365.0), 1),
                 // The game's line under the name: "Commanding <fleet> from <ship>", "Waiting at Goma".
-                status = Safe(() => c.ResolveMissionLocationDescription(galaxy, empire, c, true, true)),
+                // The game glues its "(completed 2765.12.05)" to the line before: "(Haunted Skyjackers)(completed …)".
+                status = Safe(() => c.ResolveMissionLocationDescription(galaxy, empire, c, true, true))?.Replace(")(", ") ("),
                 // Skills as the game's character panel lists them: the learned ones (BonusesKnown) with the progress
                 // toward their next level (BonusProgression, same type), then the ones that come from traits
                 // (in BonusesComplete but not learned: "(from trait)").
