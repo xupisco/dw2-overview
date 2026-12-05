@@ -1448,7 +1448,8 @@
   .sbar > i { display: block; height: 100%; }
   .sbar.mini { width: 150px; height: 3px; margin-left: auto; }
   .slegend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-  .sgroupline { align-items: center; }
+  .sgroupline { align-items: center; gap: 4px 10px; }
+  .sgroupline .sglbl { color: var(--mut); font: 600 12px var(--cond); letter-spacing: .08em; text-transform: uppercase; }
   .sstatus .seg { background: var(--track); }
   .sstatus .seg button { height: 26px; border: 0; background: transparent; color: var(--mut); padding: 0 10px; font-size: 12px; cursor: pointer; }
   .sstatus .seg button:hover { color: var(--tx); }
@@ -4512,7 +4513,7 @@ function renderShips() {
     const n = all.filter(s => shipCategory(s) === c).length;
     return `<button type="button" data-role="${esc(c)}" class="${lit(shipRoleFilter, c) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all; right click: all but this">${icon(c, 12)}${esc(c)} <em>${n}</em></button>`;
   }).join('')}</div>
-    <div class="slegend sline sgroupline"><span class="seg" title="Group the ships by"><span class="seglbl">Group</span>${SHIP_GROUPINGS.map(([k, label]) =>
+    <div class="slegend sline sgroupline"><span class="sglbl">Group</span><span class="seg" title="Group the ships by">${SHIP_GROUPINGS.map(([k, label]) =>
       `<button type="button" data-by="${k}" class="${k === shipGroupBy ? 'on' : ''}">${label}</button>`).join('')}</span>${shipGroupBy !== 'flat' ? '<span class="lsep"></span><button type="button" class="foldall" data-foldall></button>' : ''}</div>`;
 
   // Groups
