@@ -575,10 +575,10 @@
   .colcard.inmodal { cursor: default; padding: 0 0 4px; background: none; box-shadow: none; }
   .colcard.inmodal:hover { background: none; }
   /* The game panel's two tables: label on the right of its cell, the value beside it */
-  .cmgame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 12px; margin: 2px 0 6px; }
+  .cmgame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; margin: 8px 0 2px; }
   .cmstat { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 14px; }
-  .cmstat th, .cmstat td { padding: 4px 12px; background: var(--panel-h); }
-  .cmstat th { text-align: right; font-weight: 400; color: var(--mut); width: 55%; white-space: nowrap; }
+  .cmstat th, .cmstat td { padding: 4px 10px; background: var(--panel-h); }
+  .cmstat th { text-align: right; font: 400 14px Barlow, system-ui, sans-serif; text-transform: none; letter-spacing: 0; cursor: default; user-select: auto; color: var(--mut); width: 55%; white-space: nowrap; }
   .cmstat td { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .cmstat td.up { color: var(--ok); }
   .cmstat td.down { color: var(--bad); }
@@ -605,10 +605,10 @@
   .cmbuilds { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px; }
   .cmbuilds .bcard { background: var(--panel-h); }
   .cmbuilds .bcard:hover { background: var(--hover); }
-  @media (max-width: 620px) { .cmgame { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 900px) { .cmgame { grid-template-columns: minmax(0, 1fr); } }
   #resModal.colony .mbox { width: min(940px, calc(100% - 32px)); }
   #resModalMeta .abtn { margin-left: 6px; }
-  .cmcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+  .cmcols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 20px; align-items: start; }
   .cmcols > div { display: flex; flex-direction: column; min-width: 0; }
   .cmchars { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px; }
   .cmchars .diprow { background: var(--panel-h); padding: 6px 10px; }
@@ -6683,8 +6683,8 @@ function openPlaceModal(orbId, item) {
 let colModalOrb = null, colModalBuilds = [];
 /**
  * A colony in a modal, after the game's colony panel: its card, the panel's two tables as the game lays them out
- * (repeating some of the card); then the reasons behind its approval, coloured as the game colours them, beside its
- * troops and facilities as the game's tooltips list them; then, across the whole width, its characters (the
+ * (repeating some of the card) with the reasons behind its approval under them, coloured as the game colours them,
+ * beside its troops and facilities as the game's tooltips list them; then, across the whole width, its characters (the
  * Characters tab's cards) and what is being built there (the Construction tab's cards).
  */
 async function openColonyModal(c) {
@@ -6716,7 +6716,8 @@ async function openColonyModal(c) {
   }
   const sec = (title, body) => `<div class="rexp"><h4>${title}</h4>${body}</div>`;
   const m = d.money || {};
-  const approval = d.approval ?? c.approval;
+  // The panel's approval is the colony's rating (Mooca: +5, 4.68), not the sum of the reasons it lists (1.93 there).
+  const approval = c.approval ?? d.approval;
   // The panel's two tables, row for row (Mooca: Size 4395 · Quality 88% · Max Pop. 6670M · Development 86% ·
   // Approval +5 · Tax 23% | Revenue 103,886 · Corruption -37,496 (36.1%) · Base Revenue · Gross Taxes · Support
   // Costs · Net Taxes).
@@ -6771,7 +6772,7 @@ async function openColonyModal(c) {
   // A yard with nothing in it (idle, no name) is not something being built; facilities have their own list.
   colModalBuilds = builds.filter(i => i.whereType === 'orb' && i.whereId === c.orbId && i.category !== 'facility' && i.state !== 'idle' && (i.name || i.design));
   const buildSec = colModalBuilds.length ? sec(`Being built here · ${colModalBuilds.length}`, `<div class="bcards cmbuilds">${colModalBuilds.map((i, n) => buildCard(i, n, { here: true })).join('')}</div>`) : '';
-  $('resModalBody').innerHTML = `${card}${stats}<div class="cmcols"><div>${approvalSec}</div><div>${troopSec}${facSec}</div></div>${charSec}${buildSec}`;
+  $('resModalBody').innerHTML = `${card}<div class="cmcols"><div>${stats}${approvalSec}</div><div>${troopSec}${facSec}</div></div>${charSec}${buildSec}`;
 }
 
 function searchRemote(q) {
