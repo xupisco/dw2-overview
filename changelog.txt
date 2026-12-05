@@ -1,5 +1,27 @@
 Empire Overview - changelog
 
+0.9.2-beta (2026-12-05)
+- Galaxy: location bonuses, as the game's tooltip on a place ("+27% Shields
+  Research"), once your exploration has found them: on the place's row, on
+  its page and in the Ctrl K search.
+- Galaxy: your bases as rows are one line each, all the same height. The
+  cargo shows the pills that fit whole; a "+N" opens the row with all of it.
+  Warnings come after the cargo, so no column is kept empty for them.
+- Galaxy: a system reads "visible" (in your sensors' range now) or "seen
+  before" (what you knew last time), not "in sight" / "explored", which was
+  easy to mix up with exploring its places. A system where only the star is
+  known shows the exploration radar at 0%.
+- Galaxy: the owner reads as on the map's legend, "Betas (you)", on a
+  system's page and a colony's.
+- Galaxy: clicking a system's star in its list no longer opens it and comes
+  back a second later; the star is its system.
+- Resources: "Best deposit" (was "Best known"), and a warning when an
+  independent colony or another empire's colony is on a deposit.
+- Ctrl K: Codex results say "codex", as the page is now called; so do the
+  Codex's loading and error messages.
+- Codex: a component's and a hull's resources as the standard resource
+  pills.
+
 0.9.1-beta (2026-12-03)
 - Resource details: "Stored at", where the stock is now (colonies, mining
   stations, spaceports, ships), the most first; a click goes there in the
