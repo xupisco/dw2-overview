@@ -1448,12 +1448,14 @@
   .sbar > i { display: block; height: 100%; }
   .sbar.mini { width: 150px; height: 3px; margin-left: auto; }
   .slegend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-  .sgroupline { align-items: center; gap: 4px 10px; }
+  /* Everything's Group, between the tab's description and the chips' panel */
+  .sgroupline { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .sgroupline[hidden] { display: none; }
   .sgroupline .sglbl { color: var(--mut); font: 600 12px var(--cond); letter-spacing: .08em; text-transform: uppercase; }
-  .sstatus .seg { background: var(--track); }
-  .sstatus .seg button { height: 26px; border: 0; background: transparent; color: var(--mut); padding: 0 10px; font-size: 12px; cursor: pointer; }
-  .sstatus .seg button:hover { color: var(--tx); }
-  .sstatus .seg button.on { background: var(--acc-d); color: var(--acc); }
+  .sgroupline .seg { background: var(--panel); }
+  .sgroupline .seg button { height: 26px; border: 0; background: transparent; color: var(--mut); padding: 0 10px; font-size: 12px; cursor: pointer; }
+  .sgroupline .seg button:hover { color: var(--tx); }
+  .sgroupline .seg button.on { background: var(--acc-d); color: var(--acc); }
   .slegend button { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 2px 4px; cursor: pointer; color: var(--tx); font-size: 12px; }
   .slegend button i { width: 8px; height: 8px; display: inline-block; }
   .slegend button em { font-style: normal; color: var(--mut); }
@@ -2470,6 +2472,7 @@
   <div id="dipMatrix" class="dipview" hidden></div>
 </div>
 <div id="tab-ships" hidden>
+  <div id="shipGroupBar" class="sgroupline" hidden></div>
   <div id="shipStatus" class="sstatus"></div>
   <div id="shipList" class="slist"></div>
 </div>
@@ -4485,6 +4488,7 @@ try { shipSort = JSON.parse(localStorage.getItem('overview.shipSort') || 'null')
 function renderShips() {
   refreshResKnow();   // cargo pills colour their names by the production mark
   setTimeout(syncFilters, 0);
+  $('shipGroupBar').hidden = shipMode !== 'all';
   $('ssort').hidden = shipMode === 'bases';
   $('sview').hidden = shipMode === 'bases';
   document.querySelectorAll('#smode button').forEach(b => b.classList.toggle('on', b.dataset.mode === shipMode));
@@ -4512,9 +4516,10 @@ function renderShips() {
   }).join('')}<span class="lsep"></span>${roles.map(c => {
     const n = all.filter(s => shipCategory(s) === c).length;
     return `<button type="button" data-role="${esc(c)}" class="${lit(shipRoleFilter, c) ? '' : 'off'}" title="Show these; click more to add; none chosen shows all; right click: all but this">${icon(c, 12)}${esc(c)} <em>${n}</em></button>`;
-  }).join('')}</div>
-    <div class="slegend sline sgroupline"><span class="sglbl">Group</span><span class="seg" title="Group the ships by">${SHIP_GROUPINGS.map(([k, label]) =>
-      `<button type="button" data-by="${k}" class="${k === shipGroupBy ? 'on' : ''}">${label}</button>`).join('')}</span>${shipGroupBy !== 'flat' ? '<span class="lsep"></span><button type="button" class="foldall" data-foldall></button>' : ''}</div>`;
+  }).join('')}${shipGroupBy !== 'flat' ? '<span class="lsep"></span><button type="button" class="foldall" data-foldall></button>' : ''}</div>`;
+  // Group: this view's own, on a line of its own above the chips' panel.
+  $('shipGroupBar').innerHTML = `<span class="sglbl">Group</span><span class="seg" title="Group the ships by">${SHIP_GROUPINGS.map(([k, label]) =>
+    `<button type="button" data-by="${k}" class="${k === shipGroupBy ? 'on' : ''}">${label}</button>`).join('')}</span>`;
 
   // Groups
   const keyOf = s => shipGroupBy === 'role' ? shipCategory(s) : shipGroupBy === 'mission' ? shipBucket(s) : shipGroupBy === 'system' ? (s.system || '—') : shipGroupBy === 'fleet' ? (s.fleet || NO_FLEET) : 'all';
@@ -4991,14 +4996,14 @@ document.addEventListener('contextmenu', e => {
     return;
   }
 });
-$('shipStatus').addEventListener('click', e => {
+$('shipGroupBar').addEventListener('click', e => {
   const by = e.target.closest('[data-by]');
-  if (by) {
-    shipGroupBy = by.dataset.by;
-    try { localStorage.setItem('overview.shipGroupBy', shipGroupBy); } catch (er) { }
-    renderShips();
-    return;
-  }
+  if (!by) return;
+  shipGroupBy = by.dataset.by;
+  try { localStorage.setItem('overview.shipGroupBy', shipGroupBy); } catch (er) { }
+  renderShips();
+});
+$('shipStatus').addEventListener('click', e => {
   const f = e.target.closest('[data-foldall]');
   if (f) {
     for (const k of shipFoldKeys) setFolded(k, f.dataset.foldall !== 'open');
