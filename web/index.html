@@ -574,7 +574,6 @@
   /* The colony modal: its card as on the Colonies tab (not a button here), then label / value lists */
   .colcard.inmodal { cursor: default; padding: 0 0 4px; background: none; box-shadow: none; }
   .colcard.inmodal:hover { background: none; }
-  .colcard.inmodal .ccmeta { border-top: none; padding-top: 0; }   /* the tables follow, no rule needed */
   /* The game panel's two tables: label on the right of its cell, the value beside it */
   .cmgame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; margin: 8px 0 2px; }
   .cmstat { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 14px; }
@@ -1488,7 +1487,7 @@
   .cev.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
   .cev.good { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
   .cev em { font-style: normal; opacity: .75; margin-left: 3px; }
-  .colcard .ccmeta { color: var(--mut); font-size: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .colcard .ccmeta { color: var(--mut); font-size: 12px; }
   /* New colonies: one row per target, as the game's list (planet, suitability, quality, the people there, resources) */
   .ncl { display: flex; flex-direction: column; gap: 4px; }
   .ncl[hidden] { display: none; }
