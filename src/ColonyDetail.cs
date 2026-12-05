@@ -94,8 +94,15 @@ internal static class ColonyDetail
             })
             .ToList();
 
+        // The panel's "Max Pop." (Mooca: 6670M) is not Colony.MaximumPopulation (6.0B there): candidates, logged.
+        var race = Safe(() => colony.Population?.DominantRace);
+        long maxResearch = Safe(() => race == null ? 0L : empire.Research.GetOrbMaximumPopulation(orb, race));
+        long maxRace = Safe(() => race == null ? 0L : race.GetOrbMaximumPopulation(orb));
+        long maxPopulation = maxResearch > 0 ? maxResearch : maxRace > 0 ? maxRace : colony.MaximumPopulation;
+
         if (logged.Add(orb.OrbId))
         {
+            Log.Info($"Colony detail {Safe(() => orb.Name)}: max population field {colony.MaximumPopulation}, research {maxResearch}, race {maxRace}");
             Log.Info($"Colony detail {Safe(() => orb.Name)}: revenue pre {pre:0} corruption {losses:0} after {afterCorruption:0} support {support:0} tax {taxRate:0.###} gross {gross:0} net {gross - support:0}; " +
                 $"CalculateAnnualTaxIncome {taxIncome:0} (support {taxIncomeSupport:0}); approval {approval:0.##} (field {colony.EmpireApprovalRating:0.##}), {reasons.Count} reasons: " +
                 string.Join(" | ", reasons.Select(r => $"{r.text} {r.value}")) +
@@ -108,6 +115,7 @@ internal static class ColonyDetail
             orbId = orb.OrbId,
             name = Safe(() => orb.Name),
             size = orb.Diameter,
+            maxPopulation = maxPopulation > 0 ? maxPopulation : (long?)null,
             money = new
             {
                 revenue = Num(pre),

@@ -584,6 +584,15 @@
   .cmfacs { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
   .cmfacs b { font-weight: 600; }
   .cmfacs small { display: block; color: var(--mut); font-size: 12px; }
+  #resModal.colony .mbox { width: min(940px, calc(100% - 32px)); }
+  #resModalMeta .abtn { margin-left: 6px; }
+  .cmcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+  .cmcols > div { display: flex; flex-direction: column; min-width: 0; }
+  .cmchars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .cmchars .diprow { background: var(--panel-h); padding: 6px 10px; }
+  .cmchars .diprow:hover { background: var(--hover); }
+  @media (max-width: 760px) { .cmcols { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 520px) { .cmchars { grid-template-columns: minmax(0, 1fr); } }
   .lchip b { font-weight: 500; }
   .lchip.st-short .rn { color: var(--bad); }
   .lchip.st-over .rn { color: var(--warn); }
@@ -2553,6 +2562,8 @@ const fmt = {
   bool: v => v ? 'yes' : '',
   pct: v => v == null ? null : (v * 100).toFixed(0) + '%',
   int: v => v == null ? null : (v > 0 ? '+' : '') + Math.round(v),
+  // Population in millions, as the game's colony panel ("3477M of 6670M"); "3.5B" hid too much.
+  popM: v => v == null ? null : v < 1e6 ? (v / 1e6).toFixed(2) + 'M' : Math.round(v / 1e6).toLocaleString('en-US') + 'M',
 };
 const columns = {
   colonies: [
@@ -2851,10 +2862,10 @@ function colonyCard(c, n, inModal) {
   return `<div class="colcard ${trouble}${inModal ? ' inmodal' : ''}"${inModal ? '' : ` data-n="${n}" title="${esc(c.name)}: colony details"`}>
     <div class="cchead">${planetSvg(c)}<span class="cname"><b><a href="#" class="go" data-orb="${c.orbId}" title="Go to ${esc(c.name)} in the game">${esc(c.name)}</a></b><small>${place}</small></span>
       <span class="cflags">${pinBtn('colony', c.orbId, c.name)}${c.rebelling ? '<span class="flag">REBELLING</span>' : ''}${attacked ? `<span class="flag">UNDER ATTACK${c.invaders ? ' · invaded' : ''}</span>` : ''}</span></div>
-    <div class="ccpop"><span><b>${fmt.big(c.population) ?? '–'}</b>${c.maxPopulation ? `<em>of ${fmt.big(c.maxPopulation)}</em>` : ''}${growth != null ? `<em class="grow${growth < 0 ? ' neg' : ''}">${growth >= 0 ? '+' : ''}${(growth * 100).toFixed(1)}%/yr</em>` : ''}<em class="races">${races}</em></span><i class="pb"><i style="width:${popPct}%"></i></i></div>
+    <div class="ccpop"><span><b>${fmt.popM(c.population) ?? '–'}</b>${c.maxPopulation ? `<em>of ${fmt.popM(c.maxPopulation)}</em>` : ''}${growth != null ? `<em class="grow${growth < 0 ? ' neg' : ''}">${growth >= 0 ? '+' : ''}${(growth * 100).toFixed(1)}%/yr</em>` : ''}<em class="races">${races}</em></span><i class="pb"><i style="width:${popPct}%"></i></i></div>
     <div class="cckpis">${kpi('Development', fmt.pct(c.development))}${kpi('Corruption', fmt.pct(c.corruption), c.corruption > 0.3 ? 'var(--warn)' : '')}${kpi('Tax', c.revenue != null ? `${fmt.big(Math.round(c.revenue))} @ ${fmt.pct(c.taxRate)}` : fmt.pct(c.taxRate))}${kpi('Approval', fmt.int(c.approval), apColor)}</div>
     ${(c.events || []).length ? `<div class="ccevents">${c.events.map(e => colEventChip(e, c.name)).join('')}</div>` : ''}
-    ${(c.resources || []).length ? `<div class="ccres">${c.resources.slice(0, inModal ? undefined : 6).map(r => `<span>${esc(r.name)} <b>${r.abundance}%</b></span>`).join('')}</div>` : ''}
+    ${(c.resources || []).length ? `<div class="ccres">${c.resources.slice(0, inModal ? undefined : 6).map(r => resPill(r.name, `${r.abundance}%`)).join('')}</div>` : ''}
     ${quiet ? `<div class="ccmeta">${quiet}</div>` : ''}
   </div>`;
 }
@@ -5836,6 +5847,7 @@ async function openResourceModal(id) {
   if (!r) return;
   await loadDipTrade();
   const st = resStatus(r);
+  $('resModal').classList.remove('colony');
   $('resModalMeta').innerHTML = `<span class="rico" data-cat="${r.category}">${esc(resAbbr(r.name))}</span> ${esc(human(r.category))}${st !== 'adequate' ? ` · <span style="color:${STATUS_COLOR[st]}">${st}</span>` : ''} ${refOpenLink(r)}`;
   $('resModalBody').innerHTML = `<h3>${esc(r.name)}</h3><div class="rmnext">${resNext(r)}</div>${resNums(r, 'rdnums rmnums')}<div class="rmcrow"><h4 class="rmchead" hidden>Over the game</h4><span class="seg rmseg" hidden></span>${trendButton(id)}</div><div class="tchart rmchart" id="rmChart"></div>${resExpand(r, false)}`;
   $('resModal').hidden = false;
@@ -5879,6 +5891,8 @@ async function openResourceByName(name) {
   if (r) openResourceModal(r.id);
 }
 $('resModalClose').addEventListener('click', closeResourceModal);
+// The colony modal's Go to sits in the header, next to its title.
+$('resModalMeta').addEventListener('click', e => { const g = e.target.closest('[data-orb]'); if (g) { e.preventDefault(); goTo('orb', +g.dataset.orb); } });
 $('rvPathClose').addEventListener('click', () => closeRvPath());
 const closeRvSt = () => { $('rvStModal').hidden = true; };
 $('rvBestBtn').addEventListener('click', () => { rvStMode = 'best'; rvRenderStations(); $('rvStModal').hidden = false; });
@@ -6616,6 +6630,7 @@ function openPlaceModal(orbId, item) {
   const byId = palette.resById?.size ? palette.resById : new Map((resData.items || []).map(r => [r.id, r]));
   const name = d?.name || item?.name || 'Place';
   const kind = human(d?.kind || item?.kind || ''), system = d?.system || item?.system;
+  $('resModal').classList.remove('colony');
   $('resModalMeta').textContent = 'Place';
   $('resModalBody').innerHTML = `<h3>${esc(name)}</h3>
     <div class="rmnext">${[kind, system, d?.minedBy ? 'mined: ' + d.minedBy : ''].filter(Boolean).map(esc).join(' · ')}</div>
@@ -6634,24 +6649,32 @@ function openPlaceModal(orbId, item) {
 let colModalOrb = null;
 async function openColonyModal(c) {
   colModalOrb = c.orbId;
-  $('resModalMeta').textContent = 'Colony';
+  $('resModalMeta').innerHTML = `<span>Colony</span><button type="button" class="abtn" data-orb="${c.orbId}">Go to ${esc(c.name)} in the game ›</button>`;
+  $('resModal').classList.add('colony');
   $('resModalBody').innerHTML = `${colonyCard(c, 0, true)}<div class="none">Loading…</div>`;
   $('resModal').hidden = false;
-  let d, builds = [];
+  let d, builds = [], people = [];
   try {
-    [d, builds] = await Promise.all([getJson('/api/colony?orb=' + c.orbId), getJson('/api/construction').then(x => x.items || []).catch(() => [])]);
+    [d, builds, people] = await Promise.all([
+      getJson('/api/colony?orb=' + c.orbId),
+      getJson('/api/construction').then(x => x.items || []).catch(() => []),
+      getJson('/api/characters').then(x => x.items || []).catch(() => []),
+    ]);
   } catch (e) { d = null; }
   if (colModalOrb !== c.orbId || $('resModal').hidden) return;
+  // Numbers as the game's panel writes them: whole, with thousands; reasons rounded like its "(+11)".
   const whole = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
-  const signed = v => v == null ? '' : `${v > 0 ? '+' : ''}${Math.abs(v) >= 10 || Number.isInteger(v) ? Math.round(v) : v.toFixed(1)}`;
-  const tone = v => v > 0 ? 'up' : v < 0 ? 'down' : 'mut';
-  let html = colonyCard(c, 0, true);
+  const signed = v => v == null ? '' : `${Math.round(v) > 0 ? '+' : ''}${Math.round(v)}`;
+  const tone = v => Math.round(v) > 0 ? 'up' : Math.round(v) < 0 ? 'down' : 'mut';
+  const card = colonyCard(d?.maxPopulation ? { ...c, maxPopulation: d.maxPopulation } : c, 0, true);
   if (!d || !d.loaded || d.missing) {
-    html += `<div class="none">${d?.missing ? 'This colony is no longer ours.' : 'The game did not answer (paused on a menu, or loading).'}</div>`;
-  } else {
-    const m = d.money || {};
-    const row = (label, value, cls, tip) => `<span${tip ? ` title="${esc(tip)}"` : ''}>${label}</span><b class="${cls || ''}">${value}</b>`;
-    html += `<div class="rexp"><h4>Colony</h4><div class="cmkv">
+    $('resModalBody').innerHTML = card + `<div class="none">${d?.missing ? 'This colony is no longer ours.' : 'The game did not answer (paused on a menu, or loading).'}</div>`;
+    return;
+  }
+  const sec = (title, body) => `<div class="rexp"><h4>${title}</h4>${body}</div>`;
+  const m = d.money || {};
+  const row = (label, value, cls, tip) => `<span${tip ? ` title="${esc(tip)}"` : ''}>${label}</span><b class="${cls || ''}">${value}</b>`;
+  const money = sec('Colony', `<div class="cmkv">
       ${row('Size', whole(d.size))}
       ${row('Revenue', whole(m.revenue))}
       ${row('Corruption', `-${whole(m.corruption)}${m.revenue ? ` (${(m.corruption / m.revenue * 100).toFixed(1)}%)` : ''}`, 'down')}
@@ -6659,26 +6682,27 @@ async function openColonyModal(c) {
       ${row('Gross Taxes', `${whole(m.grossTaxes)} <em>@ ${fmt.pct(m.taxRate)}</em>`, '', 'Base revenue times the tax rate')}
       ${row('Support Costs', `-${whole(m.supportCosts)}`, 'down')}
       ${row('Net Taxes', whole(m.netTaxes), 'net')}
-    </div></div>`;
-    const reasons = d.reasons || [];
-    html += `<div class="rexp"><h4>Approval ${signed(d.approval ?? c.approval)}</h4>${reasons.length
-      ? `<div class="cmreasons">${reasons.map(r => `<span>${esc(r.text)}</span><b class="${tone(r.value)}">${signed(r.value)}</b>`).join('')}</div>`
-      : '<div class="none">The game gives no reasons.</div>'}</div>`;
-    const troops = d.troops || [];
-    const chars = d.characters || [];
-    html += `<div class="rexp"><h4>Troops · ${troops.reduce((s, t) => s + t.count, 0)}</h4>${troops.length
-      ? `<div class="cmreasons">${troops.map(t => `<span>${esc(t.name)} <em>×${t.count}${t.recruiting ? ` · ${t.recruiting} recruiting` : ''}</em></span><b class="mut" title="Attack / defense, all of them">${whole(t.attack)} / ${whole(t.defend)}</b>`).join('')}</div>`
-      : '<div class="none">No troops.</div>'}</div>`;
-    if (chars.length) html += `<div class="rexp"><h4>Characters · ${chars.length}</h4><div class="cmreasons">${chars.map(ch => `<span><a href="#" class="go" data-chgo="${ch.id}" title="Open in the Characters tab">${esc(ch.name)}</a></span><b class="mut">${esc(ch.roleText || human(ch.role))}</b>`).join('')}</div></div>`;
-    const facs = d.facilities || [];
-    html += `<div class="rexp"><h4>Facilities · ${facs.length}</h4>${facs.length
-      ? `<div class="cmfacs">${facs.map(f => `<div><b>${esc(f.name)}</b>${f.progress != null ? ` <em>building, ${fmt.pct(f.progress)}</em>` : ''}${f.bonuses ? `<small>${f.bonuses.map(esc).join(' · ')}</small>` : ''}</div>`).join('')}</div>`
-      : '<div class="none">No facilities.</div>'}</div>`;
-    const here = builds.filter(i => i.whereType === 'orb' && i.whereId === c.orbId && i.category !== 'facility');
-    if (here.length) html += `<div class="rexp"><h4>Being built here · ${here.length}</h4><div class="cmreasons">${here.map(i => `<span>${esc(i.name || i.design || '?')}${i.roleName ? ` <em>${esc(i.roleName)}</em>` : ''}</span><b class="mut">${i.progress != null ? fmt.pct(i.progress) : esc(human(i.state || ''))}</b>`).join('')}</div></div>`;
-  }
-  html += `<div class="plgo"><button type="button" class="abtn" data-orb="${c.orbId}">Go to ${esc(c.name)} in the game ›</button></div>`;
-  $('resModalBody').innerHTML = html;
+    </div>`);
+  const reasons = d.reasons || [];
+  const approval = sec(`Approval ${signed(d.approval ?? c.approval)}`, reasons.length
+    ? `<div class="cmreasons">${reasons.map(r => `<span>${esc(r.text)}</span><b class="${tone(r.value)}">${signed(r.value)}</b>`).join('')}</div>`
+    : '<div class="none">The game gives no reasons.</div>');
+  const troops = d.troops || [];
+  const troopSec = sec(`Troops · ${troops.reduce((n, t) => n + t.count, 0)}`, troops.length
+    ? `<div class="cmreasons">${troops.map(t => `<span>${esc(t.name)} <em>×${t.count}${t.recruiting ? ` · ${t.recruiting} recruiting` : ''}</em></span><b class="mut" title="Attack / defense, all of them">${whole(t.attack)} / ${whole(t.defend)}</b>`).join('')}</div>`
+    : '<div class="none">No troops.</div>');
+  // Characters as the Characters tab shows them (its data has what each is doing); a click opens them there.
+  const byId = new Map(people.map(p => [p.id, p]));
+  const chars = (d.characters || []).map(ch => byId.get(ch.id) || ch);
+  const charSec = chars.length ? sec(`Characters · ${chars.length}`, `<div class="cmchars">${chars.map(ch => chRowHtml(ch, false, true)).join('')}</div>`) : '';
+  const facs = d.facilities || [];
+  const facSec = sec(`Facilities · ${facs.length}`, facs.length
+    ? `<div class="cmfacs">${facs.map(f => `<div><b>${esc(f.name)}</b>${f.progress != null ? ` <em>building, ${fmt.pct(f.progress)}</em>` : ''}${f.bonuses ? `<small>${f.bonuses.map(esc).join(' · ')}</small>` : ''}</div>`).join('')}</div>`
+    : '<div class="none">No facilities.</div>');
+  // A yard with nothing in it (idle, no name) is not something being built.
+  const here = builds.filter(i => i.whereType === 'orb' && i.whereId === c.orbId && i.category !== 'facility' && i.state !== 'idle' && (i.name || i.design));
+  const buildSec = here.length ? sec(`Being built here · ${here.length}`, `<div class="cmreasons">${here.map(i => `<span>${esc(i.name || i.design)}${i.roleName ? ` <em>${esc(i.roleName)}</em>` : ''}</span><b class="mut">${i.progress != null ? fmt.pct(i.progress) : esc(human(i.state || ''))}</b>`).join('')}</div>`) : '';
+  $('resModalBody').innerHTML = `${card}<div class="cmcols"><div>${money}${approval}</div><div>${troopSec}${charSec}${facSec}${buildSec}</div></div>`;
 }
 
 function searchRemote(q) {
@@ -10130,6 +10154,14 @@ document.addEventListener('click', e => {
   setTab('research');
 });
 
+/** A character's row as the Characters tab lists it (role colour, name, post, what they are doing); elsewhere (go) it opens them there. */
+function chRowHtml(c, on, go) {
+  return `<div class="diprow chrow${on ? ' on' : ''}" ${go ? `data-chgo="${c.id}" title="Open in the Characters tab"` : `data-ch="${c.id}"`} style="--c:${CH_COLOR[c.role] || 'var(--mut)'}">
+      <b class="n">${esc(c.name)}</b><span class="chrole">${esc(c.roleText || c.role)}</span>
+      <span class="dsub chdesc" title="${esc(plain(c.status || ''))}">${c.status ? `<span>${esc(plain(c.status))}</span>` : chFree(c) ? '<span class="mk-warn">No post</span>' : `<span>${esc(c.destination ? '→ ' + c.destination : c.place || '')}</span>`}</span>
+    </div>`;
+}
+
 function renderCharacters() {
   if (!chData || !chData.loaded) { $('chfilters').innerHTML = ''; $('chList').innerHTML = '<div class="empty">No game loaded.</div>'; $('chDetail').innerHTML = ''; chSig = ''; return; }
   const all = chData.items || [];
@@ -10147,10 +10179,7 @@ function renderCharacters() {
   $('chfilters').innerHTML = `<span class="seg" title="By role">${[['nospy', 'Not spies'], ['all', 'All'], ...CH_ROLES, ['free', 'No post']].filter(([k]) => k === 'all' || count(k))
     .map(([k, label]) => `<button type="button" data-chr="${k}" class="${k === chRole ? 'on' : ''}">${label}<em>${count(k)}</em></button>`).join('')}</span>`;
   $('count').textContent = `${list.length} of ${all.length}`;
-  $('chList').innerHTML = list.length ? list.map(c => `<div class="diprow chrow${c === sel ? ' on' : ''}" data-ch="${c.id}" style="--c:${CH_COLOR[c.role] || 'var(--mut)'}">
-      <b class="n">${esc(c.name)}</b><span class="chrole">${esc(c.roleText || c.role)}</span>
-      <span class="dsub chdesc" title="${esc(plain(c.status || ''))}">${c.status ? `<span>${esc(plain(c.status))}</span>` : chFree(c) ? '<span class="mk-warn">No post</span>' : `<span>${esc(c.destination ? '→ ' + c.destination : c.place)}</span>`}</span>
-    </div>`).join('') : `<div class="empty">${all.length ? 'Nothing matches the filter.' : 'No characters.'}</div>`;
+  $('chList').innerHTML = list.length ? list.map(c => chRowHtml(c, c === sel)).join('') : `<div class="empty">${all.length ? 'Nothing matches the filter.' : 'No characters.'}</div>`;
   $('chDetail').innerHTML = sel ? chDetailHtml(sel) : '';
 }
 /**
