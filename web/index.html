@@ -1684,6 +1684,9 @@
   .shipcard.flash { background: var(--acc-d); }
   .shipcard .schead { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .shipcard .schead .sname { flex: 1; }
+  .shipcard .snline { display: flex; align-items: center; min-width: 0; }
+  .shipcard .snline b { min-width: 0; }
+  .shipcard .snline .fpin { top: 0; }
   .shipcard .scmeta { color: var(--mut); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .shipcard .sfuel { flex-direction: row; flex-wrap: wrap; gap: 3px 16px; }  .shipcard .sfuel .mline small { width: auto; }
   .slegend button.zero { opacity: .45; }
@@ -4338,7 +4341,9 @@ function shipBucket(s) {
   const m = s.mission;
   if (!m) return s.isBase ? 'base' : 'idle';
   if (m === 'Idle') return 'idle';
-  if (['UnderConstruction', 'InRepair', 'Retrofit', 'ExitConstructionYard'].includes(m)) return 'yard';
+  if (['UnderConstruction', 'InRepair', 'ExitConstructionYard'].includes(m)) return 'yard';
+  // The Retrofit mission starts while the ship is still on its way: in the yard only once the yard has it.
+  if (m === 'Retrofit') return s.building ? 'yard' : 'transit';
   if (['Move', 'Refuel', 'Repair', 'Dock', 'Undock', 'Escape'].includes(m)) return 'transit';
   return 'working';
 }
@@ -4599,7 +4604,7 @@ function shipItemHtml(s, { inFleet = false, fleetChipRow = !!s.fleet, indent = i
   if (shipView === 'cards') {
     return `<div class="shipcard" data-n="${n}">
     <div class="schead"><span class="sicon">${icon(shipCategory(s), 15)}</span>
-      <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small>${pinBtn('ship', s.id, s.name)}</span>
+      <span class="sname"><span class="snline"><b>${esc(s.name)}</b>${pinBtn('ship', s.id, s.name)}</span><small title="${esc(s.design || '')}">${esc(kindText(s))}</small></span>
       ${flags}</div>
     <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
     ${manual || (s.fleet && !inFleet) ? `<span class="scmeta">${[manual ? '✋ Manual' : '', s.fleet && !inFleet ? fleetChip(s, '') : ''].filter(Boolean).join(' · ')}</span>` : ''}
