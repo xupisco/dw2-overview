@@ -713,34 +713,31 @@ internal static class GalaxyView
     private static bool warLogged;
 
     /// <summary>
-    /// A place's bonuses as the game's "Location Bonus" tooltip on it (JP393: +27% Shields Research, from its
-    /// "Powerful Magnetic Storms"): Orb.Bonuses, as far as the empire has explored it (each bonus has its
-    /// DiscoveryLevel, as the resources). The game's own known-bonus calls are logged next to it, a few places a
-    /// session, to check the choice.
+    /// A place's bonuses as the game's "Location Bonus" tooltip on it: its own (JP393: +27% Shields Research, from
+    /// its "Powerful Magnetic Storms", in Orb.Bonuses) and those its resources give (Omeihus, 2026-12-06: "+12%
+    /// Colony Development (+12% from Resources)", not in Orb.Bonuses). Orb.CalculateBonuses with the empire's
+    /// exploration level and the resources, resources combined into one source as the tooltip writes them; when
+    /// that call fails, Orb.Bonuses up to that level. A few places a session are logged with both, and with the
+    /// bonuses that apply to the empire, to check the choice.
     /// </summary>
     private static readonly HashSet<int> bonusLogged = new();
     internal static List<string> KnownBonuses(Empire empire, Orb orb, byte level)
     {
-        var all = Copy(Safe(() => orb.Bonuses)).Where(b => b != null).ToList();
-        if (all.Count == 0)
-        {
-            return null;
-        }
+        var own = Copy(Safe(() => orb.Bonuses)).Where(b => b != null && b.DiscoveryLevel <= level).ToList();
+        var calc = Safe(() => orb.CalculateBonuses(empire, level, BonusAppliesTo.Item, false, true, true));
         var known = new BonusList();
-        foreach (var b in all)
+        foreach (var b in calc != null ? Copy(calc).Where(b => b != null && b.Amount != 0f) : own)
         {
-            if (b.DiscoveryLevel <= level)
-            {
-                known.Add(b);
-            }
+            known.Add(b);
         }
-        if (bonusLogged.Count < 15 && bonusLogged.Add(orb.OrbId))
+        bool fromResources = calc != null && known.Count > own.Count;
+        if (bonusLogged.Count < 15 && (fromResources || bonusLogged.Count < 8) && bonusLogged.Add(orb.OrbId))
         {
-            string calc = Safe(() => TextHelper.ResolveDescription(orb.CalculateBonuses(empire, BonusAppliesTo.Item, true, false, false), " | ", true));
-            string calcEmpire = Safe(() => TextHelper.ResolveDescription(orb.CalculateBonuses(empire, BonusAppliesTo.Empire, true, false, false), " | ", true));
-            Log.Info($"Galaxy bonuses at {Safe(() => orb.Name)} (level {level}): "
-                + string.Join("; ", all.Select(b => $"{b.Type} {b.Amount} applies={b.AppliesTo} lvl={b.DiscoveryLevel} src=[{string.Join(", ", b.Sources ?? new List<string>())}]"))
-                + $" || shown: {Safe(() => TextHelper.ResolveDescription(known, " | ", true))} || CalculateBonuses(Item): {calc} || (Empire): {calcEmpire}");
+            string calcEmpire = Safe(() => TextHelper.ResolveDescription(orb.CalculateBonuses(empire, level, BonusAppliesTo.Empire, true, true, true), " | ", true));
+            Log.Info($"Galaxy bonuses at {Safe(() => orb.Name)} (level {level}): own "
+                + string.Join("; ", own.Select(b => $"{b.Type} {b.Amount} lvl={b.DiscoveryLevel}"))
+                + $" || shown{(calc == null ? " (own, the calculation failed)" : "")}: {Safe(() => TextHelper.ResolveDescription(known, " | ", true))}"
+                + $" || with sources: {Safe(() => TextHelper.ResolveDescription(orb.CalculateBonuses(empire, level, BonusAppliesTo.Item, true, true, true), " | ", true))} || (Empire): {calcEmpire}");
         }
         if (known.Count == 0)
         {
