@@ -1,6 +1,6 @@
 Empire Overview - changelog
 
-Next
+0.9.3-beta (2026-12-07)
 - Galaxy: the location bonuses a place's resources give ("+12% Colony
   Development" from a luxury resource) show with its own, as in the game's
   tooltip; until now only its own showed.
