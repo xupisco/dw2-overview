@@ -4,6 +4,9 @@ Next
 - Galaxy: the location bonuses a place's resources give ("+12% Colony
   Development" from a luxury resource) show with its own, as in the game's
   tooltip; until now only its own showed.
+- Ships: a ship on its way to a retrofit is in transit until the yard has
+  it, not in the yard, so its fuel warning shows on the way. Cards put the
+  role under the ship's name.
 
 0.9.2-beta (2026-12-05)
 - Galaxy: location bonuses, as the game's tooltip on a place ("+27% Shields
