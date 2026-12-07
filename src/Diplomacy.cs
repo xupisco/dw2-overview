@@ -241,7 +241,7 @@ internal static class DiplomacyView
                 float v = values != null && i < values.Length ? values[i] : 0f;
                 rows.Add(new
                 {
-                    label = labels[i],
+                    label = Drawn(labels[i]),
                     value = Clean(v),
                     text = formatted != null && i < formatted.Length ? formatted[i] : null,
                     trend = trends.TryGetValue(labels[i], out float t) && Math.Abs(t) >= 0.05f ? Clean(t) : null,
@@ -254,6 +254,30 @@ internal static class DiplomacyView
             Log.Warn("Diplomacy factors: " + e.Message);
         }
         return rows;
+    }
+
+    private static Func<string, string> drawnFix;
+    private static DateTime drawnLookedUp;
+
+    /// <summary>
+    /// A factor text the game keeps in English in the save (language research, events, the Haakonish penalty), as the
+    /// translation mod (DW2PtBr) draws it: it swaps those only as they are drawn (DW2PtBr.DrawnTexts.Fix), so they
+    /// reach us in English. Found by reflection, looked for again every 30 s until that mod is there.
+    /// </summary>
+    private static string Drawn(string text)
+    {
+        if (drawnFix == null && DateTime.UtcNow - drawnLookedUp > TimeSpan.FromSeconds(30))
+        {
+            drawnLookedUp = DateTime.UtcNow;
+            var fix = Safe(() => AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "DW2PtBr")
+                ?.GetType("DW2PtBr.DrawnTexts")?.GetMethod("Fix", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static, new[] { typeof(string) }));
+            if (fix != null)
+            {
+                drawnFix = fix.CreateDelegate<Func<string, string>>();
+                Log.Info("Diplomacy: factor texts translated as the DW2PtBr mod draws them");
+            }
+        }
+        return drawnFix == null || text == null ? text : Safe(() => drawnFix(text)) ?? text;
     }
 
     /// <summary>An empire's reputation (the sum of Empire.Reputation, the game's word for it), its trend a year ahead and its factors.</summary>
