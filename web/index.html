@@ -10974,6 +10974,8 @@ function nxLinked(text, places) {
   ps.forEach((p, i) => { html = html.split(`\u0001${i}\u0001`).join(nxLink(p.type, p.id, p.name)); });
   return html;
 }
+/** The game's list markup ("[ULI]Credits: [GOOD]4916[/GOOD][/ULI][ULI]…") as plain items. */
+const nxListItems = s => (s || '').split(/\[\/ULI\]/).map(plain).filter(Boolean);
 // Ships doing their own work in the background (trade, mining) are left out unless the player gave the order.
 const NX_BACKGROUND = /Freighter|Passenger|Tanker|Mining|Miner|Gas/;
 
@@ -11039,7 +11041,7 @@ function nxCollect(d, chars) {
     const game = Math.max(0, q.yearsLeft * GAME_YEAR_S - (nx.play - nx.questsPlay) / 1000 * speed);
     const target = q.targetId != null ? nxLink(q.targetType, q.targetId, q.target) : esc(q.target || '');
     add({ k: 'quest', what: esc(q.title || ''), sub: ['<span>expires</span>', q.from ? `<span>${esc(q.from)}</span>` : '', target].filter(Boolean).join(' · '),
-      tip: [q.expires ? `Expires ${q.expires}` : '', q.reward ? `Reward: ${q.reward}` : '', q.penalty ? `If it fails: ${q.penalty}` : ''].filter(Boolean).join('\n'),
+      tip: [q.expires ? `Expires ${q.expires}` : '', ...nxListItems(q.reward).map(r => `Reward: ${r}`), ...nxListItems(q.penalty).map(p => `If it fails: ${p}`)].filter(Boolean).join('\n'),
       game, secs: game / speed });
   }
   return items;

@@ -8,8 +8,8 @@ namespace DW2Overview;
 
 /// <summary>
 /// The missions the player accepted (/api/quests): a pirate faction's "Destroy pirate ship", an independent colony's
-/// request... Each Quest says who took it (AssignedEmpireId); the game keeps them in Galaxy.Quests and Empire.Quests,
-/// read both and keep ours, not completed. What the game's mission tooltip shows: title, text, expiry date, rewards,
+/// request... Each Quest says who took it (AssignedEmpireId); the ones under way are in Empire.Quests (Galaxy.Quests
+/// keeps old expired ones too). What the game's mission tooltip shows: title, text, expiry date, rewards,
 /// penalty for failing, and the forces sent. The target is a link only when the empire knows it
 /// (Quest.ConsiderTargetKnown): a pirate ship last seen somewhere should not give away where it is now.
 /// Read on the game thread and kept for 3 s.
@@ -64,11 +64,12 @@ internal static class QuestsView
             logged = counts;
             Log.Info(counts);
         }
+        // In the game (2026-12-08): Empire.Quests held the 2 the player had under way; Galaxy.Quests also kept 10 of
+        // ours from years before, expired and never marked completed. So the empire's list, and none expired.
         var rows = new List<object>();
-        var seen = new HashSet<int>();
-        foreach (var q in inGalaxy.Concat(inEmpire))
+        foreach (var q in inEmpire)
         {
-            if (q == null || q.AssignedEmpireId != us || q.CompletionDate > 0 || !seen.Add(q.QuestId))
+            if (q == null || q.AssignedEmpireId != us || q.CompletionDate > 0 || (q.ExpiryDate > 0 && q.ExpiryDate < now))
             {
                 continue;
             }
