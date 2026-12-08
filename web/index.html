@@ -11046,7 +11046,7 @@ const nxListItems = s => (s || '').split(/\[\/ULI\]/).map(plain).filter(Boolean)
 const NX_KINDS = [['ships', 'Ships', 'fleet'], ['research', 'Research', 'research'], ['build', 'Construction', 'build'], ['quest', 'Missions', 'quest'],
   ['person', 'Characters', 'person'], ['event', 'Events', 'event'], ['resource', 'Resources', 'resource']];
 const nxKind = k => k === 'fleet' || k === 'ship' ? 'ships' : k;
-function nxKindsChanged() { lsSet('overview.nxKinds', JSON.stringify([...nx.kinds])); nxRender(); }
+function nxKindsChanged() { nx.calm = true; lsSet('overview.nxKinds', JSON.stringify([...nx.kinds])); nxRender(); }
 // Ships doing their own work in the background (trade, mining) are left out unless the player gave the order.
 const NX_BACKGROUND = /Freighter|Passenger|Tanker|Mining|Miner|Gas/;
 
@@ -11200,7 +11200,9 @@ function nxRender() {
   else if (!live || !loaded) body = NEXT_MODE ? '' : '<div class="nxempty">No game loaded.</div>';   // #next: the Overview's waiting screen (#noGame) shows under the header
   else {
     const still = nx.still.map((s, i) => `<button type="button" class="nxchip ${s.level === 'bad' ? 'bad' : 'warn'}" data-nxstill="${i}" title="${esc(s.body || '')}">${esc(s.title)}</button>`).join('');
-    const all = nx.items.map(it => ({ it, left: nxLeft(it) })).filter(x => x.left == null || x.left > 0);
+    // Each row's key stays the same from reading to reading: the animation follows it from place to place.
+    const seen = new Map();
+    const all = nx.items.map(it => { const k = it.k + '|' + it.what, n = (seen.get(k) || 0) + 1; seen.set(k, n); return { it, left: nxLeft(it), key: k + '|' + n }; }).filter(x => x.left == null || x.left > 0);
     const counts = new Map();
     for (const x of all) counts.set(nxKind(x.it.k), (counts.get(nxKind(x.it.k)) || 0) + 1);
     // Chosen kinds that have nothing now do not count: with none left, all show.
@@ -11216,9 +11218,9 @@ function nxRender() {
     for (const [name, test] of groups) {
       const g = timed.filter(x => !used.has(x) && test(x));
       g.forEach(x => used.add(x));
-      if (g.length) html += `<div class="nxgrp">${name}<em>${g.length}</em></div>` + g.map(nxRow).join('');
+      if (g.length) html += `<div class="nxgrp" data-nxkey="g|${name}">${name}<em>${g.length}</em></div>` + g.map(nxRow).join('');
     }
-    if (untimed.length) html += `<div class="nxgrp">No time yet<em>${untimed.length}</em></div>` + untimed.map(nxRow).join('');
+    if (untimed.length) html += `<div class="nxgrp" data-nxkey="g|none">No time yet<em>${untimed.length}</em></div>` + untimed.map(nxRow).join('');
     body = `${bar}<div class="nxlist">${html || '<div class="nxempty">Nothing under way with a time.</div>'}</div><div class="nxstill">${still}</div>`;
   }
   if (!nx.first && NEXT_MODE) showNoGame(!live ? 'closed' : !loaded ? 'menu' : 'ok', info);
@@ -11227,9 +11229,45 @@ function nxRender() {
   const htmlAll = head + body + foot;
   if (view.dataset.html === htmlAll) return;
   view.dataset.html = htmlAll;
+  const before = nxPlaces(view);
   view.innerHTML = htmlAll;
   const list = view.querySelector('.nxlist');
   if (list) list.scrollTop = scroll;
+  nxAnimate(view, before);
+}
+
+/**
+ * Rows move instead of jumping: where each row (by its key) was before the redraw, so the new one slides from there
+ * (FLIP). Rows new to the list fade in; rows gone fade out where they were. None on the first drawing, after a
+ * change of filter, out of sight, or with reduced motion asked for.
+ */
+const NX_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
+function nxPlaces(view) {
+  const m = new Map();
+  if (nx.calm || NX_MOTION.matches || !view.getClientRects().length) return m;
+  for (const el of view.querySelectorAll('[data-nxkey]')) m.set(el.dataset.nxkey, { el, r: el.getBoundingClientRect(), bg: el.classList.contains('nxrow') ? getComputedStyle(el).backgroundColor : '' });
+  return m;
+}
+function nxAnimate(view, before) {
+  const calm = nx.calm;
+  nx.calm = false;
+  if (calm || !before.size) return;
+  const ease = 'cubic-bezier(.2, .7, .2, 1)';
+  const now = new Set();
+  for (const el of view.querySelectorAll('[data-nxkey]')) {
+    const key = el.dataset.nxkey, old = before.get(key);
+    now.add(key);
+    if (!old) { el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: ease }); continue; }
+    const dy = (old.r.top - el.getBoundingClientRect().top) / UIZ;   // screen pixels, drawn ×UIZ
+    if (Math.abs(dy) >= 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: ease });
+  }
+  for (const [key, { el, r, bg }] of before) {
+    if (now.has(key) || !el.classList.contains('nxrow') || !r.height) continue;
+    // The row gone stays a moment where it was, over the list, fading.
+    el.style.cssText = `position:fixed;left:${r.left / UIZ}px;top:${r.top / UIZ}px;width:${r.width / UIZ}px;margin:0;pointer-events:none;z-index:2;background:${bg}`;
+    document.body.append(el);
+    el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.98)' }], { duration: 220, easing: 'ease-out' }).onfinish = () => el.remove();
+  }
 }
 
 // Where a click on the row goes: the game (the page's "go" icon) or a tab of the full Overview (a window).
@@ -11237,11 +11275,11 @@ const NX_TO_GAME = '<svg class="nxto" width="12" height="12" viewBox="0 0 24 24"
 const NX_TO_OVERVIEW = '<svg class="nxto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><title>Open it in the Overview</title><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M8 9v11"/></svg>';
 const nxTo = it => it.open ? NX_TO_OVERVIEW : /data-tt=/.test(it.what + it.sub) ? NX_TO_GAME : '';
 
-function nxRow({ it, left }) {
+function nxRow({ it, left, key }) {
   const soon = left != null && left < 60;
   const when = left == null ? `<b>–</b><small>${it.estimating ? 'measuring…' : ''}</small>` : `<b>${nxReal(left)}</b><small>${it.label ? `<span>${it.label}</span> ` : ''}<span>${nxGame(left * nx.speed)}</span></small>`;
   const cls = ['nxrow', it.tone, soon && !it.tone ? 'soon' : ''].filter(Boolean).join(' ');
-  return `<div class="${cls}"${it.open ? ` data-nxopen="${it.open}"` : ''}${it.tip ? ` title="${esc(it.tip)}"` : ''}><span class="nxic"><svg width="16" height="16" viewBox="0 0 16 16">${NX_ICON[it.k]}</svg></span>`
+  return `<div class="${cls}" data-nxkey="${esc(key)}"${it.open ? ` data-nxopen="${it.open}"` : ''}${it.tip ? ` title="${esc(it.tip)}"` : ''}><span class="nxic"><svg width="16" height="16" viewBox="0 0 16 16">${NX_ICON[it.k]}</svg></span>`
     + `<div class="nxwhat"><b>${it.what}${nxTo(it)}</b><small>${it.sub}</small></div><div class="nxwhen">${when}</div>`
     + `${it.p != null ? `<div class="nxbar"><i style="width:${Math.round(Math.min(1, it.p) * 100)}%"></i></div>` : ''}</div>`;
 }
