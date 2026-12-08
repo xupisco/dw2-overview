@@ -2168,7 +2168,8 @@
   .galsrows .srow .sname.one b, .galsrows .srow .sname.one small { max-width: 100%; min-width: 0; flex: none; }
   /* One line a base, all the same height: the name (long: "Danuur 6 Mining Station"), the kind, the place short,
      and the cargo on one line with the warnings after it (most bases have none, so no column kept for them) */
-  .galsrows .srow.galbaserow { grid-template-columns: 30px minmax(180px, 1.4fr) minmax(0, .9fr) minmax(0, .6fr) minmax(0, 2fr); }
+  /* The kind gets room for "Estação de Pesquisa" and its construction bar; the name less (a few words) */
+  .galsrows .srow.galbaserow { grid-template-columns: 30px minmax(150px, 1.3fr) minmax(0, 1.2fr) minmax(0, .6fr) minmax(0, 1.3fr); }
   .gbcargo { min-width: 0; }
   .galbaserow .gbcargo { display: flex; align-items: center; gap: 10px; overflow: hidden; }
   /* The pills keep their size (galFitCargo hides the ones that do not fit); only a first one too long shortens its name */
@@ -2264,7 +2265,7 @@
   .nxbtn:hover { background: var(--hover); color: var(--tx); }
   .nxopen { font: 600 12px var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--acc); padding: 4px 6px; text-decoration: none; white-space: nowrap; }
   .nxopen:hover { background: var(--hover); }
-  .nxstill { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; flex: none; box-shadow: 0 -1px 0 var(--line); }
+  .nxstill { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; flex: none; border-top: 1px dashed var(--line); }
   .nxkinds { padding: 0 12px 8px; margin: 0; flex: none; }
   /* Separate chips, neutral until one is chosen: only the chosen ones in the accent */
   .nxkinds .seg { flex-wrap: wrap; gap: 4px; background: transparent; }
@@ -8573,7 +8574,8 @@ function galBaseCard2(b) {
   const { warn, cargo } = shipState(s);
   return `<div class="scard galship" data-ship="${s.id}" aria-label="Go to ${esc(s.name)}"><span class="sicon">${icon('Bases', 15)}</span>
     <span class="gsbody"><span class="sctop"><b>${esc(s.name)}</b>${goIcon}</span>
-    <small>${esc(kindText(s))}${built != null ? ` · <span class="mk-warn">building ${built}%</span>` : ''}${b.own === false ? ' · ' + esc(galEmp(b.empire)?.name || 'another empire') : ''}</small>
+    <small>${esc(kindText(s))}${b.own === false ? ' · ' + esc(galEmp(b.empire)?.name || 'another empire') : ''}</small>
+    ${built != null ? `<small class="gsmission"><span class="gsmtext mk-warn">Building</span><span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span></small>` : ''}
     <small>${b.atId != null ? `at <a class="galat" href="#" data-galat="${b.atId}" title="Open ${esc(b.at)} here">${esc(b.at)}</a>` : 'in space'}</small>${cargo ? `<span class="gbcargo">${cargo}</span>` : ''}${warn ? `<small>${warn}</small>` : ''}</span></div>`;
 }
 /**
