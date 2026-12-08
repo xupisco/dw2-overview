@@ -11153,7 +11153,8 @@ setFavicon(false, 0);
 // The tab is in the address (#ships…): Back and Forward move between tabs; a link to a tab opens it.
 // Messages has no button in the menu: the message icon at the top right opens it (Q opens the log on the side).
 const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'wars', 'colonies', 'characters', 'chronicle', 'research', 'messages', 'reference'];
-if (NEXT_MODE) startNext(); else {
+// #next is a page of its own: a typed #next in the Overview, or a tab in Up next, loads the other one.
+if (NEXT_MODE) { startNext(); window.addEventListener('popstate', () => { if (location.hash.slice(1).split('/')[0] !== 'next') location.reload(); }); } else {
 let [startTab, ...startRef] = location.hash.slice(1).split('/');
 if (startTab === 'reference' && startRef.length) { try { refSel = decodeURIComponent(startRef.join('/')); } catch (e) { } }
 if (startTab === 'galaxy') galLoc = galParse(startRef.join('/'));
@@ -11163,6 +11164,7 @@ history.replaceState({ tab: startTab }, '', startTab === 'reference' ? refHash(r
 setTab(startTab, true);
 window.addEventListener('popstate', () => {
   const [t, ...rest] = location.hash.slice(1).split('/');
+  if (t === 'next') { location.reload(); return; }
   if (!TABS.includes(t)) return;
   let ref = null;
   try { ref = rest.length ? decodeURIComponent(rest.join('/')) : null; } catch (e) { }
