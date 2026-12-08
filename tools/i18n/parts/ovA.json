@@ -11,7 +11,6 @@
   "Reference": "Referência",
   "Messages": "Mensagens",
   "Go to anything, or run a game command (Ctrl K)": "Ir a qualquer coisa ou executar um comando do jogo (Ctrl K)",
-  "Messages (Q opens the log on the side, with the page still in view)": "Mensagens (Q abre o registro ao lado, com a página ainda à vista)",
   "Alerts for new game messages": "Alertas de novas mensagens do jogo",
   "Alerts for new game messages, by priority; the Watch rules below work on their own": "Alertas de novas mensagens do jogo, por prioridade; as regras de Vigiar abaixo funcionam por conta própria",
   "Game messages": "Mensagens do jogo",
@@ -362,7 +361,8 @@
   "Light": "Claro",
   "Theme: Dark (click to change)": "Tema: Escuro (clique para mudar)",
   "Theme: Deep space (click to change)": "Tema: Espaço profundo (clique para mudar)",
-  "Theme: Light (click to change)": "Tema: Claro (clique para mudar)"
+  "Theme: Light (click to change)": "Tema: Claro (clique para mudar)",
+  "Messages (W opens the log on the side, with the page still in view; Q opens Up next)": "Mensagens (W abre o registro ao lado, com a página ainda à vista; Q abre Próximos)"
  },
  "patterns": [
   [

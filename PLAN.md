@@ -47,8 +47,9 @@ Notas internas, em português. Achados sobre o jogo em [FINDINGS.md](FINDINGS.md
     menu, atalho como o `Ctrl+Alt+9`); links com `target=_blank` devem abrir no navegador normal (a conferir no Edge);
     sempre por cima com o PowerToys (Win+Ctrl+T). Tauri só se isso ficar devendo (sem borda, bandeja), como já
     decidido em 2026-11-26. Em 2026-12-08 o Leandro usa num Firefox próprio, sem barra, e gostou mais que no Edge.
-  - **Depois de validada (Leandro, 2026-12-08):** a mesma visão como gaveta dentro do próprio Overview, igual ao log
-    de mensagens (Q).
+  - **Gaveta (feita em 2026-12-08, pedido do Leandro):** a mesma visão (o mesmo código, só outro lugar e sem o
+    cabeçalho próprio) numa gaveta do Overview, onde abre o log: Q abre o "Próximos", W o log (antes Q), uma de cada
+    vez; usa a escala do Overview; o que tem aba abre aqui e os alertas fazem o mesmo que no "Requer atenção".
   - **Ideias da mesma conversa, em espera:** "o que mudou desde a última vez que você olhou" (o foco da janela do
     Overview marcaria o ponto) ficou de fora: confunde com o lado ao vivo da página. Conselheiro como opção desligada
     por padrão: nível 1 = regras do jogo como checklist ("a integração exige X; você tem Y"), nível 2 = LLM com os

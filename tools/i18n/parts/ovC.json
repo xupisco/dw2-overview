@@ -15,7 +15,6 @@
   "Colonies": "Colônias",
   "Population, approval, revenue": "População, aprovação, receita",
   "Latest messages": "Últimas mensagens",
-  "Newest five from the log (Q opens the whole log)": "As cinco mais recentes do registro (Q abre o registro inteiro)",
   "Idle ships": "Naves ociosas",
   "Ships without a mission": "Naves sem missão",
   "Overview blocks": "Blocos da visão geral",
@@ -221,7 +220,8 @@
   "Not found": "Não encontrados",
   "Mined somewhere by the empire": "Minerado em algum lugar pelo império",
   "A deposit is known, none is mined": "Há depósito conhecido, nenhum minerado",
-  "No resource data yet (needs the mod version with /api/resources).": "Ainda sem dados de recursos (precisa da versão do mod com /api/resources)."
+  "No resource data yet (needs the mod version with /api/resources).": "Ainda sem dados de recursos (precisa da versão do mod com /api/resources).",
+  "Newest five from the log (W opens the whole log)": "As cinco mais recentes do registro (W abre o registro inteiro)"
  },
  "patterns": [
   [

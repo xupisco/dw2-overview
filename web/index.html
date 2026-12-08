@@ -705,6 +705,11 @@
   .logdrawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 7; width: 380px; max-width: 100%; background: var(--panel);
     box-shadow: -14px 0 36px rgba(0,0,0,.5); display: flex; flex-direction: column; }
   .logdrawer[hidden] { display: none; }
+  .nxdbody { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 8px; }
+  /* On the drawer's panel the cards go a shade up, as the log's do */
+  .nxdrawer .nxrow, .nxdrawer .nxchip, .nxdrawer .nxkinds .seg button { background: var(--panel-h); }
+  .nxdrawer .nxrow:hover, .nxdrawer .nxchip:hover { background: var(--hover); }
+  .nxdrawer .nxgrp { background: var(--panel); }
   /* Follow: the floating panel (pins and battles) */
   .follow { position: fixed; z-index: 6; width: 340px; max-width: calc(100vw - 16px); max-height: 72vh; display: flex; flex-direction: column;
     background: var(--panel); box-shadow: 0 14px 40px rgba(0,0,0,.55); border: 1px solid var(--line); }
@@ -1356,13 +1361,13 @@
   .ldhead .ldicon { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; font-size: 14px; }
   .ldhead .seg button { height: 24px; border: 0; background: transparent; color: var(--mut); padding: 0 8px; font-size: 12px; cursor: pointer; }
   .ldhead .seg button.on { background: var(--acc-d); color: var(--acc); }
-  .ldfilters { display: flex; gap: 6px; padding: 8px 8px 0; }
+  .ldfilters { display: flex; gap: 6px; padding: 8px; }
   .ldfilters input, .ldfilters select { height: 28px; background: var(--panel-h); border: 0; padding: 0 8px; min-width: 0; }
   .ldfilters input { flex: 1 1 auto; }
   .ldfilters select { flex: 0 1 150px; }
   .ldfilters select:hover { background: var(--hover); }
   .ldfilters .active { outline: 1px solid var(--acc); outline-offset: -1px; color: var(--acc); }
-  .loglist { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+  .loglist { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 0 8px 8px; }
   .lrow { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; cursor: pointer; background: var(--panel-h); flex: none; }
   .lrow:hover { background: var(--hover); }
   .lrow.pend { box-shadow: inset 2px 0 0 var(--warn); }
@@ -2345,7 +2350,7 @@
       <button type="button" class="tool" id="searchBtn" title="Go to anything, or run a game command (Ctrl K)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       </button>
-      <button type="button" class="tool" id="logBtn" title="Messages (Q opens the log on the side, with the page still in view)">
+      <button type="button" class="tool" id="logBtn" title="Messages (W opens the log on the side, with the page still in view; Q opens Up next)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>
       </button>
       <span class="bellwrap">
@@ -2576,6 +2581,12 @@
 </main>
 
 <div id="toasts" class="toasts"></div>
+<aside id="nextDrawer" class="logdrawer nxdrawer" hidden>
+  <div class="ldhead"><b>Up next</b>
+    <button type="button" class="ovlink ldicon" id="nxWindow" title="Open in a window of its own, to keep beside the game" aria-label="Open in a window"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18"/></svg></button>
+    <button type="button" class="ovlink ldicon" id="nxClose" title="Close" aria-label="Close">✕</button></div>
+  <div id="nxDrawerBody" class="nxdbody"></div>
+</aside>
 <aside id="logDrawer" class="logdrawer" hidden>
   <div class="ldhead"><b>Message log</b>
     <span class="seg" id="logPrio"><button type="button" data-p="0">All</button><button type="button" data-p="1">Normal+</button><button type="button" data-p="2">High+</button></span>
@@ -3938,6 +3949,7 @@ function richText(s) {
 let logOpen = false, logPrio = 0, logShown = [], logSig = '', logQuery = '';
 try { logOpen = localStorage.getItem('overview.log') === '1'; logPrio = +(localStorage.getItem('overview.logPrio') || 0); } catch (e) { }
 function setLog(open) {
+  if (open && nxDrawerOpen) setNextDrawer(false);
   logOpen = open;
   $('logDrawer').hidden = !open;
   document.body.classList.toggle('log-open', open);
@@ -3946,10 +3958,11 @@ function setLog(open) {
   if (open) refresh();
 }
 // Page shortcuts (left hand, while the mouse stays on the page), not while typing or with the palette or a
-// message open: Q opens and closes the message log; / goes to the search; Esc clears the filters; Space plays / pauses the game (as in the game itself;
+// message open: Q opens and closes Up next, W the message log; / goes to the search; Esc clears the filters; Space plays / pauses the game (as in the game itself;
 // it also wins over a focused button, which Enter still presses).
 const SHORTCUTS = {
-  q: () => setLog(!logOpen),
+  q: () => setNextDrawer(!nxDrawerOpen),
+  w: () => setLog(!logOpen),
   ' ': () => { if (!$('gamectl').hidden) toggleGamePause(); },
   // Esc: clear the tab's filters, when any is on (a modal or the palette takes Esc first).
   escape: () => { if (!$('clearFilters').hidden) clearFilters(); },
@@ -5182,7 +5195,7 @@ const OV_BLOCKS = [
   { id: 'trends', name: 'Trends', note: 'The resources in the Resources tab\'s Trends chart, over time (picked there)', size: 'M', on: true, sizes: ['M', 'L'] },
   { id: 'research', name: 'Research', note: 'Active project and queue', size: 'S', on: false },
   { id: 'colonies', name: 'Colonies', note: 'Population, approval, revenue', size: 'S', on: false },
-  { id: 'messages', name: 'Latest messages', note: 'Newest five from the log (Q opens the whole log)', size: 'M', on: false },
+  { id: 'messages', name: 'Latest messages', note: 'Newest five from the log (W opens the whole log)', size: 'M', on: false },
   { id: 'idle', name: 'Idle ships', note: 'Ships without a mission', size: 'S', on: false },
 ];
 let ovLayout = OV_BLOCKS.map(b => ({ id: b.id, size: b.size, on: b.on }));
@@ -11134,12 +11147,15 @@ async function nxPoll() {
       nx.questsPlay = nx.play;
       nx.quests = await getJson('/api/quests').then(r => r.items || []).catch(() => []);
     }
+    // attentionItems reads ov and ovInfo (the economy): the page's own, put back after in the drawer.
+    const keep = [ov, ovInfo];
     ov = data;
-    ovInfo = info;   // attentionItems reads the economy from it
+    ovInfo = info;
     nx.items = nxCollect(data, nx.chars);
     for (const [k, list] of nx.samples) if (list.seen !== nx.play) nx.samples.delete(k);
     nx.at = performance.now();
     try { nx.still = attentionItems(); } catch (e) { nx.still = []; }
+    if (!NEXT_MODE) [ov, ovInfo] = keep;
     nxRender();
   } catch (e) {
     nx.info = null;
@@ -11152,17 +11168,18 @@ async function nxPoll() {
 const nxLeft = it => it.secs == null ? null : it.secs - (nx.paused ? 0 : (performance.now() - nx.at) / 1000);
 
 function nxRender() {
-  const view = $('nextView');
+  const view = NEXT_MODE ? $('nextView') : $('nxDrawerBody');
+  if (!view || (!NEXT_MODE && !nxDrawerOpen)) return;
   const info = nx.info;
   const live = !!info, loaded = !!info?.loaded;
   const date = loaded ? `<span class="nxdate${nx.paused ? ' paused' : ''}" title="${nx.paused ? 'The game is paused' : 'The game date'}">${esc(info.starDateText || info.starDate)}${nx.paused ? ' · paused' : nx.speed !== 1 ? ` · ×${+nx.speed.toFixed(2)}` : ''}</span>` : '<span class="nxdate"></span>';
   const pause = loaded ? `<button type="button" class="nxbtn" data-nxpause title="${nx.paused ? 'Resume the game · Space' : 'Pause the game · Space'}">${nx.paused
     ? '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg>'
     : '<svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9" fill="currentColor"/><rect x="7" y="1.5" width="3" height="9" fill="currentColor"/></svg>'}</button>` : '';
-  const head = `<div class="nxhd"><span class="brand"><i class="${live ? 'on' : ''}"></i><b>Up next</b></span>${date}${pause}<a class="nxopen" href="/#overview" target="dw2overview" title="Open the full Overview">Overview ›</a></div>`;
+  const head = !NEXT_MODE ? '' : `<div class="nxhd"><span class="brand"><i class="${live ? 'on' : ''}"></i><b>Up next</b></span>${date}${pause}<a class="nxopen" href="/#overview" target="dw2overview" title="Open the full Overview">Overview ›</a></div>`;
   let body;
   if (nx.first) body = '<div class="nxlist"></div>';   // before the first reading
-  else if (!live || !loaded) body = '';   // the Overview's waiting screen (#noGame) shows under the header
+  else if (!live || !loaded) body = NEXT_MODE ? '' : '<div class="nxempty">No game loaded.</div>';   // #next: the Overview's waiting screen (#noGame) shows under the header
   else {
     const still = nx.still.map((s, i) => `<button type="button" class="nxchip ${s.level === 'bad' ? 'bad' : 'warn'}" data-nxstill="${i}" title="${esc(s.body || '')}">${esc(s.title)}</button>`).join('');
     const all = nx.items.map(it => ({ it, left: nxLeft(it) })).filter(x => x.left == null || x.left > 0);
@@ -11186,7 +11203,7 @@ function nxRender() {
     if (untimed.length) html += `<div class="nxgrp">No time yet<em>${untimed.length}</em></div>` + untimed.map(nxRow).join('');
     body = `${bar}<div class="nxlist">${html || '<div class="nxempty">Nothing under way with a time.</div>'}</div><div class="nxstill">${still}</div>`;
   }
-  if (!nx.first) showNoGame(!live ? 'closed' : !loaded ? 'menu' : 'ok', info);
+  if (!nx.first && NEXT_MODE) showNoGame(!live ? 'closed' : !loaded ? 'menu' : 'ok', info);
   const foot = '';
   const scroll = view.querySelector('.nxlist')?.scrollTop || 0;
   const htmlAll = head + body + foot;
@@ -11214,7 +11231,45 @@ function nxRow({ it, left }) {
 // The full Overview opens in one window of its own name, reused click after click; the Overview's tab takes
 // that name when it loads, so the one already open is the one used.
 const NX_TARGET = 'dw2overview';
-function nxOpen(tab) { window.open('/#' + tab, NX_TARGET)?.focus(); }
+function nxOpen(tab) { if (!NEXT_MODE) { setTab(tab); return; } window.open('/#' + tab, NX_TARGET)?.focus(); }
+
+function nxClick(e) {
+  if (e.target.closest('[data-nxpause]')) { toggleGamePause().then(() => setTimeout(nxPoll, 300)); return; }
+  const kb = e.target.closest('[data-nxk]');
+  if (kb) { toggleFilter(nx.kinds, kb, 'nxk'); nxKindsChanged(); return; }
+  const chip = e.target.closest('[data-nxstill]');
+  // In the drawer an alert does what it does on the Overview ("Needs attention"); in the window it opens the Overview.
+  if (chip) { const it = nx.still[+chip.dataset.nxstill]; if (!NEXT_MODE && it?.fn) it.fn(); else nxOpen('overview'); return; }
+  const go = e.target.closest('[data-tt]');
+  if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); return; }
+  const row = e.target.closest('.nxrow');
+  if (row?.dataset.nxopen) { nxOpen(row.dataset.nxopen); return; }
+  // A row with links and no page of its own: the first link (the ship, the fleet, the colony).
+  const first = row?.querySelector('[data-tt]');
+  if (first) goTo(first.dataset.tt, +first.dataset.tid);
+}
+
+// ---- Up next as a drawer in the Overview (Q), where the log opens (W): one at a time. It reads every 2 s while open.
+let nxDrawerOpen = false, nxDrawerTimers = [];
+try { nxDrawerOpen = !NEXT_MODE && localStorage.getItem('overview.next') === '1'; } catch (e) { }
+function setNextDrawer(open) {
+  if (open && logOpen) setLog(false);
+  nxDrawerOpen = open;
+  $('nextDrawer').hidden = !open;
+  try { localStorage.setItem('overview.next', open ? '1' : '0'); } catch (e) { }
+  nxDrawerTimers.forEach(clearInterval);
+  nxDrawerTimers = [];
+  if (!open) return;
+  $('nxDrawerBody').dataset.html = '';
+  nxRender();
+  nxPoll();
+  nxDrawerTimers = [setInterval(nxPoll, 2000), setInterval(() => { if (!nx.paused) nxRender(); }, 1000)];
+}
+if (!NEXT_MODE) {
+  $('nxDrawerBody').addEventListener('click', nxClick);
+  $('nxClose').addEventListener('click', () => setNextDrawer(false));
+  $('nxWindow').addEventListener('click', () => { setNextDrawer(false); window.open('/#next', 'dw2next', 'popup,width=420,height=720'); });
+}
 
 /** The scale for a moment over the view, as it changes with Ctrl + wheel. */
 let nxScaleTimer = 0;
@@ -11235,20 +11290,7 @@ function startNext() {
   view.id = 'nextView';
   document.body.append(view);
   document.title = 'Up next · Empire Overview';
-  view.addEventListener('click', e => {
-    if (e.target.closest('[data-nxpause]')) { toggleGamePause().then(() => setTimeout(nxPoll, 300)); return; }
-    const kb = e.target.closest('[data-nxk]');
-    if (kb) { toggleFilter(nx.kinds, kb, 'nxk'); nxKindsChanged(); return; }
-    const chip = e.target.closest('[data-nxstill]');
-    if (chip) { nxOpen('overview'); return; }
-    const go = e.target.closest('[data-tt]');
-    if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); return; }
-    const row = e.target.closest('.nxrow');
-    if (row?.dataset.nxopen) { nxOpen(row.dataset.nxopen); return; }
-    // A row with links and no page of its own: the first link (the ship, the fleet, the colony).
-    const first = row?.querySelector('[data-tt]');
-    if (first) goTo(first.dataset.tt, +first.dataset.tid);
-  });
+  view.addEventListener('click', nxClick);
   window.addEventListener('wheel', e => {
     if (!e.ctrlKey) return;
     e.preventDefault();
@@ -11269,7 +11311,7 @@ if (!NEXT_MODE) {
 // ---- Start (last, so every declaration above exists before the first render) ----
 setFavicon(false, 0);
 // The tab is in the address (#ships…): Back and Forward move between tabs; a link to a tab opens it.
-// Messages has no button in the menu: the message icon at the top right opens it (Q opens the log on the side).
+// Messages has no button in the menu: the message icon at the top right opens it (W opens the log on the side).
 const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'wars', 'colonies', 'characters', 'chronicle', 'research', 'messages', 'reference'];
 // #next is a page of its own: a typed #next in the Overview, or a tab in Up next, loads the other one.
 if (NEXT_MODE) { startNext(); window.addEventListener('popstate', () => { if (location.hash.slice(1).split('/')[0] !== 'next') location.reload(); }); } else {
@@ -11292,6 +11334,7 @@ window.addEventListener('popstate', () => {
   if (t !== tab) setTab(t, true);
 });
 if (logOpen) setLog(true);
+else if (nxDrawerOpen) setNextDrawer(true);
 setInterval(refresh, 2000);
 }
 </script>

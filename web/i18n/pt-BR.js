@@ -50,7 +50,6 @@ window.OV_PT = {
   "Reference": "Referência",
   "Messages": "Mensagens",
   "Go to anything, or run a game command (Ctrl K)": "Ir a qualquer coisa ou executar um comando do jogo (Ctrl K)",
-  "Messages (Q opens the log on the side, with the page still in view)": "Mensagens (Q abre o registro ao lado, com a página ainda à vista)",
   "Alerts for new game messages": "Alertas de novas mensagens do jogo",
   "Alerts for new game messages, by priority; the Watch rules below work on their own": "Alertas de novas mensagens do jogo, por prioridade; as regras de Vigiar abaixo funcionam por conta própria",
   "Game messages": "Mensagens do jogo",
@@ -379,6 +378,7 @@ window.OV_PT = {
   "Theme: Dark (click to change)": "Tema: Escuro (clique para mudar)",
   "Theme: Deep space (click to change)": "Tema: Espaço profundo (clique para mudar)",
   "Theme: Light (click to change)": "Tema: Claro (clique para mudar)",
+  "Messages (W opens the log on the side, with the page still in view; Q opens Up next)": "Mensagens (W abre o registro ao lado, com a página ainda à vista; Q abre Próximos)",
   "(idle yard)": "(estaleiro ocioso)",
   "(not started)": "(não iniciada)",
   "Go to this ship": "Ir para esta nave",
@@ -581,7 +581,6 @@ window.OV_PT = {
   "Active project and queue": "Projeto ativo e fila",
   "Population, approval, revenue": "População, aprovação, receita",
   "Latest messages": "Últimas mensagens",
-  "Newest five from the log (Q opens the whole log)": "As cinco mais recentes do registro (Q abre o registro inteiro)",
   "Idle ships": "Naves ociosas",
   "Ships without a mission": "Naves sem missão",
   "Drag to move": "Arrastar para mover",
@@ -736,6 +735,7 @@ window.OV_PT = {
   "Mined somewhere by the empire": "Minerado em algum lugar pelo império",
   "A deposit is known, none is mined": "Há depósito conhecido, nenhum minerado",
   "No resource data yet (needs the mod version with /api/resources).": "Ainda sem dados de recursos (precisa da versão do mod com /api/resources).",
+  "Newest five from the log (W opens the whole log)": "As cinco mais recentes do registro (W abre o registro inteiro)",
   "command": "comando",
   "Commands": "Comandos",
   "Groups": "Grupos",
@@ -1861,7 +1861,8 @@ window.OV_PT = {
   "UI scale": "Escala da interface",
   "Smaller": "Menor",
   "Bigger": "Maior",
-  "Back to 100%": "Voltar a 100%"
+  "Back to 100%": "Voltar a 100%",
+  "Open in a window of its own, to keep beside the game": "Abrir numa janela própria, para deixar ao lado do jogo"
  },
  "patterns": [
   [

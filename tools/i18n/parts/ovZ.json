@@ -431,7 +431,8 @@
   "UI scale": "Escala da interface",
   "Smaller": "Menor",
   "Bigger": "Maior",
-  "Back to 100%": "Voltar a 100%"
+  "Back to 100%": "Voltar a 100%",
+  "Open in a window of its own, to keep beside the game": "Abrir numa janela própria, para deixar ao lado do jogo"
  },
  "patterns": [
   [
