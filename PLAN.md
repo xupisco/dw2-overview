@@ -12,7 +12,7 @@ Notas internas, em português. Achados sobre o jogo em [FINDINGS.md](FINDINGS.md
 
 ## Wishlist (sem ordem, depois da sequência)
 
-- **Visão compacta "Próximos"** (conversa de 2026-12-08; **mock validado**: `design/next-mock.html`, o Leandro
+- **Visão compacta "Agenda"** (antes "Up next" / "Próximos", renomeada em 2026-12-08; endereço segue `#next`) (conversa de 2026-12-08; **mock validado**: `design/next-mock.html`, o Leandro
   achou "bonito"; agora é implementar). A queixa: ele dá as ordens, volta para a galáxia e fica esperando, sem saber o
   que está andando nem quando algo muda. A resposta: tudo que já está em andamento e tem prazo, do mais próximo ao
   mais distante, numa janela pequena; links abrem o Overview completo.

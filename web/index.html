@@ -2355,7 +2355,7 @@
       <button type="button" class="tool" id="searchBtn" title="Go to anything, or run a game command (Ctrl K)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       </button>
-      <button type="button" class="tool" id="logBtn" title="Messages (W opens the log on the side, with the page still in view; Q opens Up next)">
+      <button type="button" class="tool" id="logBtn" title="Messages (W opens the log on the side, with the page still in view; Q opens the Agenda)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>
       </button>
       <span class="bellwrap">
@@ -2587,7 +2587,7 @@
 
 <div id="toasts" class="toasts"></div>
 <aside id="nextDrawer" class="logdrawer nxdrawer" hidden>
-  <div class="ldhead"><b>Up next</b>
+  <div class="ldhead"><b>Agenda</b>
     <button type="button" class="ovlink ldicon" id="nxWindow" title="Open in a window of its own, to keep beside the game" aria-label="Open in a window"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18"/></svg></button>
     <button type="button" class="ovlink ldicon" id="nxClose" title="Close" aria-label="Close">✕</button></div>
   <div id="nxDrawerBody" class="nxdbody"></div>
@@ -2647,13 +2647,13 @@
 
 <script>
 const $ = id => document.getElementById(id);
-// ---- UI scale: CSS zoom on the whole page (the menu; Ctrl + wheel in Up next), apart from the browser's own zoom,
+// ---- UI scale: CSS zoom on the whole page (the menu; Ctrl + wheel in Agenda), apart from the browser's own zoom,
 // which applies to every site on localhost. Under zoom, element rects and mouse positions come in screen pixels
 // while lengths set in CSS are drawn bigger: code that mixes them divides by UIZ (vw/vh: the window in CSS pixels).
 let UIZ = 1;
 const vw = () => innerWidth / UIZ, vh = () => innerHeight / UIZ;
 const UI_SCALES = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
-// The full Overview and Up next (a small window beside the game) each keep their own.
+// The full Overview and Agenda (a small window beside the game) each keep their own.
 const uiScaleKey = () => location.hash.slice(1).split('/')[0] === 'next' ? 'overview.nxScale' : 'overview.uiScale';
 function setUiScale(z, save = true) {
   z = UI_SCALES.reduce((a, b) => Math.abs(b - z) < Math.abs(a - z) ? b : a, 1);
@@ -3970,7 +3970,7 @@ function setLog(open) {
   if (open) refresh();
 }
 // Page shortcuts (left hand, while the mouse stays on the page), not while typing or with the palette or a
-// message open: Q opens and closes Up next, W the message log; / goes to the search; Esc clears the filters; Space plays / pauses the game (as in the game itself;
+// message open: Q opens and closes Agenda, W the message log; / goes to the search; Esc clears the filters; Space plays / pauses the game (as in the game itself;
 // it also wins over a focused button, which Enter still presses).
 const SHORTCUTS = {
   q: () => setNextDrawer(!nxDrawerOpen),
@@ -11197,7 +11197,7 @@ function nxRender() {
   const pause = loaded ? `<button type="button" class="nxbtn" data-nxpause title="${nx.paused ? 'Resume the game · Space' : 'Pause the game · Space'}">${nx.paused
     ? '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg>'
     : '<svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9" fill="currentColor"/><rect x="7" y="1.5" width="3" height="9" fill="currentColor"/></svg>'}</button>` : '';
-  const head = !NEXT_MODE ? '' : `<div class="nxhd"><span class="brand"><i class="${live ? 'on' : ''}"></i><b>Up next</b></span>${date}${pause}<a class="nxopen" href="/#overview" target="dw2overview" title="Open the full Overview">Overview ›</a></div>`;
+  const head = !NEXT_MODE ? '' : `<div class="nxhd"><span class="brand"><i class="${live ? 'on' : ''}"></i><b>Agenda</b></span>${date}${pause}<a class="nxopen" href="/#overview" target="dw2overview" title="Open the full Overview">Overview ›</a></div>`;
   let body;
   if (nx.first) body = '<div class="nxlist"></div>';   // before the first reading
   else if (!live || !loaded) body = NEXT_MODE ? '' : '<div class="nxempty">No game loaded.</div>';   // #next: the Overview's waiting screen (#noGame) shows under the header
@@ -11339,7 +11339,7 @@ function nxClick(e) {
   if (first) goTo(first.dataset.tt, +first.dataset.tid);
 }
 
-// ---- Up next as a drawer in the Overview (Q), where the log opens (W): one at a time. It reads every 2 s while open.
+// ---- Agenda as a drawer in the Overview (Q), where the log opens (W): one at a time. It reads every 2 s while open.
 let nxDrawerOpen = false, nxDrawerTimers = [];
 try { nxDrawerOpen = !NEXT_MODE && localStorage.getItem('overview.next') === '1'; } catch (e) { }
 function setNextDrawer(open) {
@@ -11373,13 +11373,13 @@ function nxScaleNote() {
 }
 
 function startNext() {
-  if (window.name === NX_TARGET) window.name = '';   // an Overview tab turned into Up next: its links go elsewhere
+  if (window.name === NX_TARGET) window.name = '';   // an Overview tab turned into Agenda: its links go elsewhere
   document.body.classList.add('nextmode');
   paused = true;   // the page's own refresh stays off: this view reads what it needs
   const view = document.createElement('div');
   view.id = 'nextView';
   document.body.append(view);
-  document.title = 'Up next · Empire Overview';
+  document.title = 'Agenda · Empire Overview';
   view.addEventListener('click', nxClick);
   nxRender();
   nxPoll();
@@ -11397,9 +11397,9 @@ setFavicon(false, 0);
 // The tab is in the address (#ships…): Back and Forward move between tabs; a link to a tab opens it.
 // Messages has no button in the menu: the message icon at the top right opens it (W opens the log on the side).
 const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'wars', 'colonies', 'characters', 'chronicle', 'research', 'messages', 'reference'];
-// #next is a page of its own: a typed #next in the Overview, or a tab in Up next, loads the other one.
+// #next is a page of its own: a typed #next in the Overview, or a tab in Agenda, loads the other one.
 if (NEXT_MODE) { startNext(); window.addEventListener('popstate', () => { if (location.hash.slice(1).split('/')[0] !== 'next') location.reload(); }); } else {
-if (!window.name) window.name = NX_TARGET;   // Up next's links open here
+if (!window.name) window.name = NX_TARGET;   // Agenda's links open here
 let [startTab, ...startRef] = location.hash.slice(1).split('/');
 if (startTab === 'reference' && startRef.length) { try { refSel = decodeURIComponent(startRef.join('/')); } catch (e) { } }
 if (startTab === 'galaxy') galLoc = galParse(startRef.join('/'));
