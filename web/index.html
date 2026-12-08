@@ -2297,6 +2297,8 @@
   .nxwhen { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .nxwhen b { display: block; font-weight: 600; font-size: 13px; }
   .nxwhen small { display: block; font-size: 11px; color: var(--mut); }
+  /* A line starts with a capital, whatever the text ("stock 353", a game text in lower case) */
+  .nxwhat small::first-letter, .nxwhen small::first-letter, .nxchip::first-letter { text-transform: uppercase; }
   .nxrow.soon .nxwhen b { color: var(--ok); }
   .nxrow.bad .nxwhen b { color: var(--bad); }
   .nxrow.warn .nxwhen b { color: var(--warn); }
