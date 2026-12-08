@@ -2298,7 +2298,8 @@
   .nxwhen b { display: block; font-weight: 600; font-size: 13px; }
   .nxwhen small { display: block; font-size: 11px; color: var(--mut); }
   /* A line starts with a capital, whatever the text ("stock 353", a game text in lower case) */
-  .nxwhat small::first-letter, .nxwhen small::first-letter, .nxchip::first-letter { text-transform: uppercase; }
+  .nxwhat small::first-letter, .nxwhen small::first-letter, .nxchip::first-letter,
+  .kpi small::first-letter, .ovrow small::first-letter, .tag::first-letter, .rstat::first-letter, .bcmeta::first-letter { text-transform: uppercase; }
   .nxrow.soon .nxwhen b { color: var(--ok); }
   .nxrow.bad .nxwhen b { color: var(--bad); }
   .nxrow.warn .nxwhen b { color: var(--warn); }
@@ -11231,11 +11232,41 @@ function nxRender() {
   const htmlAll = head + body + foot;
   if (view.dataset.html === htmlAll) return;
   view.dataset.html = htmlAll;
-  const before = nxPlaces(view);
-  view.innerHTML = htmlAll;
-  const list = view.querySelector('.nxlist');
-  if (list) list.scrollTop = scroll;
-  nxAnimate(view, before);
+  if (!nxPatch(view, htmlAll)) {
+    const before = nxPlaces(view);
+    view.innerHTML = htmlAll;
+    const list = view.querySelector('.nxlist');
+    if (list) list.scrollTop = scroll;
+    nxAnimate(view, before);
+  }
+  nx.calm = false;
+}
+
+/**
+ * The redraw of every second changes only what changed: the list (the box that scrolls) stays the same element,
+ * and a row whose time alone moved is the only one swapped. A new list box each second showed its scroll bar
+ * again each time (Firefox). False: the parts are not the same ones (first drawing, no game): drawn anew.
+ */
+const nxSrc = el => el._nxSrc ?? el.outerHTML;
+function nxTake(el) { el._nxSrc = el.outerHTML; return el; }   // the HTML it came from, before the translation changes its text
+function nxPatch(view, html) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const next = [...tpl.content.children], cur = [...view.children];
+  if (!cur.length || next.length !== cur.length || next.some((n, i) => n.className !== cur[i].className)) return false;
+  next.forEach((n, i) => {
+    const c = cur[i];
+    if (!c.classList.contains('nxlist')) { if (nxSrc(c) !== n.outerHTML) c.replaceWith(nxTake(n)); return; }
+    const a = [...c.children], b = [...n.children];
+    if (a.length === b.length && a.every((e, j) => e.dataset.nxkey && e.dataset.nxkey === b[j].dataset.nxkey)) {
+      a.forEach((e, j) => { if (nxSrc(e) !== b[j].outerHTML) e.replaceWith(nxTake(b[j])); });
+      return;
+    }
+    const before = nxPlaces(c);
+    c.replaceChildren(...b.map(nxTake));
+    nxAnimate(c, before);
+  });
+  return true;
 }
 
 /**
