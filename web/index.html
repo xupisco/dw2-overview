@@ -2284,7 +2284,8 @@
   /* Less blue: names in the text colour, the accent only under the pointer. */
   .nxwhat .go { color: var(--tx); }
   .nxwhat .go:hover { color: var(--acc); }
-  .nxto { display: inline-block; vertical-align: -1px; margin-left: 6px; color: var(--acc); opacity: 0; }
+  /* After the last word, taking no room in the line: it never pushes the title onto a line of its own */
+  .nxto { display: inline-block; vertical-align: -1px; margin-left: 6px; margin-right: -18px; color: var(--acc); opacity: 0; }
   .nxrow:hover .nxto { opacity: 1; }
   .nxwhen { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .nxwhen b { display: block; font-weight: 600; font-size: 13px; }
