@@ -3176,8 +3176,8 @@ function setTab(name, fromHistory) {
   refresh();
 }
 
-async function getJson(url) {
-  const r = await fetch(url, { cache: 'no-store' });
+async function getJson(url, ms) {
+  const r = await fetch(url, { cache: 'no-store', signal: ms ? AbortSignal.timeout(ms) : undefined });
   if (!r.ok) throw new Error(r.status);
   return r.json();
 }
@@ -10613,6 +10613,7 @@ try { Object.assign(followUi, JSON.parse(localStorage.getItem('overview.followUi
 if (typeof followUi.top !== 'number') followUi.top = 96;
 delete followUi.bottom;
 let followData = null, followSig = '', followBusy = false;
+let followAutoOpen = false;   // a battle opened the folded panel: it folds again once the battles are gone
 const followMore = new Set(), followSeenBattles = new Set(), followBattleFolded = new Set(), followGroupOpen = new Set();
 const followLost = new Map(), followShare = new Map(), followEndedSeen = new Map();
 /** True for a few seconds after a group's losses went up (first sight: no flash). */
@@ -10666,7 +10667,7 @@ async function pollFollow() {
   if (followBusy || paused) return;
   followBusy = true;
   try {
-    followData = await getJson('/api/follow?keys=' + encodeURIComponent(follows.map(f => f.key).join(',')));
+    followData = await getJson('/api/follow?keys=' + encodeURIComponent(follows.map(f => f.key).join(',')), 8000);   // a stuck answer does not freeze the panel
   } catch (e) {
     followData = null;
   } finally {
@@ -10859,7 +10860,8 @@ function renderFollow() {
   const battles = followUi.battles && data ? (data.battles || []).filter(b => !followDismissed.has(battleKey(b)) && (b.active || nowMs - (followEndedSeen.get(battleKey(b)) || nowMs) < 60000)) : [];
   const live = battles.filter(b => b.active).length;
   // A battle that just started opens a folded panel.
-  if (followUi.folded && battles.some(b => b.active && !followSeenBattles.has(b.id))) { followUi.folded = false; saveFollowUi(); }
+  if (followUi.folded && battles.some(b => b.active && !followSeenBattles.has(b.id))) { followUi.folded = false; followAutoOpen = true; saveFollowUi(); }
+  else if (followAutoOpen && !battles.length) { followUi.folded = true; followAutoOpen = false; saveFollowUi(); }
   for (const b of battles) followSeenBattles.add(b.id);
   panel.hidden = !follows.length && !battles.length;
   if (panel.hidden) return;
@@ -10891,7 +10893,7 @@ function renderFollow() {
 
 $('follow').addEventListener('click', e => {
   const t = e.target;
-  if (t.closest('#followFold')) { followUi.folded = !followUi.folded; saveFollowUi(); followSig = ''; renderFollow(); return; }
+  if (t.closest('#followFold')) { followAutoOpen = false; followUi.folded = !followUi.folded; saveFollowUi(); followSig = ''; renderFollow(); return; }
   if (t.closest('#followClose')) {
     if (follows.length > 1 && !confirm((window.OV_TRANSLATE || (x => x))(`Stop following all ${follows.length}?`))) return;
     for (const f of [...follows]) toggleFollow(f.key);
