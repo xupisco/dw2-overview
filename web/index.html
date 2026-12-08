@@ -11274,6 +11274,7 @@ function nxPatch(view, html) {
  * (FLIP). Rows new to the list fade in; rows gone fade out where they were. None on the first drawing, after a
  * change of filter, out of sight, or with reduced motion asked for.
  */
+const NX_MOVE_MS = 600, NX_FADE_MS = 400;   // slide and fade in; fade out
 const NX_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
 function nxPlaces(view) {
   const m = new Map();
@@ -11290,16 +11291,16 @@ function nxAnimate(view, before) {
   for (const el of view.querySelectorAll('[data-nxkey]')) {
     const key = el.dataset.nxkey, old = before.get(key);
     now.add(key);
-    if (!old) { el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: ease }); continue; }
+    if (!old) { el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: NX_MOVE_MS, easing: ease }); continue; }
     const dy = (old.r.top - el.getBoundingClientRect().top) / UIZ;   // screen pixels, drawn ×UIZ
-    if (Math.abs(dy) >= 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: ease });
+    if (Math.abs(dy) >= 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: NX_MOVE_MS, easing: ease });
   }
   for (const [key, { el, r, bg }] of before) {
     if (now.has(key) || !el.classList.contains('nxrow') || !r.height) continue;
     // The row gone stays a moment where it was, over the list, fading.
     el.style.cssText = `position:fixed;left:${r.left / UIZ}px;top:${r.top / UIZ}px;width:${r.width / UIZ}px;margin:0;pointer-events:none;z-index:2;background:${bg}`;
     document.body.append(el);
-    el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.98)' }], { duration: 220, easing: 'ease-out' }).onfinish = () => el.remove();
+    el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.98)' }], { duration: NX_FADE_MS, easing: 'ease-out' }).onfinish = () => el.remove();
   }
 }
 
