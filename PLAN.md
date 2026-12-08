@@ -16,6 +16,12 @@ Notas internas, em português. Achados sobre o jogo em [FINDINGS.md](FINDINGS.md
   achou "bonito"; agora é implementar). A queixa: ele dá as ordens, volta para a galáxia e fica esperando, sem saber o
   que está andando nem quando algo muda. A resposta: tudo que já está em andamento e tem prazo, do mais próximo ao
   mais distante, numa janela pequena; links abrem o Overview completo.
+  - **Fase 1 feita em 2026-12-08** (`fbcb6a5`, só página): `http://localhost:<porta>/#next` ("Up next" / "Próximos"),
+    um modo da mesma página (`NEXT_MODE`: sem cabeçalho, abas nem PiP; o `refresh` normal fica desligado). Lê
+    `loadOverview` (com as frotas), a `/api/researchview` (dias do jogo) e a `/api/characters` a cada 10 s. Naves de
+    fundo (comércio, mineração) ficam de fora, a menos que a ordem seja do jogador. Construção: o ritmo sai das
+    leituras (15 s com progresso, pausas fora), até lá "medindo…". Testado com dados falsos; **falta conferir no
+    jogo**: se os segundos da missão são de jogo (divididos pela velocidade) e se a lista enche demais num save grande.
   - **Forma do mock:** cabeçalho (losango ao vivo, data do jogo, pausar, "Overview ›"); faixa do que está parado
     esperando ordem (naves ociosas, estaleiros, fila de pesquisa, recursos críticos: os fatos do "Needs attention");
     linha do tempo agrupada pelo **tempo real** ("Próximo minuto", "Próximos 5 min", "Mais adiante"), com o tempo de
