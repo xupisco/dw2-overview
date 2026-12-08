@@ -11211,7 +11211,9 @@ function nxRender() {
     // Chosen kinds that have nothing now do not count: with none left, all show.
     const chosen = new Set([...nx.kinds].filter(k => counts.has(k)));
     const rows = chosen.size ? all.filter(x => chosen.has(nxKind(x.it.k))) : all;
-    const kinds = NX_KINDS.filter(([k]) => counts.has(k));
+    // In the order of the names as shown (the page's language)
+    const tr = window.OV_TRANSLATE || (x => x);
+    const kinds = NX_KINDS.filter(([k]) => counts.has(k)).sort((a, b) => tr(a[1]).localeCompare(tr(b[1])));
     const bar = kinds.length > 1 ? `<div class="crbar nxkinds"><span class="seg" title="What to show; none chosen shows all">${kinds.map(([k, label, ic]) =>
       `<button type="button" data-nxk="${k}" class="${chosen.has(k) ? 'on' : ''}"><svg width="12" height="12" viewBox="0 0 16 16">${NX_ICON[ic]}</svg>${label}<em>${counts.get(k)}</em></button>`).join('')}</span></div>` : '';
     const timed = rows.filter(x => x.left != null).sort((a, b) => a.left - b.left), untimed = rows.filter(x => x.left == null);
