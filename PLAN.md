@@ -46,7 +46,9 @@ Notas internas, em português. Achados sobre o jogo em [FINDINGS.md](FINDINGS.md
     de URL sem código: `msedge --app=http://localhost:<porta>/#next --window-size=380,640`, aberta pelo mod (botão no
     menu, atalho como o `Ctrl+Alt+9`); links com `target=_blank` devem abrir no navegador normal (a conferir no Edge);
     sempre por cima com o PowerToys (Win+Ctrl+T). Tauri só se isso ficar devendo (sem borda, bandeja), como já
-    decidido em 2026-11-26.
+    decidido em 2026-11-26. Em 2026-12-08 o Leandro usa num Firefox próprio, sem barra, e gostou mais que no Edge.
+  - **Depois de validada (Leandro, 2026-12-08):** a mesma visão como gaveta dentro do próprio Overview, igual ao log
+    de mensagens (Q).
   - **Ideias da mesma conversa, em espera:** "o que mudou desde a última vez que você olhou" (o foco da janela do
     Overview marcaria o ponto) ficou de fora: confunde com o lado ao vivo da página. Conselheiro como opção desligada
     por padrão: nível 1 = regras do jogo como checklist ("a integração exige X; você tem Y"), nível 2 = LLM com os

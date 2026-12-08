@@ -1857,7 +1857,11 @@ window.OV_PT = {
   "Missions": "Missões",
   "Deadline:": "Prazo:",
   "Ends:": "Termina:",
-  "Runs out:": "Acaba:"
+  "Runs out:": "Acaba:",
+  "UI scale": "Escala da interface",
+  "Smaller": "Menor",
+  "Bigger": "Maior",
+  "Back to 100%": "Voltar a 100%"
  },
  "patterns": [
   [

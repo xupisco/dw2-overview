@@ -48,7 +48,7 @@
   :root { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767; }
   html[data-theme="Light"] { --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948; }
   body { margin: 0; background: radial-gradient(1200px 500px at 70% -200px, var(--glow), transparent 70%) var(--bg); color: var(--tx);
-    font: 14px/1.4 Barlow, system-ui, sans-serif; min-height: 100vh; }
+    font: 14px/1.4 Barlow, system-ui, sans-serif; min-height: calc(100vh / var(--uiz, 1)); }
   a { color: var(--acc); }
   ::selection { background: var(--acc-d); }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 1px solid var(--acc); outline-offset: 1px; }
@@ -168,6 +168,9 @@
   .setrow[hidden] { display: none; }
   .setrow .tool, .setrow .musicvol { background: var(--track); }
   .setrow .musicvol input { width: 90px; }
+  .uiscale { display: inline-flex; gap: 2px; }
+  .uiscale .setbtn { min-width: 26px; justify-content: center; }
+  #uiScalePct { min-width: 48px; font-variant-numeric: tabular-nums; }
   /* The tabs join the top row when brand, tabs and tools fit in it (measured: fitHeader), else they take the row below */
   body.one-row .tabs { order: 1; flex: 0 1 auto; }
   .livebtn { display: inline-flex; align-items: center; border: 0; background: transparent; color: inherit; font: inherit; padding: 0; cursor: pointer; }
@@ -807,7 +810,7 @@
   .fnone { font-size: 12px; padding: 4px; }
   /* Waiting for the game: the game closed, or open with no game loaded */
   /* The content centred on the window, not on the room below the header: as much space is taken off below */
-  .nogame { display: grid; place-items: center; min-height: calc(100vh - 2 * var(--hdrh, 90px)); padding: 24px 16px; }
+  .nogame { display: grid; place-items: center; min-height: calc(100vh / var(--uiz, 1) - 2 * var(--hdrh, 90px)); padding: 24px 16px; }
   .nogame[hidden] { display: none; }
   body.nogame-on main, body.nogame-on .follow, body.nogame-on .toasts { display: none !important; }
   /* and the top bar keeps only its menu (theme, language): nothing else to use yet */
@@ -964,7 +967,7 @@
   .rvbonus { cursor: help; color: var(--tx); }
   .rvnote { margin-top: 6px; padding: 6px 10px; background: var(--panel); font-size: 13px; border-left: 3px solid currentColor; }
   /* Research: the tree's groups (left), what is available (cards), the queue and what you look up (right) */
-  .rvsidecol { grid-area: side; display: flex; flex-direction: column; gap: 12px; min-width: 0; margin-left: 4px; padding-left: 8px; padding-right: 5px; position: sticky; top: calc(var(--hdrh, 90px) + 12px); max-height: calc(100vh - var(--hdrh, 90px) - 24px); overflow-y: auto; scrollbar-width: thin; }
+  .rvsidecol { grid-area: side; display: flex; flex-direction: column; gap: 12px; min-width: 0; margin-left: 4px; padding-left: 8px; padding-right: 5px; position: sticky; top: calc(var(--hdrh, 90px) + 12px); max-height: calc(100vh / var(--uiz, 1) - var(--hdrh, 90px) - 24px); overflow-y: auto; scrollbar-width: thin; }
   .rvcost { font-size: 12px; color: var(--mut); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .rvcost .lchip { font-size: 12px; }
   .rvcost .rvbr { flex-basis: 100%; height: 0; }
@@ -1552,7 +1555,7 @@
   .dipmain { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 8px; align-items: start; }
   .dipmain[hidden] { display: none; }
   /* The list stays in view under the header while the detail scrolls, with a scroll of its own when long (late game) */
-  .diplist { display: flex; flex-direction: column; gap: 2px; position: sticky; top: calc(var(--hdrh, 90px) + 16px); max-height: calc(100vh - var(--hdrh, 90px) - 32px); overflow-y: auto; scrollbar-width: thin; }
+  .diplist { display: flex; flex-direction: column; gap: 2px; position: sticky; top: calc(var(--hdrh, 90px) + 16px); max-height: calc(100vh / var(--uiz, 1) - var(--hdrh, 90px) - 32px); overflow-y: auto; scrollbar-width: thin; }
   .dipside { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .dipvs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 32px; }   /* under the detail, outside its background: three columns */
   .dipvs > div { padding: 10px 0 0; display: flex; flex-direction: column; gap: 6px; }
@@ -1856,7 +1859,7 @@
   .refgrid { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); gap: 10px; align-items: start; }
   .refgrid[hidden] { display: none; }
   /* The sidebar: the search on top (the page's own search box, moved here while this tab is open), the list scrolls under it */
-  .refside { position: sticky; top: calc(var(--hdrh, 90px) + var(--filtersh, 0px)); max-height: var(--refsideh, calc(100vh - var(--hdrh, 90px) - var(--filtersh, 0px) - 20px)); display: flex; flex-direction: column; min-width: 0; }
+  .refside { position: sticky; top: calc(var(--hdrh, 90px) + var(--filtersh, 0px)); max-height: var(--refsideh, calc(100vh / var(--uiz, 1) - var(--hdrh, 90px) - var(--filtersh, 0px) - 20px)); display: flex; flex-direction: column; min-width: 0; }
   .refsearch { padding: 8px 8px 4px; display: flex; gap: 6px; }
   .refsearch input { flex: 1; min-width: 0; height: 30px; background: var(--panel); border: 0; padding: 0 8px; }
   .refsearch .refcollapse { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: var(--panel); color: var(--mut); cursor: pointer; }
@@ -2007,7 +2010,7 @@
   .refmore { margin-top: 4px; }
   /* Galaxy: the explorer (systems as folders) on the left, without a panel; the map on the right, in view while the list scrolls */
   /* The page holds still on this tab: the window's height, only the explorer scrolls (40 / 60 with the map) */
-  body[data-tab="galaxy"] { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  body[data-tab="galaxy"] { height: calc(100vh / var(--uiz, 1)); overflow: hidden; display: flex; flex-direction: column; }
   body[data-tab="galaxy"] main { flex: 1; min-height: 0; }
   .galgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1; min-height: 0; }
   .galmodes { position: absolute; top: 6px; left: 6px; z-index: 1; }
@@ -2241,12 +2244,12 @@
   /* #next: the compact view (design/next-mock.html), for a small window. The page's own header, tabs and PiP are not
      shown; everything under way that has a time, soonest first. */
   body.nextmode > :not(#nextView):not(#noGame) { display: none !important; }
-  #nextView { display: flex; flex-direction: column; height: 100vh; }
+  #nextView { display: flex; flex-direction: column; height: calc(100vh / var(--uiz, 1)); }
   /* Waiting for the game: the Overview's own screen under the header */
   body.nextmode.nogame-on { display: flex; flex-direction: column; }
   body.nextmode.nogame-on #nextView { height: auto; order: -1; }
   body.nextmode.nogame-on .nxhd .brand { display: flex !important; }
-  body.nextmode .nogame { min-height: calc(100vh - 2 * 46px); }
+  body.nextmode .nogame { min-height: calc(100vh / var(--uiz, 1) - 2 * 46px); }
   .nxhd { display: flex; align-items: center; gap: 8px; padding: 9px 12px 8px; background: var(--hdr); flex: none; }
   .nxhd .brand { gap: 8px; cursor: default; }
   .nxhd .brand b { font-size: 15px; }
@@ -2291,6 +2294,8 @@
   .nxrow.warn .nxwhen b { color: var(--warn); }
   .nxbar { grid-column: 2 / 4; height: 3px; background: var(--track); margin-top: 3px; }
   .nxbar i { display: block; height: 100%; background: var(--acc); }
+  #nxScale { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 8px 16px; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.5); font: 600 18px var(--cond); color: var(--tx); opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 9; }
+  #nxScale.on { opacity: 1; transition: none; }
   .nxempty { padding: 24px 16px; color: var(--mut); text-align: center; }
 </style>
 </head>
@@ -2378,6 +2383,7 @@
             <div class="setrow"><span>Theme</span><button type="button" class="tool setbtn" id="themeBtn" title="Theme">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>
       <span id="themeName"></span></button></div>
+            <div class="setrow"><span>UI scale</span><span class="uiscale"><button type="button" class="tool setbtn" data-uiscale="-1" title="Smaller" aria-label="Smaller">−</button><button type="button" class="tool setbtn" id="uiScalePct" data-uiscale="0" title="Back to 100%" data-no-i18n>100%</button><button type="button" class="tool setbtn" data-uiscale="1" title="Bigger" aria-label="Bigger">+</button></span></div>
             <div class="setrow"><span>Language</span><button type="button" class="tool setbtn langbtn" id="langBtn" title="Language: English (click for Português)" data-no-i18n>EN</button></div>
           </div>
         </div>
@@ -2624,6 +2630,26 @@
 
 <script>
 const $ = id => document.getElementById(id);
+// ---- UI scale: CSS zoom on the whole page (the menu; Ctrl + wheel in Up next), apart from the browser's own zoom,
+// which applies to every site on localhost. Under zoom, element rects and mouse positions come in screen pixels
+// while lengths set in CSS are drawn bigger: code that mixes them divides by UIZ (vw/vh: the window in CSS pixels).
+let UIZ = 1;
+const vw = () => innerWidth / UIZ, vh = () => innerHeight / UIZ;
+const UI_SCALES = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+// The full Overview and Up next (a small window beside the game) each keep their own.
+const uiScaleKey = () => location.hash.slice(1).split('/')[0] === 'next' ? 'overview.nxScale' : 'overview.uiScale';
+function setUiScale(z, save = true) {
+  z = UI_SCALES.reduce((a, b) => Math.abs(b - z) < Math.abs(a - z) ? b : a, 1);
+  UIZ = z;
+  document.documentElement.style.zoom = z === 1 ? '' : String(z);
+  document.documentElement.style.setProperty('--uiz', String(z));
+  if (save) { try { localStorage.setItem(uiScaleKey(), String(z)); } catch (e) { } }
+  const pct = document.getElementById('uiScalePct');
+  if (pct) pct.textContent = Math.round(z * 100) + '%';
+  window.dispatchEvent(new Event('resize'));   // what is measured from the window size
+}
+const stepUiScale = dir => { const i = UI_SCALES.indexOf(UIZ); setUiScale(UI_SCALES[Math.max(0, Math.min(UI_SCALES.length - 1, (i < 0 ? 2 : i) + dir))]); };
+try { const z = parseFloat(localStorage.getItem(uiScaleKey())); if (z && z !== 1) setUiScale(z, false); } catch (e) { }
 let items = [], shown = [], rowItems = [], paused = false, sortKey = 'state', sortAsc = true, token = null;
 const expanded = new Set();
 let lastSnapshot = null;
@@ -4104,15 +4130,15 @@ $('clock').addEventListener('click', e => { if (e.target.closest('[data-clock]')
 function fitHeader() {
   const hrow = document.querySelector('.hrow');
   const cs = getComputedStyle(hrow);
-  const tabs = [...document.querySelectorAll('.tabs > button, .tabs > .tgroup, .tabs > .tsep')].reduce((a, b) => { const st = getComputedStyle(b); return a + b.getBoundingClientRect().width + parseFloat(st.marginLeft) + parseFloat(st.marginRight); }, 0);
-  let need = document.querySelector('.brand').getBoundingClientRect().width + tabs + document.querySelector('.tools').getBoundingClientRect().width
+  const tabs = [...document.querySelectorAll('.tabs > button, .tabs > .tgroup, .tabs > .tsep')].reduce((a, b) => { const st = getComputedStyle(b); return a + b.getBoundingClientRect().width / UIZ + parseFloat(st.marginLeft) + parseFloat(st.marginRight); }, 0);
+  let need = document.querySelector('.brand').getBoundingClientRect().width / UIZ + tabs + document.querySelector('.tools').getBoundingClientRect().width / UIZ
     + 2 * parseFloat(cs.columnGap || 0) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
   // The empire's name gives way first: measured at its full width (up to 180px), it shortens with "…" down to 80px
   // when that makes the row fit; below that it stays whole and the tabs take the row under.
   const name = document.querySelector('#empire .gname');
   let nameMax = '';
   if (name) {
-    const now = name.getBoundingClientRect().width, full = Math.min(180, name.scrollWidth);
+    const now = name.getBoundingClientRect().width / UIZ, full = Math.min(180, name.scrollWidth);
     need += full - now;
     const short = need - hrow.clientWidth;
     if (short > 0 && full - short >= 80) { nameMax = Math.floor(full - short) + 'px'; need -= short; }
@@ -4303,6 +4329,10 @@ $('langBtn').textContent = window.OV_LANG === 'pt' ? 'Português' : 'English';
 $('langBtn').title = window.OV_LANG === 'pt' ? 'Idioma: Português (clique para English)' : 'Language: English (click for Português)';
 $('langBtn').addEventListener('click', () => window.setOverviewLang(window.OV_LANG === 'pt' ? 'en' : 'pt'));
 try { applyTheme(localStorage.getItem('overview.theme')); } catch (e) { applyTheme('Dark'); }
+document.querySelector('.uiscale').addEventListener('click', e => {
+  const b = e.target.closest('[data-uiscale]');
+  if (b) { if (b.dataset.uiscale === '0') setUiScale(1); else stepUiScale(+b.dataset.uiscale); }
+});
 $('themeBtn').addEventListener('click', () => {
   const next = THEMES[(THEMES.indexOf(document.documentElement.dataset.theme) + 1) % THEMES.length];
   applyTheme(next);
@@ -5490,7 +5520,7 @@ document.addEventListener('pointermove', e => {
     document.body.classList.add('ovdragging');
   }
   e.preventDefault();
-  const next = [...list.children].find(x => x !== item && e.clientY < x.getBoundingClientRect().top + x.offsetHeight / 2);
+  const next = [...list.children].find(x => x !== item && e.clientY < x.getBoundingClientRect().top + x.offsetHeight * UIZ / 2);
   if (next) { if (item.nextElementSibling !== next) list.insertBefore(item, next); }
   else if (list.lastElementChild !== item) list.appendChild(item);
 });
@@ -5729,8 +5759,8 @@ function openTradeSheet(id, from) {
   // Inside a frame the size of the box it was opened from (the resource's details; else the window): the box dims and
   // the sheet comes up from its bottom edge, never from below it.
   const box = from?.closest('.mbox')?.getBoundingClientRect();
-  Object.assign(clip.style, box ? { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' } : { left: 0, top: 0, width: '100%', height: '100%' });
-  sh.style.maxHeight = Math.round((box ? box.height : innerHeight) * 0.75) + 'px';
+  Object.assign(clip.style, box ? { left: box.left / UIZ + 'px', top: box.top / UIZ + 'px', width: box.width / UIZ + 'px', height: box.height / UIZ + 'px' } : { left: 0, top: 0, width: '100%', height: '100%' });
+  sh.style.maxHeight = Math.round((box ? box.height / UIZ : vh()) * 0.75) + 'px';
   sh.classList.remove('up'); dim.classList.remove('up');
   clip.hidden = false;
   void sh.offsetHeight;   // laid out below first, so the slide up runs
@@ -6208,8 +6238,8 @@ function drawChart(el, pts, series, opt) {
     const rows = series.map(s => ({ s, v: s.values[i] })).sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity));
     tip.innerHTML = `<b>${histDate(pts[i].d)}</b>` + rows.map(r => `<div style="--c:${r.s.color}"><i></i>${esc(r.s.name)}<em>${r.v == null || !isFinite(r.v) ? '–' : esc(opt.fmt(r.v))}</em></div>`).join('');
     tip.hidden = false;
-    const px = xx * box.width / W;
-    tip.style.left = (px + 14 + tip.offsetWidth > box.width ? px - 14 - tip.offsetWidth : px + 14) + 'px';
+    const px = xx * box.width / UIZ / W;
+    tip.style.left = (px + 14 + tip.offsetWidth > box.width / UIZ ? px - 14 - tip.offsetWidth : px + 14) + 'px';
   });
   root.querySelector('.hit').addEventListener('mouseleave', () => { hov.style.display = "none"; tip.hidden = true; });
 }
@@ -6266,8 +6296,8 @@ function renderSupplyHist() {
       ? [['Critical', c], ['Low', l]].filter(([, v]) => v.length).map(([k, v]) => `${k}: ${esc(v.join(', '))}`).join('<br>')
       : 'No resource low or critical'}</div>`;
     tip.hidden = false;
-    const px = xm * box.width / W;
-    tip.style.left = Math.max(0, px + 14 + tip.offsetWidth > box.width ? px - 14 - tip.offsetWidth : px + 14) + 'px';
+    const px = xm * box.width / UIZ / W;
+    tip.style.left = Math.max(0, px + 14 + tip.offsetWidth > box.width / UIZ ? px - 14 - tip.offsetWidth : px + 14) + 'px';
     tip.style.top = '4px';
   });
   root.querySelector('.hit').addEventListener('mouseleave', () => { xh.style.display = 'none'; tip.hidden = true; });
@@ -6944,11 +6974,11 @@ function hideTip() {
   tip.classList.remove('on');
 }
 function placeTip(el) {
-  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, gap = 6, pad = 8;
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth * UIZ, h = tip.offsetHeight * UIZ, gap = 6, pad = 8;
   const x = Math.max(pad, Math.min(innerWidth - w - pad, r.left + r.width / 2 - w / 2));
   const below = r.bottom + gap + h <= innerHeight - pad;
-  tip.style.left = Math.round(x) + 'px';
-  tip.style.top = Math.round(below ? r.bottom + gap : Math.max(pad, r.top - gap - h)) + 'px';
+  tip.style.left = Math.round(x / UIZ) + 'px';
+  tip.style.top = Math.round((below ? r.bottom + gap : Math.max(pad, r.top - gap - h)) / UIZ) + 'px';
 }
 document.addEventListener('pointerover', e => {
   if (e.pointerType === 'touch') return;
@@ -6998,7 +7028,7 @@ function fitRefSide() {
   const side = document.querySelector('.refside');
   setHdrH();
   if (tab !== 'reference' || !side || !side.offsetParent || window.innerWidth <= 760) return;
-  document.documentElement.style.setProperty('--refsideh', Math.max(200, window.innerHeight - side.getBoundingClientRect().top - 24) + 'px');   // 20: the page's bottom padding and a little air, or the grid's end would push it up
+  document.documentElement.style.setProperty('--refsideh', Math.max(200, vh() - side.getBoundingClientRect().top / UIZ - 24) + 'px');   // 20: the page's bottom padding and a little air, or the grid's end would push it up
 }
 window.addEventListener('scroll', fitRefSide, { passive: true });
 window.addEventListener('resize', fitRefSide);
@@ -8186,7 +8216,7 @@ function galCenter(id, close) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
     drag.moved = true; svg.classList.add('drag');
-    const unit = galView.w / (svg.clientWidth || 1);
+    const unit = galView.w / (svg.clientWidth || 1) / UIZ;
     galView.cx = drag.cx - dx * unit; galView.cy = drag.cy - dy * unit;
     galApplyView();
   });
@@ -9540,10 +9570,10 @@ let crJumpEnd = true;
 function crFit() {
   const body = document.querySelector('#chronList .crbody');
   if (!body) return;
-  const room = Math.max(240, innerHeight - body.getBoundingClientRect().top - 16);
+  const room = Math.max(240, vh() - body.getBoundingClientRect().top / UIZ - 16);
   const crh = $('crh'), map = $('crmap');
   if (crh) crh.style.height = room + 'px';
-  if (map) map.style.maxHeight = (crh ? room : innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdrh')) || 90) - 24) + 'px';
+  if (map) map.style.maxHeight = (crh ? room : vh() - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdrh')) || 90) - 24) + 'px';
 }
 window.addEventListener('resize', () => { if (tab === 'chronicle') crFit(); });
 /** Across: the years in view are lit in the index ("you are here"). */
@@ -9606,7 +9636,7 @@ $('chronList').addEventListener('pointerdown', e => {
 });
 window.addEventListener('pointermove', e => {
   if (!crDrag) return;
-  const dx = e.clientX - crDrag.x;
+  const dx = (e.clientX - crDrag.x) / UIZ;
   if (Math.abs(dx) > 4) crDragged = true;
   if (crDragged) crDrag.crh.scrollLeft = crDrag.left - dx;
 });
@@ -10889,8 +10919,8 @@ $('followHead').addEventListener('pointerdown', e => {
   head.setPointerCapture(e.pointerId);
   const move = ev => {
     const panel = $('follow').getBoundingClientRect();
-    followUi.right = Math.round(Math.max(0, Math.min(innerWidth - panel.width, start.right - (ev.clientX - start.x))));
-    followUi.top = Math.round(Math.max(0, Math.min(innerHeight - 40, start.top + (ev.clientY - start.y))));
+    followUi.right = Math.round(Math.max(0, Math.min(vw() - panel.width / UIZ, start.right - (ev.clientX - start.x) / UIZ)));
+    followUi.top = Math.round(Math.max(0, Math.min(vh() - 40, start.top + (ev.clientY - start.y) / UIZ)));
     $('follow').style.right = followUi.right + 'px';
     followSize();
   };
@@ -10901,8 +10931,8 @@ $('followHead').addEventListener('pointerdown', e => {
 /** Position and size: the size chosen with a grip (none: 340 wide, as tall as its cards), never past the window's bottom. */
 function followSize() {
   const panel = $('follow');
-  if (followUi.top > innerHeight - 40) followUi.top = Math.max(0, innerHeight - 40);
-  const room = Math.max(40, innerHeight - followUi.top - 8);
+  if (followUi.top > vh() - 40) followUi.top = Math.max(0, vh() - 40);
+  const room = Math.max(40, vh() - followUi.top - 8);
   panel.style.top = followUi.top + 'px';
   panel.style.bottom = 'auto';
   panel.style.width = followUi.width ? followUi.width + 'px' : '';
@@ -10918,17 +10948,17 @@ for (const [id, corner] of [['followGrip2', 'br']]) {
     if (e.button !== 0) return;
     e.preventDefault();
     const rect = $('follow').getBoundingClientRect();
-    const start = { x: e.clientX, y: e.clientY, w: rect.width, h: rect.height, right: followUi.right, top: followUi.top };
+    const start = { x: e.clientX, y: e.clientY, w: rect.width / UIZ, h: rect.height / UIZ, right: followUi.right, top: followUi.top };
     grip.setPointerCapture(e.pointerId);
     const move = ev => {
-      const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+      const dx = (ev.clientX - start.x) / UIZ, dy = (ev.clientY - start.y) / UIZ;
       if (corner === 'tl') {
-        followUi.width = Math.round(Math.max(260, Math.min(innerWidth - followUi.right, start.w - dx)));
+        followUi.width = Math.round(Math.max(260, Math.min(vw() - followUi.right, start.w - dx)));
         followUi.height = Math.round(Math.max(120, Math.min(start.h + start.top, start.h - dy)));
         followUi.top = Math.round(start.top - (followUi.height - start.h));
       } else {
         followUi.width = Math.round(Math.max(260, Math.min(start.w + start.right, start.w + dx)));
-        followUi.height = Math.round(Math.max(120, Math.min(innerHeight - start.top - 8, start.h + dy)));
+        followUi.height = Math.round(Math.max(120, Math.min(vh() - start.top - 8, start.h + dy)));
         followUi.right = Math.round(start.right - (followUi.width - start.w));
         $('follow').style.right = followUi.right + 'px';
       }
@@ -10943,7 +10973,7 @@ for (const [id, corner] of [['followGrip2', 'br']]) {
   grip.addEventListener('dblclick', () => { delete followUi.width; delete followUi.height; saveFollowUi(); followSize(); });
 }
 window.addEventListener('resize', () => {
-  followUi.right = Math.min(followUi.right, Math.max(0, innerWidth - 120));
+  followUi.right = Math.min(followUi.right, Math.max(0, vw() - 120));
   if (!$('follow').hidden) { $('follow').style.right = followUi.right + 'px'; followSize(); }
 });
 // ---- #next: the compact view (design/next-mock.html) ----
@@ -11185,6 +11215,17 @@ function nxRow({ it, left }) {
 const NX_TARGET = 'dw2overview';
 function nxOpen(tab) { window.open('/#' + tab, NX_TARGET)?.focus(); }
 
+/** The scale for a moment over the view, as it changes with Ctrl + wheel. */
+let nxScaleTimer = 0;
+function nxScaleNote() {
+  let n = $('nxScale');
+  if (!n) { n = document.createElement('div'); n.id = 'nxScale'; $('nextView').append(n); }
+  n.textContent = Math.round(UIZ * 100) + '%';
+  n.classList.add('on');
+  clearTimeout(nxScaleTimer);
+  nxScaleTimer = setTimeout(() => n.classList.remove('on'), 900);
+}
+
 function startNext() {
   if (window.name === NX_TARGET) window.name = '';   // an Overview tab turned into Up next: its links go elsewhere
   document.body.classList.add('nextmode');
@@ -11207,6 +11248,12 @@ function startNext() {
     const first = row?.querySelector('[data-tt]');
     if (first) goTo(first.dataset.tt, +first.dataset.tid);
   });
+  window.addEventListener('wheel', e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    stepUiScale(e.deltaY < 0 ? 1 : -1);
+    nxScaleNote();
+  }, { passive: false });
   nxRender();
   nxPoll();
   setInterval(nxPoll, 2000);
