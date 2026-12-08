@@ -1809,7 +1809,8 @@
   .toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 9; width: min(440px, calc(100% - 32px)); }
   .toast { position: relative; overflow: hidden; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.35); padding: 10px 12px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
   /* time left: a thin bar that empties; it stops while the mouse is over the toast */
-  .toast .ttimer { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--acc); opacity: .9; transform-origin: left; animation: toast-time linear forwards; }
+  .fbattle.ended { position: relative; overflow: hidden; }
+  .toast .ttimer, .fbattle .ttimer { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--acc); opacity: .9; transform-origin: left; animation: toast-time linear forwards; }
   .toast.prio-High .ttimer { background: var(--warn); } .toast.prio-Critical .ttimer { background: var(--bad); }
   .toast:hover .ttimer { animation-play-state: paused; }
   @keyframes toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
@@ -10840,15 +10841,21 @@ function battleFocus(b) {
 }
 const GO_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
 const fgoBtn = (type, id, title = 'Go to it in the game') => id != null ? `<button type="button" class="ficon" data-tt="${esc(type)}" data-tid="${id}" title="${esc(title)}">${GO_SVG}</button>` : '';
+// An ended battle leaves after BATTLE_LINGER_MS; the bar under it runs down the time left, as a toast does.
+const BATTLE_LINGER_MS = 60000;
+function battleTimer(b) {
+  const gone = Date.now() - (followEndedSeen.get(battleKey(b)) || Date.now());
+  return `<i class="ttimer" style="animation-duration:${BATTLE_LINGER_MS}ms;animation-delay:-${Math.max(0, gone)}ms"></i>`;
+}
 function followBattleCard(b) {
   const where = b.system ? fgo('orb', b.starId, b.system) : 'deep space';
   const state = b.active ? '<span class="flive">LIVE</span>' : '<span class="mut">ended</span>';
   const focus = battleFocus(b);
   const folded = followBattleFolded.has(b.id);
-  return `<div class="fcard fbattle${b.active ? ' fight' : ''}${folded ? ' bfolded' : ''}">
+  return `<div class="fcard fbattle${b.active ? ' fight' : ' ended'}${folded ? ' bfolded' : ''}">
     <div class="fchead" data-fbfold="${b.id}" title="${folded ? 'Show the ships' : 'Hide the ships: only the totals'}"><span class="fswords">⚔</span><span class="fcname"><b>Battle at ${where}</b><small>${state}<span> · </span><span>since ${esc(b.start || '?')}</span><span> · </span><span>${b.days} day${b.days === 1 ? '' : 's'}</span></small></span>${focus ? fgoBtn(focus[0], focus[1], 'Go to the battle in the game') : ''}<button type="button" class="ficon" data-fdismiss="${esc(battleKey(b))}" title="Hide this battle">✕</button></div>
     ${battleBar(b, true)}
-    <div class="fsides">${battleSide(b, 'ours', 'You')}${battleSide(b, 'theirs', 'Them')}</div>
+    <div class="fsides">${battleSide(b, 'ours', 'You')}${battleSide(b, 'theirs', 'Them')}</div>${b.active ? '' : battleTimer(b)}
   </div>`;
 }
 
@@ -10857,12 +10864,12 @@ function renderFollow() {
   const data = followData && followData.loaded ? followData : null;
   const nowMs = Date.now();
   for (const b of data?.battles || []) if (!b.active && !followEndedSeen.has(battleKey(b))) followEndedSeen.set(battleKey(b), nowMs);
-  const battles = followUi.battles && data ? (data.battles || []).filter(b => !followDismissed.has(battleKey(b)) && (b.active || nowMs - (followEndedSeen.get(battleKey(b)) || nowMs) < 60000)) : [];
+  const battles = followUi.battles && data ? (data.battles || []).filter(b => !followDismissed.has(battleKey(b)) && (b.active || nowMs - (followEndedSeen.get(battleKey(b)) || nowMs) < BATTLE_LINGER_MS)) : [];
   const live = battles.filter(b => b.active).length;
   // A battle that just started opens a folded panel.
   if (followUi.folded && battles.some(b => b.active && !followSeenBattles.has(b.id))) { followUi.folded = false; followAutoOpen = true; saveFollowUi(); }
   else if (followAutoOpen && !battles.length) { followUi.folded = true; followAutoOpen = false; saveFollowUi(); }
-  for (const b of battles) followSeenBattles.add(b.id);
+  for (const b of battles) { if (!followSeenBattles.has(b.id)) followBattleFolded.add(b.id); followSeenBattles.add(b.id); }   // a new battle starts folded: the totals only
   panel.hidden = !follows.length && !battles.length;
   if (panel.hidden) return;
   panel.style.right = followUi.right + 'px';
