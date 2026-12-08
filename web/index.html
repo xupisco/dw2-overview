@@ -11049,7 +11049,7 @@ function nxCollect(d, chars) {
     if (q.yearsLeft == null) continue;
     const game = Math.max(0, q.yearsLeft * GAME_YEAR_S - (nx.play - nx.questsPlay) / 1000 * speed);
     const target = q.targetId != null ? nxLink(q.targetType, q.targetId, q.target) : esc(q.target || '');
-    add({ k: 'quest', what: esc(q.title || ''), sub: ['<span>expires</span>', q.from ? `<span>${esc(q.from)}</span>` : '', target].filter(Boolean).join(' · '),
+    add({ k: 'quest', what: esc(q.title || ''), sub: [q.from ? `<span>${esc(q.from)}</span>` : '', target].filter(Boolean).join(' · '), label: 'Deadline:',
       tip: [q.expires ? `Expires ${q.expires}` : '', ...nxListItems(q.reward).map(r => `Reward: ${r}`), ...nxListItems(q.penalty).map(p => `If it fails: ${p}`)].filter(Boolean).join('\n'),
       game, secs: game / speed });
   }
@@ -11173,7 +11173,7 @@ const nxTo = it => it.open ? NX_TO_OVERVIEW : /data-tt=/.test(it.what + it.sub) 
 
 function nxRow({ it, left }) {
   const soon = left != null && left < 60;
-  const when = left == null ? `<b>–</b><small>${it.estimating ? 'measuring…' : ''}</small>` : `<b>${nxReal(left)}</b><small>${nxGame(left * nx.speed)}</small>`;
+  const when = left == null ? `<b>–</b><small>${it.estimating ? 'measuring…' : ''}</small>` : `<b>${nxReal(left)}</b><small>${it.label ? `<span>${it.label}</span> ` : ''}<span>${nxGame(left * nx.speed)}</span></small>`;
   const cls = ['nxrow', it.tone, soon && !it.tone ? 'soon' : ''].filter(Boolean).join(' ');
   return `<div class="${cls}"${it.open ? ` data-nxopen="${it.open}"` : ''}${it.tip ? ` title="${esc(it.tip)}"` : ''}><span class="nxic"><svg width="16" height="16" viewBox="0 0 16 16">${NX_ICON[it.k]}</svg></span>`
     + `<div class="nxwhat"><b>${it.what}${nxTo(it)}</b><small>${it.sub}</small></div><div class="nxwhen">${when}</div>`

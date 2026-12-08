@@ -1854,7 +1854,8 @@ window.OV_PT = {
   "Select it in the game": "Selecionar no jogo",
   "Open it in the Overview": "Abrir no Overview",
   "expires": "expira",
-  "Missions": "Missões"
+  "Missions": "Missões",
+  "Deadline:": "Prazo:"
  },
  "patterns": [
   [
