@@ -2256,7 +2256,11 @@
   .nxbtn:hover { background: var(--hover); color: var(--tx); }
   .nxopen { font: 600 12px var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--acc); padding: 4px 6px; text-decoration: none; white-space: nowrap; }
   .nxopen:hover { background: var(--hover); }
-  .nxstill { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 12px 10px; flex: none; }
+  .nxstill { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; flex: none; box-shadow: 0 -1px 0 var(--line); }
+  .nxkinds { padding: 0 12px 8px; margin: 0; flex: none; }
+  /* Separate chips, neutral until one is chosen: only the chosen ones in the accent */
+  .nxkinds .seg { flex-wrap: wrap; gap: 4px; background: transparent; }
+  .nxkinds .seg button { background: var(--panel); }
   .nxstill:empty { display: none; }
   .nxchip { padding: 3px 8px; background: var(--panel); font-size: 12px; color: var(--tx); cursor: pointer; border: 0; text-align: left; }
   .nxchip:hover { background: var(--panel-h); }
@@ -2288,7 +2292,6 @@
   .nxbar { grid-column: 2 / 4; height: 3px; background: var(--track); margin-top: 3px; }
   .nxbar i { display: block; height: 100%; background: var(--acc); }
   .nxempty { padding: 24px 16px; color: var(--mut); text-align: center; }
-  .nxft { padding: 7px 12px; font-size: 11px; color: var(--mut); box-shadow: 0 -1px 0 var(--line); flex: none; }
 </style>
 </head>
 <body>
@@ -5043,6 +5046,7 @@ const FILTER_CHIPS = [
   ['brole', () => buildRoleFilter, () => buildRolesChanged()],
   ['galshipcat', () => galShipCats, () => galShipCatsChanged()],
   ['crk', () => crKinds, () => { crSig = ''; renderChronicle(); }],
+  ['nxk', () => nx.kinds, () => nxKindsChanged()],
   ['tkind', b => shipTypeSet(b.dataset.tkey), b => shipTypesChanged(b.dataset.tkey)],
 ];
 document.addEventListener('contextmenu', e => {
@@ -10948,7 +10952,7 @@ window.addEventListener('resize', () => {
 // time under them. Between two readings the clock runs on here, unless the game is paused. Links go to the place in the
 // game; what has no place opens the full Overview (a new window).
 const NEXT_MODE = location.hash.slice(1).split('/')[0] === 'next';
-const nx = { first: true, items: [], at: 0, paused: false, speed: 1, info: null, still: [], samples: new Map(), play: 0, playAt: 0, chars: null, charsAt: 0, charsPlay: 0, research: null, researchAt: 0, researchPlay: 0, quests: null, questsAt: 0, questsPlay: 0 };
+const nx = { first: true, items: [], at: 0, paused: false, speed: 1, info: null, still: [], samples: new Map(), play: 0, playAt: 0, chars: null, charsAt: 0, charsPlay: 0, research: null, researchAt: 0, researchPlay: 0, quests: null, questsAt: 0, questsPlay: 0, kinds: new Set((() => { try { return JSON.parse(lsGet('overview.nxKinds', '[]')); } catch (e) { return []; } })()) };
 const NX_ICON = {
   fleet: '<path d="M2 4l5 4-5 4M8 4l5 4-5 4" fill="none" stroke="currentColor" stroke-width="1.6"/>',
   ship: '<path d="M8 2l5 11H3z" fill="none" stroke="currentColor" stroke-width="1.5"/>',
@@ -10976,6 +10980,11 @@ function nxLinked(text, places) {
 }
 /** The game's list markup ("[ULI]Credits: [GOOD]4916[/GOOD][/ULI][ULI]…") as plain items. */
 const nxListItems = s => (s || '').split(/\[\/ULI\]/).map(plain).filter(Boolean);
+// The kind filter on top (the Chronicle's): what to show, none chosen shows all; only kinds with something now.
+const NX_KINDS = [['ships', 'Ships', 'fleet'], ['research', 'Research', 'research'], ['build', 'Construction', 'build'], ['quest', 'Missions', 'quest'],
+  ['person', 'Characters', 'person'], ['event', 'Events', 'event'], ['resource', 'Resources', 'resource']];
+const nxKind = k => k === 'fleet' || k === 'ship' ? 'ships' : k;
+function nxKindsChanged() { lsSet('overview.nxKinds', JSON.stringify([...nx.kinds])); nxRender(); }
 // Ships doing their own work in the background (trade, mining) are left out unless the player gave the order.
 const NX_BACKGROUND = /Freighter|Passenger|Tanker|Mining|Miner|Gas/;
 
@@ -11125,7 +11134,15 @@ function nxRender() {
   else if (!live || !loaded) body = '';   // the Overview's waiting screen (#noGame) shows under the header
   else {
     const still = nx.still.map((s, i) => `<button type="button" class="nxchip ${s.level === 'bad' ? 'bad' : 'warn'}" data-nxstill="${i}" title="${esc(s.body || '')}">${esc(s.title)}</button>`).join('');
-    const rows = nx.items.map(it => ({ it, left: nxLeft(it) })).filter(x => x.left == null || x.left > 0);
+    const all = nx.items.map(it => ({ it, left: nxLeft(it) })).filter(x => x.left == null || x.left > 0);
+    const counts = new Map();
+    for (const x of all) counts.set(nxKind(x.it.k), (counts.get(nxKind(x.it.k)) || 0) + 1);
+    // Chosen kinds that have nothing now do not count: with none left, all show.
+    const chosen = new Set([...nx.kinds].filter(k => counts.has(k)));
+    const rows = chosen.size ? all.filter(x => chosen.has(nxKind(x.it.k))) : all;
+    const kinds = NX_KINDS.filter(([k]) => counts.has(k));
+    const bar = kinds.length > 1 ? `<div class="crbar nxkinds"><span class="seg" title="What to show; none chosen shows all">${kinds.map(([k, label, ic]) =>
+      `<button type="button" data-nxk="${k}" class="${chosen.has(k) ? 'on' : ''}"><svg width="12" height="12" viewBox="0 0 16 16">${NX_ICON[ic]}</svg>${label}<em>${counts.get(k)}</em></button>`).join('')}</span></div>` : '';
     const timed = rows.filter(x => x.left != null).sort((a, b) => a.left - b.left), untimed = rows.filter(x => x.left == null);
     const groups = [['Next minute', x => x.left < 60], ['Next 5 minutes', x => x.left < 300], ['Later', () => true]];
     let html = '';
@@ -11136,10 +11153,10 @@ function nxRender() {
       if (g.length) html += `<div class="nxgrp">${name}<em>${g.length}</em></div>` + g.map(nxRow).join('');
     }
     if (untimed.length) html += `<div class="nxgrp">No time yet<em>${untimed.length}</em></div>` + untimed.map(nxRow).join('');
-    body = `<div class="nxstill">${still}</div><div class="nxlist">${html || '<div class="nxempty">Nothing under way with a time.</div>'}</div>`;
+    body = `${bar}<div class="nxlist">${html || '<div class="nxempty">Nothing under way with a time.</div>'}</div><div class="nxstill">${still}</div>`;
   }
   if (!nx.first) showNoGame(!live ? 'closed' : !loaded ? 'menu' : 'ok', info);
-  const foot = live && loaded ? '<div class="nxft">Real time at the current speed · game time under it</div>' : '';
+  const foot = '';
   const scroll = view.querySelector('.nxlist')?.scrollTop || 0;
   const htmlAll = head + body + foot;
   if (view.dataset.html === htmlAll) return;
@@ -11178,6 +11195,8 @@ function startNext() {
   document.title = 'Up next · Empire Overview';
   view.addEventListener('click', e => {
     if (e.target.closest('[data-nxpause]')) { toggleGamePause().then(() => setTimeout(nxPoll, 300)); return; }
+    const kb = e.target.closest('[data-nxk]');
+    if (kb) { toggleFilter(nx.kinds, kb, 'nxk'); nxKindsChanged(); return; }
     const chip = e.target.closest('[data-nxstill]');
     if (chip) { nxOpen('overview'); return; }
     const go = e.target.closest('[data-tt]');

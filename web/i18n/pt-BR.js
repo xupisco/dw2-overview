@@ -1853,7 +1853,8 @@ window.OV_PT = {
   "Nothing under way with a time.": "Nada em andamento com prazo.",
   "Select it in the game": "Selecionar no jogo",
   "Open it in the Overview": "Abrir no Overview",
-  "expires": "expira"
+  "expires": "expira",
+  "Missions": "Missões"
  },
  "patterns": [
   [
