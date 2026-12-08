@@ -1855,7 +1855,9 @@ window.OV_PT = {
   "Open it in the Overview": "Abrir no Overview",
   "expires": "expira",
   "Missions": "Missões",
-  "Deadline:": "Prazo:"
+  "Deadline:": "Prazo:",
+  "Ends:": "Termina:",
+  "Runs out:": "Acaba:"
  },
  "patterns": [
   [

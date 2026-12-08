@@ -11023,13 +11023,13 @@ function nxCollect(d, chars) {
     for (const e of c.events || []) {
       if (e.yearsLeft == null) continue;
       const game = e.yearsLeft * GAME_YEAR_S;
-      add({ k: 'event', what: esc(e.name), sub: `ends · ${nxLink('orb', c.orbId, c.name)}`, game, secs: game / speed, tone: e.bad ? 'warn' : null });
+      add({ k: 'event', what: esc(e.name), sub: nxLink('orb', c.orbId, c.name), label: 'Ends:', game, secs: game / speed, tone: e.bad ? 'warn' : null });
     }
   }
   for (const r of d.resources || []) {
     const out = resRunsOut(r), st = resStatus(r);
     if (out == null || st === 'adequate') continue;
-    add({ k: 'resource', what: esc(r.name), sub: esc(`runs out · stock ${Math.round(stockOf(r)).toLocaleString('en-US')}`), open: 'resources', game: out, secs: out / speed, tone: st === 'critical' ? 'bad' : 'warn' });
+    add({ k: 'resource', what: esc(r.name), sub: esc(`stock ${Math.round(stockOf(r)).toLocaleString('en-US')}`), label: 'Runs out:', open: 'resources', game: out, secs: out / speed, tone: st === 'critical' ? 'bad' : 'warn' });
   }
   for (const c of chars || []) {
     if (c.transferDays == null || !c.destination) continue;
