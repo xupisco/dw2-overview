@@ -2302,7 +2302,7 @@
   .nxrow.warn .nxwhen b { color: var(--warn); }
   .nxbar { grid-column: 2 / 4; height: 3px; background: var(--track); margin-top: 3px; }
   .nxbar i { display: block; height: 100%; background: var(--acc); }
-  #nxScale { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 8px 16px; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.5); font: 600 18px var(--cond); color: var(--tx); opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 9; }
+  #nxScale { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 8px 16px; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.5); font: 600 18px var(--cond); color: var(--tx); opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; }
   #nxScale.on { opacity: 1; transition: none; }
   .nxempty { padding: 24px 16px; color: var(--mut); text-align: center; }
 </style>
@@ -2664,6 +2664,13 @@ function setUiScale(z, save = true) {
 }
 const stepUiScale = dir => { const i = UI_SCALES.indexOf(UIZ); setUiScale(UI_SCALES[Math.max(0, Math.min(UI_SCALES.length - 1, (i < 0 ? 2 : i) + dir))]); };
 try { const z = parseFloat(localStorage.getItem(uiScaleKey())); if (z && z !== 1) setUiScale(z, false); } catch (e) { }
+// Ctrl + wheel steps the scale, on both pages; the galaxy map keeps it for its own zoom (it has taken the event first).
+window.addEventListener('wheel', e => {
+  if (!e.ctrlKey || e.defaultPrevented) return;
+  e.preventDefault();
+  stepUiScale(e.deltaY < 0 ? 1 : -1);
+  nxScaleNote();
+}, { passive: false });
 let items = [], shown = [], rowItems = [], paused = false, sortKey = 'state', sortAsc = true, token = null;
 const expanded = new Set();
 let lastSnapshot = null;
@@ -9660,7 +9667,7 @@ window.addEventListener('pointermove', e => {
 window.addEventListener('pointerup', () => { crDrag = null; setTimeout(() => { crDragged = false; }, 0); });
 $('chronList').addEventListener('wheel', e => {
   const crh = e.target.closest('#crh');
-  if (!crh || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  if (!crh || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;   // Ctrl + wheel is the page scale
   // A column taller than its box scrolls itself first.
   const col = e.target.closest('.crcol ol');
   if (col && col.scrollHeight > col.clientHeight + 2) return;
@@ -11286,7 +11293,7 @@ if (!NEXT_MODE) {
 let nxScaleTimer = 0;
 function nxScaleNote() {
   let n = $('nxScale');
-  if (!n) { n = document.createElement('div'); n.id = 'nxScale'; $('nextView').append(n); }
+  if (!n) { n = document.createElement('div'); n.id = 'nxScale'; document.body.append(n); }
   n.textContent = Math.round(UIZ * 100) + '%';
   n.classList.add('on');
   clearTimeout(nxScaleTimer);
@@ -11302,12 +11309,6 @@ function startNext() {
   document.body.append(view);
   document.title = 'Up next · Empire Overview';
   view.addEventListener('click', nxClick);
-  window.addEventListener('wheel', e => {
-    if (!e.ctrlKey) return;
-    e.preventDefault();
-    stepUiScale(e.deltaY < 0 ? 1 : -1);
-    nxScaleNote();
-  }, { passive: false });
   nxRender();
   nxPoll();
   setInterval(nxPoll, 2000);
