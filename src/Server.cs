@@ -214,6 +214,10 @@ internal static class Server
                     Snapshot.Touch();
                     Send(response, 200, contentTypes[".json"], CharactersView.Json());
                     return;
+                case "/api/quests":
+                    Snapshot.Touch();
+                    Send(response, 200, contentTypes[".json"], QuestsView.Json());
+                    return;
                 case "/api/wars":
                     Snapshot.Touch();
                     Send(response, 200, contentTypes[".json"], WarsView.Json());

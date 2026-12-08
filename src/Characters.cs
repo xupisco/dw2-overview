@@ -104,6 +104,12 @@ internal static class CharactersView
                 {
                     text = Safe(() => TextHelper.ResolveDescription(mission, false, false, true, "", galaxy)),
                     where = Safe(() => c.ResolveMissionLocationDescription(galaxy, empire, c, true, true)),
+                    // When it ends: start + time allowed (the game's "(completed 2773.06.14)" in the line under the
+                    // name); none for missions without an end (counter-intelligence...).
+                    ends = MissionEnd(mission) is long end ? Safe(() => TextHelper.ResolveStarDateDescription(end)) : null,
+                    yearsLeft = MissionEnd(mission) is long end2 ? Math.Round((end2 - now) / (double)Constants.YearDateUnits, 4) : (double?)null,
+                    // The success chance of the character panel ("74%").
+                    chance = Safe(() => mission.CanCalculateSuccessChance(galaxy)) ? Math.Round(Safe(() => mission.CalculateSuccessChance(galaxy)), 3) : (double?)null,
                 },
                 events = Copy(Safe(() => c.Events)).OrderByDescending(e => e.StarDate).Take(EventsShown).Select(e => new
                 {
@@ -121,7 +127,17 @@ internal static class CharactersView
         return new { loaded = true, items = rows };
     }
 
-    private static int probed;
+    private static int probed, missionsLogged;
+
+    private static long? MissionEnd(CharacterMission m)
+    {
+        long start = Safe(() => m.StartDate), allowed = Safe(() => m.TimeAllowed);
+        if (missionsLogged++ < 3)
+        {
+            Log.Info($"Character mission {m.MissionType}: StartDate {start} ({Safe(() => TextHelper.ResolveStarDateDescription(start))}), TimeAllowed {allowed}, end {Safe(() => TextHelper.ResolveStarDateDescription(start + allowed))}");
+        }
+        return start > 0 && allowed > 0 ? start + allowed : null;
+    }
 
     private static List<object> Skills(Character c)
     {

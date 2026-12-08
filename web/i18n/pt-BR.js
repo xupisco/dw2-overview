@@ -1850,7 +1850,10 @@ window.OV_PT = {
   "paused": "pausado",
   "Real time at the current speed · game time under it": "Tempo real na velocidade atual · tempo de jogo embaixo",
   "The game is not reachable.": "O jogo não está acessível.",
-  "Nothing under way with a time.": "Nada em andamento com prazo."
+  "Nothing under way with a time.": "Nada em andamento com prazo.",
+  "Select it in the game": "Selecionar no jogo",
+  "Open it in the Overview": "Abrir no Overview",
+  "expires": "expira"
  },
  "patterns": [
   [
@@ -4354,6 +4357,18 @@ window.OV_PT = {
    "Recrutando $1"
   ],
   [
+   "If it fails: (.+)",
+   "Se falhar: $1"
+  ],
+  [
+   "\\(will complete ([\\d.]+)\\)",
+   "(será concluído em $1)"
+  ],
+  [
+   "\\(completed ([\\d.]+)\\)",
+   "(concluído em $1)"
+  ],
+  [
    "Live · (.+)",
    "Ao vivo · $1"
   ],
@@ -5084,6 +5099,18 @@ window.OV_PT = {
   [
    "(\\d+) months",
    "$1 meses"
+  ],
+  [
+   "Expires (.+)",
+   "Expira em $1"
+  ],
+  [
+   "Reward: (.+)",
+   "Recompensa: $1"
+  ],
+  [
+   "Ends (.+)",
+   "Termina em $1"
   ]
  ]
 };

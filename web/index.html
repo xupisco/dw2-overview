@@ -2263,12 +2263,17 @@
   .nxgrp em { font: 500 12px Barlow, sans-serif; letter-spacing: 0; font-style: normal; text-transform: none; }
   .nxrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 2px 9px; align-items: start; margin: 0 8px 3px; padding: 7px 8px 7px 6px; background: var(--panel); cursor: pointer; }
   .nxrow:hover { background: var(--panel-h); }
-  .nxic { color: var(--acc); display: grid; place-items: center; height: 19px; }
+  .nxic { color: var(--mut); display: grid; place-items: center; height: 19px; }
   .nxrow.bad .nxic { color: var(--bad); }
   .nxrow.warn .nxic { color: var(--warn); }
   .nxwhat { min-width: 0; word-spacing: .15em; }
   .nxwhat b { font-weight: 500; display: block; line-height: 1.3; word-spacing: normal; }
   .nxwhat small { display: block; font-size: 12px; color: var(--mut); line-height: 1.35; }
+  /* Less blue: names in the text colour, the accent only under the pointer. */
+  .nxwhat .go { color: var(--tx); }
+  .nxwhat .go:hover { color: var(--acc); }
+  .nxto { display: inline-block; vertical-align: -1px; margin-left: 6px; color: var(--acc); opacity: 0; }
+  .nxrow:hover .nxto { opacity: 1; }
   .nxwhen { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .nxwhen b { display: block; font-weight: 600; font-size: 13px; }
   .nxwhen small { display: block; font-size: 11px; color: var(--mut); }
@@ -10339,6 +10344,10 @@ function renderCharacters() {
  * at <Kintaris Research Center>"), and a spy's mission; then skills and latest events side by side (one under the
  * other on a narrow screen).
  */
+/** The game words a mission's end "(completed 2773.06.14)" ("concluído em" with the pt-BR mod) also before it comes. */
+const chMissionEnd = t => t.replace(/\((?:completed|concluído em)\s+(\d{4}\.\d{2}\.\d{2})\)/, (all, d) =>
+  ovInfo?.starDateText && d > ovInfo.starDateText ? `(will complete ${d})` : `(completed ${d})`);
+
 function chDetailHtml(c) {
   const meta = [...(c.otherRoles || []).map(esc), c.race ? refNameLink('race', c.race) : '', c.years != null ? `${c.years} years in service` : '', c.automated ? 'automated' : '']
     .filter(Boolean).map(x => `<span>${x}</span>`).join('<span> · </span>');
@@ -10360,7 +10369,7 @@ function chDetailHtml(c) {
   return `<div class="chhead"><div>
       <small class="chrolemeta"><span>${esc(c.roleText || c.role)}</span>${meta ? `<span> · </span>${meta}` : ""}</small>
       <div class="chname"><h3 style="color:${CH_COLOR[c.role] || 'inherit'}">${esc(c.name)}</h3><span class="chtraits">${traitTags}</span></div>
-      ${c.mission ? `<div class="chmission"><small>Mission</small><b>${esc(plain(c.mission.text))}</b>${c.mission.where ? `<span>${esc(plain(c.mission.where)).replace(esc(plain(c.mission.text)), '').replace(/^\s*[·,]?\s*/, '') || ''}</span>` : ''}</div>` : ''}
+      ${c.mission ? `<div class="chmission"><small>Mission</small><b>${esc(plain(c.mission.text))}</b>${c.mission.where ? `<span>${esc(chMissionEnd(plain(c.mission.where).replace(plain(c.mission.text), '').replace(/^\s*[·,]?\s*/, '')))}</span>` : ''}</div>` : ''}
       ${c.mission && c.status && plain(c.status).includes(plain(c.mission.text)) ? '' : `<p class="chstatus">${status}</p>`}
       </div>
       ${c.placeId != null ? `<button type="button" class="tool" data-tt="${esc(c.placeType)}" data-tid="${c.placeId}" title="Go to where they are, in the game">Go to</button>` : ''}</div>
@@ -10934,7 +10943,7 @@ window.addEventListener('resize', () => {
 // time under them. Between two readings the clock runs on here, unless the game is paused. Links go to the place in the
 // game; what has no place opens the full Overview (a new window).
 const NEXT_MODE = location.hash.slice(1).split('/')[0] === 'next';
-const nx = { first: true, items: [], at: 0, paused: false, speed: 1, info: null, still: [], samples: new Map(), play: 0, playAt: 0, chars: null, charsAt: 0, charsPlay: 0, research: null, researchAt: 0, researchPlay: 0 };
+const nx = { first: true, items: [], at: 0, paused: false, speed: 1, info: null, still: [], samples: new Map(), play: 0, playAt: 0, chars: null, charsAt: 0, charsPlay: 0, research: null, researchAt: 0, researchPlay: 0, quests: null, questsAt: 0, questsPlay: 0 };
 const NX_ICON = {
   fleet: '<path d="M2 4l5 4-5 4M8 4l5 4-5 4" fill="none" stroke="currentColor" stroke-width="1.6"/>',
   ship: '<path d="M8 2l5 11H3z" fill="none" stroke="currentColor" stroke-width="1.5"/>',
@@ -10943,6 +10952,7 @@ const NX_ICON = {
   person: '<circle cx="8" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 14c0-3 2.2-4.6 5-4.6s5 1.6 5 4.6" fill="none" stroke="currentColor" stroke-width="1.5"/>',
   event: '<path d="M8 2l1.8 3.8 4 .5-3 2.8.8 4L8 11.2 4.4 13.1l.8-4-3-2.8 4-.5z" fill="none" stroke="currentColor" stroke-width="1.4"/>',
   resource: '<path d="M8 2l5.5 3v6L8 14l-5.5-3V5z M2.5 5L8 8l5.5-3M8 8v6" fill="none" stroke="currentColor" stroke-width="1.3"/>',
+  quest: '<path d="M4 14V2M4 3h8l-2 3 2 3H4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
 };
 const NX_DAY_S = GAME_YEAR_S / 365;
 /** The time estimate the game glues on a mission ("(97 secs)", "(88 seg)" with the pt-BR mod): seconds, or null. */
@@ -11010,6 +11020,23 @@ function nxCollect(d, chars) {
     const game = Math.max(0, c.transferDays * NX_DAY_S - (nx.play - nx.charsPlay) / 1000 * speed);
     add({ k: 'person', what: esc(c.name), sub: `${esc(c.roleText || '')} · on the way to ${nxLink(c.destinationType, c.destinationId, c.destination)}`, game, secs: game / speed });
   }
+  // A character's mission (a spy stealing research...): it ends at start + time allowed, the outcome then.
+  for (const c of chars || []) {
+    const m = c.mission;
+    if (m?.yearsLeft == null) continue;
+    const game = Math.max(0, m.yearsLeft * GAME_YEAR_S - (nx.play - nx.charsPlay) / 1000 * speed);
+    add({ k: 'person', what: esc(c.name), sub: [esc(nxNoEta(m.text)), m.chance != null ? `<span>${Math.round(m.chance * 100)}% success</span>` : ''].filter(Boolean).join(' · '), open: 'characters',
+      tip: m.ends ? `Ends ${m.ends}` : null, game, secs: game / speed });
+  }
+  // Missions the empire accepted: until they expire. The reward and the penalty in the tooltip.
+  for (const q of nx.quests || []) {
+    if (q.yearsLeft == null) continue;
+    const game = Math.max(0, q.yearsLeft * GAME_YEAR_S - (nx.play - nx.questsPlay) / 1000 * speed);
+    const target = q.targetId != null ? nxLink(q.targetType, q.targetId, q.target) : esc(q.target || '');
+    add({ k: 'quest', what: esc(q.title || ''), sub: ['<span>expires</span>', q.from ? `<span>${esc(q.from)}</span>` : '', target].filter(Boolean).join(' · '),
+      tip: [q.expires ? `Expires ${q.expires}` : '', q.reward ? `Reward: ${q.reward}` : '', q.penalty ? `If it fails: ${q.penalty}` : ''].filter(Boolean).join('\n'),
+      game, secs: game / speed });
+  }
   return items;
 }
 
@@ -11054,6 +11081,12 @@ async function nxPoll() {
       nx.research = await getJson('/api/researchview').then(r => (r.items || []).filter(r => r.state === 'active' || r.state === 'queued')).catch(() => null);
     }
     if (nx.research) data.research = nx.research;
+    // Accepted missions: every 10 s too (an older mod without /api/quests: none).
+    if (!nx.quests || now - nx.questsAt > 10000) {
+      nx.questsAt = now;
+      nx.questsPlay = nx.play;
+      nx.quests = await getJson('/api/quests').then(r => r.items || []).catch(() => []);
+    }
     ov = data;
     ovInfo = info;   // attentionItems reads the economy from it
     nx.items = nxCollect(data, nx.chars);
@@ -11079,7 +11112,7 @@ function nxRender() {
   const pause = loaded ? `<button type="button" class="nxbtn" data-nxpause title="${nx.paused ? 'Resume the game · Space' : 'Pause the game · Space'}">${nx.paused
     ? '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg>'
     : '<svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9" fill="currentColor"/><rect x="7" y="1.5" width="3" height="9" fill="currentColor"/></svg>'}</button>` : '';
-  const head = `<div class="nxhd"><span class="brand"><i class="${live ? 'on' : ''}"></i><b>Up next</b></span>${date}${pause}<a class="nxopen" href="/#overview" target="_blank" title="Open the full Overview">Overview ›</a></div>`;
+  const head = `<div class="nxhd"><span class="brand"><i class="${live ? 'on' : ''}"></i><b>Up next</b></span>${date}${pause}<a class="nxopen" href="/#overview" target="dw2overview" title="Open the full Overview">Overview ›</a></div>`;
   let body;
   if (nx.first) body = '<div class="nxlist"></div>';   // before the first reading
   else if (!live) body = '<div class="nxempty">The game is not reachable.</div>';
@@ -11109,16 +11142,27 @@ function nxRender() {
   if (list) list.scrollTop = scroll;
 }
 
+// Where a click on the row goes: the game (the page's "go" icon) or a tab of the full Overview (a window).
+const NX_TO_GAME = '<svg class="nxto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><title>Select it in the game</title><path d="M11 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M14 3h7v7M21 3 11 13"/></svg>';
+const NX_TO_OVERVIEW = '<svg class="nxto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><title>Open it in the Overview</title><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M8 9v11"/></svg>';
+const nxTo = it => it.open ? NX_TO_OVERVIEW : /data-tt=/.test(it.what + it.sub) ? NX_TO_GAME : '';
+
 function nxRow({ it, left }) {
   const soon = left != null && left < 60;
   const when = left == null ? `<b>–</b><small>${it.estimating ? 'measuring…' : ''}</small>` : `<b>${nxReal(left)}</b><small>${nxGame(left * nx.speed)}</small>`;
   const cls = ['nxrow', it.tone, soon && !it.tone ? 'soon' : ''].filter(Boolean).join(' ');
-  return `<div class="${cls}"${it.open ? ` data-nxopen="${it.open}"` : ''}><span class="nxic"><svg width="16" height="16" viewBox="0 0 16 16">${NX_ICON[it.k]}</svg></span>`
-    + `<div class="nxwhat"><b>${it.what}</b><small>${it.sub}</small></div><div class="nxwhen">${when}</div>`
+  return `<div class="${cls}"${it.open ? ` data-nxopen="${it.open}"` : ''}${it.tip ? ` title="${esc(it.tip)}"` : ''}><span class="nxic"><svg width="16" height="16" viewBox="0 0 16 16">${NX_ICON[it.k]}</svg></span>`
+    + `<div class="nxwhat"><b>${it.what}${nxTo(it)}</b><small>${it.sub}</small></div><div class="nxwhen">${when}</div>`
     + `${it.p != null ? `<div class="nxbar"><i style="width:${Math.round(Math.min(1, it.p) * 100)}%"></i></div>` : ''}</div>`;
 }
 
+// The full Overview opens in one window of its own name, reused click after click; the Overview's tab takes
+// that name when it loads, so the one already open is the one used.
+const NX_TARGET = 'dw2overview';
+function nxOpen(tab) { window.open('/#' + tab, NX_TARGET)?.focus(); }
+
 function startNext() {
+  if (window.name === NX_TARGET) window.name = '';   // an Overview tab turned into Up next: its links go elsewhere
   document.body.classList.add('nextmode');
   paused = true;   // the page's own refresh stays off: this view reads what it needs
   const view = document.createElement('div');
@@ -11128,11 +11172,11 @@ function startNext() {
   view.addEventListener('click', e => {
     if (e.target.closest('[data-nxpause]')) { toggleGamePause().then(() => setTimeout(nxPoll, 300)); return; }
     const chip = e.target.closest('[data-nxstill]');
-    if (chip) { window.open('/#overview', '_blank'); return; }
+    if (chip) { nxOpen('overview'); return; }
     const go = e.target.closest('[data-tt]');
     if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); return; }
     const row = e.target.closest('.nxrow');
-    if (row?.dataset.nxopen) { window.open('/#' + row.dataset.nxopen, '_blank'); return; }
+    if (row?.dataset.nxopen) { nxOpen(row.dataset.nxopen); return; }
     // A row with links and no page of its own: the first link (the ship, the fleet, the colony).
     const first = row?.querySelector('[data-tt]');
     if (first) goTo(first.dataset.tt, +first.dataset.tid);
@@ -11155,6 +11199,7 @@ setFavicon(false, 0);
 const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'wars', 'colonies', 'characters', 'chronicle', 'research', 'messages', 'reference'];
 // #next is a page of its own: a typed #next in the Overview, or a tab in Up next, loads the other one.
 if (NEXT_MODE) { startNext(); window.addEventListener('popstate', () => { if (location.hash.slice(1).split('/')[0] !== 'next') location.reload(); }); } else {
+if (!window.name) window.name = NX_TARGET;   // Up next's links open here
 let [startTab, ...startRef] = location.hash.slice(1).split('/');
 if (startTab === 'reference' && startRef.length) { try { refSel = decodeURIComponent(startRef.join('/')); } catch (e) { } }
 if (startTab === 'galaxy') galLoc = galParse(startRef.join('/'));
