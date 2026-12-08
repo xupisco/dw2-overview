@@ -402,7 +402,25 @@
   "Upkeep": "Manutenção",
   "Bombard Resistance": "Resistência a Bombardeio",
   "Invasion Resistance": "Resistência a Invasão",
-  "Location Bonus": "Bônus de Localização"
+  "Location Bonus": "Bônus de Localização",
+  "Up next": "Próximos",
+  "The game date": "A data do jogo",
+  "The game is paused": "O jogo está pausado",
+  "Open the full Overview": "Abre o Overview completo",
+  "Overview ›": "Overview ›",
+  "Next minute": "Próximo minuto",
+  "Next 5 minutes": "Próximos 5 minutos",
+  "Later": "Mais adiante",
+  "No time yet": "Sem prazo ainda",
+  "ends": "termina",
+  "ends ·": "termina ·",
+  "runs out": "acaba",
+  "measuring…": "medindo…",
+  "1 month": "1 mês",
+  "paused": "pausado",
+  "Real time at the current speed · game time under it": "Tempo real na velocidade atual · tempo de jogo embaixo",
+  "The game is not reachable.": "O jogo não está acessível.",
+  "Nothing under way with a time.": "Nada em andamento com prazo."
  },
  "patterns": [
   [
@@ -1056,6 +1074,18 @@
   [
    "Recruiting (\\d+)",
    "Recrutando $1"
+  ],
+  [
+   "then (.+)",
+   "depois: $1"
+  ],
+  [
+   "stock ([\\d,.]+)",
+   "estoque $1"
+  ],
+  [
+   "(\\d+) months",
+   "$1 meses"
   ]
  ]
 }
