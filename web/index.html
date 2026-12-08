@@ -2240,8 +2240,13 @@
 
   /* #next: the compact view (design/next-mock.html), for a small window. The page's own header, tabs and PiP are not
      shown; everything under way that has a time, soonest first. */
-  body.nextmode > :not(#nextView) { display: none !important; }
+  body.nextmode > :not(#nextView):not(#noGame) { display: none !important; }
   #nextView { display: flex; flex-direction: column; height: 100vh; }
+  /* Waiting for the game: the Overview's own screen under the header */
+  body.nextmode.nogame-on { display: flex; flex-direction: column; }
+  body.nextmode.nogame-on #nextView { height: auto; order: -1; }
+  body.nextmode.nogame-on .nxhd .brand { display: flex !important; }
+  body.nextmode .nogame { min-height: calc(100vh - 2 * 46px); }
   .nxhd { display: flex; align-items: center; gap: 8px; padding: 9px 12px 8px; background: var(--hdr); flex: none; }
   .nxhd .brand { gap: 8px; cursor: default; }
   .nxhd .brand b { font-size: 15px; }
@@ -11115,8 +11120,7 @@ function nxRender() {
   const head = `<div class="nxhd"><span class="brand"><i class="${live ? 'on' : ''}"></i><b>Up next</b></span>${date}${pause}<a class="nxopen" href="/#overview" target="dw2overview" title="Open the full Overview">Overview ›</a></div>`;
   let body;
   if (nx.first) body = '<div class="nxlist"></div>';   // before the first reading
-  else if (!live) body = '<div class="nxempty">The game is not reachable.</div>';
-  else if (!loaded) body = '<div class="nxempty">No game loaded.</div>';
+  else if (!live || !loaded) body = '';   // the Overview's waiting screen (#noGame) shows under the header
   else {
     const still = nx.still.map((s, i) => `<button type="button" class="nxchip ${s.level === 'bad' ? 'bad' : 'warn'}" data-nxstill="${i}" title="${esc(s.body || '')}">${esc(s.title)}</button>`).join('');
     const rows = nx.items.map(it => ({ it, left: nxLeft(it) })).filter(x => x.left == null || x.left > 0);
@@ -11132,7 +11136,8 @@ function nxRender() {
     if (untimed.length) html += `<div class="nxgrp">No time yet<em>${untimed.length}</em></div>` + untimed.map(nxRow).join('');
     body = `<div class="nxstill">${still}</div><div class="nxlist">${html || '<div class="nxempty">Nothing under way with a time.</div>'}</div>`;
   }
-  const foot = '<div class="nxft">Real time at the current speed · game time under it</div>';
+  if (!nx.first) showNoGame(!live ? 'closed' : !loaded ? 'menu' : 'ok', info);
+  const foot = live && loaded ? '<div class="nxft">Real time at the current speed · game time under it</div>' : '';
   const scroll = view.querySelector('.nxlist')?.scrollTop || 0;
   const htmlAll = head + body + foot;
   if (view.dataset.html === htmlAll) return;
