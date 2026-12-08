@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock: Próximos (compacto)</title>
+<style>
+  /* Mock of a compact "Next" view for the Overview: everything already under way that has a time, soonest first.
+     Same look as web/index.html (Barlow, dark theme variables, no borders, condensed headings). Sample data. */
+  @font-face { font-family: 'Barlow'; font-weight: 400; src: url('../web/fonts/barlow-400.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow'; font-weight: 500; src: url('../web/fonts/barlow-500.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow'; font-weight: 600; src: url('../web/fonts/barlow-600.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow Condensed'; font-weight: 600; src: url('../web/fonts/barlow-condensed-600.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow Condensed'; font-weight: 700; src: url('../web/fonts/barlow-condensed-700.woff2') format('woff2'); }
+  :root {
+    --bg: #181818; --panel: #202020; --panel-h: #272727; --hover: #2c2c2c; --track: rgba(255,255,255,.09);
+    --line: rgba(255,255,255,.07); --tx: #e6e6e6; --mut: #9b9b9b; --L: 0.80;
+    --acc: oklch(var(--L) 0.11 222); --acc-d: oklch(var(--L) 0.11 222 / .14);
+    --ok: oklch(var(--L) 0.11 150); --warn: oklch(var(--L) 0.11 75); --bad: oklch(0.72 0.14 25);
+    --cond: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body { margin: 0; background: #0e0e0e; color: var(--tx); font: 14px/1.4 Barlow, system-ui, sans-serif; }
+  a { color: var(--acc); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* The stage: the compact window at its size, and a note beside it (only in this mock) */
+  .stage { display: flex; gap: 28px; align-items: flex-start; justify-content: center; padding: 28px 16px; flex-wrap: wrap; }
+  .win { width: 380px; height: 640px; background: var(--bg); display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06); resize: both; min-width: 300px; min-height: 360px; }
+  .note { max-width: 340px; color: var(--mut); font-size: 13px; }
+  .note h3 { font: 700 15px var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--tx); margin: 0 0 6px; }
+  .note ul { padding-left: 18px; margin: 6px 0 14px; }
+  .note li { margin: 3px 0; }
+  .note b { color: var(--tx); font-weight: 500; }
+
+  /* Header: live diamond, title, game date, pause, the full Overview */
+  .hd { display: flex; align-items: center; gap: 8px; padding: 9px 12px 8px; background: rgba(24,24,24,.92); }
+  .dia { width: 13px; height: 13px; border: 1px solid var(--acc); transform: rotate(45deg); display: grid; place-items: center;
+    box-shadow: 0 0 8px color-mix(in srgb, var(--acc) 45%, transparent); flex: none; margin: 0 2px; }
+  .dia::after { content: ''; width: 5px; height: 5px; background: var(--acc); }
+  .hd b { font: 700 15px var(--cond); letter-spacing: .07em; text-transform: uppercase; }
+  .hd .date { margin-left: auto; font: 500 13px Barlow; color: var(--mut); font-variant-numeric: tabular-nums; }
+  .ib { border: 0; background: transparent; color: var(--mut); width: 26px; height: 26px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .ib:hover { background: var(--hover); color: var(--tx); }
+  .open { font: 600 12px var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--acc); padding: 4px 6px; }
+  .open:hover { background: var(--hover); text-decoration: none; }
+
+  /* Standing still: what is waiting on an order (facts, the same as the Overview's "Needs attention") */
+  .still { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 10px; background: var(--bg); }
+  .chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 8px; background: var(--panel); font-size: 12px; color: var(--mut); cursor: pointer; }
+  .chip:hover { background: var(--panel-h); color: var(--tx); }
+  .chip b { font-weight: 600; color: var(--warn); font-variant-numeric: tabular-nums; }
+  .chip.ok b { color: var(--ok); }
+  .chip.bad b { color: var(--bad); }
+
+  .list { flex: 1; overflow-y: auto; padding: 0 0 10px; scrollbar-width: thin; }
+  .grp { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; gap: 8px; padding: 8px 12px 4px; background: var(--bg);
+    font: 600 12px var(--cond); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+  .grp em { font: 500 12px Barlow; letter-spacing: 0; font-style: normal; text-transform: none; }
+
+  .row { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 9px; align-items: start; margin: 0 8px 3px; padding: 7px 8px 7px 6px; background: var(--panel); cursor: pointer; }
+  .row:hover { background: var(--panel-h); }
+  .ic { color: var(--acc); display: grid; place-items: center; height: 19px; }
+  .row.bad .ic { color: var(--bad); }
+  .row.warn .ic { color: var(--warn); }
+  .what { min-width: 0; }
+  .what b { font-weight: 500; display: block; line-height: 1.3; }
+  .what small { display: block; font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .when { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .when b { display: block; font-weight: 600; font-size: 13px; }
+  .when small { display: block; font-size: 11px; color: var(--mut); }
+  .row.bad .when b { color: var(--bad); }
+  .row.warn .when b { color: var(--warn); }
+  .row.soon .when b { color: var(--ok); }
+  .bar { grid-column: 2 / 4; height: 3px; background: var(--track); margin-top: 3px; }
+  .bar i { display: block; height: 100%; background: var(--acc); }
+  .row.bad .bar i { background: var(--bad); }
+
+  .ft { padding: 7px 12px; font-size: 11px; color: var(--mut); background: var(--bg); box-shadow: 0 -1px 0 var(--line); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="win" title="Janela redimensionável (canto inferior direito)">
+    <div class="hd">
+      <span class="dia"></span><b>Próximos</b>
+      <span class="date">2772.07.30</span>
+      <button class="ib" title="Pausar o jogo · Espaço"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9" fill="currentColor"/><rect x="7" y="1.5" width="3" height="9" fill="currentColor"/></svg></button>
+      <a class="open" href="#" title="Abre o Overview completo">Overview ›</a>
+    </div>
+    <div class="still">
+      <span class="chip" title="Naves militares sem missão"><b>23</b> naves ociosas</span>
+      <span class="chip ok" title="Estaleiros"><b>7/7</b> estaleiros ocupados</span>
+      <span class="chip" title="Projetos na fila depois do atual"><b>2</b> na fila de pesquisa</span>
+      <span class="chip bad" title="Recursos em falta"><b>3</b> recursos críticos</span>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="ft">Tempo real na velocidade atual · embaixo, em tempo de jogo (1 ano ≈ 10 min)</div>
+  </div>
+
+  <div class="note">
+    <h3>Mock: o que já está andando</h3>
+    Tudo que tem prazo, do mais próximo ao mais distante. Clique numa linha leva ao item no jogo, como no resto do Overview.
+    <ul>
+      <li><b>Próximo minuto:</b> naves e frotas chegando (o jogo já dá os segundos na missão). A contagem anda sozinha.</li>
+      <li><b>Pesquisa:</b> progresso, tamanho e velocidade que o Overview já lê.</li>
+      <li><b>Estaleiros/construção:</b> o jogo só dá o progresso; o tempo sairia da variação entre leituras.</li>
+      <li><b>Personagens, eventos de colônia, recursos acabando:</b> já existem em outras abas.</li>
+      <li><b>Tropas recrutando:</b> sem prazo conhecido; aparecem sem tempo.</li>
+    </ul>
+    Topo: o que está parado esperando uma ordem (os mesmos fatos do "Precisa de atenção").
+    <br><br>Dados de exemplo. A janela pode ser redimensionada pelo canto.
+  </div>
+</div>
+
+<script>
+  // Sample data. secs: real seconds at the current speed (600 s = 1 game year); progress 0..1 where the game has it.
+  const Y = 600, M = Y / 12, D = Y / 365;
+  const ICON = {
+    fleet: '<path d="M2 4l5 4-5 4M8 4l5 4-5 4" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+    ship: '<path d="M8 2l5 11H3z" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    colony: '<circle cx="8" cy="8" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 10.5c4 1.6 9 -1 13-4.5" fill="none" stroke="currentColor" stroke-width="1.3"/>',
+    research: '<path d="M6 2h4M6.8 2v4.2L3 13h10L9.2 6.2V2" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    build: '<path d="M3 13h10M5 13V7h6v6M7 7V4h2v3" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    person: '<circle cx="8" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 14c0-3 2.2-4.6 5-4.6s5 1.6 5 4.6" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    troops: '<path d="M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    event: '<path d="M8 2l1.8 3.8 4 .5-3 2.8.8 4L8 11.2 4.4 13.1l.8-4-3-2.8 4-.5z" fill="none" stroke="currentColor" stroke-width="1.4"/>',
+    resource: '<path d="M8 2l5.5 3v6L8 14l-5.5-3V5z M2.5 5L8 8l5.5-3M8 8v6" fill="none" stroke="currentColor" stroke-width="1.3"/>',
+  };
+  const L = (t) => `<a href="#">${t}</a>`;
+  const items = [
+    { k: 'fleet', what: `3ª Frota chega a ${L('Sly Horizon')}`, sub: 'Atacar (Força: 212)', secs: 41 },
+    { k: 'colony', what: `Esperança chega a ${L('Kintaris 4')}`, sub: 'Colonizar · Nave de Colonização', secs: 97 },
+    { k: 'ship', what: `Late Voyager chega a ${L('VR126')}`, sub: 'Minerar Vodkol', secs: 128 },
+    { k: 'build', what: `Iron Conquest sai do estaleiro`, sub: `Fragata · ${L('Danuur')}`, secs: 26, p: .94 },
+    { k: 'person', what: `Almirante Kasto Walkin chega a ${L('Danuur')}`, sub: 'Transferência', secs: 20 },
+    { k: 'resource', what: 'Vodkol acaba', sub: 'Estoque 120 · −2,6 por mês', secs: 2.3 * M, tone: 'bad' },
+    { k: 'research', what: 'Mísseis Aprimorados', sub: 'Pesquisa · depois: Escudos Defletores', secs: 3.6 * M, p: .62 },
+    { k: 'build', what: `Estação de Mineração em ${L('VR126')}`, sub: 'Construção · Late Builder', secs: 4.8 * M, p: .40 },
+    { k: 'event', what: `Festival da Colheita termina em ${L('Danuur')}`, sub: 'Evento de colônia · +5% felicidade', secs: 4 * M },
+    { k: 'resource', what: 'Hexodório acaba', sub: 'Estoque 410 · −5,7 por mês', secs: 7.2 * M, tone: 'warn' },
+    { k: 'build', what: `Fatal Dictator sai do estaleiro`, sub: `Destróier · ${L('Danuur')}`, secs: 9.5 * M, p: .31 },
+    { k: 'build', what: `Cruzador Pesado no estaleiro`, sub: `Projeto Vanguard · ${L('Mooca')}`, secs: 1.5 * Y, p: .08 },
+    { k: 'event', what: `Praga termina em ${L('Mooca')}`, sub: 'Evento de colônia · −10% crescimento', secs: 1.3 * Y, tone: 'warn' },
+    { k: 'troops', what: `2 Infantaria recrutando em ${L('Danuur')}`, sub: 'Tropas · sem prazo no jogo', secs: null },
+  ];
+  // Groups by the real wait (a game month is some 50 s at normal speed); the game time goes under it.
+  const GROUPS = [['Próximo minuto', s => s < 60], ['Próximos 5 min', s => s < 300], ['Mais adiante', s => true]];
+  const real = s => s < 60 ? `${Math.ceil(s)} s` : s < 3600 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : `${(s / 3600).toFixed(1)} h`;
+  const game = s => { const d = s / D; return d < 1 ? '< 1 dia' : d < 31 ? `${Math.round(d)} dia${Math.round(d) === 1 ? '' : 's'}` : d < 365 * 2 ? `${Math.round(s / M)} ${Math.round(s / M) === 1 ? 'mês' : 'meses'}` : `${(s / Y).toFixed(1)} anos`; };
+  function render() {
+    const timed = items.filter(i => i.secs != null).sort((a, b) => a.secs - b.secs);
+    const untimed = items.filter(i => i.secs == null);
+    let html = '', used = new Set();
+    for (const [name, test] of GROUPS) {
+      const g = timed.filter(i => !used.has(i) && test(i.secs));
+      if (!g.length) continue;
+      g.forEach(i => used.add(i));
+      html += `<div class="grp">${name}<em>${g.length}</em></div>` + g.map(row).join('');
+    }
+    if (untimed.length) html += `<div class="grp">Sem prazo<em>${untimed.length}</em></div>` + untimed.map(row).join('');
+    document.getElementById('list').innerHTML = html;
+  }
+  function row(i) {
+    const quick = i.secs != null && i.secs < 60;
+    const when = i.secs == null ? '<b>—</b>' : `<b>${real(i.secs)}</b><small>${game(i.secs)} de jogo</small>`;
+    const cls = ['row', i.tone, quick && !i.tone ? 'soon' : ''].filter(Boolean).join(' ');
+    return `<div class="${cls}"><span class="ic"><svg width="16" height="16" viewBox="0 0 16 16">${ICON[i.k]}</svg></span>
+      <div class="what"><b>${i.what}</b><small>${i.sub}</small></div><div class="when">${when}</div>
+      ${i.p != null ? `<div class="bar"><i style="width:${Math.round(i.p * 100)}%"></i></div>` : ''}</div>`;
+  }
+  render();
+  // The clock runs: everything counts down; what arrives leaves the list (as it would when the game says it is done).
+  setInterval(() => {
+    for (const i of items) if (i.secs != null) {
+      i.secs -= 1;
+      if (i.p != null) i.p = Math.min(1, i.p + (1 - i.p) / Math.max(i.secs, 1));
+    }
+    for (let n = items.length - 1; n >= 0; n--) if (items[n].secs != null && items[n].secs <= 0) items.splice(n, 1);
+    render();
+  }, 1000);
+</script>
+</body>
+</html>

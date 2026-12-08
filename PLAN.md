@@ -12,6 +12,42 @@ Notas internas, em português. Achados sobre o jogo em [FINDINGS.md](FINDINGS.md
 
 ## Wishlist (sem ordem, depois da sequência)
 
+- **Visão compacta "Próximos"** (conversa de 2026-12-08; **mock validado**: `design/next-mock.html`, o Leandro
+  achou "bonito"; agora é implementar). A queixa: ele dá as ordens, volta para a galáxia e fica esperando, sem saber o
+  que está andando nem quando algo muda. A resposta: tudo que já está em andamento e tem prazo, do mais próximo ao
+  mais distante, numa janela pequena; links abrem o Overview completo.
+  - **Forma do mock:** cabeçalho (losango ao vivo, data do jogo, pausar, "Overview ›"); faixa do que está parado
+    esperando ordem (naves ociosas, estaleiros, fila de pesquisa, recursos críticos: os fatos do "Needs attention");
+    linha do tempo agrupada pelo **tempo real** ("Próximo minuto", "Próximos 5 min", "Mais adiante"), com o tempo de
+    jogo embaixo ("2 meses de jogo"). Agrupar por tempo de jogo não serve: 1 ano ≈ 10 min, um mês ≈ 50 s. Linha =
+    ícone do tipo, o quê (com links), tempo, barra quando há progresso; verde para menos de 1 min, vermelho/âmbar para
+    o que é ruim. A contagem anda sozinha. Títulos quebram linha (nomes do jogo inteiros).
+  - **Itens com prazo que já existem na API:** chegada de naves e frotas (os segundos do texto da missão), pesquisa
+    (progresso, tamanho, velocidade), personagem em trânsito (`transferDays`), evento de colônia (`yearsLeft`),
+    recurso acabando (`dur(out)` da aba Resources).
+  - **A acrescentar:** missão de personagem (`CharacterMission.StartDate` + `TimeAllowed`: "termina em até X"; o
+    Overview hoje só manda texto e local); missões aceitas (`Quest`: `Title`, `Description`, `AssignmentDate`,
+    `ExpiryDate`, `ResolveRewardDescription`, `ResolveTargetName`/`ResolveStellarObject`, `AssignedShips`/`Fleets`/
+    `Characters`, quem ofereceu `OfferEmpireId`/`OfferIndependentColonyOrbId`; listas `Empire.Quests` e
+    `Galaxy.Quests`, qual é qual a conferir no jogo); contratos de entrega (`Contract`: `AmountToFulfill`,
+    `AmountPickedUp`, `AmountDelivered`, cargueiro e fornecedor: progresso sem prazo); ofertas expirando (mensagens com
+    resposta pendente, `ExpiryTimeRemaining`); diplomacia: fator sumindo pelo decaimento que o Overview já calcula,
+    relação mudando de palavra (limites das palavras do jogo a descobrir testando a função dele), reputação com a
+    tendência. Missões também cabem no Overview completo, numa lista própria com as forças designadas.
+  - **Estimar:** estaleiro e construção (o jogo só dá o progresso; o tempo pela variação entre leituras). **Sem
+    prazo:** tropas recrutando (grupo "Sem prazo").
+  - **Onde abrir:** rota da página (`#next`, feita para janela estreita), talvez também um bloco no PiP. Janela sem barra
+    de URL sem código: `msedge --app=http://localhost:<porta>/#next --window-size=380,640`, aberta pelo mod (botão no
+    menu, atalho como o `Ctrl+Alt+9`); links com `target=_blank` devem abrir no navegador normal (a conferir no Edge);
+    sempre por cima com o PowerToys (Win+Ctrl+T). Tauri só se isso ficar devendo (sem borda, bandeja), como já
+    decidido em 2026-11-26.
+  - **Ideias da mesma conversa, em espera:** "o que mudou desde a última vez que você olhou" (o foco da janela do
+    Overview marcaria o ponto) ficou de fora: confunde com o lado ao vivo da página. Conselheiro como opção desligada
+    por padrão: nível 1 = regras do jogo como checklist ("a integração exige X; você tem Y"), nível 2 = LLM com os
+    dados da API (MCP expondo as `/api/*`, chave própria ou modelo local). Antes de qualquer código, testar na
+    conversa (ler as `/api/*` com o jogo aberto e responder) e auditar se alguma API dá dado real que o império não
+    conhece ("sem roubar").
+
 - **Shift+clique abre o lugar aqui, e "Go to ›" vira ícone** (conversa de 2026-12-03; **base feita no mesmo dia**: regra decidida com o Leandro: clique normal sempre vai ao jogo, Shift+clique sempre abre aqui; o `goTo` pergunta `goHere()` (Shift apertado, classe `goshift` no body), então todo link para o jogo já segue a regra; `openHere`: orbe na Galaxy, base no orbe dela, nave no sistema, entre sistemas avisa; nome de sistema pontilhado também segue a regra (`goSystem`: a estrela no jogo), menos dentro da aba Galaxy (o explorer navega, exceção decidida); o "Go to ›" dos cards virou um ícone (`goIcon`): seta de abrir link (o jogo), pin de mapa com Shift (aqui; a bússola foi testada e ficou ruim no card); tooltip "Go to X · Shift+click: open it here". Falta: destacar a nave no mapa do sistema; ícone nas linhas de tabela (Ships, Colonies) e listas que ainda não têm). Plano original: todo link que vai a um lugar no jogo, com Shift, abre o lugar na Galaxy da página (como o Shift+Enter da palette), para ver as bases e o que está lá sem sair do fluxo; dica no tooltip. Junto, trocar em toda a página o texto "Go to ›" por um ícone. Veio do "Guardado em" no modal de recurso (Caslon 0 na colônia, 6,8K nas estações).
 
 - **Chips de filtro: "todos ligados" sempre igual** (pedido do Leandro, 2026-12-02; **feito no mesmo dia**: `toggleFilter` em todos os grupos, clique direito por `FILTER_CHIPS`; conferido no navegador em Resources e Galaxy): hoje, ligar de novo um a um todos os que apagaram deixa o conjunto cheio, e o próximo clique apaga só aquele; com o conjunto vazio, o clique deixa só aquele. Os dois "todos ligados" devem se comportar igual (conjunto cheio = vazio). E um clique direito, com todos ligados, inverte: apaga só aquele. Vale para todos os grupos de chips (Ships, Resources, Work, Construction, Galaxy).
