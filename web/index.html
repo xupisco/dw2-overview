@@ -2260,6 +2260,7 @@
   .nxhd { display: flex; align-items: center; gap: 8px; padding: 9px 12px 8px; background: var(--hdr); flex: none; }
   .nxhd .brand { gap: 8px; cursor: default; }
   .nxhd .brand b { font-size: 15px; }
+  .nxhd .brand b, .nxhd .nxdate, .nxhd .nxopen { line-height: 1; }
   .nxdate { margin-left: auto; font-size: 13px; color: var(--mut); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .nxdate.paused { color: var(--warn); }
   .nxbtn { border: 0; background: transparent; color: var(--mut); width: 26px; height: 26px; display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; }
@@ -11277,6 +11278,23 @@ function nxRender() {
  */
 const nxSrc = el => el._nxSrc ?? el.outerHTML;
 function nxTake(el) { el._nxSrc = el.outerHTML; return el; }   // the HTML it came from, before the translation changes its text
+/**
+ * Swaps only the parts of c that changed, down to depth levels: the header's date ticks every game day, and
+ * swapping the whole header with it lost the tooltip of a button under the mouse.
+ */
+function nxMorph(c, n, depth) {
+  const src = n.outerHTML;
+  if (nxSrc(c) === src) return;
+  const a = [...c.children], b = [...n.children];
+  const cls = e => e.getAttribute('class');   // an svg's className is not a string
+  const same = depth > 0 && c.tagName === n.tagName && cls(c) === cls(n) && a.length && a.length === b.length
+    && a.every((e, j) => e.tagName === b[j].tagName && cls(e) === cls(b[j]))
+    && [...c.attributes].every(at => at.name === 'title' || n.getAttribute(at.name) === at.value);
+  if (!same) { c.replaceWith(nxTake(n)); return; }
+  a.forEach((e, j) => nxMorph(e, b[j], depth - 1));
+  if (n.title !== c.title) c.title = n.title;
+  c._nxSrc = src;
+}
 function nxPatch(view, html) {
   const tpl = document.createElement('template');
   tpl.innerHTML = html;
@@ -11284,7 +11302,7 @@ function nxPatch(view, html) {
   if (!cur.length || next.length !== cur.length || next.some((n, i) => n.className !== cur[i].className)) return false;
   next.forEach((n, i) => {
     const c = cur[i];
-    if (!c.classList.contains('nxlist')) { if (nxSrc(c) !== n.outerHTML) c.replaceWith(nxTake(n)); return; }
+    if (!c.classList.contains('nxlist')) { nxMorph(c, n, 2); return; }
     const a = [...c.children], b = [...n.children];
     if (a.length === b.length && a.every((e, j) => e.dataset.nxkey && e.dataset.nxkey === b[j].dataset.nxkey)) {
       a.forEach((e, j) => { if (nxSrc(e) !== b[j].outerHTML) e.replaceWith(nxTake(b[j])); });
