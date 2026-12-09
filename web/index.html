@@ -2264,6 +2264,10 @@
   .nxdate.paused { color: var(--warn); }
   .nxbtn { border: 0; background: transparent; color: var(--mut); width: 26px; height: 26px; display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; }
   .nxbtn:hover { background: var(--hover); color: var(--tx); }
+  .nxbtn.paused { color: var(--warn); }
+  .nxbtn.paused:hover { color: var(--warn); }
+  /* The explorers' eye: lit while they are hidden (something is left out) */
+  .nxbtn.nxexp.off, .ldhead .ldicon.nxexp.off { color: var(--tx); background: var(--hover); }
   .nxopen { font: 600 12px var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--acc); padding: 4px 6px; text-decoration: none; white-space: nowrap; }
   .nxopen:hover { background: var(--hover); }
   .nxstill { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; flex: none; border-top: 1px dashed var(--line); }
@@ -2271,7 +2275,6 @@
   /* Separate chips, neutral until one is chosen: only the chosen ones in the accent */
   .nxkinds .seg { flex-wrap: wrap; gap: 4px; background: transparent; }
   .nxkinds .seg button { background: var(--panel); }
-  .nxkinds .nxexp.off { color: var(--mut); text-decoration: line-through; opacity: .7; }
   .nxstill:empty { display: none; }
   .nxchip { padding: 3px 8px; background: var(--panel); font-size: 12px; color: var(--tx); cursor: pointer; border: 0; text-align: left; }
   .nxchip:hover { background: var(--panel-h); }
@@ -2589,6 +2592,7 @@
 <div id="toasts" class="toasts"></div>
 <aside id="nextDrawer" class="logdrawer nxdrawer" hidden>
   <div class="ldhead"><b>Agenda</b>
+    <button type="button" class="ovlink ldicon nxexp" id="nxExp" hidden></button>
     <button type="button" class="ovlink ldicon" id="nxWindow" title="Open in a window of its own, to keep beside the game" aria-label="Open in a window"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18"/></svg></button>
     <button type="button" class="ovlink ldicon" id="nxClose" title="Close" aria-label="Close">✕</button></div>
   <div id="nxDrawerBody" class="nxdbody"></div>
@@ -11059,6 +11063,7 @@ const NX_KINDS = [['ships', 'Ships', 'fleet'], ['research', 'Research', 'researc
 const nxKind = k => k === 'fleet' || k === 'ship' ? 'ships' : k;
 const NX_EYE = '<path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2" fill="currentColor"/>';
 const NX_EYE_OFF = NX_EYE + '<path d="M2.5 2.5l11 11" stroke="currentColor" stroke-width="1.3"/>';
+function nxToggleExplore() { nx.noExplore = !nx.noExplore; lsSet('overview.nxNoExplore', nx.noExplore ? '1' : ''); nxRender(); }
 function nxKindsChanged() { nx.calm = true; lsSet('overview.nxKinds', JSON.stringify([...nx.kinds])); nxRender(); }
 // Ships doing their own work in the background (trade, mining) are left out unless the player gave the order.
 const NX_BACKGROUND = /Freighter|Passenger|Tanker|Mining|Miner|Gas/;
@@ -11206,11 +11211,17 @@ function nxRender() {
   if (!view || (!NEXT_MODE && !nxDrawerOpen)) return;
   const info = nx.info;
   const live = !!info, loaded = !!info?.loaded;
-  const date = loaded ? `<span class="nxdate${nx.paused ? ' paused' : ''}" title="${nx.paused ? 'The game is paused' : 'The game date'}">${esc(info.starDateText || info.starDate)}${nx.paused ? ' · paused' : nx.speed !== 1 ? ` · ×${+nx.speed.toFixed(2)}` : ''}</span>` : '<span class="nxdate"></span>';
-  const pause = loaded ? `<button type="button" class="nxbtn" data-nxpause title="${nx.paused ? 'Resume the game · Space' : 'Pause the game · Space'}">${nx.paused
+  const date = loaded ? `<span class="nxdate${nx.paused ? ' paused' : ''}" title="${nx.paused ? 'The game is paused' : 'The game date'}">${esc(info.starDateText || info.starDate)}${!nx.paused && nx.speed !== 1 ? ` · ×${+nx.speed.toFixed(2)}` : ''}</span>` : '<span class="nxdate"></span>';
+  const pause = loaded ? `<button type="button" class="nxbtn${nx.paused ? ' paused' : ''}" data-nxpause title="${nx.paused ? 'Resume the game · Space' : 'Pause the game · Space'}">${nx.paused
     ? '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg>'
     : '<svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9" fill="currentColor"/><rect x="7" y="1.5" width="3" height="9" fill="currentColor"/></svg>'}</button>` : '';
-  const head = !NEXT_MODE ? '' : `<div class="nxhd"><span class="brand"><i class="${live ? 'on' : ''}"></i><b>Agenda</b></span>${date}${pause}<a class="nxopen" href="/#overview" target="dw2overview" title="Open the full Overview">Overview ›</a></div>`;
+  // Ships exploring on their own hop from target to target: an eye in the header hides them (the drawer's own head too).
+  const explorers = loaded ? nx.items.filter(it => it.explore).length : 0;
+  const expTitle = nx.noExplore ? `Ships exploring on their own: ${explorers}, hidden. Click to show them` : `Ships exploring on their own: ${explorers}. Click to hide them`;
+  const expSvg = `<svg width="14" height="14" viewBox="0 0 16 16">${nx.noExplore ? NX_EYE_OFF : NX_EYE}</svg>`;
+  const eye = explorers ? `<button type="button" class="nxbtn nxexp${nx.noExplore ? ' off' : ''}" data-nxexp title="${expTitle}">${expSvg}</button>` : '';
+  if (!NEXT_MODE) { const b = $('nxExp'); b.hidden = !explorers; b.classList.toggle('off', !!nx.noExplore); b.title = expTitle; if (b.dataset.svg !== expSvg) { b.dataset.svg = expSvg; b.innerHTML = expSvg; } }
+  const head = !NEXT_MODE ? '' : `<div class="nxhd"><span class="brand"><i class="${live ? 'on' : ''}"></i><b>Agenda</b></span>${date}${pause}${eye}<a class="nxopen" href="/#overview" target="dw2overview" title="Open the full Overview">Overview ›</a></div>`;
   let body;
   if (nx.first) body = '<div class="nxlist"></div>';   // before the first reading
   else if (!live || !loaded) body = NEXT_MODE ? '' : '<div class="nxempty">No game loaded.</div>';   // #next: the Overview's waiting screen (#noGame) shows under the header
@@ -11219,7 +11230,6 @@ function nxRender() {
     // Each row's key stays the same from reading to reading: the animation follows it from place to place.
     const seen = new Map();
     const all = nx.items.map(it => { const k = it.k + '|' + it.what, n = (seen.get(k) || 0) + 1; seen.set(k, n); return { it, left: nxLeft(it), key: k + '|' + n }; }).filter(x => x.left == null || x.left > 0);
-    const explorers = all.filter(x => x.it.explore).length;
     if (nx.noExplore) all.splice(0, all.length, ...all.filter(x => !x.it.explore));
     const counts = new Map();
     for (const x of all) counts.set(nxKind(x.it.k), (counts.get(nxKind(x.it.k)) || 0) + 1);
@@ -11231,8 +11241,7 @@ function nxRender() {
     const kinds = NX_KINDS.filter(([k]) => counts.has(k)).sort((a, b) => tr(a[1]).localeCompare(tr(b[1])));
     const kindSeg = kinds.length > 1 ? `<span class="seg" title="What to show; none chosen shows all">${kinds.map(([k, label, ic]) =>
       `<button type="button" data-nxk="${k}" class="${chosen.has(k) ? 'on' : ''}"><svg width="12" height="12" viewBox="0 0 16 16">${NX_ICON[ic]}</svg>${label}<em>${counts.get(k)}</em></button>`).join('')}</span>` : '';
-    const expSeg = explorers ? `<span class="seg"><button type="button" data-nxexp class="nxexp${nx.noExplore ? ' off' : ''}" title="${nx.noExplore ? 'Ships exploring on their own: hidden. Click to show them' : 'Ships exploring on their own: click to hide them'}"><svg width="12" height="12" viewBox="0 0 16 16">${nx.noExplore ? NX_EYE_OFF : NX_EYE}</svg>Exploring<em>${explorers}</em></button></span>` : '';
-    const bar = kindSeg || expSeg ? `<div class="crbar nxkinds">${kindSeg}${expSeg}</div>` : '';
+    const bar = kindSeg ? `<div class="crbar nxkinds">${kindSeg}</div>` : '';
     const timed = rows.filter(x => x.left != null).sort((a, b) => a.left - b.left), untimed = rows.filter(x => x.left == null);
     const groups = [['Next minute', x => x.left < 60], ['Next 5 minutes', x => x.left < 300], ['Later', () => true]];
     let html = '';
@@ -11346,7 +11355,7 @@ function nxClick(e) {
   if (e.target.closest('[data-nxpause]')) { toggleGamePause().then(() => setTimeout(nxPoll, 300)); return; }
   const kb = e.target.closest('[data-nxk]');
   if (kb) { toggleFilter(nx.kinds, kb, 'nxk'); nxKindsChanged(); return; }
-  if (e.target.closest('[data-nxexp]')) { nx.noExplore = !nx.noExplore; lsSet('overview.nxNoExplore', nx.noExplore ? '1' : ''); nxRender(); return; }
+  if (e.target.closest('[data-nxexp]')) { nxToggleExplore(); return; }
   const chip = e.target.closest('[data-nxstill]');
   // In the drawer an alert does what it does on the Overview ("Needs attention"); in the window it opens the Overview.
   if (chip) { const it = nx.still[+chip.dataset.nxstill]; if (!NEXT_MODE && it?.fn) it.fn(); else nxOpen('overview'); return; }
@@ -11377,6 +11386,7 @@ function setNextDrawer(open) {
 }
 if (!NEXT_MODE) {
   $('nxDrawerBody').addEventListener('click', nxClick);
+  $('nxExp').addEventListener('click', nxToggleExplore);
   $('nxClose').addEventListener('click', () => setNextDrawer(false));
   $('nxWindow').addEventListener('click', () => { setNextDrawer(false); window.open('/#next', 'dw2next', 'popup,width=420,height=720'); });
 }
