@@ -1490,6 +1490,8 @@ window.OV_PT = {
   "(ship)": "(nave)",
   "· station": "· estação",
   "· colony": "· colônia",
+  "Ships exploring on their own: hidden. Click to show them": "Naves explorando por conta própria: escondidas. Clique para mostrar",
+  "Ships exploring on their own: click to hide them": "Naves explorando por conta própria: clique para esconder",
   "· ships": "· naves",
   "Components damaged or destroyed: a repair at a shipyard fixes them": "Componentes danificados ou destruídos: um reparo no estaleiro resolve",
   "Ships with hull damage or damaged components": "Naves com dano no casco ou componentes danificados",

@@ -2271,6 +2271,7 @@
   /* Separate chips, neutral until one is chosen: only the chosen ones in the accent */
   .nxkinds .seg { flex-wrap: wrap; gap: 4px; background: transparent; }
   .nxkinds .seg button { background: var(--panel); }
+  .nxkinds .nxexp.off { color: var(--mut); text-decoration: line-through; opacity: .7; }
   .nxstill:empty { display: none; }
   .nxchip { padding: 3px 8px; background: var(--panel); font-size: 12px; color: var(--tx); cursor: pointer; border: 0; text-align: left; }
   .nxchip:hover { background: var(--panel-h); }
@@ -10473,12 +10474,19 @@ const WAR_FACTS = [
   ['militaryDestroyed', 'Warships destroyed', 'militaryValue'], ['otherDestroyed', 'Other ships destroyed', 'otherValue'],
   ['troopsDestroyed', 'Troops destroyed'], ['resources', 'Resources captured'], ['money', 'Money captured'], ['bonus', 'Bonus score'],
 ];
+/** An empire color dark enough to vanish on the dark bar (an independent faction's near-black): null, and the bar is red. */
+function barColor(c) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(c || '');
+  if (!m) return c || null;
+  const n = parseInt(m[1], 16), l = (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255;
+  return l < 0.22 ? null : c;
+}
 /** A tug of war: you on the left, them on the right, in their color. */
 function warBar(ours, theirs, color, title) {
   if (!(ours + theirs > 0)) return '';
   const share = ours / (ours + theirs), pct = Math.round(share * 100);
   return `<div class="fwin" title="${esc(title)}"><span class="fwl">You <b>${pct}%</b></span>
-    <span class="fwbar"><i style="width:${share * 100}%"></i><i style="background:${esc(color || 'var(--bad)')}"></i></span>
+    <span class="fwbar"><i style="width:${share * 100}%"></i><i style="background:${esc(barColor(color) || 'var(--bad)')}"></i></span>
     <span class="fwr"><b>${100 - pct}%</b> Them</span></div>`;
 }
 /** The war's bar: the game's war score (what each side captured and destroyed, WarTracking); none when the game keeps none. */
@@ -10840,7 +10848,7 @@ function battleBar(b, trend) {
   }
   return `<div class="fwin" title="Strength times the hull left, of who is still fighting">
     <span class="fwl">${arrow}${trend ? "" : "You "}<b>${pct}%</b></span>
-    <span class="fwbar"><i style="width:${share * 100}%"></i><i style="background:${esc(color || 'var(--bad)')}"></i></span>
+    <span class="fwbar"><i style="width:${share * 100}%"></i><i style="background:${esc(barColor(color) || 'var(--bad)')}"></i></span>
     <span class="fwr"><b>${100 - pct}%</b>${trend ? "" : " Them"}</span></div>`;
 }
 /** The ship to center the game on for a battle: one of ours still fighting, or any of ours still there. */
@@ -11017,7 +11025,7 @@ window.addEventListener('resize', () => {
 // time under them. Between two readings the clock runs on here, unless the game is paused. Links go to the place in the
 // game; what has no place opens the full Overview (a new window).
 const NEXT_MODE = location.hash.slice(1).split('/')[0] === 'next';
-const nx = { first: true, items: [], at: 0, paused: false, speed: 1, info: null, still: [], samples: new Map(), play: 0, playAt: 0, chars: null, charsAt: 0, charsPlay: 0, research: null, researchAt: 0, researchPlay: 0, quests: null, questsAt: 0, questsPlay: 0, kinds: new Set((() => { try { return JSON.parse(lsGet('overview.nxKinds', '[]')); } catch (e) { return []; } })()) };
+const nx = { first: true, items: [], at: 0, paused: false, speed: 1, info: null, still: [], samples: new Map(), play: 0, playAt: 0, chars: null, charsAt: 0, charsPlay: 0, research: null, researchAt: 0, researchPlay: 0, quests: null, questsAt: 0, questsPlay: 0, noExplore: lsGet('overview.nxNoExplore', '') === '1', kinds: new Set((() => { try { return JSON.parse(lsGet('overview.nxKinds', '[]')); } catch (e) { return []; } })()) };
 const NX_ICON = {
   fleet: '<path d="M2 4l5 4-5 4M8 4l5 4-5 4" fill="none" stroke="currentColor" stroke-width="1.6"/>',
   ship: '<path d="M8 2l5 11H3z" fill="none" stroke="currentColor" stroke-width="1.5"/>',
@@ -11049,6 +11057,8 @@ const nxListItems = s => (s || '').split(/\[\/ULI\]/).map(plain).filter(Boolean)
 const NX_KINDS = [['ships', 'Ships', 'fleet'], ['research', 'Research', 'research'], ['build', 'Construction', 'build'], ['quest', 'Missions', 'quest'],
   ['person', 'Characters', 'person'], ['event', 'Events', 'event'], ['resource', 'Resources', 'resource']];
 const nxKind = k => k === 'fleet' || k === 'ship' ? 'ships' : k;
+const NX_EYE = '<path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2" fill="currentColor"/>';
+const NX_EYE_OFF = NX_EYE + '<path d="M2.5 2.5l11 11" stroke="currentColor" stroke-width="1.3"/>';
 function nxKindsChanged() { nx.calm = true; lsSet('overview.nxKinds', JSON.stringify([...nx.kinds])); nxRender(); }
 // Ships doing their own work in the background (trade, mining) are left out unless the player gave the order.
 const NX_BACKGROUND = /Freighter|Passenger|Tanker|Mining|Miner|Gas/;
@@ -11066,8 +11076,11 @@ function nxCollect(d, chars) {
   for (const s of d.ships || []) {
     if (s.fleetId || s.building || s.isBase) continue;
     const secs = nxMissionSecs(s.missionText);
-    if (secs == null || (!s.manual && NX_BACKGROUND.test(s.kind || ''))) continue;
-    add({ k: 'ship', what: nxLink('ship', s.id, s.name), sub: nxLinked(nxNoEta(s.missionText), s.places), game: secs, secs: secs / speed });
+    const manual = s.automation === 'Manual' || s.manual;   // under the player's orders (the game's automation mode)
+    if (secs == null || (!manual && NX_BACKGROUND.test(s.kind || ''))) continue;
+    // Exploring on its own: off to the next target as soon as it arrives; the bar's toggle can hide these.
+    const explore = !manual && /^Explore|^Scout/.test(s.mission || '');
+    add({ k: 'ship', what: nxLink('ship', s.id, s.name), sub: nxLinked(nxNoEta(s.missionText), s.places), game: secs, secs: secs / speed, explore });
   }
   const queued = (d.research || []).filter(r => r.state === 'queued').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   for (const r of (d.research || []).filter(r => r.state === 'active')) {
@@ -11206,6 +11219,8 @@ function nxRender() {
     // Each row's key stays the same from reading to reading: the animation follows it from place to place.
     const seen = new Map();
     const all = nx.items.map(it => { const k = it.k + '|' + it.what, n = (seen.get(k) || 0) + 1; seen.set(k, n); return { it, left: nxLeft(it), key: k + '|' + n }; }).filter(x => x.left == null || x.left > 0);
+    const explorers = all.filter(x => x.it.explore).length;
+    if (nx.noExplore) all.splice(0, all.length, ...all.filter(x => !x.it.explore));
     const counts = new Map();
     for (const x of all) counts.set(nxKind(x.it.k), (counts.get(nxKind(x.it.k)) || 0) + 1);
     // Chosen kinds that have nothing now do not count: with none left, all show.
@@ -11214,8 +11229,10 @@ function nxRender() {
     // In the order of the names as shown (the page's language)
     const tr = window.OV_TRANSLATE || (x => x);
     const kinds = NX_KINDS.filter(([k]) => counts.has(k)).sort((a, b) => tr(a[1]).localeCompare(tr(b[1])));
-    const bar = kinds.length > 1 ? `<div class="crbar nxkinds"><span class="seg" title="What to show; none chosen shows all">${kinds.map(([k, label, ic]) =>
-      `<button type="button" data-nxk="${k}" class="${chosen.has(k) ? 'on' : ''}"><svg width="12" height="12" viewBox="0 0 16 16">${NX_ICON[ic]}</svg>${label}<em>${counts.get(k)}</em></button>`).join('')}</span></div>` : '';
+    const kindSeg = kinds.length > 1 ? `<span class="seg" title="What to show; none chosen shows all">${kinds.map(([k, label, ic]) =>
+      `<button type="button" data-nxk="${k}" class="${chosen.has(k) ? 'on' : ''}"><svg width="12" height="12" viewBox="0 0 16 16">${NX_ICON[ic]}</svg>${label}<em>${counts.get(k)}</em></button>`).join('')}</span>` : '';
+    const expSeg = explorers ? `<span class="seg"><button type="button" data-nxexp class="nxexp${nx.noExplore ? ' off' : ''}" title="${nx.noExplore ? 'Ships exploring on their own: hidden. Click to show them' : 'Ships exploring on their own: click to hide them'}"><svg width="12" height="12" viewBox="0 0 16 16">${nx.noExplore ? NX_EYE_OFF : NX_EYE}</svg>Exploring<em>${explorers}</em></button></span>` : '';
+    const bar = kindSeg || expSeg ? `<div class="crbar nxkinds">${kindSeg}${expSeg}</div>` : '';
     const timed = rows.filter(x => x.left != null).sort((a, b) => a.left - b.left), untimed = rows.filter(x => x.left == null);
     const groups = [['Next minute', x => x.left < 60], ['Next 5 minutes', x => x.left < 300], ['Later', () => true]];
     let html = '';
@@ -11329,6 +11346,7 @@ function nxClick(e) {
   if (e.target.closest('[data-nxpause]')) { toggleGamePause().then(() => setTimeout(nxPoll, 300)); return; }
   const kb = e.target.closest('[data-nxk]');
   if (kb) { toggleFilter(nx.kinds, kb, 'nxk'); nxKindsChanged(); return; }
+  if (e.target.closest('[data-nxexp]')) { nx.noExplore = !nx.noExplore; lsSet('overview.nxNoExplore', nx.noExplore ? '1' : ''); nxRender(); return; }
   const chip = e.target.closest('[data-nxstill]');
   // In the drawer an alert does what it does on the Overview ("Needs attention"); in the window it opens the Overview.
   if (chip) { const it = nx.still[+chip.dataset.nxstill]; if (!NEXT_MODE && it?.fn) it.fn(); else nxOpen('overview'); return; }
