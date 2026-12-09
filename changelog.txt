@@ -1,5 +1,34 @@
 Empire Overview - changelog
 
+0.10.0-beta (2026-12-08)
+- Agenda (new): what is coming up, soonest first, grouped by real time at
+  the game's speed (next minute, next 5 minutes, later): ships and fleets
+  arriving, research, construction, accepted missions and their deadline,
+  characters travelling or on a mission, colony events ending and
+  resources running out. A filter per kind on top, the "Needs attention"
+  alerts at the bottom; rows slide into place as they change. Press Q in
+  the Overview to open it on the side; its window icon opens it in a small
+  window of its own, to keep beside the game (or open /#next). Its links
+  open in one Overview window, reused.
+- UI scale in the menu (80% to 200%), and Ctrl + wheel anywhere on the page
+  but the galaxy map, which keeps it for its own zoom. The page's own,
+  apart from the browser's zoom (which takes every localhost site); the
+  Agenda's window keeps a scale of its own.
+- Message log: W opens it (it was Q); its filters no longer touch the first
+  message when the list is scrolled.
+- PiP: a new battle starts folded (the totals only). An ended battle shows a
+  bar running down the minute before it leaves, as a toast does, and the
+  panel folds back if a battle opened it. A slow answer from the game no
+  longer freezes the panel.
+- Characters: a mission that ends in the future reads "will complete on".
+- Galaxy: a base being built shows its progress as a bar in the cards; the
+  rows' columns fit the base's name and type.
+- Diplomacy: reasons the game keeps in English in the save (from events and
+  language research) show translated when the pt-BR mod is loaded.
+- A line's first letter is a capital, also in game texts that start in lower
+  case.
+- Modals and the Ctrl K search stay inside the window at any UI scale.
+
 0.9.3-beta (2026-12-07)
 - Galaxy: the location bonuses a place's resources give ("+12% Colony
   Development" from a luxury resource) show with its own, as in the game's
