@@ -70,6 +70,8 @@
   .frozentag { display: none; font: 600 11px var(--cond); letter-spacing: .08em; text-transform: uppercase; font-style: normal; color: var(--warn); }
   .brand.frozen .frozentag { display: inline; }
   .brand b { font-family: var(--cond); font-weight: 700; font-size: 16px; letter-spacing: .06em; text-transform: uppercase; }
+  /* The name gives way when that is what keeps the header on one row (fitHeader); out of the flow, still measurable */
+  body.brand-short .brand b { position: absolute; visibility: hidden; pointer-events: none; }
   .tabs { display: flex; overflow-x: auto; flex: 1 1 100%; min-width: 0; order: 3; scrollbar-width: none; }
   .tabs button { flex: none; display: flex; align-items: center; gap: 6px; padding: 7px 10px 6px; border: 0; border-bottom: 2px solid transparent; background: transparent;
     color: var(--mut); font-family: var(--cond); font-weight: 600; font-size: 14px; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
@@ -380,7 +382,9 @@
   .ovtable td { padding: var(--pad) 10px; vertical-align: middle; font-size: 13px; }   /* the same rows as the Construction tab */
   .ovtable tbody tr { cursor: pointer; }
   .ovtable tbody tr:hover td { background: var(--hover); }
-  .ovtable .ovname { font-weight: 500; }
+  /* The name gives way (cut with "…", whole in its tooltip), so the table never gets wider than its panel */
+  .ovtable .ovname { font-weight: 500; width: 60%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .ovtable .ovby::first-letter { text-transform: uppercase; }
   .ovtable .ovrole { white-space: nowrap; }
   .ovtable .ovprog { width: 26%; min-width: 120px; }
   .ovtable .ovby { color: var(--mut); }
@@ -1387,7 +1391,7 @@
   .mtext > :last-child { margin-bottom: 0; }
   .mtask { color: var(--mut); }
   /* The buttons keep their distance from the text; with none (an offer that expired), no empty row below */
-  .mactions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .mactions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
   .mactions:not(:has(button)) { display: none; }
   .mbox.wide { width: min(600px, calc(100% - 32px)); }
   #resModalBody .scard { background: var(--panel-h); }
@@ -1414,7 +1418,10 @@
   /* Medium widths: the table keeps state, name, role, progress and builder rather than scrolling sideways */
   @media (max-width: 1250px) { #tab-construction th:nth-child(8), #tab-construction td:nth-child(8), #tab-construction th:nth-child(9), #tab-construction td:nth-child(9) { display: none; } }
   @media (max-width: 1050px) { #tab-construction th:nth-child(3), #tab-construction td:nth-child(3), #tab-construction th:nth-child(5), #tab-construction td:nth-child(5) { display: none; } }
-  @media (max-width: 1250px) { #tab-construction td.k-name, #tab-construction td:nth-child(4) { white-space: normal; } }
+  @media (max-width: 1250px) { #tab-construction td:nth-child(4) { white-space: normal; } }
+  /* The name gives way (cut with "…", whole in its tooltip) before the table scrolls sideways; cards on a phone show it whole */
+  @media (min-width: 761px) { #tab-construction td.k-name { width: 40%; max-width: 0; overflow: hidden; text-overflow: ellipsis; } }
+  #tab-construction td.k-by::first-letter { text-transform: uppercase; }
   .rcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; }
   .rcards[hidden] { display: none; }
   .rcard { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: var(--panel); cursor: pointer; min-width: 0; }
@@ -1630,6 +1637,7 @@
   .dfactors > div { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 12px; align-items: baseline; padding: 3px 8px; }
   .dsupply { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
   .dsupply > em { font-style: normal; color: var(--mut); font-size: 12px; }
+  .dsupply > em::first-letter { text-transform: uppercase; }
   .dsupply > div { display: flex; flex-wrap: wrap; gap: 4px; }
   .dgoals em.mut { font-style: normal; font-size: 12px; margin-left: 6px; }
   .dfactors .dwho { display: block; color: var(--mut); font-size: 12px; margin-top: 2px; }
@@ -2261,7 +2269,7 @@
   .nxhd .brand { gap: 8px; cursor: default; }
   .nxhd .brand b { font-size: 15px; }
   .nxhd .brand b, .nxhd .nxdate, .nxhd .nxopen { line-height: 1; }
-  .nxdate { margin-left: auto; font-size: 13px; color: var(--mut); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .nxdate { margin-left: auto; position: relative; top: -1px; font-size: 13px; color: var(--mut); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .nxdate.paused { color: var(--warn); }
   .nxbtn { border: 0; background: transparent; color: var(--mut); width: 26px; height: 26px; display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; }
   .nxbtn:hover { background: var(--hover); color: var(--tx); }
@@ -2304,10 +2312,12 @@
   .nxwhen small { display: block; font-size: 11px; color: var(--mut); }
   /* A line starts with a capital, whatever the text ("stock 353", a game text in lower case) */
   .nxwhat small::first-letter, .nxwhen small::first-letter, .nxchip::first-letter,
-  .kpi small::first-letter, .ovrow small::first-letter, .tag::first-letter, .rstat::first-letter, .bcmeta::first-letter { text-transform: uppercase; }
+  .kpi small::first-letter, .ovrow small::first-letter, .tag::first-letter, .rstat::first-letter, .bcmeta::first-letter, .fcname small::first-letter { text-transform: uppercase; }
   .nxrow.soon .nxwhen b { color: var(--ok); }
   .nxrow.bad .nxwhen b { color: var(--bad); }
   .nxrow.warn .nxwhen b { color: var(--warn); }
+  .nxact { grid-column: 2 / 4; min-width: 0; }
+  .nxact .answers { display: flex; margin: 10px 0 0; }
   .nxbar { grid-column: 2 / 4; height: 3px; background: var(--track); margin-top: 3px; }
   .nxbar i { display: block; height: 100%; background: var(--acc); }
   #nxScale { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 8px 16px; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.5); font: 600 18px var(--cond); color: var(--tx); opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; }
@@ -3706,12 +3716,12 @@ function render() {
 
   $('rows').innerHTML = rows.map(({ item: i, kind, key, more }, n) => `<tr data-n="${n}" class="${kind}" title="Go to ${esc(i.where)}">
       <td class="k-state" data-label="State"><span class="tag ${esc(i.state)}">${esc(STATE_LABEL[i.state] || i.state)}</span></td>
-      <td class="k-name" data-label="Name">${nameCell(i)}</td>
+      <td class="k-name" data-label="Name" title="${esc(nameTip(i))}">${nameCell(i)}</td>
       <td data-label="Design">${cell(i.design)}</td>
       <td data-label="Role">${roleCell(i)}</td>
       <td data-label="Work">${cell(i.work)}</td>
       <td class="k-progress" data-label="Progress">${progressCell(i.progress)}</td>
-      <td data-label="Built by">${whereCell(i, kind, key, more)}</td>
+      <td class="k-by" data-label="Built by">${whereCell(i, kind, key, more)}</td>
       <td data-label="System">${kind === 'child' ? '' : i.system ? galSysLink(i.system) : cell(i.system)}</td>
       <td data-label="Queue">${i.queue ?? '<span class="none">–</span>'}</td>
     </tr>`).join('');
@@ -3785,6 +3795,8 @@ $('bview').addEventListener('click', e => {
   render();
 });
 
+/** The name whole, for the tooltip of a cell that cuts it. */
+const nameTip = i => (i.name || i.design || '') + (i.site && !(i.name || '').toLowerCase().includes(i.site.toLowerCase()) ? ` at ${i.site}` : '');
 function nameCell(i) {
   if (i.state === 'idle') return '<span class="none">(idle yard)</span>';
   if (!i.name) return '<span class="none">(not started)</span>';
@@ -3831,8 +3843,10 @@ function resPill(name, value, { id, cat, note, unused, link = true } = {}) {
  * suggestion dialog shows them.
  */
 function placeResources(m) {
-  return (m.places || []).filter(p => p.type === 'orb' && (p.resources || []).length).map(p =>
-    `<span class="mres"><span class="mres-at">${esc(p.name)}</span>${[...p.resources].sort((a, b) => b.abundance - a.abundance)
+  // The place's name only when there is more than one: with one, the text above already names it.
+  const at = (m.places || []).filter(p => p.type === 'orb' && (p.resources || []).length);
+  return at.map(p =>
+    `<span class="mres">${at.length > 1 ? `<span class="mres-at">${esc(p.name)}</span>` : ''}${[...p.resources].sort((a, b) => b.abundance - a.abundance)
       .map(x => resPill(x.name, `<b>${x.abundance}%</b>`, { id: x.id })).join('')}</span>`).join('');
 }
 async function refreshResKnow() {
@@ -4045,7 +4059,7 @@ function openMessage(m) {
   msgOpen = m;
   $('msgMeta').innerHTML = `<span class="tag prio-${esc(m.priority)}">${esc(m.priority)}</span> ${esc(m.date || '')} · ${esc(human(m.type))}${m.advisor ? ' · advisor' : ''}${m.pending ? ' · <span class="mk-warn">awaiting your decision</span>' : ''}`;
   $('msgTitle').textContent = m.title || '';
-  $('msgText').innerHTML = richText(m.text) + (m.task && m.task !== m.text && m.task !== m.title ? `<p class="mtask">Suggests: ${esc(plain(m.task))}</p>` : '')
+  $('msgText').innerHTML = linkPlaces(richText(m.text), m.places) + (m.task && m.task !== m.text && m.task !== m.title ? `<p class="mtask">Suggests: ${nxLinked(plain(m.task), m.places)}</p>` : '')
     + (placeResources(m) ? `<div class="mresblock">${placeResources(m)}</div>` : '');
   $('msgActions').innerHTML = `<span class="gbtns">${gameButtons(m)}</span>`
     + (m.relatedId ? `<button type="button" class="abtn" data-m="goto">Go to ${esc(m.relatedName || '')} ›</button>` : '');
@@ -4055,6 +4069,7 @@ function closeMessage() { $('msgModal').hidden = true; msgOpen = null; }
 $('msgClose').addEventListener('click', closeMessage);
 $('msgModal').addEventListener('mousedown', e => { if (e.target.id === 'msgModal') closeMessage(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('msgModal').hidden) closeMessage(); });
+$('msgText').addEventListener('click', e => { const go = e.target.closest('[data-tt]'); if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); } });
 $('msgActions').addEventListener('click', e => {
   const gb = e.target.closest('[data-gb]');
   if (gb && msgOpen) { pressDialog(msgOpen.key, gb.dataset.gb); closeMessage(); return; }
@@ -4165,6 +4180,13 @@ function fitHeader() {
   const tabs = [...document.querySelectorAll('.tabs > button, .tabs > .tgroup, .tabs > .tsep')].reduce((a, b) => { const st = getComputedStyle(b); return a + b.getBoundingClientRect().width / UIZ + parseFloat(st.marginLeft) + parseFloat(st.marginRight); }, 0);
   let need = document.querySelector('.brand').getBoundingClientRect().width / UIZ + tabs + document.querySelector('.tools').getBoundingClientRect().width / UIZ
     + 2 * parseFloat(cs.columnGap || 0) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
+  // The page's own name gives way before anything else: measured as if shown, it leaves only the diamond when the row
+  // does not fit with it. If the row does not fit without it either, it comes back (see the end).
+  const brandB = document.querySelector('.brand b');
+  const brandCut = brandB.getBoundingClientRect().width / UIZ + parseFloat(getComputedStyle(document.querySelector('.brand')).columnGap || 0);
+  if (document.body.classList.contains('brand-short')) need += brandCut;
+  let brandShort = false;
+  if (need > hrow.clientWidth) { brandShort = true; need -= brandCut; }
   // The empire's name gives way first: measured at its full width (up to 180px), it shortens with "…" down to 80px
   // when that makes the row fit; below that it stays whole and the tabs take the row under.
   const name = document.querySelector('#empire .gname');
@@ -4176,7 +4198,9 @@ function fitHeader() {
     if (short > 0 && full - short >= 80) { nameMax = Math.floor(full - short) + 'px'; need -= short; }
     if (name.style.maxWidth !== nameMax) name.style.maxWidth = nameMax;
   }
-  document.body.classList.toggle('one-row', innerWidth > 760 && need <= hrow.clientWidth);
+  const one = innerWidth > 760 && need <= hrow.clientWidth;
+  document.body.classList.toggle('one-row', one);
+  document.body.classList.toggle('brand-short', one && brandShort);
 }
 {
   const ro = new ResizeObserver(() => fitHeader());
@@ -5409,7 +5433,7 @@ function blockHtml(id) {
     return panel('Construction', 'var(--acc)', `<div class="slegend roles ovroles">${buildRoleChips(busy, r => `data-brole="${esc(r)}"`)}</div>${sorter}${linkTo(more > 0 ? `+${more} more` : 'All yards', 'construction')}`,
       `<table class="ovtable"><thead><tr><th>State</th><th>Name</th><th>Role</th><th>Built by</th><th>Progress</th></tr></thead><tbody>${rows.map(i => `<tr ${act(() => goTo(i.whereType, i.whereId))} title="Go to ${esc(i.where || '')}">
         <td><span class="tag ${esc(i.state)}">${esc(STATE_LABEL[i.state] || i.state)}</span></td>
-        <td class="ovname">${esc(i.name || i.design || 'Not started')}${i.site && !(i.name || '').toLowerCase().includes(i.site.toLowerCase()) ? ` <span class="mut">at ${esc(i.site)}</span>` : ''}${buildFor(i)}</td>
+        <td class="ovname" title="${esc(nameTip(i))}">${esc(i.name || i.design || 'Not started')}${i.site && !(i.name || '').toLowerCase().includes(i.site.toLowerCase()) ? ` <span class="mut">at ${esc(i.site)}</span>` : ''}${buildFor(i)}</td>
         <td class="ovrole">${roleCell(i)}</td>
         <td class="ovby">${i.state === 'planned' ? '<span class="mut">waiting for a ship</span>' : esc(i.where || '')}</td>
         <td class="ovprog">${progressCell(i.progress)}</td></tr>`).join('')}</tbody></table>`
@@ -11035,11 +11059,12 @@ const NX_ICON = {
   fleet: '<path d="M2 4l5 4-5 4M8 4l5 4-5 4" fill="none" stroke="currentColor" stroke-width="1.6"/>',
   ship: '<path d="M8 2l5 11H3z" fill="none" stroke="currentColor" stroke-width="1.5"/>',
   research: '<path d="M6 2h4M6.8 2v4.2L3 13h10L9.2 6.2V2" fill="none" stroke="currentColor" stroke-width="1.5"/>',
-  build: '<path d="M3 13h10M5 13V7h6v6M7 7V4h2v3" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  build: '<path transform="scale(.667)" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>',   // a wrench: being built (Lucide's, ISC)
   person: '<circle cx="8" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 14c0-3 2.2-4.6 5-4.6s5 1.6 5 4.6" fill="none" stroke="currentColor" stroke-width="1.5"/>',
   event: '<path d="M8 2l1.8 3.8 4 .5-3 2.8.8 4L8 11.2 4.4 13.1l.8-4-3-2.8 4-.5z" fill="none" stroke="currentColor" stroke-width="1.4"/>',
   resource: '<path d="M8 2l5.5 3v6L8 14l-5.5-3V5z M2.5 5L8 8l5.5-3M8 8v6" fill="none" stroke="currentColor" stroke-width="1.3"/>',
   quest: '<path d="M4 14V2M4 3h8l-2 3 2 3H4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+  advice: '<path d="M2.5 3h11v7.5H8L5 13.5v-3H2.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
 };
 const NX_DAY_S = GAME_YEAR_S / 365;
 /** The time estimate the game glues on a mission ("(97 secs)", "(88 seg)" with the pt-BR mod): seconds, or null. */
@@ -11049,8 +11074,9 @@ const nxReal = s => s < 60 ? `${Math.max(1, Math.ceil(s))} s` : s < 3600 ? `${Ma
 const nxGame = s => { const d = s / NX_DAY_S; if (d < 1) return '< 1 day'; if (d < 31) return Math.round(d) === 1 ? '1 day' : `${Math.round(d)} days`; const m = Math.round(s / (GAME_YEAR_S / 12)); return m < 24 ? (m === 1 ? '1 month' : `${m} months`) : `${(s / GAME_YEAR_S).toFixed(1)} years`; };
 const nxLink = (type, id, name) => id != null && type ? `<a class="go" href="#" data-tt="${esc(type)}" data-tid="${id}">${esc(name)}</a>` : esc(name || '');
 /** The game's text with its places as links (longest names first, as a ship's mission line does). */
-function nxLinked(text, places) {
-  let html = esc(text);
+function nxLinked(text, places) { return linkPlaces(esc(text), places); }
+/** The same over text already escaped (a message's rich text). */
+function linkPlaces(html, places) {
   const ps = [...(places || [])].filter(p => p.name && p.id != null).sort((a, b) => b.name.length - a.name.length);
   ps.forEach((p, i) => { html = html.split(esc(p.name)).join(`\u0001${i}\u0001`); });
   ps.forEach((p, i) => { html = html.split(`\u0001${i}\u0001`).join(nxLink(p.type, p.id, p.name)); });
@@ -11059,7 +11085,7 @@ function nxLinked(text, places) {
 /** The game's list markup ("[ULI]Credits: [GOOD]4916[/GOOD][/ULI][ULI]…") as plain items. */
 const nxListItems = s => (s || '').split(/\[\/ULI\]/).map(plain).filter(Boolean);
 // The kind filter on top (the Chronicle's): what to show, none chosen shows all; only kinds with something now.
-const NX_KINDS = [['ships', 'Ships', 'fleet'], ['research', 'Research', 'research'], ['build', 'Construction', 'build'], ['quest', 'Missions', 'quest'],
+const NX_KINDS = [['ships', 'Ships', 'fleet'], ['research', 'Research', 'research'], ['build', 'Construction', 'build'], ['quest', 'Missions', 'quest'], ['advice', 'Advisor', 'advice'],
   ['person', 'Characters', 'person'], ['event', 'Events', 'event'], ['resource', 'Resources', 'resource']];
 const nxKind = k => k === 'fleet' || k === 'ship' ? 'ships' : k;
 const NX_EYE = '<path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2" fill="currentColor"/>';
@@ -11137,6 +11163,13 @@ function nxCollect(d, chars) {
       tip: [q.expires ? `Expires ${q.expires}` : '', ...nxListItems(q.reward).map(r => `Reward: ${r}`), ...nxListItems(q.penalty).map(p => `If it fails: ${p}`)].filter(Boolean).join('\n'),
       game, secs: game / speed });
   }
+  // Advisor suggestions waiting for an answer: the game's text, the place's resources and the answer buttons, as the
+  // toast shows them; until they expire (secondsLeft; an older mod gives none: first in the list, with no time).
+  for (const m of (d.messages || []).filter(m => m.pending && m.advisor)) {
+    const secs = m.secondsLeft > 0 ? m.secondsLeft : null;
+    add({ k: 'advice', tone: 'warn', pin: true, msg: m, what: esc(m.title || 'Advisor suggestion'), sub: nxLinked(plain(m.task || m.text), m.places),
+      label: 'Expires:', game: secs == null ? null : secs * speed, secs });
+  }
   return items;
 }
 
@@ -11194,7 +11227,8 @@ async function nxPoll() {
     nx.items = nxCollect(data, nx.chars);
     for (const [k, list] of nx.samples) if (list.seen !== nx.play) nx.samples.delete(k);
     nx.at = performance.now();
-    try { nx.still = attentionItems(); } catch (e) { nx.still = []; }
+    // Advisor suggestions are rows of the list, with their buttons: not chips too.
+    try { nx.still = attentionItems().filter(s => !(s.msg && s.msg.pending && s.msg.advisor)); } catch (e) { nx.still = []; }
     if (!NEXT_MODE) [ov, ovInfo] = keep;
     nxRender();
   } catch (e) {
@@ -11230,7 +11264,7 @@ function nxRender() {
     const still = nx.still.map((s, i) => `<button type="button" class="nxchip ${s.level === 'bad' ? 'bad' : 'warn'}" data-nxstill="${i}" title="${esc(s.body || '')}">${esc(s.title)}</button>`).join('');
     // Each row's key stays the same from reading to reading: the animation follows it from place to place.
     const seen = new Map();
-    const all = nx.items.map(it => { const k = it.k + '|' + it.what, n = (seen.get(k) || 0) + 1; seen.set(k, n); return { it, left: nxLeft(it), key: k + '|' + n }; }).filter(x => x.left == null || x.left > 0);
+    const all = nx.items.map(it => { const k = it.k + '|' + it.what, n = (seen.get(k) || 0) + 1; seen.set(k, n); return { it, left: nxLeft(it), key: k + '|' + n }; }).filter(x => (x.left == null || x.left > 0) && !(x.it.msg && isAnswered(x.it.msg)));
     if (nx.noExplore) all.splice(0, all.length, ...all.filter(x => !x.it.explore));
     const counts = new Map();
     for (const x of all) counts.set(nxKind(x.it.k), (counts.get(nxKind(x.it.k)) || 0) + 1);
@@ -11243,15 +11277,17 @@ function nxRender() {
     const kindSeg = kinds.length > 1 ? `<span class="seg" title="What to show; none chosen shows all">${kinds.map(([k, label, ic]) =>
       `<button type="button" data-nxk="${k}" class="${chosen.has(k) ? 'on' : ''}"><svg width="12" height="12" viewBox="0 0 16 16">${NX_ICON[ic]}</svg>${label}<em>${counts.get(k)}</em></button>`).join('')}</span>` : '';
     const bar = kindSeg ? `<div class="crbar nxkinds">${kindSeg}</div>` : '';
-    const timed = rows.filter(x => x.left != null).sort((a, b) => a.left - b.left), untimed = rows.filter(x => x.left == null);
+    const timed = rows.filter(x => x.left != null).sort((a, b) => a.left - b.left), untimed = rows.filter(x => x.left == null && !x.it.pin);
+    const pinned = rows.filter(x => x.left == null && x.it.pin);   // a suggestion with no time known: first
     const groups = [['Next minute', x => x.left < 60], ['Next 5 minutes', x => x.left < 300], ['Later', () => true]];
     let html = '';
     const used = new Set();
     for (const [name, test] of groups) {
-      const g = timed.filter(x => !used.has(x) && test(x));
+      const g = [...(html ? [] : pinned.splice(0)), ...timed.filter(x => !used.has(x) && test(x))];
       g.forEach(x => used.add(x));
       if (g.length) html += `<div class="nxgrp" data-nxkey="g|${name}">${name}<em>${g.length}</em></div>` + g.map(nxRow).join('');
     }
+    if (pinned.length) html = `<div class="nxgrp" data-nxkey="g|Next minute">Next minute<em>${pinned.length}</em></div>` + pinned.map(nxRow).join('') + html;
     if (untimed.length) html += `<div class="nxgrp" data-nxkey="g|none">No time yet<em>${untimed.length}</em></div>` + untimed.map(nxRow).join('');
     body = `${bar}<div class="nxlist">${html || '<div class="nxempty">Nothing under way with a time.</div>'}</div><div class="nxstill">${still}</div>`;
   }
@@ -11359,8 +11395,9 @@ function nxRow({ it, left, key }) {
   const soon = left != null && left < 60;
   const when = left == null ? `<b>–</b><small>${it.estimating ? 'measuring…' : ''}</small>` : `<b>${nxReal(left)}</b><small>${it.label ? `<span>${it.label}</span> ` : ''}<span>${nxGame(left * nx.speed)}</span></small>`;
   const cls = ['nxrow', it.tone, soon && !it.tone ? 'soon' : ''].filter(Boolean).join(' ');
-  return `<div class="${cls}" data-nxkey="${esc(key)}"${it.open ? ` data-nxopen="${it.open}"` : ''}${it.tip ? ` title="${esc(it.tip)}"` : ''}><span class="nxic"><svg width="16" height="16" viewBox="0 0 16 16">${NX_ICON[it.k]}</svg></span>`
+  return `<div class="${cls}" data-nxkey="${esc(key)}"${it.msg ? ` data-nxmsg="${esc(it.msg.key)}"` : ''}${it.open ? ` data-nxopen="${it.open}"` : ''}${it.tip ? ` title="${esc(it.tip)}"` : ''}><span class="nxic"><svg width="16" height="16" viewBox="0 0 16 16">${NX_ICON[it.k]}</svg></span>`
     + `<div class="nxwhat"><b>${it.what}${nxTo(it)}</b><small>${it.sub}</small></div><div class="nxwhen">${when}</div>`
+    + (it.msg ? `<div class="nxact">${placeResources(it.msg)}<span class="answers">${gameButtons(it.msg)}</span></div>` : '')
     + `${it.p != null ? `<div class="nxbar"><i style="width:${Math.round(Math.min(1, it.p) * 100)}%"></i></div>` : ''}</div>`;
 }
 
@@ -11380,6 +11417,16 @@ function nxClick(e) {
   const go = e.target.closest('[data-tt]');
   if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); return; }
   const row = e.target.closest('.nxrow');
+  // A suggestion: its buttons answer it in the game; the row opens it whole (in the window, the Overview).
+  if (row?.dataset.nxmsg) {
+    if (e.target.closest('.lchip')) return;
+    const gb = e.target.closest('[data-gb]');
+    const m = nx.items.find(it => it.msg?.key === row.dataset.nxmsg)?.msg;
+    if (gb) { pressDialog(row.dataset.nxmsg, gb.dataset.gb); nxRender(); }
+    else if (NEXT_MODE) nxOpen('overview');
+    else if (m) openMessage(m);
+    return;
+  }
   if (row?.dataset.nxopen) { nxOpen(row.dataset.nxopen); return; }
   // A row with links and no page of its own: the first link (the ship, the fleet, the colony).
   const first = row?.querySelector('[data-tt]');

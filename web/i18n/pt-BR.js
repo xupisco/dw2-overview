@@ -1858,6 +1858,8 @@ window.OV_PT = {
   "expires": "expira",
   "Missions": "Missões",
   "Deadline:": "Prazo:",
+  "Expires:": "Expira:",
+  "Advisor": "Conselheiro",
   "Ends:": "Termina:",
   "Runs out:": "Acaba:",
   "UI scale": "Escala da interface",

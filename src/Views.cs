@@ -210,6 +210,8 @@ internal sealed class MessageRow
     /// game has not opened it in its dialog: the page can have it opened there to get its buttons.
     /// </summary>
     public bool? Answerable { get; set; }
+    /// <summary>Seconds until the game drops it unanswered (ExpiryTimeRemaining), while it counts.</summary>
+    public double? SecondsLeft { get; set; }
     /// <summary>The message the game shows in its dialog right now, with that dialog's buttons (game texts).</summary>
     public bool OnScreen { get; set; }
     public List<DialogButton> Buttons { get; set; }
@@ -361,6 +363,7 @@ internal static class Views
                 Places = TaskPlaces(galaxy, empire, m),
                 GameHidden = MessageFilter.Passes(galaxy, empire, settings, m) == false ? true : null,
                 Answerable = Answerable(galaxy, m) ? true : null,
+                SecondsLeft = Safe(() => m.ExpiryTimeRemaining) is var left && left > 0f ? Math.Round(left, 1) : (double?)null,
             });
         }
         return rows;
