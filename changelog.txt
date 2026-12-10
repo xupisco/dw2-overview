@@ -1,5 +1,19 @@
 Empire Overview - changelog
 
+0.10.1-beta (2026-12-10)
+- Agenda: advisor suggestions waiting for your answer show first, with the
+  place's resources, the game's Accept / Decline buttons and the time left
+  until they expire; a filter of their own ("Advisor").
+- Messages: the places a message names are links to them in the game. The
+  resources of a place no longer repeat its name when the message names only
+  one.
+- Header: the page's name gives way to its diamond when that keeps the menu
+  on the first row.
+- Dash and Construction: a long name is cut with "…" (whole in its tooltip)
+  rather than making the page or the table scroll sideways.
+- Capitals at the start of "Waiting for a ship" and of the resource
+  categories in Diplomacy.
+
 0.10.0-beta (2026-12-08)
 - Agenda (new): what is coming up, soonest first, grouped by real time at
   the game's speed (next minute, next 5 minutes, later): ships and fleets
