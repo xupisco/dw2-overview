@@ -641,6 +641,11 @@
   .dmcomps > div { display: flex; justify-content: space-between; gap: 10px; background: var(--panel-h); padding: 4px 10px; }
   .dmcomps em { font-style: normal; color: var(--mut); font-variant-numeric: tabular-nums; }
   .dmcomps .refname { text-align: left; }
+  .dmcomps > div.bay { margin-top: 6px; }
+  .dmidx { position: sticky; top: -14px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 8px -16px 0; padding: 6px 16px; background: var(--panel); box-shadow: 0 1px 0 var(--line); }
+  .dmidx .crm { border-left: 0; border-bottom: 2px solid transparent; padding: 2px 7px; font-size: 12px; }
+  .dmidx .crm.inview { border-bottom-color: var(--acc); }
+  .dmidxsep { width: 1px; align-self: stretch; margin: 2px 6px; background: var(--line-2); }
   .dmrating { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
   .dmrating > div { background: var(--panel-h); padding: 8px 6px 10px; text-align: center; }
   .dmrating small { display: block; color: var(--mut); font-size: 13px; line-height: 1.2; min-height: 2.4em; }
@@ -7057,7 +7062,31 @@ async function openDesignModal(id) {
     return;
   }
   $('designBody').innerHTML = designHtml(d);
+  dmMarkInView();
 }
+
+/** The design modal's index: lights the blocks in view, below the index bar. */
+function dmMarkInView() {
+  const box = $('designModal').querySelector('.mbox'), bar = $('designBody').querySelector('.dmidx');
+  if (!bar) return;
+  const top = bar.getBoundingClientRect().bottom, bottom = box.getBoundingClientRect().bottom;
+  const seen = new Set();
+  for (const el of $('designBody').querySelectorAll('[data-dmsec]')) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom > top + 8 && r.top < bottom - 8) seen.add(el.dataset.dmsec);
+  }
+  for (const b of bar.querySelectorAll('[data-dmjump]')) b.classList.toggle('inview', seen.has(b.dataset.dmjump));
+}
+document.addEventListener('scroll', e => { if (e.target?.closest?.('#designModal')) dmMarkInView(); }, true);
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('#designBody [data-dmjump]');
+  if (!b) return;
+  const el = $('designBody').querySelector(`[data-dmsec="${b.dataset.dmjump}"]`), box = $('designModal').querySelector('.mbox');
+  if (!el) return;
+  const bar = $('designBody').querySelector('.dmidx').getBoundingClientRect().bottom;
+  box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - bar - 4, behavior: 'smooth' });
+  el.classList.remove('crflash'); void el.offsetWidth; el.classList.add('crflash');
+});
 
 function designHtml(d) {
   const has = v => v != null && v !== 0;
@@ -7067,7 +7096,9 @@ function designHtml(d) {
   const short = v => v == null ? '–' : Math.abs(v) >= 1e4 ? fmt.big(v) : whole(v);
   const perSec = v => `${one(v)}/sec`;
   const signedPct = v => v == null ? '–' : `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
-  const sec = (title, body) => `<div class="rexp"><h4>${title}</h4>${body}</div>`;
+  // Each block carries its name in the index (the title's first part, shortened).
+  const SHORT = { 'Base Overview': 'Overview', 'Ship Overview': 'Overview', 'Targeting & Countermeasures': 'Targeting', 'Complete Bonuses': 'Bonuses', 'Resources Required to Build': 'Resources' };
+  const sec = (title, body) => { const t = title.split(' · ')[0]; return `<div class="rexp" data-dmsec="${SHORT[t] || t}"><h4>${title}</h4>${body}</div>`; };
   const trow = (label, value, cls, tip) => `<tr${tip ? ` title="${esc(tip)}"` : ''}><th>${label}</th><td class="${cls || ''}">${value}</td></tr>`;
   const table = rows => `<table class="cmstat"><tbody>${rows.filter(Boolean).join('')}</tbody></table>`;
   const pct = (v, max) => Math.max(0, Math.min(100, (v || 0) / max * 100));
@@ -7078,8 +7109,10 @@ function designHtml(d) {
 
   // Components, in the design's own order; a click opens the component over this modal.
   const comps = d.components || [];
-  const compSec = sec(`Components · ${comps.reduce((n, c) => n + c.count, 0)}`, `<div class="dmcomps">${comps.map(c =>
-    `<div><button type="button" class="refname" data-refopen="component:${c.id}" title="${esc(c.name)}">${esc(c.name)}</button><em>${c.count > 1 ? '×' + c.count : ''}</em></div>`).join('')}</div>`);
+  // Grouped by the hull bay each sits in, in the game's colour for that bay (General, Engine, Weapon, Defense, Sensor, Hangar).
+  const bayColor = c => c.bay && d.bayColors?.[c.bay];
+  const compSec = sec(`Components · ${comps.reduce((n, c) => n + c.count, 0)}`, `<div class="dmcomps">${comps.map((c, i) =>
+    `<div class="${i && c.bay !== comps[i - 1].bay ? 'bay' : ''}"><button type="button" class="refname" data-refopen="component:${c.id}" title="${esc(c.name)}"${bayColor(c) ? ` style="color:${bayColor(c)}"` : ''}>${esc(c.name)}</button><em>${c.count > 1 ? '×' + c.count : ''}</em></div>`).join('')}</div>`);
 
   const overview = sec(d.isBase ? 'Base Overview' : 'Ship Overview', table([
     trow('Size', `${whole(o.size)}${o.sizeMax ? ' / ' + whole(o.sizeMax) : ''}`),
@@ -7259,7 +7292,11 @@ function designHtml(d) {
   const left = compSec + overview + movement + weapons + (m ? '' : defense + aim);
   const right = rating + hull + bonuses + (m ? defense + aim : '') + sensors + energy + industry + resources;
   const sub = [esc(d.hull || ''), esc(d.roleText || human(d.role || '')), `${d.inService} in service`].filter(Boolean).join(' · ');
-  return `<h3>${esc(d.name || '')}${d.obsolete ? ' <span class="tag" title="The game marks this design obsolete">Obsolete</span>' : ''}</h3><div class="dmsub">${sub}</div><div class="dmcols"><div>${left}</div><div>${right}</div></div>`;
+  // The index: the blocks of each column, the ones in view lit (both columns scroll together, so each has its own run).
+  const keys = s => [...s.matchAll(/data-dmsec="([^"]+)"/g)].map(x => x[1]);
+  const chip = k => `<button type="button" class="crm" data-dmjump="${k}">${k}</button>`;
+  const index = `<nav class="dmidx" aria-label="Blocks">${keys(left).map(chip).join('')}<span class="dmidxsep"></span>${keys(right).map(chip).join('')}</nav>`;
+  return `<h3>${esc(d.name || '')}${d.obsolete ? ' <span class="tag" title="The game marks this design obsolete">Obsolete</span>' : ''}</h3><div class="dmsub">${sub}</div>${index}<div class="dmcols"><div>${left}</div><div>${right}</div></div>`;
 }
 
 function searchRemote(q) {

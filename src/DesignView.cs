@@ -82,10 +82,28 @@ internal static class DesignView
         var hullBonuses = BonusRows(Safe(() => hull?.Bonuses), null);
         var complete = BonusRows(Complete(galaxy, empire, hull, hullName, s, weaponRows.Count > 0, isBase, military, role), null);
 
+        // Grouped by the hull bay each sits in (General, Engine, Weapon, Defense, Sensor, Hangar), in the game's order,
+        // with the colour the design screen gives that bay type.
+        var bayTypes = new Dictionary<byte, ComponentBayType>();
+        foreach (var bay in Copy(Safe(() => hull?.ComponentBays)))
+        {
+            bayTypes[bay.ComponentBayId] = bay.Type;
+        }
         var components = Copy(Safe(() => design.Components))
-            .GroupBy(c => c.ComponentId)
-            .Select(g => new { id = (int)g.Key, name = Name(g.Key), count = g.Count() })
+            .Select((c, i) => (c, i, bay: bayTypes.TryGetValue(c.ComponentBayId, out var t) ? t : ComponentBayType.Undefined))
+            .GroupBy(x => (x.bay, x.c.ComponentId))
+            .OrderBy(g => g.Key.bay == ComponentBayType.Undefined ? 99 : (int)g.Key.bay)
+            .ThenBy(g => g.Min(x => x.i))
+            .Select(g => new
+            {
+                id = (int)g.Key.ComponentId,
+                name = Name(g.Key.ComponentId),
+                count = g.Count(),
+                bay = g.Key.bay == ComponentBayType.Undefined ? null : g.Key.bay.ToString(),
+            })
             .ToList();
+        var bayColors = components.Where(c => c.bay != null).Select(c => c.bay).Distinct()
+            .ToDictionary(b => b, b => Safe(() => Hex(ColorHelper.GetComponentBayTypeColor(Enum.Parse<ComponentBayType>(b)))));
 
         float maintenanceCost = Safe(() => copy.MaintenanceCost);
         var result = new
@@ -211,6 +229,7 @@ internal static class DesignView
                 .OrderByDescending(q => q.amount)
                 .ToList(),
             components,
+            bayColors,
         };
         if (logged.Add(design.DesignId))
         {
@@ -297,6 +316,8 @@ internal static class DesignView
         }
         return result.Count == 0 ? null : new { max = Num(max), series = result };
     }
+
+    private static string Hex(Stride.Core.Mathematics.Color c) => $"#{c.R:x2}{c.G:x2}{c.B:x2}";
 
     private static string Name(short componentId) =>
         Safe(() => Galaxy.ComponentsStatic.FirstOrDefault(x => x != null && x.ComponentId == componentId)?.Name) ?? componentId.ToString();
