@@ -631,6 +631,7 @@
   #designModal .rexp { --pl: 0px; background: none; box-shadow: none; padding: 14px 0 0; }
   #designModal .cmstat td { text-align: left; }
   .dmsub { color: var(--mut); margin-top: -6px; }
+  #designModal h3 .tag { vertical-align: 3px; }
   .dmsub b { color: var(--tx); font-weight: 600; }
   .dmcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
   .dmcols > div { display: flex; flex-direction: column; min-width: 0; }
@@ -7217,8 +7218,8 @@ function designHtml(d) {
   // A base has no Movement: Defense goes left to keep the two columns near the same height.
   const left = compSec + overview + movement + weapons + (m ? '' : defense + aim);
   const right = rating + hull + bonuses + (m ? defense + aim : '') + sensors + energy + industry + resources;
-  const sub = [esc(d.hull || ''), esc(d.roleText || human(d.role || '')), `${d.inService} in service`, d.obsolete ? 'obsolete' : ''].filter(Boolean).join(' · ');
-  return `<h3>${esc(d.name || '')}</h3><div class="dmsub">${sub}</div><div class="dmcols"><div>${left}</div><div>${right}</div></div>`;
+  const sub = [esc(d.hull || ''), esc(d.roleText || human(d.role || '')), `${d.inService} in service`].filter(Boolean).join(' · ');
+  return `<h3>${esc(d.name || '')}${d.obsolete ? ' <span class="tag" title="The game marks this design obsolete">Obsolete</span>' : ''}</h3><div class="dmsub">${sub}</div><div class="dmcols"><div>${left}</div><div>${right}</div></div>`;
 }
 
 function searchRemote(q) {

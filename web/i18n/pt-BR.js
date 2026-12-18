@@ -1956,6 +1956,8 @@ window.OV_PT = {
   "Medical Rating": "Classificação Médica",
   "Research Output": "Produção de Pesquisa",
   "Resources Required to Build": "Recursos Necessários para Construir",
+  "Obsolete": "Obsoleto",
+  "The game marks this design obsolete": "O jogo marca este projeto como obsoleto",
   "obsolete": "obsoleto",
   "Energy used at each speed; dashed: the static use": "Energia usada em cada velocidade; tracejado: o consumo base",
   "This design is no longer in the game.": "Este projeto não existe mais no jogo.",
