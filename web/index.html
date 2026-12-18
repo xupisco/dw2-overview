@@ -7142,19 +7142,28 @@ function designHtml(d) {
         const pmax = nice(pf.max || max);
         const series = pf.series, n = Object.values(series)[0].length;
         const top = Math.max(...Object.values(series).flat().map(v => v || 0), 0.001);
-        const band = (vals, c, label) => {
+        const noDamage = new Map();
+        const band = (vals, c, label, key) => {
           const xs = vals.map((_, i) => (i / (n - 1)) * (pf.max / pmax) * 100);
           const half = vals.map(v => Math.max((v || 0) > 0 ? 0.6 : 0, (v || 0) / top * 10));
           const up = xs.map((x, i) => `${x.toFixed(2)},${(12 - half[i]).toFixed(2)}`);
           const down = xs.map((x, i) => `${x.toFixed(2)},${(12 + half[i]).toFixed(2)}`).reverse();
           const last = vals.reduce((a, v, i) => (v || 0) > 0 ? i : a, 0);
-          const tip = `Point Blank ${one(vals[0] || 0)}, Max Range ${one(vals[last] || 0)}`;
+          const tip = noDamage.has(key) ? whole(noDamage.get(key)) : `Point Blank ${one(vals[0] || 0)}, Max Range ${one(vals[last] || 0)}`;
           return `<svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polygon points="${up.concat(down).join(' ')}" fill="var(--${c})" opacity=".9"/></svg>` + `<span class="dmtip" title="${esc(label + ' · ' + tip)}"></span>`;
         };
         const ROWS = [['standard', 'Standard', 'std'], ['ion', 'Ion', 'ion'], ['pd', 'Point Defense', 'pd'], ['bombardment', 'Bombardment', 'bomb'],
           ['bombard', 'Bombardment', 'bomb'], ['area', 'Area', 'other'], ['psychic', 'Psychic', 'other'], ['tractor', 'Tractor Beam', 'tractor'], ['assault', 'Boarding', 'other']];
+        // Weapons that do no damage (a tractor beam): a thin line out to their range.
+        for (const [k] of ROWS) {
+          const ws = list.filter(x => x.kind === k);
+          if (series[k] || !ws.length) continue;
+          const r = Math.max(...ws.map(x => x.range || 0));
+          noDamage.set(k, r);
+          series[k] = Array.from({ length: n }, (_, i) => i / (n - 1) * pf.max <= r ? top * 0.08 : 0);
+        }
         const seen = new Set();
-        const rows = ROWS.filter(([k, label]) => series[k] && !seen.has(label) && seen.add(label)).map(([k, label, c]) => row(label, band(series[k], c, label)));
+        const rows = ROWS.filter(([k, label]) => series[k] && !seen.has(label) && seen.add(label)).map(([k, label, c]) => row(label, band(series[k], c, label, k)));
         body = table([
           trow('Weapon Range', whole(w.range)),
           has(w.maxEnergy) ? trow('Max Energy', perSec(w.maxEnergy)) : '',
