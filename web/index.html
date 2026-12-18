@@ -8862,8 +8862,11 @@ function galSearchHtml(q) {
     .sort((a, b) => rank(a[1]) - rank(b[1]) || String(a[1]).localeCompare(String(b[1]))).slice(0, 150);
   const placeRow = o => {
     const s = galSysById(o[2]);
-    return `<button type="button" class="galrow" data-galorbrow="${o[0]}"><span class="fold">▸</span><span class="thumb"></span>
-      <span class="nm"><b>${refHighlight(esc(o[1]), [q])}</b><small>${esc(o[3])}${s ? ' · ' + esc(s.name) : ''}</small></span><span class="side">${s?.owner != null ? empChip(s.owner) : ''}</span></button>`;
+    // [id, name, system, category, type id, rings]; the type's look (name, surface, atmosphere, gas) in gal.orbTypes (newer mod).
+    const t = o[4] != null ? gal.orbTypes?.[o[4]] : null;
+    const thumb = t ? planetSvg({ planetType: t[0], surface: t[1], atmosphere: t[2], gas: t[3], rings: !!o[5], orbId: 'gs' + o[0] }) : '';
+    return `<button type="button" class="galrow" data-galorbrow="${o[0]}"><span class="fold">▸</span><span class="thumb">${thumb}</span>
+      <span class="nm"><b>${refHighlight(esc(o[1]), [q])}</b><small>${esc(t?.[0] || o[3])}${s ? ' · ' + esc(s.name) : ''}</small></span><span class="side">${s?.owner != null ? empChip(s.owner) : ''}</span></button>`;
   };
   return (systems.length ? `<h4>Systems · ${systems.length}</h4>${systems.slice(0, 100).map(galSystemRow).join('')}` : '')
     + (places.length ? `<h4>Places · ${places.length}${places.length === 150 ? '+' : ''}</h4>${places.map(placeRow).join('')}` : '')

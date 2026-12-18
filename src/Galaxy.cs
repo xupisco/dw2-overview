@@ -212,6 +212,8 @@ internal static class GalaxyView
         var knownOrbs = Copy(Safe(() => map?.GetAllKnownOrbs(galaxy, empire, 1)));
         var orbsBySystem = new Dictionary<int, int>();
         var orbRows = new List<object[]>();
+        // The look of each orb type once (name, surface, atmosphere, gas), for the search's thumbnails.
+        var orbTypes = new Dictionary<string, object[]>();
         var resBySystem = new Dictionary<int, Dictionary<short, (int abundance, bool mined)>>();
         var freeQuality = new Dictionary<int, (double q, string name)>();
         var resNames = new Dictionary<short, string>();
@@ -223,7 +225,18 @@ internal static class GalaxyView
             {
                 continue;
             }
-            orbRows.Add(new object[] { orb.OrbId, Safe(() => orb.Name), sid, orb.Category.ToString() });
+            // [id, name, system, category, type id, rings]
+            orbRows.Add(new object[] { orb.OrbId, Safe(() => orb.Name), sid, orb.Category.ToString(), (int)orb.TypeId, orb.HasRings ? 1 : 0 });
+            string typeKey = orb.TypeId.ToString();
+            if (!orbTypes.ContainsKey(typeKey))
+            {
+                var type = Safe(() => galaxy.OrbTypes.GetById(orb.TypeId));
+                orbTypes[typeKey] = new object[]
+                {
+                    Safe(() => type?.Name), Safe(() => type?.SurfaceDrawType.ToString()),
+                    Safe(() => type == null ? null : Hex(type.AtmosphereColor)), Safe(() => type == null ? null : Hex(type.GasGradientPrimaryColor)),
+                };
+            }
             bool mined = minedOrbs.Contains(orb.OrbId);
             foreach (var r in ResourcesView.KnownResources(empire, orb, map))
             {
@@ -307,6 +320,7 @@ internal static class GalaxyView
             empires = empires.Values.Where(e => e.Own || rows.Any(r => r.Owner == e.Id) || e.Met).OrderByDescending(e => e.Own).ThenBy(e => e.Name).ToList(),
             systems = rows,
             orbs = orbRows,
+            orbTypes,
             resources = resNames.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value),
             // [from system, to system, ships]: own freighters and mining ships between systems right now.
             routes = routes.Select(kv => new[] { kv.Key.Item1, kv.Key.Item2, kv.Value }).ToList(),
