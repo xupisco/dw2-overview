@@ -184,7 +184,7 @@ internal static class DesignView
                 bonuses = hullBonuses,
             },
             bonuses = complete,
-            services = Services(s),
+            services = Services(s, Safe(() => empire.BonusesDerived?.GetAmountByType(BonusType.TradeIncome)) ?? 0f),
             sensors = new
             {
                 longRange = Num(s.ScannerLongRange),
@@ -333,6 +333,7 @@ internal static class DesignView
             BonusType.ConstructionSpeedAllShips => s.ConstructionYardCount > 0,
             BonusType.ConstructionSpeedMilitary => !civilian || s.ConstructionYardCount > 0,
             BonusType.ResearchAll => s.Research > 0f,
+            BonusType.TradeIncome => s.TradeBonuses > 0f,
             BonusType.ScannerRange => s.ScannerLongRange > 0f,
             BonusType.ScanExplorationTimeReduction or BonusType.ScanSurveyTimeReduction => s.ScannerExplorationRange > 0f,
             BonusType.ScanFocusing or BonusType.ScanEvasion => true,
@@ -388,7 +389,7 @@ internal static class DesignView
     }
 
     /// <summary>What the design does besides fighting and moving; only what it has.</summary>
-    private static object Services(ShipSummary s)
+    private static object Services(ShipSummary s, float tradeIncome)
     {
         var d = new Dictionary<string, double?>();
         void Add(string key, float v)
@@ -409,7 +410,8 @@ internal static class DesignView
         Add("constructionYards", s.ConstructionYardCount);
         Add("constructionSpeed", s.ConstructionYardCount > 0 ? s.ConstructionBuildSpeed : 0f);
         Add("repairSpeed", s.ConstructionYardCount > 0 ? s.ConstructionRepairSpeed : 0f);
-        Add("tradeBonus", s.TradeBonuses);
+        // The screen shows the trade bonus with the empire's Trade Income on top (SSP-17 v2: 0.334 x 1.113 = 37%).
+        Add("tradeBonus", s.TradeBonuses * (1f + tradeIncome));
         Add("miningRange", s.MiningRangeAsteroid);
         Add("fuelTransferRange", s.RemoteFuelTransferRange);
         Add("mining", s.MiningExtractionRate);
