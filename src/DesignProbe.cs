@@ -234,7 +234,9 @@ internal static class DesignProbe
 
     public static void Install(Harmony harmony)
     {
-        var method = AccessTools.Method(typeof(UserInterfaceHelper), nameof(UserInterfaceHelper.DrawShipSummary));
+        // Several overloads: the design screen's is the one that takes the Design.
+        var method = typeof(UserInterfaceHelper).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .First(m => m.Name == nameof(UserInterfaceHelper.DrawShipSummary) && m.GetParameters().Any(p => p.ParameterType == typeof(Design)));
         harmony.Patch(method, prefix: new HarmonyMethod(typeof(DesignProbe), nameof(DrawShipSummaryPrefix)));
     }
 
