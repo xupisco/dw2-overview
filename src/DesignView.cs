@@ -80,7 +80,9 @@ internal static class DesignView
 
         // The hull's own values (its CASCO block) and its bonuses.
         var hullBonuses = BonusRows(Safe(() => hull?.Bonuses), null);
-        var complete = BonusRows(Complete(galaxy, empire, hull, hullName, s, weaponRows.Count > 0, isBase, military, role), null);
+        var completeList = Complete(galaxy, empire, hull, hullName, s, weaponRows.Count > 0, isBase, military, role);
+        var complete = BonusRows(completeList, null);
+        float tradeIncome = Copy(completeList).Where(b => b.Type == BonusType.TradeIncome).Sum(b => b.Amount);
 
         // Grouped by the hull bay each sits in (General, Engine, Weapon, Defense, Sensor, Hangar), in the game's order,
         // with the colour the design screen gives that bay type.
@@ -202,7 +204,7 @@ internal static class DesignView
                 bonuses = hullBonuses,
             },
             bonuses = complete,
-            services = Services(s, Safe(() => empire.BonusesDerived?.GetAmountByType(BonusType.TradeIncome)) ?? 0f),
+            services = Services(s, tradeIncome),
             sensors = new
             {
                 longRange = Num(s.ScannerLongRange),
