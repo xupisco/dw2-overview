@@ -8924,7 +8924,7 @@ function galShipCard(base, where) {
   const prog = built != null ? `<span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : '';
   return `<div class="scard galship" data-ship="${s.id}" aria-label="Go to ${esc(s.name)}"><span class="sicon">${icon(shipCategory(s), 15)}</span>
     <span class="gsbody"><span class="sctop"><b>${esc(s.name)}</b>${goIcon}</span>
-    <small>${manual ? '<span title="Under manual orders">✋</span> ' : ''}${esc(kindText(s))}${where ? ' · ' + esc(where) : ''}</small>
+    <small>${manual ? '<span title="Under manual orders">✋</span> ' : ''}${designLink(s.designId, kindText(s), s.design)}${where ? ' · ' + esc(where) : ''}</small>
     <small class="gsmission"><i style="background:${color}"></i><span class="gsmtext">${missionHtml(s, bucket, phrase, target)}</span>${prog}</small>${warn ? `<small>${warn}</small>` : ''}</span></div>`;
 }
 function galShipRow(base, where) {
@@ -8957,7 +8957,7 @@ function galBaseCard2(b) {
   const { warn, cargo } = shipState(s);
   return `<div class="scard galship" data-ship="${s.id}" aria-label="Go to ${esc(s.name)}"><span class="sicon">${icon('Bases', 15)}</span>
     <span class="gsbody"><span class="sctop"><b>${esc(s.name)}</b>${goIcon}</span>
-    <small>${esc(kindText(s))}${b.own === false ? ' · ' + esc(galEmp(b.empire)?.name || 'another empire') : ''}</small>
+    <small>${designLink(s.designId, kindText(s), s.design)}${b.own === false ? ' · ' + esc(galEmp(b.empire)?.name || 'another empire') : ''}</small>
     ${built != null ? `<small class="gsmission"><span class="gsmtext mk-warn">Building</span><span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span></small>` : ''}
     <small>${b.atId != null ? `at <a class="galat" href="#" data-galat="${b.atId}" title="Open ${esc(b.at)} here">${esc(b.at)}</a>` : 'in space'}</small>${cargo ? `<span class="gbcargo">${cargo}</span>` : ''}${warn ? `<small>${warn}</small>` : ''}</span></div>`;
 }
@@ -8976,7 +8976,7 @@ function galBaseRow(b) {
   return `<div class="srow galbaserow${open ? ' open' : ''}" data-ship="${s.id}" aria-label="Go to ${esc(s.name)}">
     <span class="sicon">${icon('Bases', 15)}</span>
     <span class="sname one"><b>${esc(s.name)}</b></span>
-    <span class="gbkind"><span>${esc(kindText(s))}</span>${built != null ? ` <span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : ''}</span>
+    <span class="gbkind"><span>${designLink(s.designId, kindText(s), s.design)}</span>${built != null ? ` <span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : ''}</span>
     <span class="gbat">${b.atId != null ? `<a class="go" href="#" data-galat="${b.atId}" title="Open ${esc(b.at)} here">${esc(b.at)}</a>` : '<span class="mut">in space</span>'}</span>
     <span class="gbcargo">${cargo}${warn}</span></div>`;
 }
