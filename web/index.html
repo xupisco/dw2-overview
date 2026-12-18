@@ -578,6 +578,29 @@
   /* Lighter than the track, so it shows on a hovered card or row too (both use --hover) */
   .lchip[data-res]:hover, .lchip[data-resname]:hover { background: color-mix(in srgb, var(--tx) 18%, transparent); }
   #resModalBody .plgo { margin-top: 16px; }
+  /* The glimpse (a ship, base or fleet of ours), on the place modal's mould */
+  #glBody h3 { margin: 6px 0 2px; }
+  #glBody .rmnext { font-size: 12px; color: var(--mut); margin-bottom: 6px; }
+  #glBody h4 { margin: 14px 0 6px; }
+  #glBody .plgo { margin-top: 16px; }
+  .glmis { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0 8px; }
+  .glmis i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .glfacts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--mut); }
+  .glfacts b { color: var(--tx); font-weight: 600; }
+  .glfacts .mk-warn b, .glfacts .flag b { color: inherit; }
+  .glwarn { margin-top: 6px; font-size: 13px; }
+  .glpost { font-size: 12px; color: var(--mut); margin-top: -2px; }
+  .glrow { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .glrow .glname { font-weight: 600; text-align: left; flex: none; }
+  .glrow small { color: var(--mut); font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .glgroups { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .glgrp { border: 0; background: var(--track); color: var(--tx); font-size: 12px; padding: 2px 8px; cursor: pointer; }
+  .glgrp em { font-style: normal; color: var(--mut); margin-left: 2px; }
+  .glgrp:hover { background: var(--hover); }
+  .glgrp.on { background: var(--acc-d); color: var(--acc); }
+  .glmore { border: 0; background: var(--track); color: var(--mut); font-size: 12px; padding: 0 6px; cursor: pointer; }
+  .glrest { display: contents; }
+  .glrest[hidden] { display: none; }
   /* The colony modal: its card as on the Colonies tab (not a button here), then label / value lists */
   .colcard.inmodal { cursor: default; padding: 0 0 4px; background: none; box-shadow: none; }
   .colcard.inmodal:hover { background: none; }
@@ -2714,6 +2737,12 @@
     <div id="rvStBody"></div>
   </div>
 </div>
+<div id="glModal" class="modal" hidden>
+  <div class="mbox" role="dialog" aria-label="Glimpse">
+    <div class="mhead"><span id="glMeta"></span><button type="button" class="ovlink" id="glClose">Close ✕</button></div>
+    <div id="glBody"></div>
+  </div>
+</div>
 <div id="resModal" class="modal" hidden>
   <div class="mbox wide" role="dialog" aria-label="Resource">
     <div class="mhead"><span id="resModalMeta"></span><button type="button" class="ovlink" id="resModalClose">Close ✕</button></div>
@@ -3994,6 +4023,8 @@ document.addEventListener('mouseover', e => {
 /** Opens a place, base or ship here, in the Galaxy tab. False when there is nothing here for it (then the game). */
 async function openHere(type, id) {
   if (type === 'orb') { openGalaxy({ orb: id }); return true; }
+  // A ship, base or fleet of ours: its glimpse. Another empire's ship: its place in the Galaxy tab, as before.
+  if ((type === 'ship' || type === 'fleet') && await openGlimpse(type, id)) return true;
   if (type !== 'ship') return false;
   let s = null;
   try { s = ((await getJson('/api/ships')).items || []).find(x => x.id === id); } catch (e) { }
@@ -6908,6 +6939,118 @@ function paletteChoose(n, viaTab, details) {
   closePalette();
 }
 
+/**
+ * The glimpse: one of our ships, bases or fleets in a small modal, on the place modal's mould. Nothing of its own:
+ * what the rows already show, gathered around the object, every name a way on (its design over it, its place and
+ * system, its fleet, the bases beside it, the ships headed to it, each of those swapping in its own glimpse).
+ * Shift+click on a ship or fleet anywhere (goTo → openHere) and Shift+Enter in the palette open it.
+ */
+async function openGlimpse(type, id) {
+  let d;
+  try { d = await getJson('/api/ships'); } catch (e) { return false; }
+  const items = d.items || [], fleets = d.fleets || [];
+  const s = type === 'ship' ? items.find(x => x.id === id) : null, f = type === 'fleet' ? fleets.find(x => x.id === id) : null;
+  if (!s && !f) return false;
+  $('glMeta').textContent = f ? 'Fleet' : s.isBase ? 'Base' : 'Ship';
+  $('glBody').innerHTML = f ? glFleetHtml(f, items, fleets) : glShipHtml(s, items);
+  $('glModal').hidden = false;
+  $('glModal').querySelector('.mbox').scrollTop = 0;
+  return true;
+}
+const closeGlimpse = () => { $('glModal').hidden = true; };
+const GL_CARGO = 16;
+/** A ship of the glimpse's lists: its name opens its own glimpse in place of this one. */
+const glRow = (x, sub) => `<div class="glrow"><button type="button" class="refname glname" data-glship="${x.id}" title="Its glimpse">${esc(x.name)}</button><small>${sub}</small></div>`;
+const glPct = v => Math.round(Math.min(Math.max(v, 0), 1) * 100);
+const glDesign = x => designLink(x.designId, x.design || '', x.design);
+function glShipHtml(s, items) {
+  const bucket = shipBucket(s), color = SHIP_BUCKETS.find(b => b.key === bucket)?.color || 'var(--mut)';
+  const manual = s.automation === 'Manual' || s.manual;
+  const fleet = s.fleet && s.fleetId != null ? ` · <button type="button" class="refname" data-glfleet="${s.fleetId}" title="Its fleet">${esc(s.fleet)}</button>` : '';
+  // "at" and "in" in their own spans: the translation takes whole text nodes (" · at " alone would stay English).
+  const place = s.placeId != null ? ` · <span>at</span> <a class="go" href="#" data-tt="orb" data-tid="${s.placeId}">${esc(s.place)}</a>` : '';
+  const sys = s.system ? `${place ? ' › ' : ' · <span>in</span> '}${galSysLink(s.system)}` : '';
+  const target = s.target ? ` <span class="arrow">→</span> ${s.targetId ? `<a class="go" href="#" data-tt="${esc(s.targetType)}" data-tid="${s.targetId}">${esc(s.target)}</a>` : esc(s.target)}` : '';
+  const mission = s.missionText || s.mission ? `<div class="glmis"><i style="background:${color}"></i><span>${missionHtml(s, bucket, missionPhrase(s.mission) || '', target)}</span></div>` : '';
+  const built = s.progress != null && s.progress < 1 ? Math.round(Math.max(0, s.progress) * 100) : null;
+  const facts = [
+    s.strength ? `<span>Strength <b>${fmt.big(s.strength)}</b></span>` : '',
+    s.dps ? `<span>DPS <b>${s.dps.toFixed(1)}</b></span>` : '',
+    s.weaponRange ? `<span>Weapon Range <b>${Math.round(s.weaponRange).toLocaleString('en-US')}</b></span>` : '',
+    s.interceptors || s.bombers ? `<span title="Interceptors + bombers">Fighters <b>${s.interceptors || 0} + ${s.bombers || 0}</b></span>` : '',
+    !s.isBase && s.fuel != null ? `<span class="${s.fuel < 0.25 ? 'flag' : s.fuel < 0.5 ? 'mk-warn' : ''}" title="Fuel: how much of the ship's full range is left">Fuel <b>${glPct(s.fuel)}%</b></span>` : '',
+    s.shields != null ? `<span>Shields <b>${glPct(s.shields)}%</b></span>` : '',
+    built != null ? `<span class="mk-warn">Building <b>${built}%</b></span>` : '',
+  ].filter(Boolean);
+  // Damage and damaged parts, as the rows warn of them (fuel is in the facts already).
+  const warn = shipState({ ...s, fuel: null, energy: null }).warn;
+  const here = s.placeId != null ? items.filter(x => x.id !== s.id && x.isBase && x.placeId === s.placeId) : [];
+  const headed = items.filter(x => x.id !== s.id && ((x.targetType === 'ship' && x.targetId === s.id) || (x.headingType === 'ship' && x.headingId === s.id)
+    || (x.places || []).some(p => p.type === 'ship' && p.id === s.id)));
+  const cargo = s.cargo || [];
+  const pill = c => resPill(c.name, `<span class="mut">×</span> <b>${fmt.big(c.amount)}</b>`, { cat: c.category, note: 'cargo' });
+  const more = cargo.length > GL_CARGO ? `<button type="button" class="glmore" data-glmore title="${esc(cargo.slice(GL_CARGO).map(c => c.name).join(', '))}">+${cargo.length - GL_CARGO}</button><span class="glrest" hidden>${cargo.slice(GL_CARGO).map(pill).join('')}</span>` : '';
+  const gal = s.placeId != null || s.system ? `<button type="button" class="abtn" data-glgal="${s.placeId ?? ''}" data-glsys="${esc(s.system || '')}">Open in Galaxy</button> ` : '';
+  return `<h3>${esc(s.name)}${manual ? ' <span title="Under manual orders">✋</span>' : ''}</h3>
+    <div class="rmnext">${esc(kindText(s))} · ${glDesign(s)}${fleet}${place}${sys}</div>
+    ${mission}${facts.length ? `<div class="glfacts">${facts.join('')}</div>` : ''}${warn ? `<div class="glwarn">${warn}</div>` : ''}
+    ${here.length ? `<h4>Here too · ${here.length}</h4>${here.map(x => glRow(x, `${esc(kindText(x))} · ${glDesign(x)}`)).join('')}` : ''}
+    ${glLinked(headed)}
+    ${cargo.length ? `<h4>Cargo · ${cargo.length}</h4><div class="lres">${cargo.slice(0, GL_CARGO).map(pill).join('')}${more}</div>` : ''}
+    <div class="plgo">${gal}<button type="button" class="abtn" data-glgo="ship" data-glid="${s.id}">Go to ${esc(s.name)} in the game ›</button></div>`;
+}
+/**
+ * The ships whose mission names it (bring it cargo, build from it, refit at it...): a spaceport has a hundred, so
+ * past a few they come as one count per mission, each opening its own list.
+ */
+const GL_LIST = 8;
+function glLinked(ships) {
+  if (!ships.length) return '';
+  const row = x => glRow(x, esc([kindText(x), missionPhrase(x.mission)].filter(Boolean).join(' · ')));
+  if (ships.length <= GL_LIST) return `<h4>Linked ships · ${ships.length}</h4>${ships.map(row).join('')}`;
+  const groups = new Map();
+  for (const x of ships) { const k = missionPhrase(x.mission) || 'Other'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
+  const list = [...groups].sort((a, b) => b[1].length - a[1].length);
+  return `<h4>Linked ships · ${ships.length}</h4><div class="glgroups">${list.map(([k, xs], i) =>
+    `<button type="button" class="glgrp" data-glgrp="${i}">${esc(k)} <em>${xs.length}</em></button>`).join('')}</div>`
+    + list.map(([, xs], i) => `<div class="glgrplist" data-glgrplist="${i}" hidden>${xs.map(x => glRow(x, `${esc(kindText(x))} · ${glDesign(x)}`)).join('')}</div>`).join('');
+}
+function glFleetHtml(f, items, fleets) {
+  const ships = items.filter(x => x.fleetId === f.id);
+  const meta = [esc(f.role || ''), f.strength ? 'strength ' + fmt.big(f.strength) : '', f.admiral ? `<span title="${esc(f.admiral.bonuses || '')}">admiral ${esc(f.admiral.name)}</span>` : '', f.system ? 'in ' + galSysLink(f.system) : ''].filter(Boolean).join(' · ');
+  return `<h3>${esc(f.name)}</h3>
+    <div class="rmnext">${meta}</div>
+    <div class="glmis"><i style="background:var(--acc)"></i>${fleetMissionHtml(f.id, fleets)}</div>
+    ${f.posture ? `<div class="glpost">${esc(f.posture)}</div>` : ''}
+    <h4>Ships · ${ships.length}</h4>${ships.map(x => glRow(x, `${esc(kindText(x))} · ${glDesign(x)}`)).join('')}
+    <div class="plgo">${f.system ? `<button type="button" class="abtn" data-glgal="" data-glsys="${esc(f.system)}">Open in Galaxy</button> ` : ''}<button type="button" class="abtn" data-glgo="fleet" data-glid="${f.id}">Select the fleet in the game ›</button></div>`;
+}
+$('glClose').addEventListener('click', closeGlimpse);
+$('glModal').addEventListener('mousedown', e => { if (e.target.id === 'glModal') closeGlimpse(); });
+$('glModal').addEventListener('click', e => {
+  const g = e.target.closest('[data-glgrp]');
+  if (g) {
+    const open = !g.classList.contains('on');
+    $('glBody').querySelectorAll('[data-glgrp]').forEach(b => b.classList.toggle('on', open && b === g));
+    $('glBody').querySelectorAll('[data-glgrplist]').forEach(l => { l.hidden = !(open && l.dataset.glgrplist === g.dataset.glgrp); });
+    return;
+  }
+  const t = e.target.closest('[data-glship], [data-glfleet], [data-glgal], [data-glgo], [data-glmore], [data-tt]');
+  if (!t) return;
+  e.preventDefault();
+  if (t.dataset.glship) openGlimpse('ship', +t.dataset.glship);
+  else if (t.dataset.glfleet) openGlimpse('fleet', +t.dataset.glfleet);
+  else if (t.dataset.glgo) goTo(t.dataset.glgo, +t.dataset.glid);
+  else if (t.dataset.glgal !== undefined) { closeGlimpse(); if (t.dataset.glgal) openGalaxy({ orb: +t.dataset.glgal }); else openGalaxy({ sysName: t.dataset.glsys }); }
+  else if (t.dataset.glmore !== undefined) { t.nextElementSibling.hidden = false; t.remove(); }
+  else goTo(t.dataset.tt, +t.dataset.tid);
+});
+// Esc: whatever was opened over it first (a design, a resource), then the glimpse.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || $('glModal').hidden || !$('designModal').hidden || !$('resModal').hidden || !$('rvStModal').hidden) return;
+  closeGlimpse(); e.stopImmediatePropagation();
+}, true);
+
 /** A place on the page: kind and system, who is on it, its known resources (each opens its resource), and Go to. */
 function openPlaceModal(orbId, item) {
   const d = palette.deposits?.get(orbId) || (resData.deposits || []).find(x => x.orbId === orbId);
@@ -8150,6 +8293,7 @@ function galShow(loc) {
 /** Opens the Galaxy tab on a system (by id or name) or an orb, from anywhere on the page. */
 function openGalaxy({ sys, sysName, orb }) {
   $('resModal').hidden = true;
+  $('glModal').hidden = true;
   if (palette.open) closePalette();
   $('search').value = '';
   if (sysName != null && sys == null) {
