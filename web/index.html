@@ -585,6 +585,7 @@
   .cmgame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; margin: 8px 0 2px; }
   .cmstat { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 14px; }
   .cmstat th, .cmstat td { padding: 4px 10px; background: var(--panel-h); }
+  .cmstat tbody tr { cursor: default; }   /* rows that open nothing (the global tbody rule gives a hand) */
   .cmstat th { text-align: right; font: 400 14px Barlow, system-ui, sans-serif; text-transform: none; letter-spacing: 0; cursor: default; user-select: auto; color: var(--mut); width: 55%; white-space: nowrap; }
   .cmstat td { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .cmstat td.up { color: var(--ok); }
@@ -641,7 +642,6 @@
   .dmcomps > div { display: flex; justify-content: space-between; gap: 10px; background: var(--panel-h); padding: 4px 10px; }
   .dmcomps em { font-style: normal; color: var(--mut); font-variant-numeric: tabular-nums; }
   .dmcomps .refname { text-align: left; }
-  .dmcomps > div.bay { margin-top: 6px; }
   .dmidx { position: sticky; top: -14px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 8px -16px 0; padding: 6px 16px; background: var(--panel); box-shadow: 0 1px 0 var(--line); }
   .dmidx .crm { border-left: 0; border-bottom: 2px solid transparent; padding: 2px 7px; font-size: 12px; }
   .dmidx .crm.inview { border-bottom-color: var(--acc); }
@@ -7112,7 +7112,7 @@ function designHtml(d) {
   // Grouped by the hull bay each sits in, in the game's colour for that bay (General, Engine, Weapon, Defense, Sensor, Hangar).
   const bayColor = c => c.bay && d.bayColors?.[c.bay];
   const compSec = sec(`Components · ${comps.reduce((n, c) => n + c.count, 0)}`, `<div class="dmcomps">${comps.map((c, i) =>
-    `<div class="${i && c.bay !== comps[i - 1].bay ? 'bay' : ''}"><button type="button" class="refname" data-refopen="component:${c.id}" title="${esc(c.name)}"${bayColor(c) ? ` style="color:${bayColor(c)}"` : ''}>${esc(c.name)}</button><em>${c.count > 1 ? '×' + c.count : ''}</em></div>`).join('')}</div>`);
+    `<div><button type="button" class="refname" data-refopen="component:${c.id}" title="${esc(c.name)}"${bayColor(c) ? ` style="color:${bayColor(c)}"` : ''}>${esc(c.name)}</button><em>${c.count > 1 ? '×' + c.count : ''}</em></div>`).join('')}</div>`);
 
   const overview = sec(d.isBase ? 'Base Overview' : 'Ship Overview', table([
     trow('Size', `${whole(o.size)}${o.sizeMax ? ' / ' + whole(o.sizeMax) : ''}`),
