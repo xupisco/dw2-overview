@@ -24,6 +24,8 @@ internal sealed class BuildItem
     public string Work { get; set; }
     public string Name { get; set; }
     public string Design { get; set; }
+    /// <summary>The design's id, for the page's design modal (/api/design?id=).</summary>
+    public int? DesignId { get; set; }
     public string Role { get; set; }
     /// <summary>The role as the game writes it (TextHelper.ResolveDescription): "Small Freighter", not FreighterSmall.</summary>
     public string RoleName { get; set; }
@@ -438,6 +440,7 @@ internal static class Snapshot
                 Work = "ConstructionOrRepair",
                 Name = Safe(() => ship.Name),
                 Design = Safe(() => ship.Design?.Name),
+                DesignId = Safe(() => ship.Design?.DesignId),
                 Role = Safe(() => ship.Role.ToString()),
                 RoleName = Safe(() => TextHelper.ResolveDescription(ship.Role)),
                 Progress = Clean(Safe(() => ship.ConstructionLevel)),
@@ -558,6 +561,7 @@ internal static class Snapshot
             Work = type.ToString(),
             Name = ship != null ? Safe(() => ship.Name) : null,
             Design = Safe(() => design?.Name),
+            DesignId = Safe(() => design?.DesignId),
             Role = ship != null ? Safe(() => ship.Role.ToString()) : null,
             RoleName = ship != null ? Safe(() => TextHelper.ResolveDescription(ship.Role)) : null,
             Progress = ship != null ? Clean(Safe(() => ship.ConstructionLevel)) : null,
@@ -590,6 +594,7 @@ internal static class Snapshot
             Work = "Build",
             Name = Safe(() => design?.Name),
             Design = Safe(() => design?.Name),
+            DesignId = Safe(() => design?.DesignId),
             Role = Safe(() => design?.GetRole(galaxy).ToString()),
             RoleName = Safe(() => design == null ? null : TextHelper.ResolveDescription(design.GetRole(galaxy))),
         };

@@ -623,6 +623,56 @@
   .cmchars .diprow { background: var(--panel-h); padding: 6px 10px; }
   .cmchars .diprow:hover { background: var(--hover); }
   @media (max-width: 760px) { .cmcols { grid-template-columns: minmax(0, 1fr); } }
+  /* The design modal: the game's design screen (its right column), in the colony modal's look */
+  #designModal { z-index: 12; }
+  #rvStModal.overdesign { z-index: 13; }
+  #designModal .mbox { width: min(1040px, calc(100% - 32px)); }
+  #designModal .rexp { --pl: 0px; background: none; box-shadow: none; padding: 14px 0 0; }
+  #designModal .cmstat td { text-align: left; }
+  .dmsub { color: var(--mut); margin-top: -6px; }
+  .dmsub b { color: var(--tx); font-weight: 600; }
+  .dmcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+  .dmcols > div { display: flex; flex-direction: column; min-width: 0; }
+  .dmcols > div > .rexp:first-child { padding-top: 0; }
+  @media (max-width: 820px) { .dmcols { grid-template-columns: minmax(0, 1fr); } .dmcols > div + div > .rexp:first-child { padding-top: 14px; } }
+  .dmcomps { display: flex; flex-direction: column; gap: 2px; }
+  .dmcomps > div { display: flex; justify-content: space-between; gap: 10px; background: var(--panel-h); padding: 4px 10px; }
+  .dmcomps em { font-style: normal; color: var(--mut); font-variant-numeric: tabular-nums; }
+  .dmcomps .refname { text-align: left; }
+  .dmrating { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+  .dmrating > div { background: var(--panel-h); padding: 8px 6px 10px; text-align: center; }
+  .dmrating small { display: block; color: var(--mut); font-size: 13px; line-height: 1.2; min-height: 2.4em; }
+  .dmrating b { font: 700 26px var(--cond); font-variant-numeric: tabular-nums; }
+  .dmrating .zero b { color: var(--mut); }
+  /* Movement: speed and energy at each band, the energy curve under them */
+  .dmmove { --b0: #6e4a2c; --b1: #6e2c2c; --b2: #2b2f6e; display: grid; grid-template-columns: 70px repeat(3, minmax(0, 1fr)); gap: 0 2px; font-size: 13px; margin-bottom: 2px; }
+  .dmmove > span { padding: 3px 6px; text-align: center; font-variant-numeric: tabular-nums; }
+  .dmmove .lab { text-align: right; color: var(--mut); background: var(--panel-h); }
+  .dmmove .hd { font-weight: 600; }
+  .dmmove .b0 { background: color-mix(in srgb, var(--b0) 55%, var(--bg)); }
+  .dmmove .b1 { background: color-mix(in srgb, var(--b1) 55%, var(--bg)); }
+  .dmmove .b2 { background: color-mix(in srgb, var(--b2) 65%, var(--bg)); }
+  .dmmove .curve { grid-column: 2 / 5; height: 64px; padding: 0; position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2px; }
+  .dmmove .curvelab { height: 64px; display: flex; align-items: center; justify-content: flex-end; line-height: 1.2; }
+  .dmmove svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Range and amount charts */
+  .dmchart { --std: #c0392b; --pd: #3a78c9; --bomb: #c98a2b; --ion: #2bb5c9; --other: #9085e9; --sh: #2f4fae; --hl: #7a7a7a;
+    --prod: #a89a4c; --stat: #3f8f4a; --eng: #3d6f8a; --shl: #2f45a8; --wpn: #7d3a9c;
+    background: var(--panel-h); padding: 8px 10px 10px; margin-top: 2px; }
+  .dmaxis, .dmcrow { display: grid; grid-template-columns: 96px minmax(0, 1fr); }
+  .dmaxis { font-size: 11px; color: var(--mut); }
+  .dmaxis .ticks { position: relative; height: 16px; }
+  .dmaxis .ticks i { position: absolute; transform: translateX(-50%); font-style: normal; }
+  .dmaxis .ticks i:first-child { transform: none; }
+  .dmaxis .ticks i:last-child { transform: translateX(-100%); }
+  .dmcrow { align-items: center; min-height: 28px; }
+  .dmcrow > span:first-child { text-align: right; padding-right: 10px; color: var(--mut); font-size: 13px; }
+  .dmtrack { position: relative; height: 24px; border-left: 1px solid var(--line);
+    background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%); }
+  .dmtrack i { position: absolute; left: 0; height: 4px; border-radius: 0 2px 2px 0; }
+  .dmtrack .seg { position: absolute; top: 4px; bottom: 4px; }
+  .dmlegend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12px; color: var(--mut); }
+  .dmlegend span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; background: var(--c); vertical-align: -1px; }
   .lchip b { font-weight: 500; }
   .lchip.st-short .rn { color: var(--bad); }
   .lchip.st-over .rn { color: var(--warn); }
@@ -2633,6 +2683,12 @@
   </div>
 </div>
 <div id="tradeClip" class="tclip" hidden><div id="tradeDim" class="tdim"></div><div id="tradeSheet" class="tsheet" role="dialog" aria-label="Trade"></div></div>
+<div id="designModal" class="modal" hidden>
+  <div class="mbox wide" role="dialog" aria-label="Design">
+    <div class="mhead"><span id="designMeta">Design</span><button type="button" class="ovlink" id="designClose">Close ✕</button></div>
+    <div id="designBody"></div>
+  </div>
+</div>
 <div id="rvPathModal" class="modal" hidden>
   <div class="mbox wide" role="dialog" aria-label="Path to a project">
     <div class="mhead"><span>Path to a project</span><button type="button" class="ovlink" id="rvPathClose">Close ✕</button></div>
@@ -3717,7 +3773,7 @@ function render() {
   $('rows').innerHTML = rows.map(({ item: i, kind, key, more }, n) => `<tr data-n="${n}" class="${kind}" title="Go to ${esc(i.where)}">
       <td class="k-state" data-label="State"><span class="tag ${esc(i.state)}">${esc(STATE_LABEL[i.state] || i.state)}</span></td>
       <td class="k-name" data-label="Name" title="${esc(nameTip(i))}">${nameCell(i)}</td>
-      <td data-label="Design">${cell(i.design)}</td>
+      <td data-label="Design">${i.design ? designLink(i.designId, i.design) : cell(i.design)}</td>
       <td data-label="Role">${roleCell(i)}</td>
       <td data-label="Work">${cell(i.work)}</td>
       <td class="k-progress" data-label="Progress">${progressCell(i.progress)}</td>
@@ -3768,7 +3824,7 @@ function buildCard(i, n, { here } = {}) {
   const pct = i.progress != null ? Math.round(Math.max(0, Math.min(1, i.progress)) * 100) : null;
   const by = i.state === 'planned' ? 'waiting for a construction ship' : i.where && !here ? `by ${esc(i.where)}` : '';
   const bar = pct != null && !(here && pct === 0 && i.state === 'queued');
-  const meta = [i.state === 'idle' ? '' : roleCell(i), i.design ? esc(i.design) : '', i.work && !['Construction', 'Build'].includes(i.work) ? esc(human(i.work)) : '', by, i.queue ? `queue #${i.queue}` : '']
+  const meta = [i.state === 'idle' ? '' : roleCell(i), i.design ? designLink(i.designId, i.design) : '', i.work && !['Construction', 'Build'].includes(i.work) ? esc(human(i.work)) : '', by, i.queue ? `queue #${i.queue}` : '']
     .filter(x => x && !/class="none"/.test(x)).join(' · ');
   return `<div class="bcard st-${esc(i.state)}" data-n="${n}" title="Go to ${esc(i.where || i.site || '')}">
     <div class="bchead"><span class="tag ${esc(i.state)}">${esc(STATE_LABEL[i.state] || i.state)}</span><span class="bname">${nameCell(i)}</span>${pct != null ? `<em>${pct}%</em>` : ''}</div>
@@ -4006,7 +4062,7 @@ document.addEventListener('keydown', e => {
   if (!run || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   const t = e.target;
   if (t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
-  if (palette.open || !$('msgModal').hidden || !$('resModal').hidden || !$('rvPathModal').hidden || !$('rvStModal').hidden) return;
+  if (palette.open || !$('msgModal').hidden || !$('resModal').hidden || !$('rvPathModal').hidden || !$('rvStModal').hidden || !$('designModal').hidden) return;
   e.preventDefault();
   run();
 });
@@ -4747,7 +4803,7 @@ function shipItemHtml(s, { inFleet = false, fleetChipRow = !!s.fleet, indent = i
   if (shipView === 'cards') {
     return `<div class="shipcard" data-n="${n}">
     <div class="schead"><span class="sicon">${icon(shipCategory(s), 15)}</span>
-      <span class="sname"><span class="snline"><b>${esc(s.name)}</b>${pinBtn('ship', s.id, s.name)}</span><small title="${esc(s.design || '')}">${esc(kindText(s))}</small></span>
+      <span class="sname"><span class="snline"><b>${esc(s.name)}</b>${pinBtn('ship', s.id, s.name)}</span><small>${designLink(s.designId, kindText(s), s.design)}</small></span>
       ${flags}</div>
     <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
     ${manual || (s.fleet && !inFleet) ? `<span class="scmeta">${[manual ? '✋ Manual' : '', s.fleet && !inFleet ? fleetChip(s, '') : ''].filter(Boolean).join(' · ')}</span>` : ''}
@@ -4756,7 +4812,7 @@ function shipItemHtml(s, { inFleet = false, fleetChipRow = !!s.fleet, indent = i
   }
   return `<div class="srow${indent ? ' infleet' : ''}" data-n="${n}">
     <span class="sicon">${icon(shipCategory(s), 15)}</span>
-    <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small>${manual ? '<span class="chip man" title="Under manual orders">✋</span>' : ''}${fleetChipRow ? fleetChip(s, 'chip') : ''}${pinBtn('ship', s.id, s.name)}</span>
+    <span class="sname one"><b>${esc(s.name)}</b><small>${designLink(s.designId, kindText(s), s.design)}</small>${manual ? '<span class="chip man" title="Under manual orders">✋</span>' : ''}${fleetChipRow ? fleetChip(s, 'chip') : ''}${pinBtn('ship', s.id, s.name)}</span>
     <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
     <span class="sfuel">${home}${st.cargo}</span><span class="swarncol">${st.warn}</span>
     ${flags}
@@ -5064,7 +5120,7 @@ function renderBaseView() {
       const state = [arms, hangar, warn].filter(Boolean).join('');
       html += `<div class="srow base" data-n="${n}">
         <span class="sicon">${icon('Bases', 15)}</span>
-        <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${esc(kindText(s))}</small>${pinBtn('ship', s.id, s.name)}</span>
+        <span class="sname one"><b>${esc(s.name)}</b><small>${designLink(s.designId, kindText(s), s.design)}</small>${pinBtn('ship', s.id, s.name)}</span>
         <span class="smission">${where}${doing}${bonus}</span>
         <span class="sfuel">${built != null ? `<span class="sprog" title="Built so far"><span class="pb"><i style="width:${built}%"></i></span><em>${built}%</em></span>` : shipState(s).cargo}</span>
         <span class="swarncol">${state ? `<span class="swarn">${state}</span>` : ''}</span>
@@ -5742,6 +5798,7 @@ function resNums(r, cls = 'rdnums') {
 /** Opens the Reference tab on one entry ("resource:9"), with no search or kind filter hiding it. */
 function openReference(key) {
   $('rvStModal').hidden = true;
+  closeDesignModal();
   $('resModal').hidden = true;
   $('search').value = '';
   setRefKind('all');
@@ -5757,7 +5814,7 @@ document.addEventListener('click', async e => {
   if (!b) return;
   e.preventDefault(); e.stopPropagation();
   if (b.dataset.refopen) {
-    if (b.dataset.refopen.startsWith('component:') && b.closest('#tab-research, #rvPathModal, #rvStModal')) { rvOpenComp(b.dataset.refopen); return; }
+    if (b.dataset.refopen.startsWith('component:') && b.closest('#tab-research, #rvPathModal, #rvStModal, #designModal')) { rvOpenComp(b.dataset.refopen); return; }
     openReference(b.dataset.refopen); return;
   }
   const [kind, name] = b.dataset.refname.split('|');
@@ -6955,6 +7012,188 @@ async function openColonyModal(c) {
   colModalBuilds = builds.filter(i => i.whereType === 'orb' && i.whereId === c.orbId && i.category !== 'facility' && i.state !== 'idle' && (i.name || i.design));
   const buildSec = colModalBuilds.length ? sec(`Being built here · ${colModalBuilds.length}`, `<div class="bcards cmbuilds">${colModalBuilds.map((i, n) => buildCard(i, n, { here: true })).join('')}</div>`) : '';
   $('resModalBody').innerHTML = `${card}<div class="cmcols"><div>${stats}${approvalSec}</div><div>${troopSec}${facSec}</div></div>${charSec}${buildSec}`;
+}
+
+/** A design's name (or a ship's type) that opens the design modal; plain text when the mod gives no id. */
+function designLink(id, text, design) {
+  if (id == null) return esc(text || '');
+  const tip = `${design && design !== text ? `Design ${design}` : 'Design'}: its numbers, as the game's design screen`;
+  return `<button type="button" class="refname" data-design="${id}" title="${esc(tip)}">${esc(text || design || '')}</button>`;
+}
+let designModalId = null;
+function closeDesignModal() { $('designModal').hidden = true; designModalId = null; $('rvStModal').classList.remove('overdesign'); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-design]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  openDesignModal(+b.dataset.design);
+}, true);
+$('designClose').addEventListener('click', closeDesignModal);
+$('designModal').addEventListener('mousedown', e => { if (e.target.id === 'designModal') closeDesignModal(); });
+// Esc closes a component opened over it first (its own handler), then the design.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || $('designModal').hidden || !$('rvStModal').hidden) return;
+  closeDesignModal(); e.stopImmediatePropagation();
+}, true);
+
+/** One of our designs as the game's design screen shows it (its right column), from /api/design. */
+async function openDesignModal(id) {
+  designModalId = id;
+  $('designBody').innerHTML = '<div class="none">Loading…</div>';
+  $('designModal').hidden = false;
+  let d;
+  try { d = await getJson('/api/design?id=' + id); } catch (e) { d = null; }
+  if (designModalId !== id || $('designModal').hidden) return;
+  if (!d || !d.loaded || d.missing) {
+    $('designBody').innerHTML = `<div class="none">${d?.missing ? 'This design is no longer in the game.' : d ? 'The game did not answer (paused on a menu, or loading).' : 'This needs the newer mod in the game.'}</div>`;
+    return;
+  }
+  $('designBody').innerHTML = designHtml(d);
+}
+
+function designHtml(d) {
+  const has = v => v != null && v !== 0;
+  const whole = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
+  const one = v => v == null ? '–' : v.toFixed(1);
+  const two = v => v == null ? '–' : v.toFixed(2);
+  const short = v => v == null ? '–' : Math.abs(v) >= 1e4 ? fmt.big(v) : whole(v);
+  const signedPct = v => v == null ? '–' : `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
+  const sec = (title, body) => `<div class="rexp"><h4>${title}</h4>${body}</div>`;
+  const trow = (label, value, cls, tip) => `<tr${tip ? ` title="${esc(tip)}"` : ''}><th>${label}</th><td class="${cls || ''}">${value}</td></tr>`;
+  const table = rows => `<table class="cmstat"><tbody>${rows.filter(Boolean).join('')}</tbody></table>`;
+  const pct = (v, max) => Math.max(0, Math.min(100, (v || 0) / max * 100));
+  const nice = v => { const p = 10 ** Math.floor(Math.log10(v || 1)); return [1, 2, 2.5, 4, 5, 8, 10].map(m => m * p).find(m => m >= v) || v; };
+  const axis = (max, f = whole) => `<div class="dmaxis"><span></span><div class="ticks">${[0, 1, 2, 3, 4].map(n => `<i style="left:${n * 25}%">${f(max / 4 * n)}</i>`).join('')}</div></div>`;
+  const o = d.overview || {}, r = d.rating || {}, m = d.movement, w = d.weapons, df = d.defense || {}, en = d.energy || {}, h = d.hullInfo;
+
+  // Components, in the design's own order; a click opens the component over this modal.
+  const comps = d.components || [];
+  const compSec = sec(`Components · ${comps.reduce((n, c) => n + c.count, 0)}`, `<div class="dmcomps">${comps.map(c =>
+    `<div><button type="button" class="refname" data-refopen="component:${c.id}" title="About ${esc(c.name)}">${esc(c.name)}</button><em>${c.count > 1 ? '×' + c.count : ''}</em></div>`).join('')}</div>`);
+
+  const overview = sec(d.isBase ? 'Base Overview' : 'Ship Overview', table([
+    trow('Size', `${whole(o.size)}${o.sizeMax ? ' / ' + whole(o.sizeMax) : ''}`),
+    trow('Hull Size', whole(o.hullSize)),
+    trow('Crew', `${whole(o.crew)} / ${whole(o.crewMax)}`, o.crewMax < o.crew ? 'down' : ''),
+    trow('Cost', whole(o.cost)),
+    trow('Maintenance', `${whole(o.maintenance)} / year`),
+    has(o.maintenanceSavings) ? trow('Maintenance Savings', fmt.pct(o.maintenanceSavings)) : '',
+  ]));
+
+  let movement = '';
+  if (m) {
+    // Energy at each speed on a square-root scale, so cruise and sprint stay visible next to hyper; the dashed line is the static use.
+    const pts = [m.cruiseEnergy, m.sprintEnergy, m.hyperEnergy].map(v => v || 0);
+    const top = Math.max(...pts, en.staticUse || 0, 1) * 1.1;
+    const y = v => (60 - Math.sqrt(v / top) * 54).toFixed(1);
+    const line = `M0,${y(pts[0])} ${pts.map((v, i) => `L${(i * 33.33 + 16.67).toFixed(1)},${y(v)}`).join(' ')} L100,${y(pts[2])}`;
+    movement = sec('Movement', `<div class="dmmove">
+      <span class="lab"></span><span class="hd b0">Cruise</span><span class="hd b1">Sprint</span><span class="hd b2">Hyper</span>
+      <span class="lab">Speed</span><span class="b0">${whole(m.cruise)}</span><span class="b1">${whole(m.sprint)}</span><span class="b2">${short(m.hyper)}</span>
+      <span class="lab">Energy</span><span class="b0">${one(m.cruiseEnergy)}</span><span class="b1">${one(m.sprintEnergy)}</span><span class="b2">${one(m.hyperEnergy)}</span>
+      <span class="lab curvelab" title="Energy used at each speed; dashed: the static use">Energy<br>Curve</span>
+      <span class="curve"><span class="b0"></span><span class="b1"></span><span class="b2"></span>
+        <svg viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true">
+          ${en.staticUse ? `<line x1="0" x2="100" y1="${y(en.staticUse)}" y2="${y(en.staticUse)}" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : ''}
+          <path d="${line}" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        </svg></span>
+    </div>` + table([
+      trow('Turn Rate', `${whole(m.turnRate)} deg/sec`),
+      trow('Acceleration', `${one(m.acceleration)}/sec`),
+      has(m.jumpRange) ? trow('Jump Range', short(m.jumpRange)) : '',
+      has(m.jumpInitiation) ? trow('Jump Initiation Time', `${one(m.jumpInitiation)} sec`) : '',
+      has(m.jumpAccuracy) ? trow('Jump Accuracy', whole(m.jumpAccuracy)) : '',
+      has(m.blockingInsulation) ? trow('Hyper Blocking Insulation', whole(m.blockingInsulation)) : '',
+      has(m.fuelRange) ? trow('Fuel Range', short(m.fuelRange)) : '',
+      has(m.fuelCapacity) ? trow('Fuel Capacity', whole(m.fuelCapacity)) : '',
+    ]));
+  }
+
+  let weapons = '';
+  if (w) {
+    const list = w.list || [];
+    const max = nice(Math.max(w.range || 0, w.bombardMax || 0, ...list.map(x => x.range || 0), 1));
+    const KINDS = [['standard', 'Standard', 'std'], ['pd', 'Point Defense', 'pd'], ['ion', 'Ion', 'ion'], ['area', 'Area', 'other'], ['psychic', 'Psychic', 'other'], ['tractor', 'Tractor Beam', 'other'], ['assault', 'Boarding', 'other']];
+    const bars = KINDS.map(([k, label, c]) => {
+      const ws = list.filter(x => x.kind === k);
+      if (!ws.length) return '';
+      return `<div class="dmcrow"><span>${label}</span><div class="dmtrack">${ws.map((x, i) =>
+        `<i style="width:${pct(x.range, max)}%;top:${3 + (i % 3) * 7}px;background:var(--${c})" title="${esc(`${x.name}${x.count > 1 ? ' ×' + x.count : ''}: range ${whole(x.range)}, damage ${one(x.damage)}`)}"></i>`).join('')}</div></div>`;
+    }).join('');
+    const bomb = has(w.bombardPower) || list.some(x => x.kind === 'bombard')
+      ? `<div class="dmcrow"><span>Bombard</span><div class="dmtrack"><span class="seg" style="left:${pct(w.bombardMin, max)}%;width:${Math.max(1.5, pct((w.bombardMax || 0) - (w.bombardMin || 0), max))}%;background:var(--bomb);opacity:.8" title="Bombard ${whole(w.bombardMin)}–${whole(w.bombardMax)}, power ${whole(w.bombardPower)}"></span></div></div>` : '';
+    weapons = sec('Weapons', table([
+      trow('Range', whole(w.range)),
+      has(w.maxEnergy) ? trow('Max Energy', `${one(w.maxEnergy)}/sec`) : '',
+      trow('Damage per Second', `${one(w.dpsZero)} point blank, ${one(w.dpsMax)} at max range`),
+      has(w.pointDefenseRange) ? trow('Point Defense Range', whole(w.pointDefenseRange)) : '',
+      has(w.assault) ? trow('Assault Strength', whole(w.assault)) : '',
+    ]) + (bars || bomb ? `<div class="dmchart">${axis(max)}${bars}${bomb}</div>` : ''));
+  }
+
+  const defMax = nice(Math.max(df.shields || 0, (o.hullSize || 0) + (df.armor || 0), 1));
+  const defense = sec('Defense', table([
+    trow('Shields', whole(df.shields)),
+    has(df.shields) ? trow('Shield Recharge', `${one(df.shieldRecharge)}/sec`) : '',
+    has(df.shieldEnergy) ? trow('Shield Recharge Energy', `${one(df.shieldEnergy)}/sec`) : '',
+    trow('Armor Rating', whole(df.armor)),
+    has(df.armorReactive) ? trow('Reactive Armor', whole(df.armorReactive)) : '',
+    has(df.damageReduction) ? trow('Damage Reduction', signedPct(df.damageReduction)) : '',
+    has(df.repair) ? trow('Damage Repair', `${two(df.repair)}/sec`) : '',
+    trow('Ion Damage Defense', whole(df.ionDefense)),
+    has(df.targeting) ? trow('Targeting', signedPct(df.targeting)) : '',
+    has(df.countermeasures) ? trow('Countermeasures', signedPct(df.countermeasures)) : '',
+  ]) + `<div class="dmchart">${axis(defMax)}
+    <div class="dmcrow"><span>Shields</span><div class="dmtrack"><span class="seg" style="left:0;width:${pct(df.shields, defMax)}%;background:var(--sh)"></span></div></div>
+    <div class="dmcrow"><span>Hull + Armor</span><div class="dmtrack"><span class="seg" style="left:0;width:${pct(o.hullSize, defMax)}%;background:var(--hl)" title="Hull ${whole(o.hullSize)}"></span><span class="seg" style="left:${pct(o.hullSize, defMax)}%;width:${pct(df.armor, defMax)}%;background:color-mix(in srgb, var(--hl) 60%, #fff)" title="Armor ${whole(df.armor)}"></span></div></div>
+  </div>`);
+
+  const ratings = [['Attack Strength', r.attack], ['Defend Strength', r.defense], ['Speed and Maneuvering', r.speed], ['Scanners', r.scanners]];
+  const rating = sec('Rating', `<div class="dmrating">${ratings.map(([l, v]) => `<div class="${v ? '' : 'zero'}"><small>${l}</small><b>${one(v || 0)}</b></div>`).join('')}</div>`);
+
+  const bonusRows = list => list.map(b => trow(esc(b.label || b.type), esc(b.value || signedPct(b.amount)), b.amount > 0 ? 'up' : b.amount < 0 ? 'down' : '', b.sources));
+  const hull = h ? sec(`Hull · ${esc(d.hull || '')}`, table([
+    trow('Reactive Rating', one(h.reactive)),
+    trow('Ion Defense', one(h.ionDefense)),
+    trow('Countermeasures', signedPct(h.countermeasures)),
+    trow('Targeting', signedPct(h.targeting), h.targeting > 0 ? 'up' : ''),
+    h.buildSpeed != null ? trow('Construction Speed', signedPct(h.buildSpeed), h.buildSpeed > 0 ? 'up' : 'down') : '',
+    h.buildCost != null ? trow('Construction Cost', signedPct(h.buildCost), h.buildCost < 0 ? 'up' : 'down') : '',
+    ...bonusRows(h.bonuses || []),
+  ])) : '';
+  const bonuses = (d.bonuses || []).length ? sec('Complete Bonuses', table(bonusRows(d.bonuses))) : '';
+
+  const parts = [['Static', en.staticUse, 'stat'], ['Engines', en.engines, 'eng'], ['Shields', en.shields, 'shl'], ['Weapons', en.weapons, 'wpn']].filter(x => x[1]);
+  const enMax = nice(Math.max(en.output || 0, parts.reduce((n, x) => n + x[1], 0), 1));
+  let at = 0;
+  const segs = parts.map(([l, v, c]) => { const x = `<span class="seg" style="left:${pct(at, enMax)}%;width:${pct(v, enMax)}%;background:var(--${c})" title="${l} ${one(v)}"></span>`; at += v; return x; }).join('');
+  const excess = (en.output || 0) - (en.staticUse || 0);
+  const energy = sec('Energy', table([
+    has(en.collection) ? trow('Energy Collection', `${one(en.collection)}/sec`) : '',
+    trow('Reactor Storage', whole(en.storage)),
+    trow('Reactor Output', `${one(en.output)}/sec`),
+    trow('Static Energy Used', `${one(en.staticUse)}/sec`),
+    trow('Excess Energy Output', `${one(excess)}/sec`, excess >= 0 ? 'up' : 'down'),
+  ]) + `<div class="dmchart">${axis(enMax)}
+    <div class="dmcrow"><span>Output</span><div class="dmtrack"><span class="seg" style="left:0;width:${pct(en.output, enMax)}%;background:var(--prod)"></span></div></div>
+    <div class="dmcrow"><span>Use</span><div class="dmtrack">${segs}</div></div>
+    <div class="dmlegend">${parts.map(([l, v, c]) => `<span style="--c:var(--${c})">${l} ${one(v)}</span>`).join('')}</div>
+  </div>`);
+
+  const SERVICES = [['medical', 'Medical Rating'], ['recreation', 'Recreation Rating'], ['research', 'Research'], ['cargo', 'Cargo Capacity'],
+    ['passengers', 'Passengers'], ['troops', 'Troop Capacity'], ['fighters', 'Fighters'], ['dockingBays', 'Docking Bays'],
+    ['constructionYards', 'Construction Yards'], ['constructionSpeed', 'Construction Speed'], ['mining', 'Mining Rate'], ['colonists', 'Colonists'],
+    ['tractor', 'Tractor Beam Power'], ['hyperDeny', 'Hyper Deny Range'], ['scannerLongRange', 'Long Range Scanner'],
+    ['scannerExploration', 'Exploration Scanner'], ['energyToFuel', 'Energy to Fuel'], ['fuelTransfer', 'Fuel Transfer']];
+  const sv = d.services || {};
+  const svRows = SERVICES.filter(([k]) => sv[k] != null).map(([k, l]) => trow(l, sv[k] >= 1e4 ? short(sv[k]) : sv[k] % 1 ? one(sv[k]) : whole(sv[k])));
+  const services = svRows.length ? sec('Services', table(svRows)) : '';
+
+  // A base has no Movement: Defense goes left to keep the two columns near the same height.
+  const left = compSec + overview + movement + weapons + (m ? '' : defense);
+  const right = rating + hull + bonuses + (m ? defense : '') + energy + services;
+  const sub = [esc(d.hull || ''), esc(d.roleText || human(d.role || '')), `<b>${d.inService}</b> in service`, d.obsolete ? 'obsolete' : ''].filter(Boolean).join(' · ');
+  return `<h3>${esc(d.name || '')}</h3><div class="dmsub">${sub}</div><div class="dmcols"><div>${left}</div><div>${right}</div></div>`;
 }
 
 function searchRemote(q) {
@@ -8596,7 +8835,7 @@ function galShipRow(base, where) {
   const manual = s.automation === 'Manual' || s.manual;
   return `<div class="srow" data-ship="${s.id}" title="${esc(goTip(s.name))}">
     <span class="sicon">${icon(shipCategory(s), 15)}</span>
-    <span class="sname one"><b>${esc(s.name)}</b><small title="${esc(s.design || '')}">${manual ? '<span title="Under manual orders">✋</span> ' : ''}${esc(kindText(s))}${where ? ' · ' + esc(where) : ''}</small></span>
+    <span class="sname one"><b>${esc(s.name)}</b><small>${manual ? '<span title="Under manual orders">✋</span> ' : ''}${designLink(s.designId, kindText(s), s.design)}${where ? ' · ' + esc(where) : ''}</small></span>
     <span class="smission"><i style="background:${color}"></i>${missionHtml(s, bucket, phrase, target)}${next}</span>
     <span class="swarncol">${shipState(s).warn}</span></div>`;
 }
@@ -10110,6 +10349,8 @@ function rvRenderComp() {
 async function rvOpenComp(key) {
   if (!(await loadRefCatalog()) || !refEntries.some(x => x.key === key)) { openReference(key); return; }
   rvStMode = 'comp'; rvStComp = key;
+  // From the design modal: over it, not under it.
+  $('rvStModal').classList.toggle('overdesign', !$('designModal').hidden);
   rvRenderStations();
   $('rvStModal').hidden = false;
 }

@@ -199,6 +199,14 @@ internal static class Server
                     Send(response, 200, contentTypes[".json"], ColonyDetail.Json(cid));
                     return;
                 }
+                case "/api/design":
+                {
+                    // ?id=<design id>: the design modal (the game's design screen, right column)
+                    Snapshot.Touch();
+                    int did = int.TryParse(request.QueryString["id"], out int dd) ? dd : -1;
+                    Send(response, 200, contentTypes[".json"], DesignView.Json(did));
+                    return;
+                }
                 case "/api/probe/design":
                     Send(response, 200, contentTypes[".json"], DesignProbe.Json(request.QueryString["name"], request.QueryString["ship"]));
                     return;

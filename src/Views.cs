@@ -269,6 +269,8 @@ internal sealed class ShipRow
     /// those of the planet or moon it orbits).</summary>
     public string Bonuses { get; set; }
     public string Design { get; set; }
+    /// <summary>The design's id, for the page's design modal (/api/design?id=).</summary>
+    public int? DesignId { get; set; }
     public string System { get; set; }
     public string Fleet { get; set; }
     /// <summary>The fleet's id, for /api/goto {"type": "fleet"} (selects the whole fleet in the game).</summary>
@@ -738,6 +740,7 @@ internal static class Views
                 RoleName = Safe(() => TextHelper.ResolveDescription(ship.Role)),
                 IsBase = ship.IsBase,
                 Design = Safe(() => ship.Design?.Name),
+                DesignId = Safe(() => ship.Design?.DesignId),
                 System = SystemName(galaxy, ship),
                 Fleet = Safe(() => ship.Fleet?.Name),
                 FleetId = Safe(() => ship.Fleet?.FleetId),
