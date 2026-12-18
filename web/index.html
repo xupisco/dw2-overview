@@ -625,7 +625,8 @@
   @media (max-width: 760px) { .cmcols { grid-template-columns: minmax(0, 1fr); } }
   /* The design modal: the game's design screen (its right column), in the colony modal's look */
   #designModal { z-index: 12; }
-  #rvStModal.overdesign { z-index: 13; }
+  #rvStModal.overdesign, #resModal.overdesign { z-index: 13; }
+  #designModal .pltags { display: flex; flex-wrap: wrap; gap: 4px; }
   #designModal .mbox { width: min(1040px, calc(100% - 32px)); }
   #designModal .rexp { --pl: 0px; background: none; box-shadow: none; padding: 14px 0 0; }
   #designModal .cmstat td { text-align: left; }
@@ -657,7 +658,7 @@
   .dmmove svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   /* Range and amount charts */
   .dmchart { --std: #c0392b; --pd: #3a78c9; --bomb: #c98a2b; --ion: #2bb5c9; --other: #9085e9; --sh: #2f4fae; --hl: #7a7a7a;
-    --prod: #a89a4c; --stat: #3f8f4a; --eng: #3d6f8a; --shl: #2f45a8; --wpn: #7d3a9c;
+    --tractor: #3a9c6e; --prod: #a89a4c; --stat: #3f8f4a; --eng: #3d6f8a; --shl: #2f45a8; --wpn: #7d3a9c;
     background: var(--panel-h); padding: 8px 10px 10px; margin-top: 2px; }
   .dmaxis, .dmcrow { display: grid; grid-template-columns: 96px minmax(0, 1fr); }
   .dmaxis { font-size: 11px; color: var(--mut); }
@@ -7021,7 +7022,9 @@ function designLink(id, text, design) {
   return `<button type="button" class="refname" data-design="${id}" title="${esc(tip)}">${esc(text || design || '')}</button>`;
 }
 let designModalId = null;
-function closeDesignModal() { $('designModal').hidden = true; designModalId = null; $('rvStModal').classList.remove('overdesign'); }
+function closeDesignModal() { $('designModal').hidden = true; designModalId = null; $('rvStModal').classList.remove('overdesign'); $('resModal').classList.remove('overdesign'); }
+// A resource opened from the design comes over it (its own handler opens it).
+document.addEventListener('click', e => { if (e.target.closest?.('#designBody .lchip')) $('resModal').classList.add('overdesign'); }, true);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-design]');
   if (!b) return;
@@ -7057,6 +7060,7 @@ function designHtml(d) {
   const one = v => v == null ? '–' : v.toFixed(1);
   const two = v => v == null ? '–' : v.toFixed(2);
   const short = v => v == null ? '–' : Math.abs(v) >= 1e4 ? fmt.big(v) : whole(v);
+  const perSec = v => `${one(v)}/sec`;
   const signedPct = v => v == null ? '–' : `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
   const sec = (title, body) => `<div class="rexp"><h4>${title}</h4>${body}</div>`;
   const trow = (label, value, cls, tip) => `<tr${tip ? ` title="${esc(tip)}"` : ''}><th>${label}</th><td class="${cls || ''}">${value}</td></tr>`;
@@ -7065,18 +7069,19 @@ function designHtml(d) {
   const nice = v => { const p = 10 ** Math.floor(Math.log10(v || 1)); return [1, 2, 2.5, 4, 5, 8, 10].map(m => m * p).find(m => m >= v) || v; };
   const axis = (max, f = whole) => `<div class="dmaxis"><span></span><div class="ticks">${[0, 1, 2, 3, 4].map(n => `<i style="left:${n * 25}%">${f(max / 4 * n)}</i>`).join('')}</div></div>`;
   const o = d.overview || {}, r = d.rating || {}, m = d.movement, w = d.weapons, df = d.defense || {}, en = d.energy || {}, h = d.hullInfo;
+  const sn = d.sensors || {}, fi = d.fighters, sv = d.services || {};
 
   // Components, in the design's own order; a click opens the component over this modal.
   const comps = d.components || [];
   const compSec = sec(`Components · ${comps.reduce((n, c) => n + c.count, 0)}`, `<div class="dmcomps">${comps.map(c =>
-    `<div><button type="button" class="refname" data-refopen="component:${c.id}" title="About ${esc(c.name)}">${esc(c.name)}</button><em>${c.count > 1 ? '×' + c.count : ''}</em></div>`).join('')}</div>`);
+    `<div><button type="button" class="refname" data-refopen="component:${c.id}" title="${esc(c.name)}">${esc(c.name)}</button><em>${c.count > 1 ? '×' + c.count : ''}</em></div>`).join('')}</div>`);
 
   const overview = sec(d.isBase ? 'Base Overview' : 'Ship Overview', table([
     trow('Size', `${whole(o.size)}${o.sizeMax ? ' / ' + whole(o.sizeMax) : ''}`),
     trow('Hull Size', whole(o.hullSize)),
     trow('Crew', `${whole(o.crew)} / ${whole(o.crewMax)}`, o.crewMax < o.crew ? 'down' : ''),
     trow('Cost', whole(o.cost)),
-    trow('Maintenance', `${whole(o.maintenance)} / year`),
+    trow('Maintenance', whole(o.maintenance)),
     has(o.maintenanceSavings) ? trow('Maintenance Savings', fmt.pct(o.maintenanceSavings)) : '',
   ]));
 
@@ -7091,7 +7096,7 @@ function designHtml(d) {
       <span class="lab"></span><span class="hd b0">Cruise</span><span class="hd b1">Sprint</span><span class="hd b2">Hyper</span>
       <span class="lab">Speed</span><span class="b0">${whole(m.cruise)}</span><span class="b1">${whole(m.sprint)}</span><span class="b2">${short(m.hyper)}</span>
       <span class="lab">Energy</span><span class="b0">${one(m.cruiseEnergy)}</span><span class="b1">${one(m.sprintEnergy)}</span><span class="b2">${one(m.hyperEnergy)}</span>
-      <span class="lab curvelab" title="Energy used at each speed; dashed: the static use">Energy<br>Curve</span>
+      <span class="lab curvelab" title="Energy used at each speed; dashed: the static use">Energy Curve</span>
       <span class="curve"><span class="b0"></span><span class="b1"></span><span class="b2"></span>
         <svg viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true">
           ${en.staticUse ? `<line x1="0" x2="100" y1="${y(en.staticUse)}" y2="${y(en.staticUse)}" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : ''}
@@ -7099,7 +7104,7 @@ function designHtml(d) {
         </svg></span>
     </div>` + table([
       trow('Turn Rate', `${whole(m.turnRate)} deg/sec`),
-      trow('Acceleration', `${one(m.acceleration)}/sec`),
+      trow('Acceleration', perSec(m.acceleration)),
       has(m.jumpRange) ? trow('Jump Range', short(m.jumpRange)) : '',
       has(m.jumpInitiation) ? trow('Jump Initiation Time', `${one(m.jumpInitiation)} sec`) : '',
       has(m.jumpAccuracy) ? trow('Jump Accuracy', whole(m.jumpAccuracy)) : '',
@@ -7110,43 +7115,59 @@ function designHtml(d) {
   }
 
   let weapons = '';
-  if (w) {
-    const list = w.list || [];
-    const max = nice(Math.max(w.range || 0, w.bombardMax || 0, ...list.map(x => x.range || 0), 1));
-    const KINDS = [['standard', 'Standard', 'std'], ['pd', 'Point Defense', 'pd'], ['ion', 'Ion', 'ion'], ['area', 'Area', 'other'], ['psychic', 'Psychic', 'other'], ['tractor', 'Tractor Beam', 'other'], ['assault', 'Boarding', 'other']];
-    const bars = KINDS.map(([k, label, c]) => {
-      const ws = list.filter(x => x.kind === k);
-      if (!ws.length) return '';
-      return `<div class="dmcrow"><span>${label}</span><div class="dmtrack">${ws.map((x, i) =>
-        `<i style="width:${pct(x.range, max)}%;top:${3 + (i % 3) * 7}px;background:var(--${c})" title="${esc(`${x.name}${x.count > 1 ? ' ×' + x.count : ''}: range ${whole(x.range)}, damage ${one(x.damage)}`)}"></i>`).join('')}</div></div>`;
-    }).join('');
-    const bomb = has(w.bombardPower) || list.some(x => x.kind === 'bombard')
-      ? `<div class="dmcrow"><span>Bombard</span><div class="dmtrack"><span class="seg" style="left:${pct(w.bombardMin, max)}%;width:${Math.max(1.5, pct((w.bombardMax || 0) - (w.bombardMin || 0), max))}%;background:var(--bomb);opacity:.8" title="Bombard ${whole(w.bombardMin)}–${whole(w.bombardMax)}, power ${whole(w.bombardPower)}"></span></div></div>` : '';
-    weapons = sec('Weapons', table([
-      trow('Range', whole(w.range)),
-      has(w.maxEnergy) ? trow('Max Energy', `${one(w.maxEnergy)}/sec`) : '',
-      trow('Damage per Second', `${one(w.dpsZero)} point blank, ${one(w.dpsMax)} at max range`),
-      has(w.pointDefenseRange) ? trow('Point Defense Range', whole(w.pointDefenseRange)) : '',
-      has(w.assault) ? trow('Assault Strength', whole(w.assault)) : '',
-    ]) + (bars || bomb ? `<div class="dmchart">${axis(max)}${bars}${bomb}</div>` : ''));
+  if (w || fi) {
+    const list = w?.list || [];
+    let body = '';
+    if (w) {
+      const max = nice(Math.max(w.range || 0, w.bombardMax || 0, ...list.map(x => x.range || 0), 1));
+      // The game's chart rows, in its order.
+      const KINDS = [['standard', 'Standard', 'std'], ['ion', 'Ion', 'ion'], ['pd', 'Point Defense', 'pd'], ['area', 'Area', 'other'],
+        ['psychic', 'Psychic', 'other'], ['tractor', 'Tractor Beam', 'tractor'], ['assault', 'Boarding', 'other']];
+      const row = (label, html) => `<div class="dmcrow"><span>${label}</span><div class="dmtrack">${html}</div></div>`;
+      const bars = KINDS.map(([k, label, c]) => {
+        const ws = list.filter(x => x.kind === k);
+        if (!ws.length) return '';
+        return row(label, ws.map((x, i) =>
+          `<i style="width:${pct(x.range, max)}%;top:${3 + (i % 3) * 7}px;background:var(--${c})" title="${esc(`${x.name}${x.count > 1 ? ' ×' + x.count : ''} · ${whole(x.range)}`)}"></i>`).join(''));
+      });
+      const bomb = has(w.bombardPower) || list.some(x => x.kind === 'bombard')
+        ? row('Bombardment', `<span class="seg" style="left:${pct(w.bombardMin, max)}%;width:${Math.max(1.5, pct((w.bombardMax || 0) - (w.bombardMin || 0), max))}%;background:var(--bomb);opacity:.8" title="${whole(w.bombardMin)}–${whole(w.bombardMax)}"></span>`) : '';
+      bars.splice(3, 0, bomb);
+      body = table([
+        trow('Weapon Range', whole(w.range)),
+        has(w.maxEnergy) ? trow('Max Energy', perSec(w.maxEnergy)) : '',
+        trow('Peak DPS', `Point Blank ${one(w.dpsZero)}, Max Range ${one(w.dpsMax)}`),
+        has(w.assault) ? trow('Assault Strength', whole(w.assault)) : '',
+      ]) + `<div class="dmchart">${axis(max)}${bars.join('')}</div>`;
+    }
+    if (fi) body += table([trow('Fighter Capacity', whole(fi.capacity)), trow('Fighter Build Rate', `${two(fi.buildRate)}/sec`), trow('Fighter Repair Rate', `${two(fi.repairRate)}/sec`)]);
+    weapons = sec('Weapons', body);
   }
 
   const defMax = nice(Math.max(df.shields || 0, (o.hullSize || 0) + (df.armor || 0), 1));
   const defense = sec('Defense', table([
     trow('Shields', whole(df.shields)),
-    has(df.shields) ? trow('Shield Recharge', `${one(df.shieldRecharge)}/sec`) : '',
-    has(df.shieldEnergy) ? trow('Shield Recharge Energy', `${one(df.shieldEnergy)}/sec`) : '',
-    trow('Armor Rating', whole(df.armor)),
-    has(df.armorReactive) ? trow('Reactive Armor', whole(df.armorReactive)) : '',
+    has(df.shields) ? trow('Shield Recharge', perSec(df.shieldRecharge)) : '',
+    has(df.shieldEnergy) ? trow('Shield Recharge Energy', perSec(df.shieldEnergy)) : '',
     has(df.damageReduction) ? trow('Damage Reduction', signedPct(df.damageReduction)) : '',
     has(df.repair) ? trow('Damage Repair', `${two(df.repair)}/sec`) : '',
+    trow('Armor Rating', whole(df.armor)),
+    has(df.armorReactive) ? trow('Reactive Armor Rating', whole(df.armorReactive)) : '',
     trow('Ion Damage Defense', whole(df.ionDefense)),
-    has(df.targeting) ? trow('Targeting', signedPct(df.targeting)) : '',
-    has(df.countermeasures) ? trow('Countermeasures', signedPct(df.countermeasures)) : '',
   ]) + `<div class="dmchart">${axis(defMax)}
-    <div class="dmcrow"><span>Shields</span><div class="dmtrack"><span class="seg" style="left:0;width:${pct(df.shields, defMax)}%;background:var(--sh)"></span></div></div>
-    <div class="dmcrow"><span>Hull + Armor</span><div class="dmtrack"><span class="seg" style="left:0;width:${pct(o.hullSize, defMax)}%;background:var(--hl)" title="Hull ${whole(o.hullSize)}"></span><span class="seg" style="left:${pct(o.hullSize, defMax)}%;width:${pct(df.armor, defMax)}%;background:color-mix(in srgb, var(--hl) 60%, #fff)" title="Armor ${whole(df.armor)}"></span></div></div>
+    <div class="dmcrow"><span>Shields</span><div class="dmtrack"><span class="seg" style="left:0;width:${pct(df.shields, defMax)}%;background:var(--sh)" title="${whole(df.shields)}"></span></div></div>
+    <div class="dmcrow"><span>Hull + Armor</span><div class="dmtrack"><span class="seg" style="left:0;width:${pct(o.hullSize, defMax)}%;background:var(--hl)" title="${whole(o.hullSize)}"></span><span class="seg" style="left:${pct(o.hullSize, defMax)}%;width:${pct(df.armor, defMax)}%;background:color-mix(in srgb, var(--hl) 60%, #fff)" title="${whole(df.armor)}"></span></div></div>
   </div>`);
+  const aim = sec('Targeting & Countermeasures', table([trow('Targeting', signedPct(df.targeting)), trow('Countermeasures', signedPct(df.countermeasures))]));
+  const sensorRows = [
+    has(sn.longRange) ? trow('Long Range Scanner', short(sn.longRange)) : '',
+    has(sn.longRangePower) ? trow('Scanner Power', whole(sn.longRangePower)) : '',
+    has(sn.exploration) ? trow('Exploration Range', short(sn.exploration)) : '',
+    has(sn.trace) ? trow('Trace Range', short(sn.trace)) : '',
+    has(sn.jumpTracking) ? trow('Jump Tracking', fmt.pct(sn.jumpTracking)) : '',
+    has(sn.jamming) ? trow('Scanner Jamming', two(sn.jamming)) : '',
+  ].filter(Boolean);
+  const sensors = sensorRows.length ? sec('Sensors', table(sensorRows)) : '';
 
   const ratings = [['Attack Strength', r.attack], ['Defend Strength', r.defense], ['Speed and Maneuvering', r.speed], ['Scanners', r.scanners]];
   const rating = sec('Rating', `<div class="dmrating">${ratings.map(([l, v]) => `<div class="${v ? '' : 'zero'}"><small>${l}</small><b>${one(v || 0)}</b></div>`).join('')}</div>`);
@@ -7166,33 +7187,37 @@ function designHtml(d) {
   const parts = [['Static', en.staticUse, 'stat'], ['Engines', en.engines, 'eng'], ['Shields', en.shields, 'shl'], ['Weapons', en.weapons, 'wpn']].filter(x => x[1]);
   const enMax = nice(Math.max(en.output || 0, parts.reduce((n, x) => n + x[1], 0), 1));
   let at = 0;
-  const segs = parts.map(([l, v, c]) => { const x = `<span class="seg" style="left:${pct(at, enMax)}%;width:${pct(v, enMax)}%;background:var(--${c})" title="${l} ${one(v)}"></span>`; at += v; return x; }).join('');
+  const segs = parts.map(([l, v, c]) => { const x = `<span class="seg" style="left:${pct(at, enMax)}%;width:${pct(v, enMax)}%;background:var(--${c})" title="${one(v)}"></span>`; at += v; return x; }).join('');
   const excess = (en.output || 0) - (en.staticUse || 0);
   const energy = sec('Energy', table([
-    has(en.collection) ? trow('Energy Collection', `${one(en.collection)}/sec`) : '',
-    trow('Reactor Storage', whole(en.storage)),
-    trow('Reactor Output', `${one(en.output)}/sec`),
-    trow('Static Energy Used', `${one(en.staticUse)}/sec`),
-    trow('Excess Energy Output', `${one(excess)}/sec`, excess >= 0 ? 'up' : 'down'),
+    has(en.collection) ? trow('Energy Collection Rate', perSec(en.collection)) : '',
+    trow('Reactor Storage Capacity', whole(en.storage)),
+    trow('Reactor Energy Output', perSec(en.output)),
+    trow('Static Energy Used', perSec(en.staticUse)),
+    trow('Excess Energy Output', perSec(excess), excess >= 0 ? 'up' : 'down'),
   ]) + `<div class="dmchart">${axis(enMax)}
-    <div class="dmcrow"><span>Output</span><div class="dmtrack"><span class="seg" style="left:0;width:${pct(en.output, enMax)}%;background:var(--prod)"></span></div></div>
-    <div class="dmcrow"><span>Use</span><div class="dmtrack">${segs}</div></div>
-    <div class="dmlegend">${parts.map(([l, v, c]) => `<span style="--c:var(--${c})">${l} ${one(v)}</span>`).join('')}</div>
+    <div class="dmcrow"><span>Production</span><div class="dmtrack"><span class="seg" style="left:0;width:${pct(en.output, enMax)}%;background:var(--prod)" title="${one(en.output)}"></span></div></div>
+    <div class="dmcrow"><span>Energy Usage</span><div class="dmtrack">${segs}</div></div>
+    <div class="dmlegend">${parts.map(([l, v, c]) => `<span style="--c:var(--${c})">${l}</span>`).join('')}</div>
   </div>`);
 
-  const SERVICES = [['medical', 'Medical Rating'], ['recreation', 'Recreation Rating'], ['research', 'Research'], ['cargo', 'Cargo Capacity'],
-    ['passengers', 'Passengers'], ['troops', 'Troop Capacity'], ['fighters', 'Fighters'], ['dockingBays', 'Docking Bays'],
-    ['constructionYards', 'Construction Yards'], ['constructionSpeed', 'Construction Speed'], ['mining', 'Mining Rate'], ['colonists', 'Colonists'],
-    ['tractor', 'Tractor Beam Power'], ['hyperDeny', 'Hyper Deny Range'], ['scannerLongRange', 'Long Range Scanner'],
-    ['scannerExploration', 'Exploration Scanner'], ['energyToFuel', 'Energy to Fuel'], ['fuelTransfer', 'Fuel Transfer']];
-  const sv = d.services || {};
-  const svRows = SERVICES.filter(([k]) => sv[k] != null).map(([k, l]) => trow(l, sv[k] >= 1e4 ? short(sv[k]) : sv[k] % 1 ? one(sv[k]) : whole(sv[k])));
-  const services = svRows.length ? sec('Services', table(svRows)) : '';
+  // Industry, as the game's block (only what the design has).
+  const INDUSTRY = [['cargo', 'Cargo Capacity'], ['troops', 'Troop Capacity'], ['passengers', 'Passenger Capacity'], ['constructionYards', 'Construction Yards'],
+    ['constructionSpeed', 'Construction Speed', '/sec'], ['repairSpeed', 'Repair Speed', '/sec'], ['dockingBays', 'Docking Bays'], ['tradeBonus', 'Trade Bonus', '%'],
+    ['mining', 'Mining Rate', '/sec'], ['miningRange', 'Mining Range (Asteroids)'], ['fuelTransfer', 'Fuel Transfer Rate', '/sec'], ['fuelTransferRange', 'Fuel Transfer Range'],
+    ['energyToFuel', 'Fuel Production Rate', '/sec'], ['colonists', 'Colonists'], ['tractor', 'Tractor Beam Power'], ['hyperDeny', 'Hyper Deny Range'],
+    ['recreation', 'Recreation Rating'], ['medical', 'Medical Rating'], ['research', 'Research Output']];
+  const indRows = INDUSTRY.filter(([k]) => sv[k] != null).map(([k, l, u]) => trow(l,
+    u === '%' ? fmt.pct(sv[k]) : u ? `${two(sv[k])}${u}` : sv[k] >= 1e4 ? short(sv[k]) : sv[k] % 1 ? two(sv[k]) : whole(sv[k])));
+  const industry = indRows.length ? sec('Industry', table(indRows)) : '';
+
+  const res = d.resources || [];
+  const resources = res.length ? sec('Resources Required to Build', `<div class="pltags">${res.map(q => resPill(q.name, whole(q.amount), { id: q.id })).join('')}</div>`) : '';
 
   // A base has no Movement: Defense goes left to keep the two columns near the same height.
-  const left = compSec + overview + movement + weapons + (m ? '' : defense);
-  const right = rating + hull + bonuses + (m ? defense : '') + energy + services;
-  const sub = [esc(d.hull || ''), esc(d.roleText || human(d.role || '')), `<b>${d.inService}</b> in service`, d.obsolete ? 'obsolete' : ''].filter(Boolean).join(' · ');
+  const left = compSec + overview + movement + weapons + (m ? '' : defense + aim);
+  const right = rating + hull + bonuses + (m ? defense + aim : '') + sensors + energy + industry + resources;
+  const sub = [esc(d.hull || ''), esc(d.roleText || human(d.role || '')), `${d.inService} in service`, d.obsolete ? 'obsolete' : ''].filter(Boolean).join(' · ');
   return `<h3>${esc(d.name || '')}</h3><div class="dmsub">${sub}</div><div class="dmcols"><div>${left}</div><div>${right}</div></div>`;
 }
 

@@ -44,16 +44,7 @@ internal static class DesignView
         var role = Safe(() => design.GetRole(galaxy));
         string hullName = Safe(() => hull?.Name) ?? Safe(() => design.GetShipHullName(galaxy));
 
-        // The bonuses the screen applies: the hull's and the empire's.
-        var both = new BonusList();
-        foreach (var b in Copy(Safe(() => hull?.Bonuses))) both.Add(b);
-        foreach (var b in Copy(Safe(() => empire.BonusesDerived))) both.Add(b);
-        var copy = Safe(() =>
-        {
-            var c = design.Clone(galaxy);
-            c.ReDefine(galaxy, empire, both);
-            return c;
-        }) ?? design;
+        var (copy, both) = Recalculated(galaxy, empire, design, hull);
         var s = copy.Summary ?? design.Summary;
         if (s == null)
         {
@@ -204,6 +195,31 @@ internal static class DesignView
             },
             bonuses = complete,
             services = Services(s),
+            sensors = new
+            {
+                longRange = Num(s.ScannerLongRange),
+                longRangePower = Num(s.ScannerLongRangePower),
+                jumpTracking = Num(s.ScannerJumpTrackingChance),
+                jamming = Num(s.ScannerJammingPower),
+                exploration = Num(s.ScannerExplorationRange),
+                trace = Num(s.ScannerTraceRange),
+            },
+            fighters = s.FighterCapacity > 0f ? new
+            {
+                capacity = Num(s.FighterCapacity),
+                buildRate = Num(s.FighterBayBuildRate),
+                repairRate = Num(s.FighterBayRepairRate),
+            } : null,
+            resources = Copy(Safe(() => copy.ResourcesRequired ?? design.ResourcesRequired))
+                .Where(q => q.Amount > 0f)
+                .Select(q => new
+                {
+                    id = (int)q.ResourceId,
+                    name = Safe(() => Galaxy.ResourcesStatic.FirstOrDefault(r => r != null && r.ResourceId == q.ResourceId)?.Name) ?? q.ResourceId.ToString(),
+                    amount = Num(q.Amount),
+                })
+                .OrderByDescending(q => q.amount)
+                .ToList(),
             components,
         };
         if (logged.Add(design.DesignId))
@@ -212,6 +228,21 @@ internal static class DesignView
                 $"maintenance {result.overview.maintenance}, {weaponRows.Count} weapon kinds, {complete.Count} bonuses, {components.Count} component kinds.");
         }
         return result;
+    }
+
+    /// <summary>A copy of the design recalculated with the hull's and the empire's bonuses (what the screen applies).</summary>
+    internal static (Design copy, BonusList bonuses) Recalculated(Galaxy galaxy, Empire empire, Design design, ShipHull hull)
+    {
+        var both = new BonusList();
+        foreach (var b in Copy(Safe(() => hull?.Bonuses))) both.Add(b);
+        foreach (var b in Copy(Safe(() => empire.BonusesDerived))) both.Add(b);
+        var copy = Safe(() =>
+        {
+            var c = design.Clone(galaxy);
+            c.ReDefine(galaxy, empire, both);
+            return c;
+        }) ?? design;
+        return (copy, both);
     }
 
     private static string Name(short componentId) =>
@@ -324,6 +355,10 @@ internal static class DesignView
         Add("dockingBays", s.DockingBayCount);
         Add("constructionYards", s.ConstructionYardCount);
         Add("constructionSpeed", s.ConstructionYardCount > 0 ? s.ConstructionBuildSpeed : 0f);
+        Add("repairSpeed", s.ConstructionYardCount > 0 ? s.ConstructionRepairSpeed : 0f);
+        Add("tradeBonus", s.TradeBonuses);
+        Add("miningRange", s.MiningRangeAsteroid);
+        Add("fuelTransferRange", s.RemoteFuelTransferRange);
         Add("mining", s.MiningExtractionRate);
         Add("colonists", s.ColonizationPopulationAmount);
         Add("assault", s.AssaultStrength);

@@ -60,6 +60,7 @@ internal static class Core
         ApplyLauncherOptions(launcherJson);
         LoadConfig();
         Install("Snapshot", Snapshot.Install);
+        Install("Design screen probe", DesignProbe.Install);
         try
         {
             Server.Start(Config.Port, WebRoot());

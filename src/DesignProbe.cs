@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using DistantWorlds.Types;
 using DistantWorlds2;
+using HarmonyLib;
 using static DW2Overview.Snapshot;
 
 namespace DW2Overview;
@@ -219,5 +220,81 @@ internal static class DesignProbe
             return new { loaded = true, designs = list };
         }, 5000);
         return result == null ? "{\"loaded\":false,\"busy\":true}" : JsonSerializer.Serialize(result, json);
+    }
+
+    // ---- The design screen itself: what it hands UserInterfaceHelper.DrawShipSummary (the right column), kept from
+    // the last call, to compare with /api/design (GET /api/probe/designscreen). The prefix only keeps references.
+    private static Design screenDesign;
+    private static ShipSummary screenSummary;
+    private static WeaponList screenWeapons;
+    private static BonusList screenBonuses;
+    private static ResourceQuantityList screenResources;
+    private static bool screenIsDesign;
+    private static DateTime screenAt;
+
+    public static void Install(Harmony harmony)
+    {
+        var method = AccessTools.Method(typeof(UserInterfaceHelper), nameof(UserInterfaceHelper.DrawShipSummary));
+        harmony.Patch(method, prefix: new HarmonyMethod(typeof(DesignProbe), nameof(DrawShipSummaryPrefix)));
+    }
+
+    private static void DrawShipSummaryPrefix(Design design, ShipSummary summary, WeaponList weapons, BonusList bonuses, ResourceQuantityList resources, bool isDesign)
+    {
+        screenDesign = design;
+        screenSummary = summary;
+        screenWeapons = weapons;
+        screenBonuses = bonuses;
+        screenResources = resources;
+        screenIsDesign = isDesign;
+        screenAt = DateTime.UtcNow;
+    }
+
+    public static string ScreenJson()
+    {
+        var result = Commands.OnGameThread(game =>
+        {
+            var galaxy = game.Galaxy;
+            var empire = (game.Renderer as ScaledRenderer)?.PlayerEmpire;
+            var d = screenDesign;
+            if (galaxy == null || empire == null || d == null || screenSummary == null)
+            {
+                return (object)new { seen = false };
+            }
+            var hull = Safe(() => d.GetShipHull(galaxy));
+            var (copy, _) = DesignView.Recalculated(galaxy, empire, d, hull);
+            var screen = Fields(screenSummary);
+            var ours = Fields(copy.Summary);
+            var stored = Fields(d.Summary);
+            var diff = screen.Keys.Union(ours.Keys)
+                .Where(k => !Equals(screen.GetValueOrDefault(k), ours.GetValueOrDefault(k)))
+                .ToDictionary(k => k, k => (object)new { screen = screen.GetValueOrDefault(k), ours = ours.GetValueOrDefault(k), stored = stored.GetValueOrDefault(k) });
+            float ion = 0f, ionOurs = 0f;
+            return new
+            {
+                seen = true,
+                ago = (DateTime.UtcNow - screenAt).TotalSeconds,
+                isDesign = screenIsDesign,
+                id = d.DesignId,
+                name = Safe(() => d.Name),
+                sameObjectAsEmpireDesign = ReferenceEquals(d, Safe(() => empire.Designs.GetById(d.DesignId))),
+                sameSummaryAsDesign = ReferenceEquals(screenSummary, d.Summary),
+                diff,
+                weapons = new
+                {
+                    screenCount = Copy(screenWeapons).Count,
+                    oursCount = Copy(copy.Weapons).Count,
+                    screenMaxEnergy = Read(() => screenWeapons.MaximumEnergyUsage),
+                    oursMaxEnergy = Read(() => copy.Weapons.MaximumEnergyUsage),
+                    screenLongest = Read(() => screenWeapons.GetLongestRange(out ion)),
+                    oursLongest = Read(() => copy.Weapons.GetLongestRange(out ionOurs)),
+                    screenList = Copy(screenWeapons).Select(w => new { w.ComponentId, w.Range, w.InterceptRange, w.Damage, w.FireRate, w.EnergyPerShot }).ToList(),
+                    oursList = Copy(copy.Weapons).Select(w => new { w.ComponentId, w.Range, w.InterceptRange, w.Damage, w.FireRate, w.EnergyPerShot }).ToList(),
+                },
+                bonuses = Bonuses(screenBonuses),
+                bonusTypes = Copy(screenBonuses).Select(b => b.Type + " " + b.Amount + " " + b.AppliesTo).ToList(),
+                resources = Copy(screenResources).Select(q => new { q.ResourceId, q.Amount }).ToList(),
+            };
+        }, 5000);
+        return result == null ? "{\"seen\":false,\"busy\":true}" : JsonSerializer.Serialize(result, json);
     }
 }
