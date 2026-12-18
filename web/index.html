@@ -658,7 +658,7 @@
   .dmmove .curvelab { height: 64px; display: flex; align-items: center; justify-content: flex-end; line-height: 1.2; }
   .dmmove svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   /* Range and amount charts */
-  .dmchart { --std: #c0392b; --pd: #3a78c9; --bomb: #c98a2b; --ion: #2bb5c9; --other: #9085e9; --sh: #2f4fae; --hl: #7a7a7a;
+  .dmchart { --std: #c0392b; --pd: #3a78c9; --bomb: #c98a2b; --ion: #9b59b6; --other: #9085e9; --sh: #2f4fae; --hl: #7a7a7a;
     --tractor: #3a9c6e; --prod: #a89a4c; --stat: #3f8f4a; --eng: #3d6f8a; --shl: #2f45a8; --wpn: #7d3a9c;
     background: var(--panel-h); padding: 8px 10px 10px; margin-top: 2px; }
   .dmaxis, .dmcrow { display: grid; grid-template-columns: 96px minmax(0, 1fr); }
@@ -673,6 +673,10 @@
     background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%); }
   .dmtrack i { position: absolute; left: 0; height: 4px; border-radius: 0 2px 2px 0; }
   .dmtrack .seg { position: absolute; top: 4px; bottom: 4px; }
+  .dmprofile .dmcrow { min-height: 30px; }
+  .dmprofile .dmtrack { height: 28px; }
+  .dmprofile .dmtrack svg { position: absolute; left: 0; top: 2px; width: 100%; height: 24px; }
+  .dmprofile .dmtip { position: absolute; inset: 0; }
   .dmlegend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12px; color: var(--mut); }
   .dmlegend span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; background: var(--c); vertical-align: -1px; }
   .lchip b { font-weight: 500; }
@@ -7131,10 +7135,37 @@ function designHtml(d) {
         return row(label, ws.map((x, i) =>
           `<i style="width:${pct(x.range, max)}%;top:${3 + (i % 3) * 7}px;background:var(--${c})" title="${esc(`${x.name}${x.count > 1 ? ' ×' + x.count : ''} · ${whole(x.range)}`)}"></i>`).join(''));
       });
-      const bomb = has(w.bombardPower) || list.some(x => x.kind === 'bombard')
+      // With the damage profile (newer mod): each row is a band as thick as its damage per second at that
+      // distance, on one scale for all rows, thinning as the damage falls with range, as the game's chart.
+      const pf = w.profile;
+      if (pf?.series) {
+        const pmax = nice(pf.max || max);
+        const series = pf.series, n = Object.values(series)[0].length;
+        const top = Math.max(...Object.values(series).flat().map(v => v || 0), 0.001);
+        const band = (vals, c, label) => {
+          const xs = vals.map((_, i) => (i / (n - 1)) * (pf.max / pmax) * 100);
+          const half = vals.map(v => Math.max((v || 0) > 0 ? 0.6 : 0, (v || 0) / top * 10));
+          const up = xs.map((x, i) => `${x.toFixed(2)},${(12 - half[i]).toFixed(2)}`);
+          const down = xs.map((x, i) => `${x.toFixed(2)},${(12 + half[i]).toFixed(2)}`).reverse();
+          const last = vals.reduce((a, v, i) => (v || 0) > 0 ? i : a, 0);
+          const tip = `Point Blank ${one(vals[0] || 0)}, Max Range ${one(vals[last] || 0)}`;
+          return `<svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polygon points="${up.concat(down).join(' ')}" fill="var(--${c})" opacity=".9"/></svg>` + `<span class="dmtip" title="${esc(label + ' · ' + tip)}"></span>`;
+        };
+        const ROWS = [['standard', 'Standard', 'std'], ['ion', 'Ion', 'ion'], ['pd', 'Point Defense', 'pd'], ['bombardment', 'Bombardment', 'bomb'],
+          ['bombard', 'Bombardment', 'bomb'], ['area', 'Area', 'other'], ['psychic', 'Psychic', 'other'], ['tractor', 'Tractor Beam', 'tractor'], ['assault', 'Boarding', 'other']];
+        const seen = new Set();
+        const rows = ROWS.filter(([k, label]) => series[k] && !seen.has(label) && seen.add(label)).map(([k, label, c]) => row(label, band(series[k], c, label)));
+        body = table([
+          trow('Weapon Range', whole(w.range)),
+          has(w.maxEnergy) ? trow('Max Energy', perSec(w.maxEnergy)) : '',
+          trow('Peak DPS', `Point Blank ${one(w.dpsZero)}, Max Range ${one(w.dpsMax)}`),
+          has(w.assault) ? trow('Assault Strength', whole(w.assault)) : '',
+        ]) + `<div class="dmchart dmprofile">${axis(pmax)}${rows.join('')}</div>`;
+      }
+      const bomb = pf?.series ? '' : has(w.bombardPower) || list.some(x => x.kind === 'bombard')
         ? row('Bombardment', `<span class="seg" style="left:${pct(w.bombardMin, max)}%;width:${Math.max(1.5, pct((w.bombardMax || 0) - (w.bombardMin || 0), max))}%;background:var(--bomb);opacity:.8" title="${whole(w.bombardMin)}–${whole(w.bombardMax)}"></span>`) : '';
       bars.splice(3, 0, bomb);
-      body = table([
+      if (!pf?.series) body = table([
         trow('Weapon Range', whole(w.range)),
         has(w.maxEnergy) ? trow('Max Energy', perSec(w.maxEnergy)) : '',
         trow('Peak DPS', `Point Blank ${one(w.dpsZero)}, Max Range ${one(w.dpsMax)}`),

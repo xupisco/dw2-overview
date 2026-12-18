@@ -64,23 +64,12 @@ internal static class DesignView
             {
                 var w = g.First();
                 var comp = Safe(() => w.Component);
-                var category = Safe(() => comp?.Category) ?? ComponentCategory.Undefined;
                 return new
                 {
                     id = (int)w.ComponentId,
                     name = Safe(() => comp?.Name) ?? Name(w.ComponentId),
                     count = g.Count(),
-                    kind = category switch
-                    {
-                        ComponentCategory.WeaponIntercept => "pd",
-                        ComponentCategory.WeaponBombard => "bombard",
-                        ComponentCategory.WeaponIon => "ion",
-                        ComponentCategory.WeaponArea => "area",
-                        ComponentCategory.WeaponPsychic => "psychic",
-                        ComponentCategory.TractorBeam => "tractor",
-                        ComponentCategory.AssaultPod => "assault",
-                        _ => w.IsAssaultPod ? "assault" : "standard",
-                    },
+                    kind = Kind(w),
                     range = Num(w.Range > 0f ? w.Range : w.InterceptRange),
                     interceptRange = w.InterceptRange > 0f ? Num(w.InterceptRange) : null,
                     damage = Num(w.Damage),
@@ -159,6 +148,7 @@ internal static class DesignView
                 firepower = Num(s.WeaponFirepower),
                 assault = s.AssaultStrength > 0f ? Num(s.AssaultStrength) : null,
                 list = weaponRows,
+                profile = Profile(weapons, s),
             } : null,
             defense = new
             {
@@ -243,6 +233,69 @@ internal static class DesignView
             return c;
         }) ?? design;
         return (copy, both);
+    }
+
+    private static string Kind(Weapon w) => (Safe(() => w.Component?.Category) ?? ComponentCategory.Undefined) switch
+    {
+        ComponentCategory.WeaponIntercept => "pd",
+        ComponentCategory.WeaponBombard => "bombard",
+        ComponentCategory.WeaponIon => "ion",
+        ComponentCategory.WeaponArea => "area",
+        ComponentCategory.WeaponPsychic => "psychic",
+        ComponentCategory.TractorBeam => "tractor",
+        ComponentCategory.AssaultPod => "assault",
+        _ => w.IsAssaultPod ? "assault" : "standard",
+    };
+
+    private const int ProfilePoints = 32;
+
+    /// <summary>
+    /// Damage per second against distance, as the design screen's weapons chart draws it (a band that thins as the
+    /// damage falls with range): the game's WeaponList.GetDamageRateAtRange for the weapons of each kind, at
+    /// ProfilePoints distances from 0 to the longest range; "bombard" is every weapon's bombard damage.
+    /// </summary>
+    private static object Profile(WeaponList weapons, ShipSummary s)
+    {
+        var all = Copy(weapons);
+        float max = 0f;
+        foreach (var w in all)
+        {
+            max = Math.Max(max, Math.Max(w.Range, w.InterceptRange));
+        }
+        max = Math.Max(max, s.WeaponBombardRangeMaximum);
+        if (all.Count == 0 || max <= 0f)
+        {
+            return null;
+        }
+        float energy = s.ReactorEnergyOutputPerSecond;
+        var result = new Dictionary<string, List<double?>>();
+        void Sample(string key, WeaponList list, bool bombard)
+        {
+            var points = new List<double?>();
+            bool any = false;
+            for (int i = 0; i < ProfilePoints; i++)
+            {
+                float range = max * i / (ProfilePoints - 1);
+                float v = Safe(() => list.GetDamageRateAtRange(range, energy, bombard));
+                any |= v > 0f;
+                points.Add(Num(v));
+            }
+            if (any)
+            {
+                result[key] = points;
+            }
+        }
+        foreach (var g in all.GroupBy(Kind))
+        {
+            var list = new WeaponList();
+            foreach (var w in g) list.Add(w);
+            Sample(g.Key, list, false);
+        }
+        if (s.WeaponBombardPower > 0f)
+        {
+            Sample("bombardment", weapons, true);
+        }
+        return result.Count == 0 ? null : new { max = Num(max), series = result };
     }
 
     private static string Name(short componentId) =>
