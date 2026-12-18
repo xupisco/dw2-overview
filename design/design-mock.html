@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock: Design modal</title>
+<style>
+  /* Mock of the design modal for the Overview: the game's design screen (its right column) as the page would show it.
+     Same look as web/index.html (Barlow, dark theme variables). Numbers from /api/probe/design (2026-12-18):
+     Battleaxe (Deadly Sun's design) and SSP-17; the few marked "~" are read off the game's screen instead. */
+  @font-face { font-family: 'Barlow'; font-weight: 400; src: url('../web/fonts/barlow-400.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow'; font-weight: 500; src: url('../web/fonts/barlow-500.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow'; font-weight: 600; src: url('../web/fonts/barlow-600.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow Condensed'; font-weight: 600; src: url('../web/fonts/barlow-condensed-600.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow Condensed'; font-weight: 700; src: url('../web/fonts/barlow-condensed-700.woff2') format('woff2'); }
+  :root {
+    --bg: #181818; --panel: #202020; --panel-h: #272727; --hover: #2c2c2c; --track: rgba(255,255,255,.09);
+    --line: rgba(255,255,255,.07); --tx: #e6e6e6; --mut: #9b9b9b; --L: 0.80;
+    --acc: oklch(var(--L) 0.11 222); --acc-d: oklch(var(--L) 0.11 222 / .14);
+    --ok: oklch(var(--L) 0.11 150); --warn: oklch(var(--L) 0.11 75); --bad: oklch(0.72 0.14 25);
+    --cond: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+    /* The game's own chart colours, toned for the dark page */
+    --slow: #6f6a35; --cruise: #6e4a2c; --sprint: #6e2c2c; --hyper: #2b2f6e;
+    --e-prod: #a89a4c; --e-static: #3f8f4a; --e-engine: #3d6f8a; --e-shield: #2f45a8; --e-weapon: #7d3a9c;
+    --w-std: #c0392b; --w-pd: #3a78c9; --w-bomb: #c98a2b;
+    --sh: #2f4fae; --hull: #7a7a7a;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body { margin: 0; background: #0e0e0e; color: var(--tx); font: 14px/1.4 Barlow, system-ui, sans-serif; }
+  ::first-letter { text-transform: uppercase; }
+
+  /* Mock-only: a dimmed page behind, the switch between the two designs, notes */
+  .mockbar { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 14px; color: var(--mut); font-size: 13px; }
+  .mockbar button { font: 600 13px Barlow, sans-serif; color: var(--tx); background: var(--panel-h); border: 0; padding: 6px 14px; cursor: pointer; }
+  .mockbar button.on { background: var(--acc-d); color: var(--acc); }
+  .notes { max-width: 1040px; margin: 18px auto 40px; color: var(--mut); font-size: 13px; padding: 0 16px; }
+  .notes h3 { font: 700 15px var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--tx); margin: 0 0 6px; }
+  .notes li { margin: 3px 0; }
+
+  /* The modal, as .modal / .modal-card in web/index.html */
+  .card { width: min(1040px, calc(100vw - 32px)); margin: 0 auto; background: var(--bg); box-shadow: 0 10px 40px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06); }
+  .mhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: var(--panel); color: var(--mut); font-size: 13px; }
+  .mhead .x { background: none; border: 0; color: var(--mut); font-size: 18px; cursor: pointer; }
+  .abtn { font: 500 13px Barlow, sans-serif; color: var(--acc); background: var(--acc-d); border: 0; padding: 4px 10px; cursor: pointer; }
+  .mbody { padding: 18px 20px 22px; }
+
+  /* Title: the design's name, what it is, how many we have */
+  .dtitle { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .dtitle h2 { margin: 0; font: 700 30px var(--cond); letter-spacing: .02em; }
+  .dtitle .sub { color: var(--mut); font-size: 15px; }
+  .dtitle .sub b { color: var(--tx); font-weight: 600; }
+  .from { color: var(--mut); font-size: 12px; margin-top: 2px; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 26px; margin-top: 8px; }
+  @media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
+
+  /* Section title as the game draws it: a bar, a square, the name, a square, a bar */
+  .sec { margin-top: 16px; }
+  .sec h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font: 600 17px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--tx); }
+  .sec h4::before, .sec h4::after { content: ''; flex: 1; height: 5px; background: linear-gradient(90deg, transparent, var(--acc) 30%); opacity: .75; }
+  .sec h4::after { background: linear-gradient(270deg, transparent, var(--acc) 30%); }
+  .sec h4 span { display: flex; align-items: center; gap: 10px; }
+  .sec h4 span::before, .sec h4 span::after { content: ''; width: 7px; height: 7px; background: var(--acc); opacity: .85; }
+
+  /* Label / value rows: label to the right, muted; value bold; stripes */
+  .rows { display: grid; grid-template-columns: 1fr auto; font-size: 14px; }
+  .rows > div { display: contents; }
+  .rows > div > span { padding: 3px 10px; }
+  .rows > div:nth-child(odd) > span { background: var(--panel); }
+  .rows > div:nth-child(even) > span { background: var(--panel-h); }
+  .rows > div > span:first-child { text-align: right; color: var(--mut); }
+  .rows > div > span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 110px; }
+  .rows .up { color: var(--ok); } .rows .down { color: var(--bad); }
+  .rows .est { color: var(--mut); font-weight: 400; }
+  .gap { height: 8px; }
+
+  /* Rating: four big numbers */
+  .rating { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+  .rating div { background: var(--panel); padding: 8px 6px 10px; text-align: center; }
+  .rating small { display: block; color: var(--mut); font-size: 13px; line-height: 1.2; min-height: 2.4em; }
+  .rating b { font: 700 26px var(--cond); font-variant-numeric: tabular-nums; }
+  .rating div.zero b { color: var(--mut); }
+
+  .hullname { text-align: center; font: 600 18px var(--cond); letter-spacing: .04em; margin: 2px 0 8px; }
+
+  /* Movement: the four speed bands with speed, energy and the energy curve */
+  .move { display: grid; grid-template-columns: 72px repeat(4, 1fr); font-size: 13px; position: relative; }
+  .move > span { padding: 3px 6px; text-align: center; font-variant-numeric: tabular-nums; }
+  .move .lab { text-align: right; color: var(--mut); background: var(--panel); }
+  .move .hd { font-weight: 600; color: var(--tx); }
+  .b0 { background: color-mix(in srgb, var(--slow) 55%, var(--bg)); }
+  .b1 { background: color-mix(in srgb, var(--cruise) 55%, var(--bg)); }
+  .b2 { background: color-mix(in srgb, var(--sprint) 55%, var(--bg)); }
+  .b3 { background: color-mix(in srgb, var(--hyper) 65%, var(--bg)); }
+  .move .curve { grid-column: 2 / 6; height: 70px; padding: 0; position: relative; }
+  .move .curvelab { height: 70px; display: flex; align-items: center; justify-content: flex-end; }
+  .move svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* Range / bar charts */
+  .chart { background: var(--panel); padding: 8px 10px 10px; margin-top: 2px; }
+  .axis { display: grid; grid-template-columns: 96px 1fr; font-size: 11px; color: var(--mut); }
+  .axis .ticks { position: relative; height: 16px; }
+  .axis .ticks i { position: absolute; transform: translateX(-50%); font-style: normal; }
+  .crow { display: grid; grid-template-columns: 96px 1fr; align-items: center; min-height: 30px; }
+  .crow > span:first-child { text-align: right; padding-right: 10px; color: var(--mut); font-size: 13px; }
+  .track { position: relative; height: 26px; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%); border-left: 1px solid var(--line); }
+  .track i { position: absolute; left: 0; height: 5px; border-radius: 0 2px 2px 0; }
+  .track .seg { position: absolute; top: 4px; bottom: 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12px; color: var(--mut); }
+  .legend span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; background: var(--c); vertical-align: -1px; }
+
+  /* Bonuses: green / red like the colony's approval reasons */
+  .bon .up { color: var(--ok); } .bon .down { color: var(--bad); }
+
+  /* Components: chips with a count */
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips span { background: var(--panel-h); padding: 3px 8px; font-size: 13px; }
+  .chips em { font-style: normal; color: var(--mut); margin-left: 4px; }
+</style>
+</head>
+<body>
+<div class="mockbar">Mock only · design:
+  <button type="button" data-k="battleaxe" class="on">Battleaxe (Destroyer)</button>
+  <button type="button" data-k="ssp">SSP-17 (Small Space Port)</button>
+</div>
+
+<div class="card">
+  <div class="mhead"><span>Design</span><span><button type="button" class="abtn">Open in the game's designer ›</button> <button type="button" class="x" title="Close">×</button></span></div>
+  <div class="mbody" id="body"></div>
+</div>
+
+<div class="notes">
+  <h3>About this mock</h3>
+  <ul>
+    <li>Opens from the type under a ship's name ("Destroyer", whose tooltip already names the design), the Design column of Construction and the bases' rows: the same modal as a colony's.</li>
+    <li>Numbers: <code>/api/probe/design</code>, the design recalculated with the hull's and the empire's bonuses (what the game's screen shows; checked against it for both designs).</li>
+    <li>Marked <span style="color:var(--mut)">~</span>: read off the game's screen, not found in the data yet (slow speed, the weapons' energy, the fuel range's unit).</li>
+    <li>Blocks with nothing in them go away: a base has no Movement; a freighter would have no Weapons.</li>
+    <li>Component names are the game's, in its language (here Portuguese).</li>
+  </ul>
+</div>
+
+<script>
+const D = {
+  battleaxe: {
+    name: 'Battleaxe', hull: 'Destroyer', role: 'Destroyer', count: 1, from: 'Deadly Sun',
+    overview: [['Size', '598 / 600'], ['Hull Size', '200'], ['Crew Capacity', '139 / 170', 'up'], ['Cost', '10,702 credits'], ['Maintenance', '425 credits/year'], ['Maintenance Savings', '26%']],
+    rating: [81.9, 69.0, 9.5, 21.1],
+    move: { speed: ['~10', '47', '53', '456K'], energy: ['~0.0', '3.2', '4.4', '55.0'], staticE: 43, curve: [0, 3.2, 4.4, 55] },
+    moveRows: [['Turn Rate', '10 deg/sec'], ['Acceleration', '2.6/sec'], ['Jump Initiation Time', '8.0 seconds'], ['Hyper Blocking Insulation', '15'], ['Jump Range', '160M'], ['Jump Accuracy', '4,500'], ['Fuel Range', '~630M', 'est']],
+    weapons: { max: 4200, rows: [['Range', '4,200'], ['Max Energy', '~13 per second', 'est'], ['Peak DPS', 'Point Blank 21.7, Max Range 8.5']],
+      std: [[4200, .9], [4200, .9], [1050, .7]], pd: [[730, .8]], bomb: [[1050, 4200]] },
+    defense: { rows: [['Shields', '384'], ['Shield Recharge Rate', '2.2/sec'], ['Shield Recharge Energy Usage', '10.0/sec'], ['Damage Reduction', '+6%'], ['Damage Repair', '0.04/sec'], ['Hull Size', '200'], ['Armor Rating', '70'], ['Ion Damage Defense', '52']],
+      shields: 384, hullArmor: [200, 70], max: 400 },
+    hullRows: [['Reactive Rating', '4.0'], ['Ion Defense', '2.0'], ['Countermeasures', '+0%'], ['Targeting', '+0%'], ['Construction Speed', '-20%', 'down']],
+    hullBonus: [['Ship Speed', '+10%', 'up']],
+    bonuses: [['Targeting', '+10%', 'up'], ['Countermeasures', '+10%', 'up'], ['Damage Control', '-4%', 'down'], ['Repair Rate', '-4%', 'down'], ['Ship Speed', '+10%', 'up'], ['Ship Maintenance Savings', '+2%', 'up'], ['Military Ship Maintenance Savings', '+6%', 'up'], ['Boarding Strength', '-4%', 'down'], ['Military Ship Construction Speed', '+5%', 'up']],
+    energy: { rows: [['Energy Collection Rate', '75.0'], ['Reactor Storage Capacity', '400'], ['Reactor Energy Output', '168.0'], ['Static Energy Used', '43.0'], ['Excess Energy Output', '125.0', 'up']],
+      prod: 168, parts: [43, 3.2, 10, 13], max: 180 },
+    services: [['Fighters', '6 (Medium Fighter Bay)'], ['Assault Strength', '58'], ['Long Range Scanner', '2.5M'], ['Fuel Capacity', '300']],
+    components: {"Canhão de Defesa Pontual [DP]":1,"Míssil de Concussão [G]":2,"Torpedo de Onda de Choque [P]":1,"Escudos Talassos":1,"Blindagem de Bainha de Íons":1,"Matriz de Sensores de Curto Alcance":1,"Hangar de Caças Médio":1,"Centro de Comando":1,"HiperPropulsor Kaldos":1,"Cápsula de Assalto":1,"Escudo Iônico":1,"Célula de Combustível Grande":2,"Motor Vetor":2,"Reator de Fusão":2,"Sistemas de Tripulação":1,"Coletor de Energia":1},
+  },
+  ssp: {
+    name: 'SSP-17', hull: 'Small Space Port', role: 'Space Port', count: 0,
+    overview: [['Size', '744 / 750'], ['Hull Size', '250'], ['Crew Capacity', '180 / 220', 'up'], ['Cost', '4,876 credits'], ['Maintenance', '191 credits/year'], ['Maintenance Savings', '28%']],
+    rating: [26.8, 116.8, 0, 0],
+    move: null,
+    weapons: { max: 3600, rows: [['Range', '3,600'], ['Peak DPS', 'Point Blank 6.0, Max Range 3.9']],
+      std: [[3600, .7]], pd: [[2400, .7]], bomb: [[3600, 3600]] },
+    defense: { rows: [['Shields', '576'], ['Shield Recharge Rate', '4.5/sec'], ['Shield Recharge Energy Usage', '9.0/sec'], ['Damage Reduction', '+34%'], ['Damage Repair', '0.09/sec'], ['Hull Size', '250'], ['Armor Rating', '288'], ['Ion Damage Defense', '11']],
+      shields: 576, hullArmor: [250, 288], max: 600 },
+    hullRows: [['Reactive Rating', '3.0'], ['Ion Defense', '1.0'], ['Countermeasures', '+0%'], ['Targeting', '+50%', 'up']],
+    hullBonus: [['Weapons Range Increase', '+100%', 'up'], ['Shield Recharge Rate', '+150%', 'up']],
+    bonuses: [['Targeting', '+10%', 'up'], ['Countermeasures', '+10%', 'up'], ['Damage Control', '-4%', 'down'], ['Repair Rate', '-4%', 'down'], ['Ship Maintenance Savings', '+2%', 'up'], ['Ship Construction Speed', '+11%', 'up'], ['Military Ship Construction Speed', '+5%', 'up'], ['All Research', '+14%', 'up'], ['Weapons Range Increase', '+100%', 'up'], ['Shield Recharge Rate', '+150%', 'up']],
+    energy: { rows: [['Energy Collection Rate', '100.0'], ['Reactor Storage Capacity', '210'], ['Reactor Energy Output', '124.0'], ['Static Energy Used', '70.0'], ['Excess Energy Output', '54.0', 'up']],
+      prod: 124, parts: [70, 0, 9, 8], max: 140 },
+    services: [['Medical Rating', '100'], ['Recreation Rating', '100'], ['Research', '16'], ['Cargo Capacity', '1,000'], ['Construction Yards', '1 (build speed 4.5)'], ['Docking Bays', '1'], ['Fighters', '2 (Small Fighter Bay)'], ['Long Range Scanner', '25,000']],
+    components: {"Míssil Interceptador [DP]":1,"Míssil de Concussão [M]":1,"Gerador de Campo Defletor":3,"Blindagem Pesada":4,"Unidade de Controle de Danos":1,"Estaleiro de Construção":1,"Hangar de Caças Pequeno":1,"Centro de Comando":1,"Laboratório de Pesquisa":1,"Porão de Carga Básico":1,"Centro de Recreação Básico":1,"Centro Médico Básico":1,"Célula de Combustível Básica":1,"Sistema de Rastreamento de Alvos":1,"Sistema de Contramedidas":1,"Reator de Fissão":2,"Sistemas de Tripulação Básicos":2,"Coletor de Energia":2},
+  },
+};
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sec = (title, body) => `<div class="sec"><h4><span>${title}</span></h4>${body}</div>`;
+const rows = list => `<div class="rows">${list.map(([l, v, c]) => `<div><span>${esc(l)}</span><span class="${c || ''}">${esc(v)}</span></div>`).join('')}</div>`;
+const pct = (v, max) => Math.min(100, v / max * 100);
+
+function ticks(max, unit) {
+  const step = max / 4;
+  return `<div class="axis"><span></span><div class="ticks">${[0, 1, 2, 3, 4].map(n => `<i style="left:${n * 25}%">${Math.round(step * n).toLocaleString('en-US')}${unit || ''}</i>`).join('')}</div></div>`;
+}
+
+function movement(m) {
+  const names = ['Slow', 'Cruise', 'Sprint', 'Hyper'];
+  // The curve: energy used at each speed, on a log-ish scale so cruise and sprint stay visible next to hyper.
+  const top = Math.max(...m.curve, m.staticE) * 1.1;
+  const y = v => 64 - Math.sqrt(v / top) * 58;
+  const pts = m.curve.map((v, i) => `${(i * 25 + 12.5)},${y(v).toFixed(1)}`);
+  const line = `M0,${y(m.curve[0]).toFixed(1)} L${pts.join(' L')} L100,${y(m.curve[3]).toFixed(1)}`;
+  return `<div class="move">
+    <span class="lab"></span>${names.map((n, i) => `<span class="hd b${i}">${n}</span>`).join('')}
+    <span class="lab">Speed</span>${m.speed.map((v, i) => `<span class="b${i}">${v}</span>`).join('')}
+    <span class="lab">Energy</span>${m.energy.map((v, i) => `<span class="b${i}">${v}</span>`).join('')}
+    <span class="lab curvelab">Energy<br>Curve</span>
+    <span class="curve">${[0, 1, 2, 3].map(i => `<span class="b${i}" style="position:absolute;top:0;bottom:0;left:${i * 25}%;width:25%"></span>`).join('')}
+      <svg viewBox="0 0 100 70" preserveAspectRatio="none">
+        <line x1="0" x2="100" y1="${y(m.staticE).toFixed(1)}" y2="${y(m.staticE).toFixed(1)}" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>
+        <path d="${line}" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg></span>
+  </div>`;
+}
+
+function weaponChart(w) {
+  const bars = (list, color) => list.map(([range, power], n) => `<i style="width:${pct(range, w.max)}%;top:${4 + n * 6}px;background:${color};opacity:${power}"></i>`).join('');
+  const bomb = w.bomb.map(([a, b]) => `<span class="seg" style="left:${pct(a, w.max)}%;width:${Math.max(1.5, pct(b - a, w.max))}%;background:var(--w-bomb);opacity:.75"></span>`).join('');
+  return `<div class="chart">${ticks(w.max)}
+    <div class="crow"><span>Standard</span><div class="track">${bars(w.std, 'var(--w-std)')}</div></div>
+    <div class="crow"><span>Point Defense</span><div class="track">${bars(w.pd, 'var(--w-pd)')}</div></div>
+    <div class="crow"><span>Bombard</span><div class="track">${bomb}</div></div>
+  </div>`;
+}
+
+function defenseChart(d) {
+  const [hull, armor] = d.hullArmor;
+  return `<div class="chart">${ticks(d.max)}
+    <div class="crow"><span>Shields</span><div class="track"><span class="seg" style="left:0;width:${pct(d.shields, d.max)}%;background:var(--sh)"></span></div></div>
+    <div class="crow"><span>Hull + Armor</span><div class="track"><span class="seg" style="left:0;width:${pct(hull, d.max)}%;background:var(--hull)"></span><span class="seg" style="left:${pct(hull, d.max)}%;width:${pct(armor, d.max)}%;background:color-mix(in srgb, var(--hull) 60%, #fff)"></span></div></div>
+  </div>`;
+}
+
+function energyChart(e) {
+  const colors = ['var(--e-static)', 'var(--e-engine)', 'var(--e-shield)', 'var(--e-weapon)'];
+  let at = 0;
+  const segs = e.parts.map((v, i) => { const s = `<span class="seg" style="left:${pct(at, e.max)}%;width:${pct(v, e.max)}%;background:${colors[i]}"></span>`; at += v; return s; }).join('');
+  return `<div class="chart">${ticks(e.max)}
+    <div class="crow"><span></span><div class="track"><span class="seg" style="left:0;width:${pct(e.prod, e.max)}%;background:var(--e-prod);opacity:.55"></span>${segs}</div></div>
+    <div class="legend"><span style="--c:var(--e-prod)">Production</span><span style="--c:var(--e-static)">Static</span><span style="--c:var(--e-engine)">Engines</span><span style="--c:var(--e-shield)">Shields</span><span style="--c:var(--e-weapon)">Weapons</span></div>
+  </div>`;
+}
+
+function render(k) {
+  const d = D[k];
+  const ratingNames = ['Attack Strength', 'Defend Strength', 'Speed and Maneuvering', 'Scanners'];
+  const left = [
+    sec('Overview', rows(d.overview)),
+    d.move ? sec('Movement', movement(d.move) + '<div class="gap"></div>' + rows(d.moveRows)) : '',
+    d.weapons ? sec('Weapons', rows(d.weapons.rows) + weaponChart(d.weapons)) : '',
+    sec('Defense', rows(d.defense.rows) + defenseChart(d.defense)),
+  ].join('');
+  const right = [
+    sec('Rating', `<div class="rating">${d.rating.map((v, i) => `<div class="${v ? '' : 'zero'}"><small>${ratingNames[i]}</small><b>${v.toFixed(1)}</b></div>`).join('')}</div>`),
+    sec('Hull', `<div class="hullname">${esc(d.hull)}</div>${rows(d.hullRows)}<div class="gap"></div>${rows(d.hullBonus)}`),
+    sec('Complete Bonuses', `<div class="bon">${rows(d.bonuses)}</div>`),
+    sec('Energy', rows(d.energy.rows) + energyChart(d.energy)),
+    d.services.length ? sec('Services', rows(d.services)) : '',
+    sec(`Components · ${Object.values(d.components).reduce((a, b) => a + b, 0)}`, `<div class="chips">${Object.entries(d.components).map(([n, c]) => `<span>${esc(n)}${c > 1 ? `<em>×${c}</em>` : ''}</span>`).join('')}</div>`),
+  ].join('');
+  document.getElementById('body').innerHTML = `
+    <div class="dtitle"><h2>${esc(d.name)}</h2><span class="sub">${esc(d.hull)} · ${esc(d.role)} · <b>${d.count}</b> in service</span></div>
+    ${d.from ? `<div class="from">Opened from ${esc(d.from)}</div>` : ''}
+    <div class="cols"><div>${left}</div><div>${right}</div></div>`;
+}
+
+document.querySelectorAll('.mockbar button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.mockbar button').forEach(x => x.classList.toggle('on', x === b));
+  render(b.dataset.k);
+}));
+render('battleaxe');
+</script>
+</body>
+</html>
