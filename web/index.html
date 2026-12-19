@@ -730,7 +730,7 @@
   .mkbar .rmseg button em { font-style: normal; color: var(--mut); margin-left: 5px; }
   .mkcards, #resModalBody .scards.mkcards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .mkcard { padding: 10px 12px; gap: 4px; }
-  .mkcard .mkdist { font-style: normal; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; flex: none; }
+  .scard .mkdist { font-style: normal; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; flex: none; }
   .mkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
   .mkside { display: flex; flex-direction: column; gap: 1px; padding: 6px 9px 7px; min-width: 0; }
   /* Both sides on the modal's ground (a step darker than the card); the arrow says which way the goods go, as on the price card. */
@@ -742,7 +742,8 @@
   .mkside.best > b { color: var(--ok); }
   .mkside.off > b, .mkside.off small i { color: var(--mut); }
   .mkside.off > b { opacity: .55; }
-  .mkcard.mkno .mkgrid { opacity: .45; }
+  /* Dim what is inside the sides, not the sides themselves (their ground stays the same on every card). */
+  .mkcard.mkno .mkside > * { opacity: .45; }
   /* A market that will not have us (hostile relations...): the game's reason, as a problem. */
   .mkcard .mkdock { color: var(--bad); }
   .mkcard .mk-warn { color: var(--warn); }
@@ -1400,7 +1401,7 @@
   /* A row: the type's icon, the game's line, the credits; under it who offers it and the deadline. */
   .diprow.ctrow { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 2px 8px; }
   .ctrow .ctico { grid-row: span 2; align-self: center; color: var(--c); display: flex; }
-  .ctrow b.n { font: 500 14px Barlow, system-ui, sans-serif; letter-spacing: 0; white-space: normal; overflow: visible; text-overflow: clip; }
+  .diprow.ctrow b.n { font: 500 14px Barlow, system-ui, sans-serif; letter-spacing: 0; white-space: normal; overflow: visible; text-overflow: clip; }
   .ctrow .ctwarnmark { color: var(--warn); flex: none; }
   .ctrow .ctm { font-variant-numeric: tabular-nums; color: var(--ok); font-size: 13px; text-align: right; }
   .diprow.ctrow .dsub { padding-left: 0; grid-column: 2 / -1; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
@@ -1419,6 +1420,7 @@
   .ctplaces .scard.ctnolink { cursor: default; } .ctplaces .scard.ctnolink:hover { background: var(--panel); }
   .ctgoods { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; color: var(--mut); margin-bottom: 8px; }
   .ctgoods b { color: var(--tx); font-weight: 500; }
+  .ctdetail .chsec h4.ctmkh { margin-top: 18px; }
   .ctlists { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; }
   .ctlist { margin: 0; padding-left: 16px; font-size: 13px; color: var(--mut); display: flex; flex-direction: column; gap: 3px; }
   .ctlist .good { color: var(--ok); } .ctlist .bad { color: var(--bad); }
@@ -11318,7 +11320,7 @@ function ctRowHtml(c, on) {
 /** A place card of the details: who offers it, the target; a link when there is one to follow. */
 function ctPlaceCard(l, role, dist, note) {
   const link = l.kind && l.kind !== 'empire' && l.id >= 0;
-  const inner = `<span class="sctop"><b>${esc(l.name || '?')}</b>${dist != null ? `<em class="mkdist" title="Route from the ship, as the game's trade panel">${fmt.big(dist)}</em>` : ''}${link ? goIcon : ''}</span>
+  const inner = `<span class="sctop"><b>${esc(l.name || '?')}</b>${dist != null ? `<em class="mkdist" title="Route from the ship, as the game's trade panel">${dist > 0 ? fmt.big(dist) : 'Here'}</em>` : ''}${link ? goIcon : ''}</span>
     <small class="ctrole">${ctPlaceIcon(l)}<span>${role}</span>${note ? ` · <span class="mk-warn">${note}</span>` : ''}</small>`;
   return link ? `<button type="button" class="scard" data-stgo="${esc(l.kind)}" data-id="${l.id}" aria-label="Go to ${esc(l.name)}">${inner}</button>` : `<div class="scard ctnolink">${inner}</div>`;
 }
@@ -11334,7 +11336,7 @@ function ctDetailHtml(c) {
     const per = c.money && c.resource.amount ? c.money / c.resource.amount : null;
     const mk = ctMk?.rid === c.resource.id ? ctMk.d : null;
     goods = `<section class="chsec"><h4>Goods</h4><div class="ctgoods">${resPill(c.resource.name, `<b>${fmt.num(c.resource.amount)}</b>`, { id: c.resource.id })}${per != null ? `<span>Pays <b>${fmt.num(per)}</b> per unit</span>` : ''}</div>
-      ${mk?.trading && (mk.points || []).length ? `<h4>Markets <em>${mk.points.length}</em></h4>${marketsBody(mk)}` : ''}</section>`;
+      ${mk?.trading && (mk.points || []).length ? `<h4 class="ctmkh">Markets <em>${mk.points.length}</em></h4>${marketsBody(mk)}` : ''}</section>`;
   }
   const reward = ctList(c.reward), penalty = ctList(c.penalty);
   return `<div class="chhead"><div><small>${icon(ic, 14)}<span>${esc(c.title || '')}</span></small><h3>${esc(c.text || '?')}</h3>${c.detail && c.detail !== c.text ? `<div class="ctline">${esc(c.detail)}</div>` : ''}${due ? `<div class="chstatus">${due}${c.bids ? ` · <span>${c.lastBid ? `Last bid ${ctCredits(c.lastBid)}` : 'Open to bids'}</span>` : ''}</div>` : ''}${c.warning ? `<div class="ctwarn">${esc(c.warning)}</div>` : ''}</div>

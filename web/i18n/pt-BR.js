@@ -1981,6 +1981,7 @@ window.OV_PT = {
   "Route from the ship, as the game's trade panel": "Rota a partir da nave, como no painel de comércio do jogo",
   "Cannot dock": "Não pode atracar",
   "Open to bids": "Aceita lances",
+  "Here": "Aqui",
   "Deliver resources": "Entregar recursos",
   "Destroy target": "Destruir alvo",
   "Capture target": "Capturar alvo",
