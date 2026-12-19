@@ -222,6 +222,9 @@ internal static class Server
                     Send(response, 200, contentTypes[".json"], Markets.Json(rid));
                     return;
                 }
+                case "/api/probe/contracts":
+                    Send(response, 200, contentTypes[".json"], ContractProbe.Json());
+                    return;
                 case "/api/probe/trade":
                     Send(response, 200, contentTypes[".json"], TradeProbe.Json(request.QueryString["resource"], request.QueryString["filter"], request.QueryString["sort"]));
                     return;
