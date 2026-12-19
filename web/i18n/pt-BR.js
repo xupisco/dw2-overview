@@ -1982,6 +1982,7 @@ window.OV_PT = {
   "Cannot dock": "Não pode atracar",
   "Open to bids": "Aceita lances",
   "Here": "Aqui",
+  "Composition": "Composição",
   "Profit": "Lucro",
   "(Contract pay − buy price) × units bought here": "(Pagamento do contrato − preço de compra) × unidades compradas aqui",
   "Deliver resources": "Entregar recursos",
