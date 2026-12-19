@@ -126,9 +126,7 @@ internal static class DesignView
                 hullSize = Num(s.HullSize),
                 crew = Num(s.CrewRequired),
                 crewMax = Num(s.CrewCapacity),
-                // The game's BuildCost threw "An item with the same key has already been added" (keys 77, 80: resource ids) for
-                // some designs, and the whole modal fell to "needs the newer mod" (2026-12-19).
-                cost = Num(Safe(() => copy.BuildCost) is var bc && bc > 0f ? bc : Safe(() => design.BuildCost)),
+                cost = Num(copy.BuildCost),
                 maintenance = Num(maintenanceCost / (1f + s.MaintenanceSavings)),
                 maintenanceSavings = Num(s.MaintenanceSavings),
             },
@@ -246,9 +244,12 @@ internal static class DesignView
     /// <summary>A copy of the design recalculated with the hull's and the empire's bonuses (what the screen applies).</summary>
     internal static (Design copy, BonusList bonuses) Recalculated(Galaxy galaxy, Empire empire, Design design, ShipHull hull)
     {
+        // Summed by type: BonusList keeps one bonus per type, and Add threw "An item with the same key has already been
+        // added" when the hull and the empire both had one (design 7, key 77; the modal fell to "needs the newer mod",
+        // 2026-12-19). The same merge as Complete.
         var both = new BonusList();
-        foreach (var b in Copy(Safe(() => hull?.Bonuses))) both.Add(b);
-        foreach (var b in Copy(Safe(() => empire.BonusesDerived))) both.Add(b);
+        Safe(() => { if (hull?.Bonuses != null) both.AddAdditiveRangeNewInstance(hull.Bonuses, Safe(() => hull.Name)); return true; });
+        Safe(() => { if (empire.BonusesDerived != null) both.AddAdditiveRangeNewInstance(empire.BonusesDerived); return true; });
         var copy = Safe(() =>
         {
             var c = design.Clone(galaxy);
