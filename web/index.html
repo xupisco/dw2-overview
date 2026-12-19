@@ -6199,12 +6199,19 @@ const MK_ORDERS = {
   cheap: { label: 'Cheapest', title: 'Lowest buy price first, those with cargo before the others', sort: (a, b) => (b.available > 0) - (a.available > 0) || a.buy - b.buy },
   pays: { label: 'Pays most', title: 'Highest sell price first, those that buy it before the others', sort: (a, b) => (b.limit > 0) - (a.limit > 0) || b.sell - a.sell },
 };
+// Cargo, prices and limits move with the game's time (a market's cargo can grow by several a second): read again every
+// few seconds while the details stay open on the resource.
+let mkTimer = 0;
 async function loadMarkets(id, r) {
+  clearTimeout(mkTimer);
   let d;
-  try { d = await getJson('/api/markets?resource=' + id); } catch (e) { return; }
-  if (!$('rmMarkets') || rmOpen?.id !== id || !d?.trading || !(d.points || []).length) return;
-  mkData = { id, r, d };
-  drawMarkets();
+  try { d = await getJson('/api/markets?resource=' + id); } catch (e) { d = null; }
+  if (!$('rmMarkets') || rmOpen?.id !== id || $('resModal').hidden) return;
+  if (d?.trading && (d.points || []).length) {
+    mkData = { id, r, d };
+    drawMarkets();
+  }
+  if (d?.trading) mkTimer = setTimeout(() => loadMarkets(id, r), 4000);
 }
 function drawMarkets() {
   const box = $('rmMarkets');
