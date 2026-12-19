@@ -733,9 +733,9 @@
   .mkcard .mkdist { font-style: normal; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; flex: none; }
   .mkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
   .mkside { display: flex; flex-direction: column; gap: 1px; padding: 6px 9px 7px; box-shadow: inset 2px 0 0 var(--line-2); min-width: 0; }
-  /* Each side its own ground: buying (what we pay) and selling (what it pays us). */
-  .mkside.mkbuy { background: color-mix(in srgb, var(--acc) 7%, transparent); }
-  .mkside.mksell { background: color-mix(in srgb, var(--warn) 6%, transparent); }
+  /* Both sides on a darker ground than the card; the arrow says which way the goods go, as on the price card. */
+  .mkside { background: var(--bg); }
+  .mkside > small:first-child .tarrow { font-size: 12px; margin-right: 4px; }
   .mkside > small:first-child { font: 600 11px var(--cond); text-transform: uppercase; letter-spacing: .1em; }
   .mkside > b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .mkside small i { font-style: normal; color: var(--tx); font-variant-numeric: tabular-nums; }
@@ -6229,7 +6229,7 @@ function drawMarkets() {
   const low = Math.min(...open.filter(x => x.available > 0).map(x => x.buy));
   const high = Math.max(...open.filter(x => x.limit > 0).map(x => x.sell));
   const side = (cls, label, price, best, bestTitle, amountLabel, amount, title) => `<span class="mkside ${cls}${amount > 0 ? '' : ' off'}${best ? ' best' : ''}" title="${title}">
-      <small>${label}</small><b${best ? ` title="${bestTitle}"` : ''}>${n(price)}</b><small>${amountLabel} <i>${n(amount)}</i></small></span>`;
+      <small>${tradeArrow(cls === 'mkbuy' ? 'in' : 'out')}${label}</small><b${best ? ` title="${bestTitle}"` : ''}>${n(price)}</b><small>${amountLabel} <i>${n(amount)}</i></small></span>`;
   const card = x => `<button type="button" class="scard mkcard${x.canDock === false ? ' mkno' : ''}" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}"${x.placeId != null ? ` data-here-orb="${x.placeId}"` : ''} aria-label="Go to ${esc(x.name)}">
     <span class="sctop"><b>${esc(x.name)}</b>${x.distance != null ? `<em class="mkdist" title="Route from the ship, as the game's trade panel">${fmt.big(x.distance)}</em>` : ''}${goIcon}</span>
     <small>${x.empire ? `<span>${esc(x.empire)}</span>` : ''}${x.system ? (x.empire ? ' · ' : '') + galSysLink(x.system) : ''}${x.danger ? ' · <span class="mk-warn">dangerous</span>' : ''}</small>
