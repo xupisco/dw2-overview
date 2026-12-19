@@ -239,3 +239,16 @@ Levantado em 2026-12-18 com a sonda `/api/probe/design?name=<projeto>` ou `?ship
 | Bônus completos | Os do casco mais os do império que valem para o projeto: o porto mostra Pesquisa e construção de naves, o Destroyer mostra Força de Abordagem e economia de naves militares. A regra do jogo não é legível (a tela desenha com `UserInterfaceHelper.DrawShipSummary(..., bonuses, ...)` e a lista vem pronta). O mod usa `Bonus.ShipRelatedTypes` (lista estática do jogo) e guarda só o que o projeto tem: Pesquisa com laboratório, Abordagem com cápsula, Mineração com extrator, Construção de Naves com estaleiro, manutenção militar só em militar não base, velocidade só em quem anda. Dá a lista da tela nos dois projetos; Defesa contra Abordagem e Renda com Comércio ficam de fora (a tela não mostrou) | aproximado (`src/DesignView.cs`) |
 | O que a tela desenha | Sonda `/api/probe/designscreen` (prefixo em `UserInterfaceHelper.DrawShipSummary`, a sobrecarga que recebe o `Design`): o designer desenha uma cópia de trabalho (id 2147483647) cujo resumo é **igual** ao do modal (clone + ReDefine com casco + império), campo a campo; armas e energia máx. (19,6) iguais. A lista de bônus que a tela recebe é a do modal mais Renda com Comércio (o porto tem Centro de Comércio). O Bônus Comercial da tela é `TradeBonuses` × (1 + Renda com Comércio): 0,334 × 1,113 = 37% | confirmado (SSP-17 v2, 2026-12-18) |
 | Combustível | `CalculateMaximumFuelRange()` sem parâmetros deu 629.524.900 no Battleaxe; a tela de nave mostrou "Fuel Range 191M" noutro projeto. Unidade e conta não conferidas | a investigar |
+
+## Comércio de recursos (Lone Pirate, Shadow Rising)
+
+Levantado em 2026-12-19 por descompilação e pela sonda `/api/probe/trade`, conferido contra o painel "Contratos, Comércio, Ameaças" e a janela "Negociar Recursos" (prints do Leandro: Calandes 1 e Belarion).
+
+| O quê | Como | Estado |
+|---|---|---|
+| Só no Lone Pirate | `Empire.IsLonePirate`; o Overview mostra os mercados só quando é verdadeiro | confirmado |
+| Pontos de comércio | `Empire.ResolveResourceTradingPoints(resourceId, filtro 0, ordem 0, false, nave)` dá a lista do painel na mesma ordem (Calandes 1, Belarion, Pyrrho, Ita 1...); com `-1` (todos os recursos) 21 pontos, com um recurso só os que o negociam (15 no Chá Doakan). São `Orb` (colônias) e `Ship` (estações de mineração de outros impérios) | confirmado |
+| Preços | `StellarObject.GetFactionResourcePrice(id, isBuyPrice)` do ponto de vista do mercado: `false` = coluna COMP. (o que pagamos), `true` = coluna VEND. (o que ele nos paga). Calandes 1, Chá Doakan: 6,00 e 3,60; Belarion 10/10; Cuprica 9,00/8,99 | confirmado |
+| Carga | `GetResourceAmountAvailable(id)` = coluna Carga do mercado (Calandes 1, Chá Doakan 2313; Belarion, Cuprica 0,15) | confirmado |
+| Limite | `CalculateAmountWillBuy(empire, id, preço)` = coluna Limite (Calandes 1 0, Belarion 200, Cuprica 199, Pyrrho 266); o preço passado não mudou o resultado | confirmado |
+| Distância | A do painel ("93M", "193M" em Etaknan) não é em linha reta (Etaknan dá 130M em linha reta); provavelmente o tempo de viagem (`ResourceTradingPointTimeCost` no painel). Não mostrada | a investigar |

@@ -6156,11 +6156,31 @@ async function openResourceModal(id) {
   const st = resStatus(r);
   $('resModal').classList.remove('colony');
   $('resModalMeta').innerHTML = `<span class="rico" data-cat="${r.category}">${esc(resAbbr(r.name))}</span> ${esc(human(r.category))}${st !== 'adequate' ? ` · <span style="color:${STATUS_COLOR[st]}">${st}</span>` : ''} ${refOpenLink(r)}`;
-  $('resModalBody').innerHTML = `<h3>${esc(r.name)}</h3><div class="rmnext">${resNext(r)}</div>${resNums(r, 'rdnums rmnums')}<div class="rmcrow"><h4 class="rmchead" hidden>Over the game</h4><span class="seg rmseg" hidden></span>${trendButton(id)}</div><div class="tchart rmchart" id="rmChart"></div>${resExpand(r, false)}`;
+  $('resModalBody').innerHTML = `<h3>${esc(r.name)}</h3><div class="rmnext">${resNext(r)}</div>${resNums(r, 'rdnums rmnums')}<div class="rmcrow"><h4 class="rmchead" hidden>Over the game</h4><span class="seg rmseg" hidden></span>${trendButton(id)}</div><div class="tchart rmchart" id="rmChart"></div>${resExpand(r, false)}<div id="rmMarkets"></div>`;
   $('resModal').hidden = false;
   rmOpen = { id, r };
+  loadMarkets(id, r);
   await loadHistory();
   drawResourceChart();
+}
+/**
+ * The Lone Pirate's markets for the resource (Shadow Rising), as one more group of the details: the trading points the
+ * game's "Contracts, Trade, Threats" panel lists, in its order (nearest first), each with its trade window's numbers.
+ * Other empires have no such trading: /api/markets says trading = false and nothing is shown.
+ */
+async function loadMarkets(id, r) {
+  let d;
+  try { d = await getJson('/api/markets?resource=' + id); } catch (e) { return; }
+  const box = $('rmMarkets');
+  if (!box || rmOpen?.id !== id || !d?.trading || !(d.points || []).length) return;
+  const n = v => v == null ? '–' : fmt.num(v);
+  const card = x => `<button type="button" class="scard" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}" aria-label="Go to ${esc(x.name)}">
+    <span class="sctop"><b>${esc(x.name)}</b>${goIcon}</span>
+    <small>${x.empire ? `<span>${esc(x.empire)}</span>` : ''}${x.system ? (x.empire ? ' · ' : '') + galSysLink(x.system) : ''}</small>
+    <small class="mkprices"><span title="What we pay here">Buy <b>${n(x.buy)}</b></span> · <span title="What it pays us">Sell <b>${n(x.sell)}</b></span></small>
+    <small class="mkstock"><span title="How much it has to sell">Cargo <b>${n(x.available)}</b></span> · <span title="How much it buys">Limit <b>${n(x.limit)}</b></span></small></button>`;
+  const carried = d.ship?.carried ? `<div class="none">${esc(d.ship.name)} carries ${fmt.num(d.ship.carried)}.</div>` : '';
+  box.innerHTML = `<div class="rexp">${rexpSec('markets', 'Markets', d.points.length, `${carried}<div class="scards">${d.points.map(card).join('')}</div>`)}</div>`;
 }
 /** The details' chart: this resource over the whole game, in the measure picked there (the Trends measures, one series). */
 let rmOpen = null, rmMeasure = 'stock';

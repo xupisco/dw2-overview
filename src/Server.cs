@@ -214,6 +214,14 @@ internal static class Server
                 case "/api/probe/designscreen":
                     Send(response, 200, contentTypes[".json"], DesignProbe.ScreenJson());
                     return;
+                case "/api/markets":
+                {
+                    // ?resource=<resource id>: the Lone Pirate's markets for it (the resource modal)
+                    Snapshot.Touch();
+                    int rid = int.TryParse(request.QueryString["resource"], out int rr) ? rr : -1;
+                    Send(response, 200, contentTypes[".json"], Markets.Json(rid));
+                    return;
+                }
                 case "/api/probe/trade":
                     Send(response, 200, contentTypes[".json"], TradeProbe.Json(request.QueryString["resource"], request.QueryString["filter"], request.QueryString["sort"]));
                     return;

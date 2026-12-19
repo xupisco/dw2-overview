@@ -1973,9 +1973,21 @@ window.OV_PT = {
   "Energy used at each speed; dashed: the static use": "Energia usada em cada velocidade; tracejado: o consumo base",
   "This design is no longer in the game.": "Este projeto não existe mais no jogo.",
   "This needs the newer mod in the game.": "Isto precisa da versão nova do mod no jogo.",
-  "Design: its numbers, as the game's design screen": "Projeto: os números, como na tela de projeto do jogo"
+  "Design: its numbers, as the game's design screen": "Projeto: os números, como na tela de projeto do jogo",
+  "Markets": "Mercados",
+  "Buy": "Compra",
+  "Sell": "Venda",
+  "Limit": "Limite",
+  "What we pay here": "O que pagamos aqui",
+  "What it pays us": "O que nos paga",
+  "How much it has to sell": "Quanto tem para vender",
+  "How much it buys": "Quanto compra"
  },
  "patterns": [
+  [
+   "(.+) carries ([\\d.,]+)\\.",
+   "$1 leva $2."
+  ],
   [
    "Design (.+): its numbers, as the game's design screen",
    "Projeto $1: os números, como na tela de projeto do jogo"
