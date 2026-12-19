@@ -1415,10 +1415,10 @@
   .ctpay small { color: var(--mut); font-size: 12px; }
   /* Plain section titles here (no rule, no accent): the details have many sections. */
   .ctdetail .chsec h4 { display: flex; align-items: baseline; gap: 8px; border-bottom: 0; padding-bottom: 0; color: var(--tx); text-transform: none; letter-spacing: 0; font: 600 15px Barlow, system-ui, sans-serif; }
-  /* Cards a step lighter than the details' ground (as a hovered character row), the market sides back on the modal's. */
-  .ctdetail .scard { background: var(--hover); }
-  .ctdetail .scard:hover { background: color-mix(in srgb, var(--hover) 94%, var(--tx)); }
-  .ctdetail .ctplaces .scard.ctnolink:hover { background: var(--hover); }
+  /* Cards on the panel grey, the hover grey under the mouse (as a character row). */
+  .ctdetail .scard { background: var(--panel); }
+  .ctdetail .scard:hover { background: var(--hover); }
+  .ctdetail .ctplaces .scard.ctnolink:hover { background: var(--panel); }
   .ctdetail .chsec h4 em { font-style: normal; color: var(--mut); font-weight: 500; letter-spacing: 0; text-transform: none; font-family: Barlow, system-ui, sans-serif; font-size: 12px; }
   .ctplaces { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   .ctplaces .scard .ctrole { display: flex; align-items: center; gap: 5px; }
@@ -1431,7 +1431,7 @@
   .ctlist .good { color: var(--ok); } .ctlist .bad { color: var(--bad); }
   .ctdue { color: var(--warn); }
   /* The details sit on a lighter ground than the modal: the market sides a step darker than their card. */
-  .ctdetail .mkside { background: var(--panel); }
+  .ctdetail .mkside { background: color-mix(in srgb, var(--bg) 55%, var(--panel)); }
   .ctdetail .ctline { color: var(--mut); font-size: 13px; margin: 4px 0 0; }
   .ctdetail .ctline::first-letter { text-transform: uppercase; }
   .ctwarn { margin: 8px 0 0; padding: 6px 10px; font-size: 13px; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); box-shadow: inset 3px 0 0 var(--warn); }
