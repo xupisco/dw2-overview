@@ -1413,7 +1413,12 @@
   .chhead > .ctpay { text-align: right; flex: none; }
   .ctpay b { display: block; font: 600 24px var(--cond); color: var(--ok); font-variant-numeric: tabular-nums; }
   .ctpay small { color: var(--mut); font-size: 12px; }
-  .ctdetail .chsec h4 { display: flex; align-items: baseline; gap: 8px; }
+  /* Plain section titles here (no rule, no accent): the details have many sections. */
+  .ctdetail .chsec h4 { display: flex; align-items: baseline; gap: 8px; border-bottom: 0; padding-bottom: 0; color: var(--tx); text-transform: none; letter-spacing: 0; font: 600 15px Barlow, system-ui, sans-serif; }
+  /* Cards a step lighter than the details' ground (as a hovered character row), the market sides back on the modal's. */
+  .ctdetail .scard { background: var(--hover); }
+  .ctdetail .scard:hover { background: color-mix(in srgb, var(--hover) 94%, var(--tx)); }
+  .ctdetail .ctplaces .scard.ctnolink:hover { background: var(--hover); }
   .ctdetail .chsec h4 em { font-style: normal; color: var(--mut); font-weight: 500; letter-spacing: 0; text-transform: none; font-family: Barlow, system-ui, sans-serif; font-size: 12px; }
   .ctplaces { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   .ctplaces .scard .ctrole { display: flex; align-items: center; gap: 5px; }
@@ -1426,8 +1431,9 @@
   .ctlist .good { color: var(--ok); } .ctlist .bad { color: var(--bad); }
   .ctdue { color: var(--warn); }
   /* The details sit on a lighter ground than the modal: the market sides a step darker than their card. */
-  .ctdetail .mkside { background: color-mix(in srgb, var(--bg) 55%, var(--panel)); }
+  .ctdetail .mkside { background: var(--panel); }
   .ctdetail .ctline { color: var(--mut); font-size: 13px; margin: 4px 0 0; }
+  .ctdetail .ctline::first-letter { text-transform: uppercase; }
   .ctwarn { margin: 8px 0 0; padding: 6px 10px; font-size: 13px; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); box-shadow: inset 3px 0 0 var(--warn); }
   .whead { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 13px; color: var(--mut); }
   .whead b { color: var(--tx); } .whead em { font-style: normal; }
@@ -11324,6 +11330,12 @@ function ctPlaceCard(l, role, dist, note) {
     <small class="ctrole">${ctPlaceIcon(l)}<span>${role}</span>${note ? ` · <span class="mk-warn">${note}</span>` : ''}</small>`;
   return link ? `<button type="button" class="scard" data-stgo="${esc(l.kind)}" data-id="${l.id}" aria-label="Go to ${esc(l.name)}">${inner}</button>` : `<div class="scard ctnolink">${inner}</div>`;
 }
+/** The game's detail line without the title it repeats ("Destroy X, last seen at Y" under "Destroy X" → "last seen at Y"). */
+function ctLine(c) {
+  let s = (c.detail || '').trim();
+  if (c.text && s.startsWith(c.text)) s = s.slice(c.text.length).replace(/^[\s,;:.\-–]+/, '');
+  return s && s !== c.text ? s : '';
+}
 function ctDetailHtml(c) {
   const [ic] = ctKind(c);
   const sameAsFrom = c.target && c.from && c.target.kind === c.from.kind && c.target.id === c.from.id;
@@ -11339,7 +11351,7 @@ function ctDetailHtml(c) {
       ${mk?.trading && (mk.points || []).length ? `<h4 class="ctmkh">Markets <em>${mk.points.length}</em></h4>${marketsBody(mk)}` : ''}</section>`;
   }
   const reward = ctList(c.reward), penalty = ctList(c.penalty);
-  return `<div class="chhead"><div><small>${icon(ic, 14)}<span>${esc(c.title || '')}</span></small><h3>${esc(c.text || '?')}</h3>${c.detail && c.detail !== c.text ? `<div class="ctline">${esc(c.detail)}</div>` : ''}${due ? `<div class="chstatus">${due}${c.bids ? ` · <span>${c.lastBid ? `Last bid ${ctCredits(c.lastBid)}` : 'Open to bids'}</span>` : ''}</div>` : ''}${c.warning ? `<div class="ctwarn">${esc(c.warning)}</div>` : ''}</div>
+  return `<div class="chhead"><div><small>${icon(ic, 14)}<span>${esc(c.title || '')}</span></small><h3>${esc(c.text || '?')}</h3>${ctLine(c) ? `<div class="ctline">${esc(ctLine(c))}</div>` : ''}${due ? `<div class="chstatus">${due}${c.bids ? ` · <span>${c.lastBid ? `Last bid ${ctCredits(c.lastBid)}` : 'Open to bids'}</span>` : ''}</div>` : ''}${c.warning ? `<div class="ctwarn">${esc(c.warning)}</div>` : ''}</div>
       ${c.money ? `<div class="ctpay"><b>${Math.round(c.money).toLocaleString('en-US')}</b><small>credits</small></div>` : ''}</div>
     ${places.length ? `<section class="chsec"><h4>Where</h4><div class="scards ctplaces">${places.join('')}</div></section>` : ''}
     ${goods}
