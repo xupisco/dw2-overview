@@ -1400,7 +1400,8 @@
   /* A row: the type's icon, the game's line, the credits; under it who offers it and the deadline. */
   .diprow.ctrow { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 2px 8px; }
   .ctrow .ctico { grid-row: span 2; align-self: center; color: var(--c); display: flex; }
-  .ctrow b.n { font: 500 14px Barlow, system-ui, sans-serif; letter-spacing: 0; }
+  .ctrow b.n { font: 500 14px Barlow, system-ui, sans-serif; letter-spacing: 0; white-space: normal; overflow: visible; text-overflow: clip; }
+  .ctrow .ctwarnmark { color: var(--warn); flex: none; }
   .ctrow .ctm { font-variant-numeric: tabular-nums; color: var(--ok); font-size: 13px; text-align: right; }
   .diprow.ctrow .dsub { padding-left: 0; grid-column: 2 / -1; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
   .ctrow .dsub .ctdue { color: var(--warn); margin-left: auto; }
@@ -1408,7 +1409,7 @@
   .ctdetail { gap: 16px; }
   .ctdetail .chhead small { display: flex; align-items: center; gap: 6px; }
   .ctdetail .chhead h3 { font-size: 24px; }
-  .ctpay { text-align: right; flex: none; }
+  .chhead > .ctpay { text-align: right; flex: none; }
   .ctpay b { display: block; font: 600 24px var(--cond); color: var(--ok); font-variant-numeric: tabular-nums; }
   .ctpay small { color: var(--mut); font-size: 12px; }
   .ctdetail .chsec h4 { display: flex; align-items: baseline; gap: 8px; }
@@ -1422,6 +1423,10 @@
   .ctlist { margin: 0; padding-left: 16px; font-size: 13px; color: var(--mut); display: flex; flex-direction: column; gap: 3px; }
   .ctlist .good { color: var(--ok); } .ctlist .bad { color: var(--bad); }
   .ctdue { color: var(--warn); }
+  /* The details sit on a lighter ground than the modal: the market sides a step darker than their card. */
+  .ctdetail .mkside { background: color-mix(in srgb, var(--bg) 55%, var(--panel)); }
+  .ctdetail .ctline { color: var(--mut); font-size: 13px; margin: 4px 0 0; }
+  .ctwarn { margin: 8px 0 0; padding: 6px 10px; font-size: 13px; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); box-shadow: inset 3px 0 0 var(--warn); }
   .whead { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 13px; color: var(--mut); }
   .whead b { color: var(--tx); } .whead em { font-style: normal; }
   .wlive { display: inline-flex; gap: 6px; align-items: center; }
@@ -2700,7 +2705,7 @@
 <div id="tab-wars" hidden><div id="dipWars"></div></div>
 <div id="tab-contracts" hidden>
   <div id="ctBar" class="ctbar"></div>
-  <div class="dipmain ctmain"><div id="ctList" class="diplist"></div><div class="dipside"><article id="ctDetail" class="dipdetail ctdetail"></article></div></div>
+  <div class="dipmain ctmain"><div id="ctList" class="diplist"></div><div class="dipside"><article id="ctDetail" class="dipdetail chdetail ctdetail"></article></div></div>
 </div>
 <div id="tab-diplomacy" hidden>
   <div id="dipMain" class="dipmain"><div id="dipList" class="diplist"></div><div class="dipside"><article id="dipDetail" class="dipdetail"></article><div id="dipVersus" class="dipvs" hidden></div></div></div>
@@ -11308,7 +11313,7 @@ function ctRowHtml(c, on) {
   const due = c.expiry ? `<span class="ctdue">Expires ${esc(c.expiry)}</span>` : '';
   return `<div class="diprow ctrow${on ? ' on' : ''}" data-ct="${c.id}" style="--c:${col}">
     <span class="ctico" title="${esc(c.title || '')}">${icon(ic, 16)}</span><b class="n" title="${esc(c.text || '')}">${esc(c.text || c.title || '?')}</b><span class="ctm">${ctCredits(c.money)}</span>
-    <span class="dsub">${c.from?.name ? `<span>${esc(c.from.name)}</span>` : ''}${due}</span></div>`;
+    <span class="dsub">${c.from?.name ? `<span>${esc(c.from.name)}</span>` : ''}${c.warning ? `<span class="ctwarnmark" title="${esc(c.warning)}">⚠</span>` : ''}${due}</span></div>`;
 }
 /** A place card of the details: who offers it, the target; a link when there is one to follow. */
 function ctPlaceCard(l, role, dist, note) {
@@ -11332,7 +11337,7 @@ function ctDetailHtml(c) {
       ${mk?.trading && (mk.points || []).length ? `<h4>Markets <em>${mk.points.length}</em></h4>${marketsBody(mk)}` : ''}</section>`;
   }
   const reward = ctList(c.reward), penalty = ctList(c.penalty);
-  return `<div class="chhead"><div><small>${icon(ic, 14)}<span>${esc(c.title || '')}</span></small><h3>${esc(c.text || '?')}</h3>${due ? `<div class="chstatus">${due}</div>` : ''}</div>
+  return `<div class="chhead"><div><small>${icon(ic, 14)}<span>${esc(c.title || '')}</span></small><h3>${esc(c.text || '?')}</h3>${c.detail && c.detail !== c.text ? `<div class="ctline">${esc(c.detail)}</div>` : ''}${due ? `<div class="chstatus">${due}${c.bids ? ` · <span>${c.lastBid ? `Last bid ${ctCredits(c.lastBid)}` : 'Open to bids'}</span>` : ''}</div>` : ''}${c.warning ? `<div class="ctwarn">${esc(c.warning)}</div>` : ''}</div>
       ${c.money ? `<div class="ctpay"><b>${Math.round(c.money).toLocaleString('en-US')}</b><small>credits</small></div>` : ''}</div>
     ${places.length ? `<section class="chsec"><h4>Where</h4><div class="scards ctplaces">${places.join('')}</div></section>` : ''}
     ${goods}

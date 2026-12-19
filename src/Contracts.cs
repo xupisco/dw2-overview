@@ -103,6 +103,12 @@ internal static class Contracts
                 target is Orb o ? o.OrbId : target is Ship s ? s.ShipId : target is Creature c ? c.CreatureId : -1,
                 Safe(() => q.ResolveTargetName(galaxy)) ?? Safe(() => target.GetName())),
             targetKnown,
+            // The game's detail line ("Destroy Ardilus, last seen at Pulmanar 6") and its warning ("We have no military
+            // ships or fleets strong enough to attack this target")
+            detail = Safe(() => q.Description),
+            warning = Safe(() => q.ResolveTaskWarningText(galaxy, empire)) is { Length: > 0 } w ? w : null,
+            bids = Safe(() => q.CanBidOnContract()) ? true : (bool?)null,
+            lastBid = Safe(() => q.LastBidAmount) > 0 ? Num(Safe(() => q.LastBidAmount)) : null,
             // Offered by us (the game's "Your offers" filter)
             ours = Safe(() => q.OfferEmpireId) == empire.EmpireId ? true : (bool?)null,
             distance = from == null || target == null || !targetKnown ? null : Num(Safe(() => PathFindingSystem.CalculateSystemPathTime(galaxy, empire, false, from.Ship, target, from.JumpRange))),

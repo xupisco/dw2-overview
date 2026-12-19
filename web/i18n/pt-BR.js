@@ -1980,6 +1980,7 @@ window.OV_PT = {
   "Limit": "Limite",
   "Route from the ship, as the game's trade panel": "Rota a partir da nave, como no painel de comércio do jogo",
   "Cannot dock": "Não pode atracar",
+  "Open to bids": "Aceita lances",
   "Deliver resources": "Entregar recursos",
   "Destroy target": "Destruir alvo",
   "Capture target": "Capturar alvo",
@@ -2024,6 +2025,10 @@ window.OV_PT = {
   "What it pays us, and how much it buys": "O que nos paga, e quanto compra"
  },
  "patterns": [
+  [
+   "Last bid ([\\d,.]+) credits",
+   "Último lance $1 créditos"
+  ],
   [
    "Show the (\\d+) with an unknown target",
    "Mostrar os $1 com alvo desconhecido"
