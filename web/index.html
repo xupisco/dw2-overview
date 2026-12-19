@@ -6858,7 +6858,10 @@ function paletteResults() {
   $('pscope').hidden = !scope;
   $('pscope').textContent = scope ? `${scope.value} ›` : '';
   const selRow = palette.rows[palette.sel];
-  const placeOn = selRow?.item?.type === 'orb' || selRow?.group?.by === 'system' ? ' · Shift+Enter open in Galaxy' : '';
+  // Shift+Enter: a place in the Galaxy tab; a ship, base or fleet in its glimpse (another empire's ship: its place).
+  const selType = selRow?.item?.type;
+  const placeOn = selType === 'orb' || selRow?.group?.by === 'system' ? ' · Shift+Enter open in Galaxy'
+    : selType === 'ship' || selType === 'fleet' ? ' · Shift+Enter open here' : '';
   $('pfoot').textContent = scope
     ? `↑↓ choose · Enter go${placeOn} · Backspace (empty search) leave group · Esc close`
     : `↑↓ choose · Enter go${placeOn} · Tab or Enter on a group lists it · > for commands · Esc close`;

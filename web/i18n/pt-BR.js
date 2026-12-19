@@ -749,6 +749,8 @@ window.OV_PT = {
   "↑↓ choose · Enter go · Shift+Enter open in Galaxy · Backspace (empty search) leave group · Esc close": "↑↓ escolher · Enter ir · Shift+Enter abrir na Galáxia · Backspace (busca vazia) sair do grupo · Esc fechar",
   "↑↓ choose · Enter go · Tab or Enter on a group lists it · > for commands · Esc close": "↑↓ escolher · Enter ir · Tab ou Enter num grupo lista o grupo · > para comandos · Esc fechar",
   "↑↓ choose · Enter go · Shift+Enter open in Galaxy · Tab or Enter on a group lists it · > for commands · Esc close": "↑↓ escolher · Enter ir · Shift+Enter abrir na Galáxia · Tab ou Enter num grupo lista o grupo · > para comandos · Esc fechar",
+  "↑↓ choose · Enter go · Shift+Enter open here · Backspace (empty search) leave group · Esc close": "↑↓ escolher · Enter ir · Shift+Enter abrir aqui · Backspace (busca vazia) sair do grupo · Esc fechar",
+  "↑↓ choose · Enter go · Shift+Enter open here · Tab or Enter on a group lists it · > for commands · Esc close": "↑↓ escolher · Enter ir · Shift+Enter abrir aqui · Tab ou Enter num grupo lista o grupo · > para comandos · Esc fechar",
   "adequate": "adequado",
   "Place": "Local",
   "No resources known here (not explored, or none).": "Nenhum recurso conhecido aqui (não explorado, ou nenhum).",
