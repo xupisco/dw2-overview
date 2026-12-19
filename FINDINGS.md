@@ -255,3 +255,17 @@ Levantado em 2026-12-19 por descompilação e pela sonda `/api/probe/trade`, con
 | Atracar | `StellarObject.CheckCanDockAtTarget(galaxy, empire, ponto, false, true, out motivo)`: falso em Eklasoloa, Nispes 5 e Laramos 1, com o motivo já no idioma do jogo ("Temos relações hostis com o alvo") | confirmado |
 | Perigo | `empire.DangerousSystems` (sistema do ponto) ou `DangerousLocations` (LocationId); nenhum ponto perigoso no save, então sem conferência | a investigar |
 | Valores andam com o tempo | Carga, preços e limite mudam com o tempo de jogo (Kasotti em Dubat: carga +5,6/s, preço caindo até um piso de 4,50/2,70, limite indo a 0). Com o jogo pausado, a janela do jogo e o /api/markets batem; a página relê a cada 4 s com o modal aberto | confirmado |
+
+## Contratos (Quest)
+
+Levantado em 2026-12-19 pela sonda `/api/probe/contracts`, conferido contra o painel "Contratos, Comércio, Ameaças" (abas Disponíveis e Aceitos). Existem também fora do Lone Pirate.
+
+| O quê | Como | Estado |
+|---|---|---|
+| Aceitos | `Empire.Quests` (1: "Entregar 130 Kasotti para Dubat", 1170 créditos, expira 2759.02.09), igual à aba Aceitos | confirmado |
+| Todos | `Galaxy.Quests` (163), inclusive os aceitos por outros impérios (`AssignedEmpireId` ≥ 0) | confirmado |
+| Disponíveis | O resumo do painel diz 136, a lista padrão mostra 26. A lista começa por Ardilus (id 1), Vordikar (24), Gravillex Supergigante (28) e Anã Branca (36): todos sem dono, com quem oferece conhecido (`QuestList.GetOffererKnown`) e alvo conhecido (`ConsiderTargetKnown`). Os roubos de artefato 15, 16 e 18 (quem oferece conhecido, alvo não) ficam de fora. Contagens por regra na sonda, a conferir | a investigar |
+| Textos | `Quest.ResolveQuestContractDescription(galaxy, empire, q, ...)` = a linha do painel ("Entregar 130 Kasotti para Dubat por 1170 créditos") e devolve o título ("Entregar Recursos"); `ResolveRewardDescription` e `ResolvePenaltyDescription` = Recompensas e Penalidade por falha, com marcação [ULI], [GOOD], [BAD] | confirmado |
+| Datas | `ExpiryDate` = "Expira em" depois de aceito (0 antes); `ExpiryYears` 5 = o prazo | confirmado |
+| Lugar e alvo | `OfferIndependentColonyOrbId` = a linha de baixo do painel (Calandes 1, Pyrrho); `ResolveStellarObject` = o alvo (Orb, Ship, criatura); entregas: `ResolveTradingContractResource(galaxy, RelatedItem)` dá recurso e quantidade | confirmado |
+| Entrega no mercado | O Limite de Kasotti em Dubat (130) na janela de comércio era o contrato aceito de 130 | a investigar |

@@ -94,6 +94,7 @@ internal static class ContractProbe
             }
             var galaxyQuests = Copy(Safe(() => galaxy.Quests));
             var empireQuests = Copy(Safe(() => empire.Quests));
+            var knownOfferer = Copy(Safe(() => galaxy.Quests?.GetOffererKnown(galaxy, empire))).Select(q => q.QuestId).ToHashSet();
             return new
             {
                 loaded = true,
@@ -105,6 +106,19 @@ internal static class ContractProbe
                 empireCount = empireQuests.Count,
                 offererKnown = Copy(Safe(() => galaxy.Quests?.GetOffererKnown(galaxy, empire))).Select(q => q.QuestId).ToList(),
                 targetKnown = Copy(Safe(() => galaxy.Quests?.GetTargetKnown(galaxy, empire))).Select(q => q.QuestId).ToList(),
+                // The game's panel (2026-12-19): "Contratos Disponíveis 136" in its summary, 26 in its default list (the
+                // offerer known, the target known?). Counts per candidate rule, then every contract in short.
+                unassigned = galaxyQuests.Count(q => q.AssignedEmpireId < 0),
+                unassignedOffererKnown = galaxyQuests.Count(q => q.AssignedEmpireId < 0 && knownOfferer.Contains(q.QuestId)),
+                unassignedBothKnown = galaxyQuests.Count(q => q.AssignedEmpireId < 0 && knownOfferer.Contains(q.QuestId) && Safe(() => q.ConsiderTargetKnown(galaxy, empire))),
+                all = galaxyQuests.Select(q => new
+                {
+                    id = q.QuestId,
+                    text = Safe(() => Quest.ResolveQuestContractDescription(galaxy, empire, q, false, true, out _, 0, 0f)),
+                    from = Safe(() => galaxy.Orbs.GetById(q.OfferIndependentColonyOrbId)?.Name) ?? Safe(() => galaxy.Empires.GetById(q.OfferEmpireId)?.Name),
+                    assigned = (int)Safe(() => q.AssignedEmpireId),
+                    targetKnown = Safe(() => q.ConsiderTargetKnown(galaxy, empire)),
+                }).ToList(),
                 galaxy = galaxyQuests.Take(40).Select(Row).ToList(),
                 empire = empireQuests.Take(40).Select(Row).ToList(),
             };
