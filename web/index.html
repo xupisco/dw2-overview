@@ -731,8 +731,11 @@
   .mkcards, #resModalBody .scards.mkcards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .mkcard { padding: 10px 12px; gap: 4px; }
   .mkcard .mkdist { font-style: normal; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; flex: none; }
-  .mkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
-  .mkside { display: flex; flex-direction: column; gap: 1px; padding-left: 9px; box-shadow: inset 2px 0 0 var(--line-2); min-width: 0; }
+  .mkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .mkside { display: flex; flex-direction: column; gap: 1px; padding: 6px 9px 7px; box-shadow: inset 2px 0 0 var(--line-2); min-width: 0; }
+  /* Each side its own ground: buying (what we pay) and selling (what it pays us). */
+  .mkside.mkbuy { background: color-mix(in srgb, var(--acc) 7%, transparent); }
+  .mkside.mksell { background: color-mix(in srgb, var(--warn) 6%, transparent); }
   .mkside > small:first-child { font: 600 11px var(--cond); text-transform: uppercase; letter-spacing: .1em; }
   .mkside > b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .mkside small i { font-style: normal; color: var(--tx); font-variant-numeric: tabular-nums; }
@@ -741,6 +744,9 @@
   .mkside.off > b, .mkside.off small i { color: var(--mut); }
   .mkside.off > b { opacity: .55; }
   .mkcard.mkno .mkgrid { opacity: .45; }
+  /* A market that will not have us (hostile relations...): the game's reason, as a problem. */
+  .mkcard .mkdock { color: var(--bad); }
+  .mkcard .mk-warn { color: var(--warn); }
   .scard .sctop { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .scard .sctop b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; }
   .scard .go { font-size: 12px; color: var(--acc); opacity: 0; flex: none; }
@@ -6222,16 +6228,16 @@ function drawMarkets() {
   const open = pts.filter(x => x.canDock !== false);
   const low = Math.min(...open.filter(x => x.available > 0).map(x => x.buy));
   const high = Math.max(...open.filter(x => x.limit > 0).map(x => x.sell));
-  const side = (label, price, best, bestTitle, amountLabel, amount, title) => `<span class="mkside${amount > 0 ? '' : ' off'}${best ? ' best' : ''}" title="${title}">
+  const side = (cls, label, price, best, bestTitle, amountLabel, amount, title) => `<span class="mkside ${cls}${amount > 0 ? '' : ' off'}${best ? ' best' : ''}" title="${title}">
       <small>${label}</small><b${best ? ` title="${bestTitle}"` : ''}>${n(price)}</b><small>${amountLabel} <i>${n(amount)}</i></small></span>`;
   const card = x => `<button type="button" class="scard mkcard${x.canDock === false ? ' mkno' : ''}" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}"${x.placeId != null ? ` data-here-orb="${x.placeId}"` : ''} aria-label="Go to ${esc(x.name)}">
     <span class="sctop"><b>${esc(x.name)}</b>${x.distance != null ? `<em class="mkdist" title="Route from the ship, as the game's trade panel">${fmt.big(x.distance)}</em>` : ''}${goIcon}</span>
     <small>${x.empire ? `<span>${esc(x.empire)}</span>` : ''}${x.system ? (x.empire ? ' · ' : '') + galSysLink(x.system) : ''}${x.danger ? ' · <span class="mk-warn">dangerous</span>' : ''}</small>
     <span class="mkgrid">
-      ${side('Buy', x.buy, x.canDock !== false && x.available > 0 && x.buy === low, 'Lowest buy price', 'Cargo', x.available, 'What we pay here, and how much it has to sell')}
-      ${side('Sell', x.sell, x.canDock !== false && x.limit > 0 && x.sell === high, 'Highest sell price', 'Limit', x.limit, 'What it pays us, and how much it buys')}
+      ${side('mkbuy', 'Buy', x.buy, x.canDock !== false && x.available > 0 && x.buy === low, 'Lowest buy price', 'Cargo', x.available, 'What we pay here, and how much it has to sell')}
+      ${side('mksell', 'Sell', x.sell, x.canDock !== false && x.limit > 0 && x.sell === high, 'Highest sell price', 'Limit', x.limit, 'What it pays us, and how much it buys')}
     </span>
-    ${x.canDock === false ? `<small class="mk-warn">${esc(x.dockReason || 'Cannot dock')}</small>` : ''}</button>`;
+    ${x.canDock === false ? `<small class="mkdock">${esc(x.dockReason || 'Cannot dock')}</small>` : ''}</button>`;
   const f = MK_FILTERS[mkFilter] || MK_FILTERS.all, o = MK_ORDERS[mkOrder] || MK_ORDERS.near;
   const shown = pts.filter(f.test);
   if (o.sort) shown.sort(o.sort);
