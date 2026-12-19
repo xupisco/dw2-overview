@@ -214,6 +214,9 @@ internal static class Server
                 case "/api/probe/designscreen":
                     Send(response, 200, contentTypes[".json"], DesignProbe.ScreenJson());
                     return;
+                case "/api/probe/trade":
+                    Send(response, 200, contentTypes[".json"], TradeProbe.Json(request.QueryString["resource"], request.QueryString["filter"], request.QueryString["sort"]));
+                    return;
                 case "/api/probe/exploration":
                     Send(response, 200, contentTypes[".json"], ExplorationProbe.Json(request.QueryString["system"]));
                     return;
