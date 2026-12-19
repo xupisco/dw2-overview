@@ -54,12 +54,15 @@ internal static class Contracts
         var known = Copy(Safe(() => galaxy.Quests?.GetOffererKnown(galaxy, empire))).Select(q => q.QuestId).ToHashSet();
         long now = Safe(() => galaxy.StarDate);
         short us = empire.EmpireId;
+        // The Lone Pirate's ship: distances to targets are its route, as the game's trade panel gives them.
+        var ship = Safe(() => empire.IsLonePirate) ? Copy(Safe(() => empire.Ships)).FirstOrDefault() : null;
+        var from = ship == null ? null : new From(ship, Safe(() => ship.SummaryHyperDriveJumpRange));
         // As /api/quests: the empire's own list, ours, neither completed nor expired (old ones stay in the lists).
         var accepted = Copy(Safe(() => empire.Quests))
             .Where(q => q.AssignedEmpireId == us && q.CompletionDate <= 0 && !(q.ExpiryDate > 0 && q.ExpiryDate < now))
-            .Select(q => Row(galaxy, empire, q, now)).ToList();
+            .Select(q => Row(galaxy, empire, q, now, from)).ToList();
         var available = all.Where(q => Safe(() => q.AssignedEmpireId) < 0 && known.Contains(q.QuestId))
-            .Select(q => Row(galaxy, empire, q, now)).ToList();
+            .Select(q => Row(galaxy, empire, q, now, from)).ToList();
         return new
         {
             loaded = true,
@@ -70,7 +73,9 @@ internal static class Contracts
         };
     }
 
-    private static object Row(Galaxy galaxy, Empire empire, Quest q, long now)
+    private sealed record From(Ship Ship, float JumpRange);
+
+    private static object Row(Galaxy galaxy, Empire empire, Quest q, long now, From from)
     {
         // The target is a link only when the empire knows it: a pirate ship last seen somewhere should not give away
         // where it is now (as /api/quests).
@@ -98,6 +103,9 @@ internal static class Contracts
                 target is Orb o ? o.OrbId : target is Ship s ? s.ShipId : target is Creature c ? c.CreatureId : -1,
                 Safe(() => q.ResolveTargetName(galaxy)) ?? Safe(() => target.GetName())),
             targetKnown,
+            // Offered by us (the game's "Your offers" filter)
+            ours = Safe(() => q.OfferEmpireId) == empire.EmpireId ? true : (bool?)null,
+            distance = from == null || target == null || !targetKnown ? null : Num(Safe(() => PathFindingSystem.CalculateSystemPathTime(galaxy, empire, false, from.Ship, target, from.JumpRange))),
             resource = trade == null ? null : new { id = (int)Safe(() => trade.ResourceId), name = Safe(() => trade.Resource?.Name), amount = Num(Safe(() => trade.Amount)) },
             expiry = expiry > 0 ? Safe(() => TextHelper.ResolveStarDateDescription(expiry)) : null,
             yearsLeft = expiry > 0 ? Math.Round((expiry - now) / (double)Constants.YearDateUnits, 4) : (double?)null,
@@ -112,4 +120,5 @@ internal static class Contracts
     private sealed record Link(string Kind, int Id, string Name);
 
     private static double? Num(float v) => float.IsFinite(v) ? Math.Round(v, 2) : null;
+    private static double? Num(double v) => double.IsFinite(v) ? Math.Round(v, 2) : null;
 }

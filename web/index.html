@@ -1390,21 +1390,38 @@
   #tab-wars[hidden] { display: none; }
   /* Relations > Contracts: the game's contracts, accepted and available, as cards. */
   #tab-contracts[hidden] { display: none; }
-  #ctBox { display: flex; flex-direction: column; gap: 18px; }
+  #tab-contracts { display: flex; flex-direction: column; gap: 10px; }
   .ctbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
   .ctbar .rmseg { margin-left: 0; }
   .ctbar .rmseg button em { font-style: normal; color: var(--mut); margin-left: 5px; }
-  .ctcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
-  .ctcard { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--panel); min-width: 0; }
-  .ctcard .cttop { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-  .ctcard .cttop b { font-weight: 500; margin-right: auto; min-width: 0; }
-  .ctcard .ctmoney { font-style: normal; font-variant-numeric: tabular-nums; color: var(--ok); flex: none; }
-  .ctcard small { color: var(--mut); font-size: 12px; }
-  .ctcard small b { color: var(--tx); font-weight: 500; }
-  .ctcard .ctlist { margin: 2px 0 0; padding-left: 16px; font-size: 12px; color: var(--mut); }
-  .ctcard .ctlist .good { color: var(--ok); } .ctcard .ctlist .bad { color: var(--bad); }
-  .ctcard .ctdue { color: var(--warn); }
-  .ctcard .lchip { align-self: flex-start; }
+  .ctbar select { height: 26px; background: var(--track); border: 0; padding: 0 8px; color: var(--tx); font: inherit; font-size: 12px; max-width: 240px; }
+  .ctbar select.active { outline: 1px solid var(--acc); outline-offset: -1px; color: var(--acc); }
+  .ctmain { grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); }
+  /* A row: the type's icon, the game's line, the credits; under it who offers it and the deadline. */
+  .diprow.ctrow { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 2px 8px; }
+  .ctrow .ctico { grid-row: span 2; align-self: center; color: var(--c); display: flex; }
+  .ctrow b.n { font: 500 14px Barlow, system-ui, sans-serif; letter-spacing: 0; }
+  .ctrow .ctm { font-variant-numeric: tabular-nums; color: var(--ok); font-size: 13px; text-align: right; }
+  .diprow.ctrow .dsub { padding-left: 0; grid-column: 2 / -1; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+  .ctrow .dsub .ctdue { color: var(--warn); margin-left: auto; }
+  /* The details: what it asks, where, the goods and their markets, what it pays and costs. */
+  .ctdetail { gap: 16px; }
+  .ctdetail .chhead small { display: flex; align-items: center; gap: 6px; }
+  .ctdetail .chhead h3 { font-size: 24px; }
+  .ctpay { text-align: right; flex: none; }
+  .ctpay b { display: block; font: 600 24px var(--cond); color: var(--ok); font-variant-numeric: tabular-nums; }
+  .ctpay small { color: var(--mut); font-size: 12px; }
+  .ctdetail .chsec h4 { display: flex; align-items: baseline; gap: 8px; }
+  .ctdetail .chsec h4 em { font-style: normal; color: var(--mut); font-weight: 500; letter-spacing: 0; text-transform: none; font-family: Barlow, system-ui, sans-serif; font-size: 12px; }
+  .ctplaces { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .ctplaces .scard .ctrole { display: flex; align-items: center; gap: 5px; }
+  .ctplaces .scard.ctnolink { cursor: default; } .ctplaces .scard.ctnolink:hover { background: var(--panel); }
+  .ctgoods { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; color: var(--mut); margin-bottom: 8px; }
+  .ctgoods b { color: var(--tx); font-weight: 500; }
+  .ctlists { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; }
+  .ctlist { margin: 0; padding-left: 16px; font-size: 13px; color: var(--mut); display: flex; flex-direction: column; gap: 3px; }
+  .ctlist .good { color: var(--ok); } .ctlist .bad { color: var(--bad); }
+  .ctdue { color: var(--warn); }
   .whead { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 13px; color: var(--mut); }
   .whead b { color: var(--tx); } .whead em { font-style: normal; }
   .wlive { display: inline-flex; gap: 6px; align-items: center; }
@@ -2681,7 +2698,10 @@
 </div>
 <div id="tab-research" hidden><div id="rvTop"></div><div class="rvcols"><div id="rvGroups"></div><div id="rvAvail"></div><aside class="rvsidecol"><div id="rvSide"></div></aside></div></div>
 <div id="tab-wars" hidden><div id="dipWars"></div></div>
-<div id="tab-contracts" hidden><div id="ctBox"></div></div>
+<div id="tab-contracts" hidden>
+  <div id="ctBar" class="ctbar"></div>
+  <div class="dipmain ctmain"><div id="ctList" class="diplist"></div><div class="dipside"><article id="ctDetail" class="dipdetail ctdetail"></article></div></div>
+</div>
 <div id="tab-diplomacy" hidden>
   <div id="dipMain" class="dipmain"><div id="dipList" class="diplist"></div><div class="dipside"><article id="dipDetail" class="dipdetail"></article><div id="dipVersus" class="dipvs" hidden></div></div></div>
   <div id="dipTrends" class="dipview dipchart" hidden></div>
@@ -6242,7 +6262,11 @@ async function loadMarkets(id, r) {
 function drawMarkets() {
   const box = $('rmMarkets');
   if (!box || !mkData || rmOpen?.id !== mkData.id) return;
-  const { d } = mkData, pts = d.points;
+  box.innerHTML = `<div class="rexp">${rexpSec('markets', 'Markets', mkData.d.points.length, marketsBody(mkData.d))}</div>`;
+}
+/** The markets' filters, what the ship carries and the cards (the resource details, a delivery contract's details). */
+function marketsBody(d) {
+  const pts = d.points || [];
   const n = v => v == null ? '–' : fmt.num(v);
   // The lowest price to buy at (where there is cargo) and the highest to sell at (where it buys), among those we can dock at.
   const open = pts.filter(x => x.canDock !== false);
@@ -6263,9 +6287,8 @@ function drawMarkets() {
   if (o.sort) shown.sort(o.sort);
   const seg = (attr, table, cur, count) => `<span class="seg rmseg">${Object.entries(table).map(([k, v]) => `<button type="button" data-${attr}="${k}" class="${k === cur ? 'on' : ''}"${v.title ? ` title="${esc(v.title)}"` : ''}>${v.label}${count ? `<em>${pts.filter(v.test).length}</em>` : ''}</button>`).join('')}</span>`;
   const carried = d.ship?.carried ? `<div class="none">${esc(d.ship.name)} carries ${fmt.num(d.ship.carried)}.</div>` : '';
-  const body = `<div class="mkbar">${seg('mkf', MK_FILTERS, mkFilter, true)}${seg('mko', MK_ORDERS, mkOrder, false)}</div>${carried}
+  return `<div class="mkbar">${seg('mkf', MK_FILTERS, mkFilter, true)}${seg('mko', MK_ORDERS, mkOrder, false)}</div>${carried}
     ${shown.length ? `<div class="scards mkcards">${shown.map(card).join('')}</div>` : '<div class="none">None.</div>'}`;
-  box.innerHTML = `<div class="rexp">${rexpSec('markets', 'Markets', pts.length, body)}</div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest?.('[data-mkf], [data-mko]');
@@ -6274,6 +6297,7 @@ document.addEventListener('click', e => {
   if (b.dataset.mkf) mkFilter = b.dataset.mkf; else mkOrder = b.dataset.mko;
   try { localStorage.setItem('overview.mkFilter', mkFilter); localStorage.setItem('overview.mkOrder', mkOrder); } catch (er) { }
   drawMarkets();
+  if (tab === 'contracts') { ctSig = ''; renderContracts(); }
 }, true);
 /** The details' chart: this resource over the whole game, in the measure picked there (the Trends measures, one series). */
 let rmOpen = null, rmMeasure = 'stock';
@@ -11252,53 +11276,136 @@ function renderWars() {
  * way) and available (no one took them, offered by someone we know); the available ones whose target we do not know
  * are left out, as the game's default list does, unless asked for. A filter by the game's own contract titles.
  */
-let ctData = null, ctSig = '', ctType = '', ctUnknown = false;
-try { ctType = localStorage.getItem('overview.ctType') || ''; ctUnknown = localStorage.getItem('overview.ctUnknown') === '1'; } catch (e) { }
+let ctData = null, ctSig = '', ctType = '', ctFrom = '', ctOrder = 'game', ctUnknown = false, ctSel = null, ctMk = null, ctMkAt = 0;
+try {
+  ctType = localStorage.getItem('overview.ctType') || ''; ctOrder = localStorage.getItem('overview.ctOrder') || 'game';
+  ctUnknown = localStorage.getItem('overview.ctUnknown') === '1';
+} catch (e) { }
+// The game's filters: by kind (its trigger; "ours" for the offers we made) and by who offers it.
+const CT_TYPES = { DeliverResources: 'Deliver resources', Destroy: 'Destroy target', Capture: 'Capture target', Defend: 'Defend target', Acquire: 'Acquire item', ours: 'Your offers' };
+const ctTypeOf = c => c.type || 'Other';
+// And its orders (Default is its own, the contract's id); deadlines: the date once accepted, the years before.
+const CT_ORDERS = {
+  game: { label: 'Default', sort: null },
+  expiry: { label: 'Deadline', title: 'Soonest first', sort: (a, b) => ((a.yearsLeft ?? a.years ?? 1e9) - (b.yearsLeft ?? b.years ?? 1e9)) },
+  money: { label: 'Reward', title: 'Most credits first', sort: (a, b) => (b.money || 0) - (a.money || 0) },
+  target: { label: 'Target', title: 'By the target\'s name', sort: (a, b) => (a.target?.name || '').localeCompare(b.target?.name || '') },
+  distance: { label: 'Distance', title: 'Nearest target first, by route from the ship', sort: (a, b) => (a.distance ?? 1e15) - (b.distance ?? 1e15) },
+};
 /** The game's list markup ("[ULI]Credits: [GOOD]1170[/GOOD][/ULI][ULI]…") as a list, empty items left out. */
 const ctList = s => {
   const items = String(s || '').split('[/ULI]').map(x => x.replace('[ULI]', '').trim()).filter(x => plain(x));
   return items.length ? refMarkup(items.map(x => `[ULI]${x}[/ULI]`).join('\n')).replace('<ul>', '<ul class="ctlist">') : '';
 };
-const ctLink = l => !l?.name ? '' : l.kind && l.kind !== 'empire' && l.id >= 0
-  ? `<a href="#" class="go" data-tt="${esc(l.kind)}" data-tid="${l.id}">${esc(l.name)}</a>` : esc(l.name);
-function ctCard(c, accepted) {
-  const money = c.money ? `<em class="ctmoney">${fmt.num(c.money)} credits</em>` : '';
-  const from = c.from ? `<small>${esc(c.title || '')}${c.title ? ' · ' : ''}From ${ctLink(c.from)}</small>` : (c.title ? `<small>${esc(c.title)}</small>` : '');
-  // The target, when it is not where the offer comes from (a colony wanting resources delivered to itself).
-  const target = c.target?.name && !(c.from && c.target.kind === c.from.kind && c.target.id === c.from.id)
-    ? `<small>Target ${c.targetKnown ? ctLink(c.target) : `<b>${esc(c.target.name)}</b> <span class="mk-warn">not known where</span>`}</small>` : '';
-  const res = c.resource?.name ? resPill(c.resource.name, `<b>${fmt.num(c.resource.amount)}</b>`, { id: c.resource.id }) : '';
-  const due = c.expiry ? `<small class="ctdue">Expires ${esc(c.expiry)}</small>` : c.years ? `<small>${+c.years.toFixed(1)} years to do it once accepted</small>` : '';
-  const ships = (c.ships || []).length ? `<small>By ${c.ships.map(ctLink).join(', ')}</small>` : '';
-  return `<div class="ctcard"><div class="cttop"><b>${esc(c.text || c.title || '?')}</b>${money}</div>${from}${target}${res}${due}${ships}${ctList(c.reward)}${ctList(c.penalty) ? `<small>If it fails</small>${ctList(c.penalty)}` : ''}</div>`;
+// Per kind of contract (the game's trigger): its icon and colour.
+const CT_KIND = { DeliverResources: ['Logistics', 'var(--acc)'], Destroy: ['Attack', 'var(--bad)'], Acquire: ['Raid', 'var(--warn)'] };
+const ctKind = c => CT_KIND[c.type] || [c.type === 'Capture' ? 'Invade' : c.type === 'Defend' ? 'Defend' : 'Other', 'var(--mut)'];
+const ctCredits = v => v == null ? '' : Math.round(v).toLocaleString('en-US') + ' credits';
+// A place's icon: a planet or moon, a ship or base, a creature.
+const ctPlaceIcon = l => icon(l?.kind === 'orb' ? 'System' : l?.kind === 'creature' ? 'Monitoring' : l?.kind === 'ship' ? 'Bases' : 'Treaty', 13);
+function ctRowHtml(c, on) {
+  const [ic, col] = ctKind(c);
+  const due = c.expiry ? `<span class="ctdue">Expires ${esc(c.expiry)}</span>` : '';
+  return `<div class="diprow ctrow${on ? ' on' : ''}" data-ct="${c.id}" style="--c:${col}">
+    <span class="ctico" title="${esc(c.title || '')}">${icon(ic, 16)}</span><b class="n" title="${esc(c.text || '')}">${esc(c.text || c.title || '?')}</b><span class="ctm">${ctCredits(c.money)}</span>
+    <span class="dsub">${c.from?.name ? `<span>${esc(c.from.name)}</span>` : ''}${due}</span></div>`;
+}
+/** A place card of the details: who offers it, the target; a link when there is one to follow. */
+function ctPlaceCard(l, role, dist, note) {
+  const link = l.kind && l.kind !== 'empire' && l.id >= 0;
+  const inner = `<span class="sctop"><b>${esc(l.name || '?')}</b>${dist != null ? `<em class="mkdist" title="Route from the ship, as the game's trade panel">${fmt.big(dist)}</em>` : ''}${link ? goIcon : ''}</span>
+    <small class="ctrole">${ctPlaceIcon(l)}<span>${role}</span>${note ? ` · <span class="mk-warn">${note}</span>` : ''}</small>`;
+  return link ? `<button type="button" class="scard" data-stgo="${esc(l.kind)}" data-id="${l.id}" aria-label="Go to ${esc(l.name)}">${inner}</button>` : `<div class="scard ctnolink">${inner}</div>`;
+}
+function ctDetailHtml(c) {
+  const [ic] = ctKind(c);
+  const sameAsFrom = c.target && c.from && c.target.kind === c.from.kind && c.target.id === c.from.id;
+  const places = [c.from ? ctPlaceCard(c.from, 'Offered by', sameAsFrom ? c.distance : null) : '',
+    c.target?.name && !sameAsFrom ? ctPlaceCard(c.targetKnown ? c.target : { name: c.target.name }, 'Target', c.distance, c.targetKnown ? '' : 'not known where') : ''].filter(Boolean);
+  const due = c.expiry ? `<span class="ctdue">Expires ${esc(c.expiry)}</span>` : c.years ? `<span>${+c.years.toFixed(1)} years to do it once accepted</span>` : '';
+  // A delivery: the goods, what the contract pays for each, and the markets for them (the Lone Pirate's).
+  let goods = '';
+  if (c.resource?.name) {
+    const per = c.money && c.resource.amount ? c.money / c.resource.amount : null;
+    const mk = ctMk?.rid === c.resource.id ? ctMk.d : null;
+    goods = `<section class="chsec"><h4>Goods</h4><div class="ctgoods">${resPill(c.resource.name, `<b>${fmt.num(c.resource.amount)}</b>`, { id: c.resource.id })}${per != null ? `<span>Pays <b>${fmt.num(per)}</b> per unit</span>` : ''}</div>
+      ${mk?.trading && (mk.points || []).length ? `<h4>Markets <em>${mk.points.length}</em></h4>${marketsBody(mk)}` : ''}</section>`;
+  }
+  const reward = ctList(c.reward), penalty = ctList(c.penalty);
+  return `<div class="chhead"><div><small>${icon(ic, 14)}<span>${esc(c.title || '')}</span></small><h3>${esc(c.text || '?')}</h3>${due ? `<div class="chstatus">${due}</div>` : ''}</div>
+      ${c.money ? `<div class="ctpay"><b>${Math.round(c.money).toLocaleString('en-US')}</b><small>credits</small></div>` : ''}</div>
+    ${places.length ? `<section class="chsec"><h4>Where</h4><div class="scards ctplaces">${places.join('')}</div></section>` : ''}
+    ${goods}
+    ${reward || penalty ? `<section class="chsec ctlists">${reward ? `<div><h4>Reward</h4>${reward}</div>` : ''}${penalty ? `<div><h4>If it fails</h4>${penalty}</div>` : ''}</section>` : ''}
+    ${(c.ships || []).length ? `<section class="chsec"><h4>Assigned</h4><div class="scards ctplaces">${c.ships.map(s => ctPlaceCard(s, 'Ship')).join('')}</div></section>` : ''}`;
+}
+/** The selected delivery's markets: read again every few seconds (cargo and prices move with the game's time). */
+async function ctLoadMarkets(c) {
+  const rid = c?.resource?.id;
+  if (rid == null || (ctMk?.rid === rid && Date.now() - ctMkAt < 4000)) return;
+  ctMkAt = Date.now();
+  let d = null;
+  try { d = await getJson('/api/markets?resource=' + rid); } catch (e) { return; }
+  if (tab !== 'contracts' || ctSel !== c.id) return;
+  ctMk = { rid, d };
+  ctSig = '';
+  renderContracts();
 }
 function renderContracts() {
-  const box = $('ctBox');
-  if (!ctData || !ctData.loaded) { box.innerHTML = '<div class="empty">No game loaded.</div>'; ctSig = ''; $('count').innerHTML = $('psub').innerHTML = ''; return; }
-  const sig = JSON.stringify([ctData, ctType, ctUnknown]);
-  if (sig === ctSig) return;
-  ctSig = sig;
+  if (!ctData || !ctData.loaded) { $('ctBar').innerHTML = ''; $('ctList').innerHTML = '<div class="empty">No game loaded.</div>'; $('ctDetail').innerHTML = ''; ctSig = ''; $('count').innerHTML = $('psub').innerHTML = ''; return; }
   const acc = ctData.accepted || [], all = ctData.available || [];
   const unknown = all.filter(c => !c.targetKnown).length;
   const avail = all.filter(c => ctUnknown || c.targetKnown);
-  // The game's own contract titles (Deliver Resources, Destroy Creature...), with how many of each.
-  const types = [...new Set(avail.map(c => c.title).filter(Boolean))].sort();
+  const both = [...acc, ...avail];
+  const ofType = (c, x) => !x || (x === 'ours' ? c.ours : ctTypeOf(c) === x);
+  const types = [...Object.keys(CT_TYPES).filter(x => both.some(c => ofType(c, x))), ...[...new Set(both.map(ctTypeOf))].filter(x => !CT_TYPES[x])];
   if (ctType && !types.includes(ctType)) ctType = '';
-  const shown = avail.filter(c => !ctType || c.title === ctType);
-  const seg = `<span class="seg rmseg"><button type="button" data-cttype="" class="${ctType ? '' : 'on'}">All<em>${avail.length}</em></button>${types.map(x => `<button type="button" data-cttype="${esc(x)}" class="${x === ctType ? 'on' : ''}">${esc(x)}<em>${avail.filter(c => c.title === x).length}</em></button>`).join('')}</span>`;
-  const unk = unknown ? `<button type="button" class="ovlink" data-ctunknown title="The game's list leaves out contracts whose target the empire does not know">${ctUnknown ? 'Hide' : 'Show'} the ${unknown} with an unknown target</button>` : '';
-  box.innerHTML = `<section class="wsec"><h4 class="wlogh">Accepted <em>${acc.length}</em></h4>${acc.length ? `<div class="ctcards">${acc.map(c => ctCard(c, true)).join('')}</div>` : '<div class="empty">No contract accepted.</div>'}</section>
-    <section class="wsec"><h4 class="wlogh">Available <em>${shown.length}</em></h4><div class="ctbar">${seg}${unk}</div>${shown.length ? `<div class="ctcards">${shown.map(c => ctCard(c, false)).join('')}</div>` : '<div class="empty">None.</div>'}</section>`;
-  const head = `<div class="whead"><span title="Every contract no empire took, as the game's panel counts them">${ctData.openInGalaxy ?? '?'} open in the galaxy</span></div>`;
-  if ($('psub').innerHTML !== head) $('psub').innerHTML = head;
-  $('count').innerHTML = '';
+  const froms = [...new Set(both.map(c => c.from?.name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  if (ctFrom && !froms.includes(ctFrom)) ctFrom = '';
+  const o = CT_ORDERS[ctOrder] || CT_ORDERS.game;
+  const pick = list => { const l = list.filter(c => ofType(c, ctType) && (!ctFrom || c.from?.name === ctFrom)); if (o.sort) l.sort(o.sort); return l; };
+  const accShown = pick(acc), availShown = pick(avail);
+  const shown = [...accShown, ...availShown];
+  if (!shown.some(c => c.id === ctSel)) ctSel = shown[0]?.id ?? null;
+  const sel = shown.find(c => c.id === ctSel);
+  const sig = JSON.stringify([ctData, ctType, ctFrom, ctOrder, ctUnknown, ctSel, ctMk?.rid === sel?.resource?.id ? ctMk : null, mkFilter, mkOrder]);
+  if (sig !== ctSig) {
+    ctSig = sig;
+    const n = x => both.filter(c => ofType(c, x)).length;
+    $('ctBar').innerHTML = `<span class="seg rmseg"><button type="button" data-cttype="" class="${ctType ? '' : 'on'}">All<em>${n('')}</em></button>${types.map(x => `<button type="button" data-cttype="${esc(x)}" class="${x === ctType ? 'on' : ''}">${esc(CT_TYPES[x] || human(x))}<em>${n(x)}</em></button>`).join('')}</span>`
+      + `<select id="ctFrom" class="${ctFrom ? 'active' : ''}" title="Who offers it"><option value="">Everyone</option>${froms.map(f => `<option value="${esc(f)}"${f === ctFrom ? ' selected' : ''}>${esc(f)} (${both.filter(c => c.from?.name === f).length})</option>`).join('')}</select>`
+      + `<span class="seg rmseg">${Object.entries(CT_ORDERS).map(([k, v]) => `<button type="button" data-ctorder="${k}" class="${k === ctOrder ? 'on' : ''}"${v.title ? ` title="${esc(v.title)}"` : ''}>${v.label}</button>`).join('')}</span>`
+      + (unknown ? `<button type="button" class="ovlink" data-ctunknown title="The game's list leaves out contracts whose target the empire does not know">${ctUnknown ? 'Hide' : 'Show'} the ${unknown} with an unknown target</button>` : '');
+    const scroll = $('ctList').scrollTop;
+    $('ctList').innerHTML = `<h5 class="rvh5">Accepted · ${accShown.length}</h5>${accShown.length ? accShown.map(c => ctRowHtml(c, c.id === ctSel)).join('') : '<div class="empty">No contract accepted.</div>'}
+      <h5 class="rvh5">Available · ${availShown.length}</h5>${availShown.length ? availShown.map(c => ctRowHtml(c, c.id === ctSel)).join('') : '<div class="empty">None.</div>'}`;
+    $('ctList').scrollTop = scroll;
+    $('ctDetail').innerHTML = sel ? ctDetailHtml(sel) : '';
+    const head = `<div class="whead"><span title="Every contract no empire took, as the game's panel counts them">${ctData.openInGalaxy ?? '?'} open in the galaxy</span></div>`;
+    if ($('psub').innerHTML !== head) $('psub').innerHTML = head;
+    $('count').innerHTML = '';
+  }
+  if (sel) ctLoadMarkets(sel);
 }
-$('ctBox').addEventListener('click', e => {
+$('ctBar').addEventListener('click', e => {
   const ty = e.target.closest('[data-cttype]');
   if (ty) { ctType = ty.dataset.cttype; try { localStorage.setItem('overview.ctType', ctType); } catch (er) { } renderContracts(); return; }
-  if (e.target.closest('[data-ctunknown]')) { ctUnknown = !ctUnknown; try { localStorage.setItem('overview.ctUnknown', ctUnknown ? '1' : ''); } catch (er) { } renderContracts(); return; }
+  const or = e.target.closest('[data-ctorder]');
+  if (or) { ctOrder = or.dataset.ctorder; try { localStorage.setItem('overview.ctOrder', ctOrder); } catch (er) { } renderContracts(); return; }
+  if (e.target.closest('[data-ctunknown]')) { ctUnknown = !ctUnknown; try { localStorage.setItem('overview.ctUnknown', ctUnknown ? '1' : ''); } catch (er) { } renderContracts(); }
+});
+$('ctBar').addEventListener('change', e => { if (e.target.id === 'ctFrom') { ctFrom = e.target.value; renderContracts(); } });
+$('ctList').addEventListener('click', e => {
+  const row = e.target.closest('[data-ct]');
+  if (row) { ctSel = +row.dataset.ct; renderContracts(); }
+});
+$('ctDetail').addEventListener('click', e => {
   const rs = e.target.closest('[data-res]');
   if (rs) { e.preventDefault(); openResourceModal(+rs.dataset.res); return; }
+  const sg = e.target.closest('[data-stgo]');
+  // Another empire's base (a market): opened here at the place it stands by, as the page knows none of its ships.
+  if (sg && sg.dataset.hereOrb && goHere()) { e.preventDefault(); openGalaxy({ orb: +sg.dataset.hereOrb }); return; }
+  if (sg) { e.preventDefault(); goTo(sg.dataset.stgo, +sg.dataset.id); return; }
   const go = e.target.closest('[data-tt]');
   if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); }
 });
