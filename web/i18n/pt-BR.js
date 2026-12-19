@@ -1980,6 +1980,14 @@ window.OV_PT = {
   "Limit": "Limite",
   "Route from the ship, as the game's trade panel": "Rota a partir da nave, como no painel de comércio do jogo",
   "Cannot dock": "Não pode atracar",
+  "Contracts": "Contratos",
+  "Accepted": "Aceitos",
+  "By": "Por",
+  "If it fails": "Se falhar",
+  "not known where": "local desconhecido",
+  "No contract accepted.": "Nenhum contrato aceito.",
+  "Every contract no empire took, as the game's panel counts them": "Todo contrato que nenhum império pegou, como o painel do jogo conta",
+  "The game's list leaves out contracts whose target the empire does not know": "A lista do jogo deixa de fora os contratos cujo alvo o império não conhece",
   "Sell to us": "Vendem para nós",
   "Buy from us": "Compram de nós",
   "Nearest": "Mais perto",
@@ -1994,6 +2002,26 @@ window.OV_PT = {
   "What it pays us, and how much it buys": "O que nos paga, e quanto compra"
  },
  "patterns": [
+  [
+   "Show the (\\d+) with an unknown target",
+   "Mostrar os $1 com alvo desconhecido"
+  ],
+  [
+   "Hide the (\\d+) with an unknown target",
+   "Ocultar os $1 com alvo desconhecido"
+  ],
+  [
+   "([\\d.]+) years to do it once accepted",
+   "$1 anos para cumprir depois de aceito"
+  ],
+  [
+   "([\\d,.]+) credits",
+   "$1 créditos"
+  ],
+  [
+   "(\\d+) open in the galaxy",
+   "$1 em aberto na galáxia"
+  ],
   [
    "(.+) carries ([\\d.,]+)\\.",
    "$1 leva $2."

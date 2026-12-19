@@ -1388,6 +1388,23 @@
   /* Diplomacy > Wars */
   #dipWars { display: flex; flex-direction: column; gap: 12px; }
   #tab-wars[hidden] { display: none; }
+  /* Relations > Contracts: the game's contracts, accepted and available, as cards. */
+  #tab-contracts[hidden] { display: none; }
+  #ctBox { display: flex; flex-direction: column; gap: 18px; }
+  .ctbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .ctbar .rmseg { margin-left: 0; }
+  .ctbar .rmseg button em { font-style: normal; color: var(--mut); margin-left: 5px; }
+  .ctcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+  .ctcard { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--panel); min-width: 0; }
+  .ctcard .cttop { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .ctcard .cttop b { font-weight: 500; margin-right: auto; min-width: 0; }
+  .ctcard .ctmoney { font-style: normal; font-variant-numeric: tabular-nums; color: var(--ok); flex: none; }
+  .ctcard small { color: var(--mut); font-size: 12px; }
+  .ctcard small b { color: var(--tx); font-weight: 500; }
+  .ctcard .ctlist { margin: 2px 0 0; padding-left: 16px; font-size: 12px; color: var(--mut); }
+  .ctcard .ctlist .good { color: var(--ok); } .ctcard .ctlist .bad { color: var(--bad); }
+  .ctcard .ctdue { color: var(--warn); }
+  .ctcard .lchip { align-self: flex-start; }
   .whead { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 13px; color: var(--mut); }
   .whead b { color: var(--tx); } .whead em { font-style: normal; }
   .wlive { display: inline-flex; gap: 6px; align-items: center; }
@@ -2462,6 +2479,7 @@
         <div class="tmenu">
           <button type="button" data-tab="diplomacy">Diplomacy <em></em></button>
           <button type="button" data-tab="wars">Wars <em></em></button>
+          <button type="button" data-tab="contracts">Contracts <em></em></button>
         </div>
       </div>
       <button type="button" data-tab="galaxy">Galaxy <em></em></button>
@@ -2663,6 +2681,7 @@
 </div>
 <div id="tab-research" hidden><div id="rvTop"></div><div class="rvcols"><div id="rvGroups"></div><div id="rvAvail"></div><aside class="rvsidecol"><div id="rvSide"></div></aside></div></div>
 <div id="tab-wars" hidden><div id="dipWars"></div></div>
+<div id="tab-contracts" hidden><div id="ctBox"></div></div>
 <div id="tab-diplomacy" hidden>
   <div id="dipMain" class="dipmain"><div id="dipList" class="diplist"></div><div class="dipside"><article id="dipDetail" class="dipdetail"></article><div id="dipVersus" class="dipvs" hidden></div></div></div>
   <div id="dipTrends" class="dipview dipchart" hidden></div>
@@ -3276,9 +3295,10 @@ function setTab(name, fromHistory) {
   $('tab-construction').hidden = tab !== 'construction';
   if (tab !== 'construction') $('buildCards').hidden = true;
   $('buildRow').hidden = tab !== 'construction';
-  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference', 'galaxy', 'diplomacy', 'wars', 'characters', 'chronicle'].includes(tab) || (tab === 'research' && !rvOld);
+  $('tab-other').hidden = ['construction', 'ships', 'overview', 'resources', 'reference', 'galaxy', 'diplomacy', 'wars', 'contracts', 'characters', 'chronicle'].includes(tab) || (tab === 'research' && !rvOld);
   $('tab-research').hidden = tab !== 'research' || rvOld;
   $('tab-wars').hidden = tab !== 'wars';
+  $('tab-contracts').hidden = tab !== 'contracts';
   $('tab-characters').hidden = tab !== 'characters';
   $('tab-chronicle').hidden = tab !== 'chronicle';
   $('crfilters').hidden = tab !== 'chronicle';
@@ -3290,7 +3310,7 @@ function setTab(name, fromHistory) {
   $('tab-ships').hidden = tab !== 'ships';
   $('tab-overview').hidden = tab !== 'overview';
   $('tab-resources').hidden = tab !== 'resources';
-  $('search').hidden = tab === 'overview' || tab === 'wars';
+  $('search').hidden = tab === 'overview' || tab === 'wars' || tab === 'contracts';
   placeSearch();
   setTimeout(fitRefSide, 0);
   if (tab !== 'overview') $('ovPanel').hidden = true;
@@ -3308,7 +3328,7 @@ function setTab(name, fromHistory) {
   $('gfilters').dataset.sig = '';
   $('hint').textContent = hints[tab] || '';
   $('hint').hidden = !hints[tab];   // the Reference has none
-  const pageName = { wars: 'Wars', characters: 'Characters', chronicle: 'Chronicle', reference: 'Codex' }[name] || name.charAt(0).toUpperCase() + name.slice(1);
+  const pageName = { wars: 'Wars', contracts: 'Contracts', characters: 'Characters', chronicle: 'Chronicle', reference: 'Codex' }[name] || name.charAt(0).toUpperCase() + name.slice(1);
   $('ptitle').innerHTML = group ? `<span>${esc(group.querySelector('.tlab').firstChild.textContent.trim())}</span><span class="psep">›</span><span>${esc(pageName)}</span>` : esc(pageName);
   $('tabHelp').hidden = !TAB_HELP[name];
   $('ovCustomize').hidden = name !== 'overview';
@@ -3317,7 +3337,7 @@ function setTab(name, fromHistory) {
   try { localStorage.setItem('overview.tab', tab); } catch (e) { }
   lastSnapshot = null;
   other = { rows: [] };
-  if (tab === 'construction') render(); else if (tab === 'overview') renderOverview(); else if (tab === 'wars') { warSig = ''; renderWars(); } else if (tab === 'characters') { chSig = ''; renderCharacters(); } else if (tab === 'chronicle') { crSig = ''; renderChronicle(); } else renderOther();
+  if (tab === 'construction') render(); else if (tab === 'overview') renderOverview(); else if (tab === 'wars') { warSig = ''; renderWars(); } else if (tab === 'contracts') { ctSig = ''; renderContracts(); } else if (tab === 'characters') { chSig = ''; renderCharacters(); } else if (tab === 'chronicle') { crSig = ''; renderChronicle(); } else renderOther();
   refresh();
 }
 
@@ -3415,6 +3435,7 @@ async function refresh() {
     if (tab === 'galaxy') { refreshGalaxy(info, data); return; }
     if (tab === 'diplomacy') { refreshDiplomacy(info, data); return; }
     if (tab === 'wars') { warData = info.loaded ? data : null; renderWars(); return; }
+    if (tab === 'contracts') { ctData = info.loaded ? data : null; renderContracts(); return; }
     if (tab === 'characters') { chData = info.loaded ? data : null; renderCharacters(); return; }
     if (tab === 'chronicle') { crData = info.loaded ? data : null; renderChronicle(); return; }
     if (tab === 'research' && !rvOld) { rvData = info.loaded ? data : null; renderResearch(); return; }
@@ -11226,6 +11247,61 @@ function renderWars() {
   if ($('psub').innerHTML !== head) $('psub').innerHTML = head;
   $('count').innerHTML = wear;
 }
+/*
+ * Relations > Contracts: the game's contracts as its "Contracts, Trade, Threats" panel has them. Accepted (ours, under
+ * way) and available (no one took them, offered by someone we know); the available ones whose target we do not know
+ * are left out, as the game's default list does, unless asked for. A filter by the game's own contract titles.
+ */
+let ctData = null, ctSig = '', ctType = '', ctUnknown = false;
+try { ctType = localStorage.getItem('overview.ctType') || ''; ctUnknown = localStorage.getItem('overview.ctUnknown') === '1'; } catch (e) { }
+/** The game's list markup ("[ULI]Credits: [GOOD]1170[/GOOD][/ULI][ULI]…") as a list, empty items left out. */
+const ctList = s => {
+  const items = String(s || '').split('[/ULI]').map(x => x.replace('[ULI]', '').trim()).filter(x => plain(x));
+  return items.length ? refMarkup(items.map(x => `[ULI]${x}[/ULI]`).join('\n')).replace('<ul>', '<ul class="ctlist">') : '';
+};
+const ctLink = l => !l?.name ? '' : l.kind && l.kind !== 'empire' && l.id >= 0
+  ? `<a href="#" class="go" data-tt="${esc(l.kind)}" data-tid="${l.id}">${esc(l.name)}</a>` : esc(l.name);
+function ctCard(c, accepted) {
+  const money = c.money ? `<em class="ctmoney">${fmt.num(c.money)} credits</em>` : '';
+  const from = c.from ? `<small>${esc(c.title || '')}${c.title ? ' · ' : ''}From ${ctLink(c.from)}</small>` : (c.title ? `<small>${esc(c.title)}</small>` : '');
+  // The target, when it is not where the offer comes from (a colony wanting resources delivered to itself).
+  const target = c.target?.name && !(c.from && c.target.kind === c.from.kind && c.target.id === c.from.id)
+    ? `<small>Target ${c.targetKnown ? ctLink(c.target) : `<b>${esc(c.target.name)}</b> <span class="mk-warn">not known where</span>`}</small>` : '';
+  const res = c.resource?.name ? resPill(c.resource.name, `<b>${fmt.num(c.resource.amount)}</b>`, { id: c.resource.id }) : '';
+  const due = c.expiry ? `<small class="ctdue">Expires ${esc(c.expiry)}</small>` : c.years ? `<small>${+c.years.toFixed(1)} years to do it once accepted</small>` : '';
+  const ships = (c.ships || []).length ? `<small>By ${c.ships.map(ctLink).join(', ')}</small>` : '';
+  return `<div class="ctcard"><div class="cttop"><b>${esc(c.text || c.title || '?')}</b>${money}</div>${from}${target}${res}${due}${ships}${ctList(c.reward)}${ctList(c.penalty) ? `<small>If it fails</small>${ctList(c.penalty)}` : ''}</div>`;
+}
+function renderContracts() {
+  const box = $('ctBox');
+  if (!ctData || !ctData.loaded) { box.innerHTML = '<div class="empty">No game loaded.</div>'; ctSig = ''; $('count').innerHTML = $('psub').innerHTML = ''; return; }
+  const sig = JSON.stringify([ctData, ctType, ctUnknown]);
+  if (sig === ctSig) return;
+  ctSig = sig;
+  const acc = ctData.accepted || [], all = ctData.available || [];
+  const unknown = all.filter(c => !c.targetKnown).length;
+  const avail = all.filter(c => ctUnknown || c.targetKnown);
+  // The game's own contract titles (Deliver Resources, Destroy Creature...), with how many of each.
+  const types = [...new Set(avail.map(c => c.title).filter(Boolean))].sort();
+  if (ctType && !types.includes(ctType)) ctType = '';
+  const shown = avail.filter(c => !ctType || c.title === ctType);
+  const seg = `<span class="seg rmseg"><button type="button" data-cttype="" class="${ctType ? '' : 'on'}">All<em>${avail.length}</em></button>${types.map(x => `<button type="button" data-cttype="${esc(x)}" class="${x === ctType ? 'on' : ''}">${esc(x)}<em>${avail.filter(c => c.title === x).length}</em></button>`).join('')}</span>`;
+  const unk = unknown ? `<button type="button" class="ovlink" data-ctunknown title="The game's list leaves out contracts whose target the empire does not know">${ctUnknown ? 'Hide' : 'Show'} the ${unknown} with an unknown target</button>` : '';
+  box.innerHTML = `<section class="wsec"><h4 class="wlogh">Accepted <em>${acc.length}</em></h4>${acc.length ? `<div class="ctcards">${acc.map(c => ctCard(c, true)).join('')}</div>` : '<div class="empty">No contract accepted.</div>'}</section>
+    <section class="wsec"><h4 class="wlogh">Available <em>${shown.length}</em></h4><div class="ctbar">${seg}${unk}</div>${shown.length ? `<div class="ctcards">${shown.map(c => ctCard(c, false)).join('')}</div>` : '<div class="empty">None.</div>'}</section>`;
+  const head = `<div class="whead"><span title="Every contract no empire took, as the game's panel counts them">${ctData.openInGalaxy ?? '?'} open in the galaxy</span></div>`;
+  if ($('psub').innerHTML !== head) $('psub').innerHTML = head;
+  $('count').innerHTML = '';
+}
+$('ctBox').addEventListener('click', e => {
+  const ty = e.target.closest('[data-cttype]');
+  if (ty) { ctType = ty.dataset.cttype; try { localStorage.setItem('overview.ctType', ctType); } catch (er) { } renderContracts(); return; }
+  if (e.target.closest('[data-ctunknown]')) { ctUnknown = !ctUnknown; try { localStorage.setItem('overview.ctUnknown', ctUnknown ? '1' : ''); } catch (er) { } renderContracts(); return; }
+  const rs = e.target.closest('[data-res]');
+  if (rs) { e.preventDefault(); openResourceModal(+rs.dataset.res); return; }
+  const go = e.target.closest('[data-tt]');
+  if (go) { e.preventDefault(); goTo(go.dataset.tt, +go.dataset.tid); }
+});
 $('dipWars').addEventListener('click', e => {
   const show = e.target.closest('[data-wshow]');
   if (show) { setBattleHidden(show.dataset.wshow, false); followUi.battles = true; followUi.folded = false; saveFollowUi(); followSig = ''; warSig = ''; pollFollow(); renderWars(); return; }
@@ -12080,7 +12156,7 @@ if (!NEXT_MODE) {
 setFavicon(false, 0);
 // The tab is in the address (#ships…): Back and Forward move between tabs; a link to a tab opens it.
 // Messages has no button in the menu: the message icon at the top right opens it (W opens the log on the side).
-const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'wars', 'colonies', 'characters', 'chronicle', 'research', 'messages', 'reference'];
+const TABS = ['overview', 'construction', 'ships', 'resources', 'galaxy', 'diplomacy', 'wars', 'contracts', 'colonies', 'characters', 'chronicle', 'research', 'messages', 'reference'];
 // #next is a page of its own: a typed #next in the Overview, or a tab in Agenda, loads the other one.
 if (NEXT_MODE) { startNext(); window.addEventListener('popstate', () => { if (location.hash.slice(1).split('/')[0] !== 'next') location.reload(); }); } else {
 if (!window.name) window.name = NX_TARGET;   // Agenda's links open here
