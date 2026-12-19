@@ -126,7 +126,9 @@ internal static class DesignView
                 hullSize = Num(s.HullSize),
                 crew = Num(s.CrewRequired),
                 crewMax = Num(s.CrewCapacity),
-                cost = Num(copy.BuildCost),
+                // The game's BuildCost threw "An item with the same key has already been added" (keys 77, 80: resource ids) for
+                // some designs, and the whole modal fell to "needs the newer mod" (2026-12-19).
+                cost = Num(Safe(() => copy.BuildCost) is var bc && bc > 0f ? bc : Safe(() => design.BuildCost)),
                 maintenance = Num(maintenanceCost / (1f + s.MaintenanceSavings)),
                 maintenanceSavings = Num(s.MaintenanceSavings),
             },

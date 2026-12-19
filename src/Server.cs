@@ -18,6 +18,7 @@ internal static class Server
     private static HttpListener listener;
     private static string root;
     private static int port;
+    private static readonly HashSet<string> loggedErrors = new();
 
     private static readonly Dictionary<string, string> contentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -267,7 +268,9 @@ internal static class Server
         }
         catch (Exception e)
         {
-            Log.Warn($"Request {request.Url}: {e.Message}");
+            // The first time each error is seen, with where it came from (the game thread's error is inside an AggregateException).
+            var inner = e.GetBaseException();
+            Log.Warn($"Request {request.Url}: {e.Message}" + (FirstTime(request.Url.AbsolutePath + "|" + inner.Message) ? "\n" + inner : ""));
             try
             {
                 Send(response, 500, "text/plain; charset=utf-8", "Internal error.");
@@ -380,6 +383,15 @@ internal static class Server
         }
         Commands.GoTo(body.Type, body.Id);
         Send(response, 202, contentTypes[".json"], "{\"queued\":true}");
+    }
+
+    /// <summary>True the first time a request error is seen (requests run on several threads).</summary>
+    private static bool FirstTime(string key)
+    {
+        lock (loggedErrors)
+        {
+            return loggedErrors.Add(key);
+        }
     }
 
     private static readonly JsonSerializerOptions apiJson = new()
