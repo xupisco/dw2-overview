@@ -1978,12 +1978,20 @@ window.OV_PT = {
   "Buy": "Compra",
   "Sell": "Venda",
   "Limit": "Limite",
-  "What we pay here": "O que pagamos aqui",
-  "What it pays us": "O que nos paga",
-  "How much it has to sell": "Quanto tem para vender",
-  "How much it buys": "Quanto compra",
   "Route from the ship, as the game's trade panel": "Rota a partir da nave, como no painel de comércio do jogo",
-  "Cannot dock": "Não pode atracar"
+  "Cannot dock": "Não pode atracar",
+  "Sell to us": "Vendem para nós",
+  "Buy from us": "Compram de nós",
+  "Nearest": "Mais perto",
+  "Cheapest": "Mais barato",
+  "Pays most": "Paga mais",
+  "By route from the ship, as the game's trade panel": "Pela rota a partir da nave, como no painel de comércio do jogo",
+  "Lowest buy price first, those with cargo before the others": "Menor preço de compra primeiro, os com carga antes dos outros",
+  "Highest sell price first, those that buy it before the others": "Maior preço de venda primeiro, os que compram antes dos outros",
+  "Lowest buy price": "Menor preço de compra",
+  "Highest sell price": "Maior preço de venda",
+  "What we pay here, and how much it has to sell": "O que pagamos aqui, e quanto tem para vender",
+  "What it pays us, and how much it buys": "O que nos paga, e quanto compra"
  },
  "patterns": [
   [

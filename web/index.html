@@ -724,6 +724,23 @@
   .scards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 230px)); gap: 6px; }
   .scard { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border: 0; background: var(--panel); text-align: left; cursor: pointer; min-width: 0; }
   .scard:hover { background: var(--hover); }
+  /* The Lone Pirate's markets (resource details): two to a row, the buy and sell sides side by side. */
+  .mkbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 2px; }
+  .mkbar .rmseg { margin-left: 0; }
+  .mkbar .rmseg button em { font-style: normal; color: var(--mut); margin-left: 5px; }
+  .mkcards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mkcard { padding: 10px 12px; gap: 4px; }
+  .mkcard .mkdist { font-style: normal; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; flex: none; }
+  .mkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+  .mkside { display: flex; flex-direction: column; gap: 1px; padding-left: 9px; box-shadow: inset 2px 0 0 var(--line-2); min-width: 0; }
+  .mkside > small:first-child { font: 600 11px var(--cond); text-transform: uppercase; letter-spacing: .1em; }
+  .mkside > b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mkside small i { font-style: normal; color: var(--tx); font-variant-numeric: tabular-nums; }
+  .mkside.best { box-shadow: inset 2px 0 0 var(--ok); }
+  .mkside.best > b { color: var(--ok); }
+  .mkside.off > b, .mkside.off small i { color: var(--mut); }
+  .mkside.off > b { opacity: .55; }
+  .mkcard.mkno .mkgrid { opacity: .45; }
   .scard .sctop { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .scard .sctop b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; }
   .scard .go { font-size: 12px; color: var(--acc); opacity: 0; flex: none; }
@@ -6169,21 +6186,62 @@ async function openResourceModal(id) {
  * game's "Contracts, Trade, Threats" panel lists, in its order (nearest first), each with its trade window's numbers.
  * Other empires have no such trading: /api/markets says trading = false and nothing is shown.
  */
+let mkData = null, mkFilter = 'all', mkOrder = 'near';
+try { mkFilter = localStorage.getItem('overview.mkFilter') || 'all'; mkOrder = localStorage.getItem('overview.mkOrder') || 'near'; } catch (e) { }
+// What the markets show (those that sell it to us, those that buy it), and in which order; remembered in this browser.
+const MK_FILTERS = {
+  all: { label: 'All', test: () => true },
+  buy: { label: 'Sell to us', test: x => x.available > 0 },
+  sell: { label: 'Buy from us', test: x => x.limit > 0 },
+};
+const MK_ORDERS = {
+  near: { label: 'Nearest', title: 'By route from the ship, as the game\'s trade panel', sort: null },
+  cheap: { label: 'Cheapest', title: 'Lowest buy price first, those with cargo before the others', sort: (a, b) => (b.available > 0) - (a.available > 0) || a.buy - b.buy },
+  pays: { label: 'Pays most', title: 'Highest sell price first, those that buy it before the others', sort: (a, b) => (b.limit > 0) - (a.limit > 0) || b.sell - a.sell },
+};
 async function loadMarkets(id, r) {
   let d;
   try { d = await getJson('/api/markets?resource=' + id); } catch (e) { return; }
-  const box = $('rmMarkets');
-  if (!box || rmOpen?.id !== id || !d?.trading || !(d.points || []).length) return;
-  const n = v => v == null ? '–' : fmt.num(v);
-  const card = x => `<button type="button" class="scard" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}"${x.placeId != null ? ` data-here-orb="${x.placeId}"` : ''} aria-label="Go to ${esc(x.name)}">
-    <span class="sctop"><b>${esc(x.name)}</b>${goIcon}</span>
-    <small>${x.empire ? `<span>${esc(x.empire)}</span>` : ''}${x.system ? (x.empire ? ' · ' : '') + galSysLink(x.system) : ''}${x.distance != null ? ` · <span title="Route from the ship, as the game's trade panel">${fmt.big(x.distance)}</span>` : ''}${x.danger ? ' · <span class="mk-warn">dangerous</span>' : ''}</small>
-    ${x.canDock === false ? `<small class="mk-warn">${esc(x.dockReason || 'Cannot dock')}</small>` : ''}
-    <small class="mkprices"><span title="What we pay here">Buy <b>${n(x.buy)}</b></span> · <span title="What it pays us">Sell <b>${n(x.sell)}</b></span></small>
-    <small class="mkstock"><span title="How much it has to sell">Cargo <b>${n(x.available)}</b></span> · <span title="How much it buys">Limit <b>${n(x.limit)}</b></span></small></button>`;
-  const carried = d.ship?.carried ? `<div class="none">${esc(d.ship.name)} carries ${fmt.num(d.ship.carried)}.</div>` : '';
-  box.innerHTML = `<div class="rexp">${rexpSec('markets', 'Markets', d.points.length, `${carried}<div class="scards">${d.points.map(card).join('')}</div>`)}</div>`;
+  if (!$('rmMarkets') || rmOpen?.id !== id || !d?.trading || !(d.points || []).length) return;
+  mkData = { id, r, d };
+  drawMarkets();
 }
+function drawMarkets() {
+  const box = $('rmMarkets');
+  if (!box || !mkData || rmOpen?.id !== mkData.id) return;
+  const { d } = mkData, pts = d.points;
+  const n = v => v == null ? '–' : fmt.num(v);
+  // The lowest price to buy at (where there is cargo) and the highest to sell at (where it buys), among those we can dock at.
+  const open = pts.filter(x => x.canDock !== false);
+  const low = Math.min(...open.filter(x => x.available > 0).map(x => x.buy));
+  const high = Math.max(...open.filter(x => x.limit > 0).map(x => x.sell));
+  const side = (label, price, best, bestTitle, amountLabel, amount, title) => `<span class="mkside${amount > 0 ? '' : ' off'}${best ? ' best' : ''}" title="${title}">
+      <small>${label}</small><b${best ? ` title="${bestTitle}"` : ''}>${n(price)}</b><small>${amountLabel} <i>${n(amount)}</i></small></span>`;
+  const card = x => `<button type="button" class="scard mkcard${x.canDock === false ? ' mkno' : ''}" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}"${x.placeId != null ? ` data-here-orb="${x.placeId}"` : ''} aria-label="Go to ${esc(x.name)}">
+    <span class="sctop"><b>${esc(x.name)}</b>${x.distance != null ? `<em class="mkdist" title="Route from the ship, as the game's trade panel">${fmt.big(x.distance)}</em>` : ''}${goIcon}</span>
+    <small>${x.empire ? `<span>${esc(x.empire)}</span>` : ''}${x.system ? (x.empire ? ' · ' : '') + galSysLink(x.system) : ''}${x.danger ? ' · <span class="mk-warn">dangerous</span>' : ''}</small>
+    <span class="mkgrid">
+      ${side('Buy', x.buy, x.canDock !== false && x.available > 0 && x.buy === low, 'Lowest buy price', 'Cargo', x.available, 'What we pay here, and how much it has to sell')}
+      ${side('Sell', x.sell, x.canDock !== false && x.limit > 0 && x.sell === high, 'Highest sell price', 'Limit', x.limit, 'What it pays us, and how much it buys')}
+    </span>
+    ${x.canDock === false ? `<small class="mk-warn">${esc(x.dockReason || 'Cannot dock')}</small>` : ''}</button>`;
+  const f = MK_FILTERS[mkFilter] || MK_FILTERS.all, o = MK_ORDERS[mkOrder] || MK_ORDERS.near;
+  const shown = pts.filter(f.test);
+  if (o.sort) shown.sort(o.sort);
+  const seg = (attr, table, cur, count) => `<span class="seg rmseg">${Object.entries(table).map(([k, v]) => `<button type="button" data-${attr}="${k}" class="${k === cur ? 'on' : ''}"${v.title ? ` title="${esc(v.title)}"` : ''}>${v.label}${count ? `<em>${pts.filter(v.test).length}</em>` : ''}</button>`).join('')}</span>`;
+  const carried = d.ship?.carried ? `<div class="none">${esc(d.ship.name)} carries ${fmt.num(d.ship.carried)}.</div>` : '';
+  const body = `<div class="mkbar">${seg('mkf', MK_FILTERS, mkFilter, true)}${seg('mko', MK_ORDERS, mkOrder, false)}</div>${carried}
+    ${shown.length ? `<div class="scards mkcards">${shown.map(card).join('')}</div>` : '<div class="none">None.</div>'}`;
+  box.innerHTML = `<div class="rexp">${rexpSec('markets', 'Markets', pts.length, body)}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-mkf], [data-mko]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  if (b.dataset.mkf) mkFilter = b.dataset.mkf; else mkOrder = b.dataset.mko;
+  try { localStorage.setItem('overview.mkFilter', mkFilter); localStorage.setItem('overview.mkOrder', mkOrder); } catch (er) { }
+  drawMarkets();
+}, true);
 /** The details' chart: this resource over the whole game, in the measure picked there (the Trends measures, one series). */
 let rmOpen = null, rmMeasure = 'stock';
 try { rmMeasure = localStorage.getItem('overview.rmMeasure') || 'stock'; } catch (e) { }
