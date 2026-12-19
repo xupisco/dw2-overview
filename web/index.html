@@ -3452,7 +3452,7 @@ function checkNotify(messages, starDate) {
     if ((priorityRank[m.priority] ?? 0) < min) continue;
     if (mutedTypes.has(m.type)) continue;
     if (alertGameFilter && m.gameHidden && !(m.pending && m.advisor)) continue;
-    deliver(m, () => { if (m.relatedId) goTo(m.relatedType, m.relatedId); });
+    deliver(m, () => { if (m.relatedId != null) goTo(m.relatedType, m.relatedId); });
   }
 }
 
@@ -3974,7 +3974,8 @@ function siteLine(i) {
 }
 
 async function goTo(type, id) {
-  if (!id) return;
+  // 0 is an id (the Lone Pirate's own ship is ship 0); only a missing one stops here.
+  if (id == null || Number.isNaN(id)) return;
   if (goHere() && await openHere(type, id)) return;
   if (!token) return;
   try {
