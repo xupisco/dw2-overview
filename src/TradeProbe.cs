@@ -59,11 +59,27 @@ internal static class TradeProbe
             var ids = resourceId >= 0 ? new List<short> { resourceId }
                 : shipCargo.Select(c => (short)c.id).Concat(resources.Take(3).Select(x => x.ResourceId)).Distinct().ToList();
 
+            // The panel's Dist column ("93M", "193M" for Etaknan, 130M in a straight line), its danger mark and whether
+            // we can dock: candidates, each read on its own.
+            float jumpRange = Safe(() => ship?.SummaryHyperDriveJumpRange ?? 0f);
+            var dangerSystems = Copy(Safe(() => empire.DangerousSystems)).Select(x => Safe(() => x.SystemId)).ToHashSet();
+            var dangerLocations = Copy(Safe(() => empire.DangerousLocations)).Select(x => x.LocationId).ToHashSet();
             var rows = points.Take(25).Select(p =>
             {
                 float dx = ship == null ? 0 : p.GalaxyX - ship.GalaxyX, dy = ship == null ? 0 : p.GalaxyY - ship.GalaxyY;
+                string reason = null;
+                var canDock = Try(() => StellarObject.CheckCanDockAtTarget(galaxy, empire, p, false, true, out reason));
                 return new
                 {
+                    straight = ship == null ? null : Try(() => Calculations.CalculateDistance(ship, p)),
+                    scaled = ship == null ? null : Try(() => Calculations.CalculateDistanceScaled(ship.GalaxyX, ship.GalaxyY, p.GalaxyX, p.GalaxyY)),
+                    pathTime = ship == null ? null : Try(() => PathFindingSystem.CalculateSystemPathTime(galaxy, empire, false, ship, p, jumpRange)),
+                    pathTimeSafe = ship == null ? null : Try(() => PathFindingSystem.CalculateSystemPathTime(galaxy, empire, true, ship, p, jumpRange)),
+                    jumpRange,
+                    dangerSystem = Safe(() => dangerSystems.Contains(p.GetSystemId(galaxy))),
+                    dangerLocation = Safe(() => dangerLocations.Contains(p.LocationId)),
+                    canDock,
+                    dockReason = reason,
                     id = p is Ship ps ? ps.ShipId : p is Orb po ? po.OrbId : -1,
                     type = Safe(() => p.ItemType).ToString(),
                     clr = p.GetType().Name,
