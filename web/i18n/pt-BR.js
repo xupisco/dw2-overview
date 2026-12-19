@@ -1981,7 +1981,9 @@ window.OV_PT = {
   "What we pay here": "O que pagamos aqui",
   "What it pays us": "O que nos paga",
   "How much it has to sell": "Quanto tem para vender",
-  "How much it buys": "Quanto compra"
+  "How much it buys": "Quanto compra",
+  "Route from the ship, as the game's trade panel": "Rota a partir da nave, como no painel de comércio do jogo",
+  "Cannot dock": "Não pode atracar"
  },
  "patterns": [
   [

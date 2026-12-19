@@ -6176,7 +6176,8 @@ async function loadMarkets(id, r) {
   const n = v => v == null ? '–' : fmt.num(v);
   const card = x => `<button type="button" class="scard" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}" aria-label="Go to ${esc(x.name)}">
     <span class="sctop"><b>${esc(x.name)}</b>${goIcon}</span>
-    <small>${x.empire ? `<span>${esc(x.empire)}</span>` : ''}${x.system ? (x.empire ? ' · ' : '') + galSysLink(x.system) : ''}</small>
+    <small>${x.empire ? `<span>${esc(x.empire)}</span>` : ''}${x.system ? (x.empire ? ' · ' : '') + galSysLink(x.system) : ''}${x.distance != null ? ` · <span title="Route from the ship, as the game's trade panel">${fmt.big(x.distance)}</span>` : ''}${x.danger ? ' · <span class="mk-warn">dangerous</span>' : ''}</small>
+    ${x.canDock === false ? `<small class="mk-warn">${esc(x.dockReason || 'Cannot dock')}</small>` : ''}
     <small class="mkprices"><span title="What we pay here">Buy <b>${n(x.buy)}</b></span> · <span title="What it pays us">Sell <b>${n(x.sell)}</b></span></small>
     <small class="mkstock"><span title="How much it has to sell">Cargo <b>${n(x.available)}</b></span> · <span title="How much it buys">Limit <b>${n(x.limit)}</b></span></small></button>`;
   const carried = d.ship?.carried ? `<div class="none">${esc(d.ship.name)} carries ${fmt.num(d.ship.carried)}.</div>` : '';

@@ -37,11 +37,18 @@ internal static class Markets
             short id = (short)resourceId;
             var ship = Copy(Safe(() => empire.Ships)).FirstOrDefault();
             var points = Copy(Safe(() => empire.ResolveResourceTradingPoints(id, 0, 0, false, ship)));
+            // The panel's Dist column is the route time with the ship's jump range (Belarion 93M, Etaknan 193M where a
+            // straight line gives 130M); the list is in that order.
+            float jumpRange = Safe(() => ship?.SummaryHyperDriveJumpRange ?? 0f);
+            var dangerSystems = Copy(Safe(() => empire.DangerousSystems)).Select(x => Safe(() => x.SystemId)).ToHashSet();
+            var dangerLocations = Copy(Safe(() => empire.DangerousLocations)).Select(x => x.LocationId).ToHashSet();
             var rows = new List<object>();
             foreach (var p in points)
             {
                 float sell = Safe(() => p.GetFactionResourcePrice(id, true));
                 float buy = Safe(() => p.GetFactionResourcePrice(id, false));
+                string reason = null;
+                bool canDock = Safe(() => StellarObject.CheckCanDockAtTarget(galaxy, empire, p, false, true, out reason));
                 rows.Add(new
                 {
                     kind = p is Ship ? "base" : "colony",
@@ -53,6 +60,10 @@ internal static class Markets
                     sell = Num(sell),
                     available = Num(Safe(() => p.GetResourceAmountAvailable(id))),
                     limit = Num(Safe(() => p.CalculateAmountWillBuy(empire, id, sell))),
+                    distance = ship == null ? null : Num(Safe(() => PathFindingSystem.CalculateSystemPathTime(galaxy, empire, false, ship, p, jumpRange))),
+                    canDock,
+                    dockReason = canDock ? null : reason,
+                    danger = Safe(() => dangerSystems.Contains(p.GetSystemId(galaxy)) || dangerLocations.Contains(p.LocationId)),
                 });
             }
             float carried = Copy(Safe(() => ship?.GetCargo())).Where(c => Safe(() => c.ResourceId) == id).Sum(c => Safe(() => c.Amount));
