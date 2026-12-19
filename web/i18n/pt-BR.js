@@ -1982,6 +1982,8 @@ window.OV_PT = {
   "Cannot dock": "Não pode atracar",
   "Open to bids": "Aceita lances",
   "Here": "Aqui",
+  "Profit": "Lucro",
+  "(Contract pay − buy price) × units bought here": "(Pagamento do contrato − preço de compra) × unidades compradas aqui",
   "Deliver resources": "Entregar recursos",
   "Destroy target": "Destruir alvo",
   "Capture target": "Capturar alvo",
@@ -2026,6 +2028,10 @@ window.OV_PT = {
   "What it pays us, and how much it buys": "O que nos paga, e quanto compra"
  },
  "patterns": [
+  [
+   "on ([\\d,.]+) of ([\\d,.]+)",
+   "em $1 de $2"
+  ],
   [
    "Last bid ([\\d,.]+) credits",
    "Último lance $1 créditos"

@@ -747,6 +747,10 @@
   /* A market that will not have us (hostile relations...): the game's reason, as a problem. */
   .mkcard .mkdock { color: var(--bad); }
   .mkcard .mk-warn { color: var(--warn); }
+  .mkcard .mkprofit { margin-top: 2px; }
+  .mkcard .mkprofit b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mkcard .mkprofit b.good { color: var(--ok); } .mkcard .mkprofit b.bad { color: var(--bad); }
+  .ctdetail .mkbar { margin-bottom: 8px; }
   .scard .sctop { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .scard .sctop b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; }
   .scard .go { font-size: 12px; color: var(--acc); opacity: 0; flex: none; }
@@ -6277,8 +6281,9 @@ function drawMarkets() {
   if (!box || !mkData || rmOpen?.id !== mkData.id) return;
   box.innerHTML = `<div class="rexp">${rexpSec('markets', 'Markets', mkData.d.points.length, marketsBody(mkData.d))}</div>`;
 }
-/** The markets' filters, what the ship carries and the cards (the resource details, a delivery contract's details). */
-function marketsBody(d) {
+/** The markets' filters, what the ship carries and the cards (the resource details, a delivery contract's details).
+ *  deal: a delivery's { pay (per unit), amount }, to show on each market what buying there and delivering would make. */
+function marketsBody(d, deal) {
   const pts = d.points || [];
   const n = v => v == null ? '–' : fmt.num(v);
   // The lowest price to buy at (where there is cargo) and the highest to sell at (where it buys), among those we can dock at.
@@ -6287,6 +6292,13 @@ function marketsBody(d) {
   const high = Math.max(...open.filter(x => x.limit > 0).map(x => x.sell));
   const side = (cls, label, price, best, bestTitle, amountLabel, amount, title) => `<span class="mkside ${cls}${amount > 0 ? '' : ' off'}${best ? ' best' : ''}" title="${title}">
       <small>${tradeArrow(cls === 'mkbuy' ? 'in' : 'out')}${label}</small><b${best ? ` title="${bestTitle}"` : ''}>${n(price)}</b><small>${amountLabel} <i>${n(amount)}</i></small></span>`;
+  const whole = v => Math.round(v).toLocaleString('en-US');
+  // Buying here what the contract asks (or the cargo there, when less) at this price, paid at the contract's.
+  const profit = x => {
+    if (!deal?.pay || !deal.amount || x.canDock === false || !(x.available > 0) || x.buy == null) return '';
+    const units = Math.min(deal.amount, Math.floor(x.available)), v = Math.round((deal.pay - x.buy) * units);
+    return `<small class="mkprofit" title="(Contract pay − buy price) × units bought here">Profit <b class="${v < 0 ? 'bad' : 'good'}">${whole(v)}</b>${units < deal.amount ? ` <span>on ${whole(units)} of ${whole(deal.amount)}</span>` : ''}</small>`;
+  };
   const card = x => `<button type="button" class="scard mkcard${x.canDock === false ? ' mkno' : ''}" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}"${x.placeId != null ? ` data-here-orb="${x.placeId}"` : ''} aria-label="Go to ${esc(x.name)}">
     <span class="sctop"><b>${esc(x.name)}</b>${x.distance != null ? `<em class="mkdist" title="Route from the ship, as the game's trade panel">${fmt.big(x.distance)}</em>` : ''}${goIcon}</span>
     <small>${x.empire ? `<span>${esc(x.empire)}</span>` : ''}${x.system ? (x.empire ? ' · ' : '') + galSysLink(x.system) : ''}${x.danger ? ' · <span class="mk-warn">dangerous</span>' : ''}</small>
@@ -6294,6 +6306,7 @@ function marketsBody(d) {
       ${side('mkbuy', 'Buy', x.buy, x.canDock !== false && x.available > 0 && x.buy === low, 'Lowest buy price', 'Cargo', x.available, 'What we pay here, and how much it has to sell')}
       ${side('mksell', 'Sell', x.sell, x.canDock !== false && x.limit > 0 && x.sell === high, 'Highest sell price', 'Limit', x.limit, 'What it pays us, and how much it buys')}
     </span>
+    ${profit(x)}
     ${x.canDock === false ? `<small class="mkdock">${esc(x.dockReason || 'Cannot dock')}</small>` : ''}</button>`;
   const f = MK_FILTERS[mkFilter] || MK_FILTERS.all, o = MK_ORDERS[mkOrder] || MK_ORDERS.near;
   const shown = pts.filter(f.test);
@@ -11348,7 +11361,7 @@ function ctDetailHtml(c) {
     const per = c.money && c.resource.amount ? c.money / c.resource.amount : null;
     const mk = ctMk?.rid === c.resource.id ? ctMk.d : null;
     goods = `<section class="chsec"><h4>Goods</h4><div class="ctgoods">${resPill(c.resource.name, `<b>${fmt.num(c.resource.amount)}</b>`, { id: c.resource.id })}${per != null ? `<span>Pays <b>${fmt.num(per)}</b> per unit</span>` : ''}</div>
-      ${mk?.trading && (mk.points || []).length ? `<h4 class="ctmkh">Markets <em>${mk.points.length}</em></h4>${marketsBody(mk)}` : ''}</section>`;
+      ${mk?.trading && (mk.points || []).length ? `<h4 class="ctmkh">Markets <em>${mk.points.length}</em></h4>${marketsBody(mk, { pay: per, amount: c.resource.amount })}` : ''}</section>`;
   }
   const reward = ctList(c.reward), penalty = ctList(c.penalty);
   return `<div class="chhead"><div><small>${icon(ic, 14)}<span>${esc(c.title || '')}</span></small><h3>${esc(c.text || '?')}</h3>${ctLine(c) ? `<div class="ctline">${esc(ctLine(c))}</div>` : ''}${due ? `<div class="chstatus">${due}${c.bids ? ` · <span>${c.lastBid ? `Last bid ${ctCredits(c.lastBid)}` : 'Open to bids'}</span>` : ''}</div>` : ''}${c.warning ? `<div class="ctwarn">${esc(c.warning)}</div>` : ''}</div>
