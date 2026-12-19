@@ -106,6 +106,8 @@ internal static class Contracts
             // The game's detail line ("Destroy Ardilus, last seen at Pulmanar 6") and its warning ("We have no military
             // ships or fleets strong enough to attack this target")
             detail = Safe(() => q.Description),
+            // When it was offered: the game's "Offer expires" looks like two years after (Ardilus: 2754.01.05, 2756.01.05), to confirm
+            offered = Safe(() => q.GenerationDate) > 0 ? Safe(() => TextHelper.ResolveStarDateDescription(q.GenerationDate)) : null,
             warning = Safe(() => q.ResolveTaskWarningText(galaxy, empire)) is { Length: > 0 } w ? w : null,
             bids = Safe(() => q.CanBidOnContract()) ? true : (bool?)null,
             lastBid = Safe(() => q.LastBidAmount) > 0 ? Num(Safe(() => q.LastBidAmount)) : null,
