@@ -61,6 +61,8 @@ internal static class Markets
                     available = Num(Safe(() => p.GetResourceAmountAvailable(id))),
                     limit = Num(Safe(() => p.CalculateAmountWillBuy(empire, id, sell))),
                     distance = ship == null ? null : Num(Safe(() => PathFindingSystem.CalculateSystemPathTime(galaxy, empire, false, ship, p, jumpRange))),
+                    // A base (another empire's mining station) is opened here at the place it stands by.
+                    placeId = p is Ship b && Safe(() => b.Parent.Resolve(galaxy)) is Orb at ? at.OrbId : (int?)null,
                     canDock,
                     dockReason = canDock ? null : reason,
                     danger = Safe(() => dangerSystems.Contains(p.GetSystemId(galaxy)) || dangerLocations.Contains(p.LocationId)),

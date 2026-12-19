@@ -4031,7 +4031,8 @@ async function openHere(type, id) {
   try { s = ((await getJson('/api/ships')).items || []).find(x => x.id === id); } catch (e) { }
   if (s?.placeId != null) openGalaxy({ orb: s.placeId });
   else if (s?.system) openGalaxy({ sysName: s.system });
-  else notice(`${s?.name || 'The ship'} is between systems`);
+  else if (s) notice(`${s.name} is between systems`);
+  else return false;   // not one of ours: the game goes there
   return true;
 }
 /** A system's name: in the game, its star (the game selects the system); here, the Galaxy tab. */
@@ -6174,7 +6175,7 @@ async function loadMarkets(id, r) {
   const box = $('rmMarkets');
   if (!box || rmOpen?.id !== id || !d?.trading || !(d.points || []).length) return;
   const n = v => v == null ? '–' : fmt.num(v);
-  const card = x => `<button type="button" class="scard" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}" aria-label="Go to ${esc(x.name)}">
+  const card = x => `<button type="button" class="scard" data-stgo="${x.kind === 'colony' ? 'orb' : 'ship'}" data-id="${x.id}"${x.placeId != null ? ` data-here-orb="${x.placeId}"` : ''} aria-label="Go to ${esc(x.name)}">
     <span class="sctop"><b>${esc(x.name)}</b>${goIcon}</span>
     <small>${x.empire ? `<span>${esc(x.empire)}</span>` : ''}${x.system ? (x.empire ? ' · ' : '') + galSysLink(x.system) : ''}${x.distance != null ? ` · <span title="Route from the ship, as the game's trade panel">${fmt.big(x.distance)}</span>` : ''}${x.danger ? ' · <span class="mk-warn">dangerous</span>' : ''}</small>
     ${x.canDock === false ? `<small class="mk-warn">${esc(x.dockReason || 'Cannot dock')}</small>` : ''}
@@ -6248,6 +6249,8 @@ $('resModalBody').addEventListener('click', e => {
   const rs = e.target.closest('[data-res]');
   if (rs) { e.preventDefault(); openResourceModal(+rs.dataset.res); return; }
   const sg = e.target.closest('[data-stgo]');
+  // Another empire's base (a market): opened here at the place it stands by, as the page knows none of its ships.
+  if (sg && sg.dataset.hereOrb && goHere()) { e.preventDefault(); openGalaxy({ orb: +sg.dataset.hereOrb }); return; }
   if (sg) { e.preventDefault(); goTo(sg.dataset.stgo, +sg.dataset.id); return; }
   const pl = e.target.closest('[data-orb]');
   if (pl) { e.preventDefault(); goTo('orb', +pl.dataset.orb); }
