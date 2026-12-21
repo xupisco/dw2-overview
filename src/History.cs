@@ -16,7 +16,8 @@ namespace DW2Overview;
 ///
 /// A point: {"d": star date, "cash", "flow" (cashflow a year), "priv" (private sector cash), "pop", "cols",
 ///           "res" (research a year), "resmax" (the most it could be with full funding; from 2026-12-03),
-///           "r": {"resource id": [stock, rate in /s, rate used /s, level to maintain, sell price]},
+///           "r": {"resource id": [stock, rate in /s, rate used /s, level to maintain, sell price,
+///                  the part of the stock at the colonies (from 2026-12-21)]},
 ///           "e": {"empire id": [their evaluation of us, ours of them, known colonies, their population, known money, known military strength,
 ///                  and for the empires in the game's victory screen: victory progress, share of the galaxy's economy, population, colonies]},
 ///           "vic": the player's own [victory progress, economy, population, colonies share]}
@@ -188,9 +189,17 @@ internal static class History
         Field(w, "priv", Safe(() => empire.Economy.PrivateMoney), 0);
         long pop = 0;
         int cols = 0;
+        var atColonies = new Dictionary<short, float>();
         foreach (var orb in Copy(empire.Colonies))
         {
             cols++;
+            foreach (var c in Copy(Safe(() => orb.Colony?.Cargo)))
+            {
+                if (c.EmpireId == empire.EmpireId)
+                {
+                    atColonies[c.ResourceId] = atColonies.GetValueOrDefault(c.ResourceId) + (float)c.Amount;
+                }
+            }
             pop += Safe(() => (long?)orb.Colony?.Population?.TotalAmount) ?? 0;
         }
         w.Append(",\"pop\":").Append(pop).Append(",\"cols\":").Append(cols);
@@ -212,7 +221,8 @@ internal static class History
                 continue;
             }
             w.Append(first ? "" : ",").Append('"').Append(id).Append("\":[");
-            w.Append(Num(s, 0)).Append(',').Append(Num(c, 3)).Append(',').Append(Num(q, 3)).Append(',').Append(Num(m, 0)).Append(',').Append(Num(sell.GetValueOrDefault(id), 1)).Append(']');
+            w.Append(Num(s, 0)).Append(',').Append(Num(c, 3)).Append(',').Append(Num(q, 3)).Append(',').Append(Num(m, 0)).Append(',').Append(Num(sell.GetValueOrDefault(id), 1))
+                .Append(',').Append(Num(atColonies.GetValueOrDefault(id), 0)).Append(']');
             first = false;
         }
         w.Append("},\"e\":{");

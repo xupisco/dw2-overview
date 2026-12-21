@@ -17,6 +17,9 @@ internal sealed class ResourceRow
     /// <summary>Held at colonies and bases (what the game seems to call On Hand), and still on ships.</summary>
     public double? OnHand { get; set; }
     public double? OnShips { get; set; }
+    /// <summary>The part of the stock at the colonies (their spaceports share it): what the game's supply table compares
+    /// with Maintain for fuel and construction resources, whatever lies at the mining stations (2026-12-21).</summary>
+    public double? AtColonies { get; set; }
     /// <summary>The stock level to maintain (the game's "Maintain" column); below it the game shows the stock in red.</summary>
     public double? Maintain { get; set; }
     public double? RateRequired { get; set; }
@@ -332,6 +335,7 @@ internal static class ResourcesView
                 Stock = Get(stock, id),
                 OnHand = Num(atColonies.GetValueOrDefault(id) + atBases.GetValueOrDefault(id)),
                 OnShips = Num(onShips.GetValueOrDefault(id)),
+                AtColonies = Num(atColonies.GetValueOrDefault(id)),
                 Maintain = Get(maintain, id),
                 RateRequired = Get(required, id),
                 RateRequiredComplete = Get(requiredComplete, id),

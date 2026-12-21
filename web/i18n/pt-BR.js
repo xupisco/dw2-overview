@@ -1483,6 +1483,7 @@ window.OV_PT = {
   "strength": "força",
   "Fighters and bombers": "Caças e bombardeiros",
   "Show only these; click more to add": "Mostrar só estes; clique em outros para somar",
+  "Below the level to maintain: stock at mining stations does not count": "Abaixo do nível a manter: o estoque nas estações de mineração não conta",
   "No exploration ships (or no game loaded).": "Nenhuma nave de exploração (ou nenhum jogo carregado).",
   "Built so far, on average": "Construído até agora, em média",
   "Close": "Fechar",
@@ -4832,6 +4833,10 @@ window.OV_PT = {
   [
    "\\((\\d+)%\\) · (\\d+) more",
    "($1%) · mais $2"
+  ],
+  [
+   "([-+]?\\d[\\d,.]*[KMBT]?) at colonies",
+   "$1 nas colônias"
   ],
   [
    "\\+ ([-+]?\\d[\\d,.]*[KMBT]?) on ships",

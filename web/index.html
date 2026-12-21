@@ -5683,7 +5683,7 @@ function blockHtml(id) {
     const fuels = all.filter(r => inCat(r, 'fuel') && ((r.rateRequired ?? 0) > 0 || (r.stock ?? 0) > 0)).map(r => r.name);
     const rows = RES_CATS.map(([key, label]) => `<tr><td><i class="catsq" data-cat="${key}"></i>${esc(key === 'fuel' && fuels.length ? `${label} (${fuels.join(', ')})` : label)}</td>${
       ['adequate', 'low', 'critical'].map(st => {
-        const list = all.filter(r => inCat(r, key) && resStatus(r) === st);
+        const list = all.filter(r => resInSupply(r) && inCat(r, key) && resStatus(r) === st);
         const color = list.length && st !== 'adequate' ? STATUS_COLOR[st] : '';
         return `<td><button type="button" style="color:${color}" title="${esc(list.map(r => r.name).join(', '))}" ${act(goTab('resources', () => { resSupply = { cat: key, status: st }; resView = 'resources'; renderResources(); }))}>${list.length}</button></td>`;
       }).join('')}</tr>`).join('');
@@ -5840,14 +5840,23 @@ function resLasts(r) {
   if (!(net > 0)) return null;
   return (stockOf(r) ?? 0) / net;
 }
+/** The colonies hold less of it than the level to maintain. */
+const lowAtColonies = r => r.atColonies != null && r.maintain > 0 && r.atColonies < r.maintain;
 function resStatus(r) {
   if (r.critical) return 'critical';
   if ((stockOf(r) ?? 0) <= 0 && ((r.rateRequired ?? 0) > 0 || inCat(r, 'construction') || inCat(r, 'fuel'))) return 'critical';
-  // Construction resources: the game also calls one critical when there is little excess at the spaceports
+  // Fuel and construction resources: critical when the colonies hold less than the level to maintain, whatever lies at
+  // the mining stations and even with production covering use ('Very low excess supply at spaceports'). Matches two
+  // tables of 2026-12-21: 0/0/1 and 14/0/2 (Caslon 20,445 < 52,193, Silicon 3,968 < 4,129, Hexodorium 1,032 < 1,049),
+  // then 0/0/1 and 16/0/0 when the last two levels went down.
+  const spaceports = (inCat(r, 'construction') || inCat(r, 'fuel')) && r.atColonies != null;
+  if (spaceports && lowAtColonies(r)) return 'critical';
+  // Months recorded before the colonies' part was sent, with the rule used then:
+  // construction resources: the game also calls one critical when there is little excess at the spaceports
   // (its tooltip: 'Very low excess supply at spaceports'): below the level to maintain, and production not
   // covering use. Carbonite on 2026-11-26 (1,014 against 1,460, nothing produced); Steel is below its level
   // too but produces more than it uses, and stays adequate, as in the game.
-  if (inCat(r, 'construction') && r.maintain > 0 && (stockOf(r) ?? 0) < r.maintain && (r.rateCurrent ?? 0) < (r.rateRequired ?? 0)) return 'critical';
+  if (!spaceports && inCat(r, 'construction') && r.maintain > 0 && (stockOf(r) ?? 0) < r.maintain && (r.rateCurrent ?? 0) < (r.rateRequired ?? 0)) return 'critical';
   const t = resLasts(r);
   if (t == null) return 'adequate';
   if (t < GAME_YEAR_S * CRITICAL_MONTHS / 12) return 'critical';
@@ -5857,6 +5866,8 @@ function resStatus(r) {
 const inCat = (r, cat) => (r.categories && r.categories.length ? r.categories : [r.category]).includes(cat);
 const resRelevant = r => (r.stock ?? 0) > 0 || (r.rateRequired ?? 0) > 0 || (r.rateCurrent ?? 0) > 0 || (r.known ?? 0) > 0 || r.deposits > 0
   || inCat(r, 'construction') || inCat(r, 'fuel');   // the game lists every construction and fuel resource
+/** Counted in the game's supply table: of the luxuries, only those in demand or in stock (a known deposit is not enough). */
+const resInSupply = r => resRelevant(r) && ((r.stock ?? 0) > 0 || (r.rateRequired ?? 0) > 0 || inCat(r, 'construction') || inCat(r, 'fuel'));
 function resRunsOut(r) {
   const net = resNet(r);
   if (!(net < 0) || !stockOf(r)) return null;
@@ -5941,7 +5952,7 @@ function resNums(r, cls = 'rdnums') {
   const perSec = v => v != null ? (+v).toFixed(2) : '–';
   const net = resNet(r), out = resRunsOut(r), st = resStatus(r);
   return `<div class="${cls}">
-      <span><small>Stock / maintain</small><b>${stockOf(r) != null ? fmt.big(Math.round(stockOf(r))) : '–'}${r.maintain ? ' / ' + fmt.big(Math.round(r.maintain)) : ''}</b>${r.onShips ? `<em title="Cargo on freighters and mining ships, not counted in the stock until it is delivered">+ ${fmt.big(Math.round(r.onShips))} on ships</em>` : ''}</span>
+      <span><small>Stock / maintain</small><b>${stockOf(r) != null ? fmt.big(Math.round(stockOf(r))) : '–'}${r.maintain ? ' / ' + fmt.big(Math.round(r.maintain)) : ''}</b>${r.onShips ? `<em title="Cargo on freighters and mining ships, not counted in the stock until it is delivered">+ ${fmt.big(Math.round(r.onShips))} on ships</em>` : ''}${lowAtColonies(r) && (inCat(r, 'construction') || inCat(r, 'fuel')) ? `<em style="color:var(--bad)" title="Below the level to maintain: stock at mining stations does not count">${fmt.big(Math.round(r.atColonies))} at colonies</em>` : ''}</span>
       <span title="What comes in minus what is used, per second"><small>Rate</small><b style="color:${net < 0 ? 'var(--bad)' : net > 0 ? 'var(--ok)' : ''}">${net ? `${net > 0 ? '+' : ''}${net.toFixed(2)}/s` : '–'}${out != null ? `<i class="rdur" style="color:${st === 'critical' ? 'var(--bad)' : st === 'low' ? 'var(--warn)' : 'var(--mut)'}">${dur(out)}</i>` : ''}</b>
         <em>in ${perSec(r.rateCurrent)} / used ${perSec(r.rateRequired)}</em></span>
       ${resPriceCard(r, n)}
@@ -6462,7 +6473,7 @@ const histDate = d => { const y = d / hist.yearUnits; return `${Math.floor(y)}.$
 /** A resource at a recorded point, shaped like a row of /api/resources, so resStatus applies the tab's own rule. */
 function histRow(p, id) {
   const v = p.r && p.r[id], meta = hist.res.get(+id) || {};
-  return v ? { id: +id, name: meta.name, stock: v[0], rateCurrent: v[1], rateRequired: v[2], maintain: v[3], priceSell: v[4], category: meta.category, categories: meta.categories } : null;
+  return v ? { id: +id, name: meta.name, stock: v[0], rateCurrent: v[1], rateRequired: v[2], maintain: v[3], priceSell: v[4], atColonies: v[5], category: meta.category, categories: meta.categories } : null;
 }
 /** The low and critical resources at a point, id → status (the Resources tab's supply rule, on what was recorded then). */
 function histShort(p) {
@@ -6767,7 +6778,7 @@ function renderResources() {
   const catLabel = (key, label) => key === 'fuel' && fuels.length ? `${label} (${fuels.join(', ')})` : label;
   $('resSupply').innerHTML = `<table class="supply"><thead><tr><th></th><th>Adequate</th><th>Low</th><th>Critical</th></tr></thead><tbody>${
     RES_CATS.map(([key, label]) => `<tr><td><i class="catsq" data-cat="${key}"></i>${esc(catLabel(key, label))}</td>${['adequate', 'low', 'critical'].map(st => {
-      const n = all.filter(r => inCat(r, key) && resStatus(r) === st).length;
+      const n = all.filter(r => resInSupply(r) && inCat(r, key) && resStatus(r) === st).length;
       const on = resSupply && resSupply.cat === key && resSupply.status === st;
       return `<td><button type="button" class="${on ? 'on' : ''}" data-cat="${key}" data-st="${st}" style="color:${n && st !== 'adequate' ? STATUS_COLOR[st] : ''}">${n}</button></td>`;
     }).join('')}</tr>`).join('')}</tbody></table>`;
@@ -6812,7 +6823,7 @@ function renderResources() {
   // Every resource that matters, most urgent first (critical, low, then the rest), soonest to run out first.
   // The search matches a resource's name or a place's ("as693" lists what is found there).
   const placeHits = q ? (resData.deposits || []).filter(d => (d.name || '').toLowerCase().includes(q)) : [];
-  const rows = resSorted('resources', all.filter(r => (!resSupply || (inCat(r, resSupply.cat) && resStatus(r) === resSupply.status))
+  const rows = resSorted('resources', all.filter(r => (!resSupply || (resInSupply(r) && inCat(r, resSupply.cat) && resStatus(r) === resSupply.status))
     && (!resTypeFilter.size || resTypeFilter.has(r.category))
     && (!resAvailFilter.size || resAvailFilter.has(resAvail(r)))
     && (!resStockFilter || resInStock(r))
