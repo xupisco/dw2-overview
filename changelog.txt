@@ -1,5 +1,32 @@
 Empire Overview - changelog
 
+0.11.0-beta (2026-12-21)
+- Design window: click a design anywhere (ships, bases, Galaxy cards) to see
+  it as the game's design screen does: components grouped and coloured by
+  hull bay, the game's blocks (targeting, sensors, industry, fighters,
+  resources), complete bonuses and a chart of each weapon kind's damage per
+  second against range.
+- Glimpse: Shift+click a ship, base or fleet of ours (Shift+Enter in the
+  command palette) for a small window with its design, place, fleet, the
+  bases beside it, the ships linked to it by mission and its cargo.
+- Relations > Contracts: the game's contracts, accepted and available, with
+  the game's kinds, offerer filter and orders, reward, penalty, deadline,
+  when each was offered and the game's warnings. A delivery's details show
+  the goods, the pay per unit, the route distance and each market's profit
+  of buying there.
+- Markets for the Lone Pirate: a resource's window lists the trading points
+  with buy and sell prices, cargo, limit, route distance, danger and docking
+  refusals with the game's reason; filters and orders, lowest buy and
+  highest sell marked, read again every 4 seconds while open.
+- Ships > Fleets: each fleet in shared columns (fleet, mission with the
+  game's posture line, role, ships, strength, what needs attention,
+  composition) under column heads.
+- Galaxy search shows each place with its planet thumbnail and type.
+- Side lists (Contracts, Diplomacy, Characters) stay under the header while
+  the details scroll.
+- Fixed: some designs broke the design details (the game's build cost threw
+  an error); links and "go to" now work on the Lone Pirate's own ship.
+
 0.10.1-beta (2026-12-10)
 - Agenda: advisor suggestions waiting for your answer show first, with the
   place's resources, the game's Accept / Decline buttons and the time left
