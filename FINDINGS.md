@@ -273,3 +273,11 @@ Levantado em 2026-12-19 pela sonda `/api/probe/contracts`, conferido contra o pa
 | Datas | `ExpiryDate` = "Expira em" depois de aceito (0 antes); `ExpiryYears` 5 = o prazo | confirmado |
 | Lugar e alvo | `OfferIndependentColonyOrbId` = a linha de baixo do painel (Calandes 1, Pyrrho); `ResolveStellarObject` = o alvo (Orb, Ship, criatura); entregas: `ResolveTradingContractResource(galaxy, RelatedItem)` dá recurso e quantidade | confirmado |
 | Entrega no mercado | O Limite de Kasotti em Dubat (130) na janela de comércio era o contrato aceito de 130 | a investigar |
+
+## Teclado e campos de texto do jogo (lido no código, 2026-12-29; para a palette dentro do jogo, ainda só ideia)
+
+- **Uma porta só:** `InputSystem.Update` chama `UserInterfaceController.AcceptKeyboardInput(settings, now, teclas, shift, caps, ctrl)` antes de qualquer atalho. Se devolve `true`, o jogo pula tudo: Esc e teclas especiais, atalhos do jogador (`HandleKeyPress`) e as teclas 0 a 9 (`CheckHandleHotkeys`). Um prefixo ali, com a palette aberta, basta para nenhum atalho disparar por essa via.
+- **Digitando num campo do jogo** (`UserInterfaceController.ActiveTextBox`, um `DWTextBox`), a tecla só é engolida se o campo a aceita; as que ele não usa seguem para os atalhos. Setas, Enter e Esc da palette têm de ser tratadas por nós na mesma porta.
+- **K é "Queue Colonize"** no mapa padrão (Shift+K cancela), e os atalhos do jogo ignoram Ctrl: Ctrl+K também dispararia a colonização. O mesmo prefixo, vendo o Ctrl+K antes, resolve. Não sobra letra livre no mapa padrão.
+- **Acentos:** `KeyHelper.GetCharacterForKey` traduz a tecla para o caractere do teclado americano (`Oem1` = `;`, `OemQuotes` = `'`): sem ç nem acentos no ABNT. A busca tem de ignorar acentos.
+- **Falta ver:** `BasicCameraController.ProcessInput` e `DistanceRulerSystem.CheckInput` leem o teclado por conta própria, fora dessa porta; ver se rodam durante a partida.
