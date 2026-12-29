@@ -810,7 +810,10 @@ internal static class InGamePalette
             float after = Width(bold, name) + pad;
             if (mission != null && room - after > line * 3f)
             {
-                Text(batch, Fit(font, mission, room - after), font, Soft, x + after, top + textTop);
+                // Smaller, on the name's baseline (about four fifths down the line).
+                var small = UserInterfaceHelper.FontSmall ?? font;
+                float lower = (float)Math.Round((line - small.GetTotalLineSpacing(small.Size)) * 0.8f);
+                Text(batch, Fit(small, mission, room - after), small, Faint, x + after, top + textTop + lower);
             }
             Text(batch, detail, font, Dim, panel.Right - pad - detailWidth, top + textTop);
         }
@@ -875,8 +878,8 @@ internal static class InGamePalette
         return item.Mission;
     }
 
-    /// <summary>Between the names and the dim texts.</summary>
-    private static Color Soft => new(ColorHelper.ForeColor.R, ColorHelper.ForeColor.G, ColorHelper.ForeColor.B, (byte)190);
+    /// <summary>Darker than the dim texts at the right, for the missions.</summary>
+    private static Color Faint => new(ColorHelper.ForeColor.R, ColorHelper.ForeColor.G, ColorHelper.ForeColor.B, (byte)110);
 
     private static Color Dim => new(ColorHelper.ForeColor.R, ColorHelper.ForeColor.G, ColorHelper.ForeColor.B, (byte)150);
 
