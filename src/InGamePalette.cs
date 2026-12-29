@@ -37,6 +37,9 @@ internal static class InGamePalette
         public string Kind, System;
         /// <summary>Own things rank a little higher, what is over and done (researched projects) lower.</summary>
         public bool Own, Done;
+        /// <summary>What it is doing, read only for the rows on screen (MissionOf), and when it was read.</summary>
+        public string Mission;
+        public long MissionAt;
     }
 
     /// <summary>Only what is in one system, or of one kind; null: everything.</summary>
@@ -800,7 +803,15 @@ internal static class InGamePalette
             }
             string detail = Fit(font, item.Detail, width * 0.5f);
             float detailWidth = Width(font, detail);
-            Text(batch, Fit(bold, item.Type == Command ? "> " + item.Name : item.Name, width - pad * 3f - detailWidth), bold, ColorHelper.ForeColor, x, top + textTop);
+            float room = width - pad * 3f - detailWidth;
+            string name = Fit(bold, item.Type == Command ? "> " + item.Name : item.Name, room);
+            Text(batch, name, bold, ColorHelper.ForeColor, x, top + textTop);
+            string mission = MissionOf(item);
+            float after = Width(bold, name) + pad;
+            if (mission != null && room - after > line * 3f)
+            {
+                Text(batch, Fit(font, mission, room - after), font, Soft, x + after, top + textTop);
+            }
             Text(batch, detail, font, Dim, panel.Right - pad - detailWidth, top + textTop);
         }
     }
@@ -830,6 +841,42 @@ internal static class InGamePalette
         }
         return string.Join("   ·   ", parts);
     }
+
+    /// <summary>
+    /// What one of our ships or fleets is doing, in the game's words ("Move to Calipsa 1"); null without a mission.
+    /// Read again every second while its row is on screen.
+    /// </summary>
+    private static string MissionOf(Item item)
+    {
+        long now = Environment.TickCount64;
+        if (item.Type is not ("ship" or "fleet") || (item.MissionAt != 0 && now - item.MissionAt < 1000))
+        {
+            return item.Mission;
+        }
+        if (Galaxy.Game is not DWGame game || Empire(game) is not { } empire || Snapshot.Busy(game))
+        {
+            return item.Mission;
+        }
+        item.MissionAt = now;
+        item.Mission = Snapshot.Safe(() =>
+        {
+            var galaxy = game.Galaxy;
+            var fleet = item.Type == "fleet" ? empire.Fleets.FirstOrDefault(f => f.FleetId == item.Id) : null;
+            var ship = item.Type == "fleet" ? fleet?.LeadShip : galaxy.Ships.GetById(item.Id);
+            var mission = item.Type == "fleet" ? fleet?.Mission : ship?.Mission;
+            // Another empire's orders are not ours to know.
+            if (ship == null || ship.EmpireId != empire.EmpireId || mission == null || mission.Type == ShipMissionType.Undefined)
+            {
+                return null;
+            }
+            string text = TextHelper.ResolveMissionDescription(galaxy, empire, ship, mission);
+            return string.IsNullOrWhiteSpace(text) ? null : text.Replace('\n', ' ').Trim();
+        });
+        return item.Mission;
+    }
+
+    /// <summary>Between the names and the dim texts.</summary>
+    private static Color Soft => new(ColorHelper.ForeColor.R, ColorHelper.ForeColor.G, ColorHelper.ForeColor.B, (byte)190);
 
     private static Color Dim => new(ColorHelper.ForeColor.R, ColorHelper.ForeColor.G, ColorHelper.ForeColor.B, (byte)150);
 
