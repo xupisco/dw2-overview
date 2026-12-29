@@ -202,7 +202,7 @@ internal static class InGamePalette
         {
             return;
         }
-        Commands.GoTo(results[index].Type, results[index].Id, moveCamera ? Commands.View.Zoom : Commands.View.Stay);
+        Commands.GoTo(results[index].Type, results[index].Id, moveCamera);
         Close();
     }
 
@@ -398,8 +398,7 @@ internal static class InGamePalette
             }
         }
 
-        var back = ColorHelper.PopupListBackColor;
-        DrawingHelper.FillRectangle(batch, in panel, new Color(back.R, back.G, back.B, (byte)245));
+        DrawingHelper.FillRectangle(batch, in panel, ColorHelper.PopupListBackColor);
         DrawingHelper.DrawRectangle(batch, in panel, ColorHelper.PopupListBorderColor, 1f, false, 0f);
 
         float x = panel.X + pad, y = panel.Y + pad;

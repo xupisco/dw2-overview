@@ -1,5 +1,13 @@
 Empire Overview - changelog
 
+0.13.0-beta (not released yet)
+- New option: In-game command palette (off by default). Ctrl+K in the game
+  opens a search box for the ships, fleets, systems and planets you know:
+  Enter selects, Ctrl+Enter also takes the camera there, Esc closes.
+- Going to something from the page now uses the game's own zoom to it, at a
+  distance that fits its size. Before, the camera kept its zoom and could
+  stop inside a planet.
+
 0.12.0-beta (2026-12-21)
 - Resources: the supply table counts fuel and construction resources as the
   game does: critical when the colonies hold less than the level to

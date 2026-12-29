@@ -142,7 +142,7 @@ Ideias de 2026-12-01 (sugeridas pelo Claude antes do beta; o Leandro gostou de 1
 1. [x] Construção: estaleiros, filas, instalações, estaleiros parados. Testado no jogo em 2026-11-26.
 2. [x] Clique na linha seleciona e centraliza o estaleiro ou a colônia. Testado em 2026-11-26 (movimento brusco).
    - [x] Clique no nome de uma nave em construção (vai até a nave): testado em 2026-11-26 com a Kintaris Dream (53%) e a Solitary Gamble (na fila, 0%), sem erro no log.
-   - [ ] Movimento suave: testar `ZoomToItemButtonClick` ou `ZoomToItem` no lugar de `MoveViewNoZoom`.
+   - [x] `ZoomToItem` no lugar de `MoveViewNoZoom` (2026-12-29): a distância segue o tamanho do objeto, como no atalho do jogo; testado pela palette do jogo, falta ver pela página.
    - [x] Item na fila de espera: aparece com nome, design e posição na fila (2026-11-26).
    - [ ] Ainda não vista no jogo: instalação em construção.
 3. [x] Repositório próprio (`xupisco/dw2-overview`).

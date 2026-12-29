@@ -33,8 +33,8 @@ Notas internas, em português. O ambiente, o carregamento de mods e o código pr
 
 | O quê | Como | Estado |
 |---|---|---|
-| Selecionar e centralizar | `ScaledRenderer.SetSelectedObject(obj)` + `MoveViewNoZoom(obj)`, na thread do jogo | confirmado (salto brusco) |
-| Alternativas com animação | `ScaledRenderer.ZoomToItem(item, gameTime, timePassed, timeInSeconds)`, `ZoomToItemButtonClick(sender, args)` | `ZoomToItem` é o do atalho "aproximar do selecionado" (`UI_ZoomItem`): distância pelo tamanho do objeto (100 + 4 × raio), enquanto o `MoveViewNoZoom` mantém o zoom e pode parar dentro de um planeta. Usado na palette do jogo |
+| Selecionar e centralizar | `ScaledRenderer.SetSelectedObject(obj)` + `MoveViewNoZoom(obj)`, na thread do jogo | funciona (salto brusco), usado até a 0.12.0 |
+| Alternativas com animação | `ScaledRenderer.ZoomToItem(item, gameTime, timePassed, timeInSeconds)`, `ZoomToItemButtonClick(sender, args)` | `ZoomToItem` é o do atalho "aproximar do selecionado" (`UI_ZoomItem`): distância pelo tamanho do objeto (100 + 4 × raio), enquanto o `MoveViewNoZoom` mantém o zoom e pode parar dentro de um planeta. Usado na página e na palette do jogo; conferido no jogo em 2026-12-29 |
 | Também existem | `UserInterfaceController.MoveViewToItemHandler`, `SetSelectedObjectHandler` (delegates estáticos) | não testado |
 
 ## Janela dentro do jogo (caminho não escolhido)

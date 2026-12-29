@@ -14,28 +14,21 @@ internal static class Commands
     /// <summary>New on every game start; the page reads it from /api/info and sends it back with each command.</summary>
     public static readonly string Token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
 
-    private static readonly ConcurrentQueue<(string type, int id, View view)> pending = new();
+    private static readonly ConcurrentQueue<(string type, int id, bool move)> pending = new();
     private static int logged;
 
-    /// <summary>Stay: only selects. Center: the camera goes there at its current zoom. Zoom: as the game's "zoom to selected" key.</summary>
-    public enum View { Stay, Center, Zoom }
+    /// <summary>Selects the object and moves the view to it; the in-game palette can ask for the selection alone.</summary>
+    public static void GoTo(string type, int id, bool moveCamera = true) => pending.Enqueue((type, id, moveCamera));
 
-    /// <summary>Selects the object and moves the view to it.</summary>
-    public static void GoTo(string type, int id, View view = View.Center) => pending.Enqueue((type, id, view));
-
-    private static void MoveView(ScaledRenderer renderer, StellarObject target, View view, Stride.Games.GameTime gameTime)
+    /// <summary>
+    /// What the game's "zoom to selected" key does (UI_ZoomItem in InputSystem.HandleKeyPress): a distance from the
+    /// object's size. MoveViewNoZoom, used until 0.12.0, kept the current zoom and could stop inside a planet.
+    /// </summary>
+    private static void MoveView(ScaledRenderer renderer, StellarObject target, Stride.Games.GameTime gameTime)
     {
-        if (view == View.Center)
-        {
-            renderer.MoveViewNoZoom(target);
-        }
-        else if (view == View.Zoom)
-        {
-            // What UI_ZoomItem does in InputSystem.HandleKeyPress: a distance from the object's size, never inside it.
-            renderer.ZoomToItem(target, gameTime, (float)gameTime.Elapsed.TotalSeconds, (float)gameTime.Total.TotalSeconds);
-            renderer.TargetViewPosition = Stride.Core.Mathematics.Vector3.Zero;
-            renderer.AllowScreenPanningZooming = true;
-        }
+        renderer.ZoomToItem(target, gameTime, (float)gameTime.Elapsed.TotalSeconds, (float)gameTime.Total.TotalSeconds);
+        renderer.TargetViewPosition = Stride.Core.Mathematics.Vector3.Zero;
+        renderer.AllowScreenPanningZooming = true;
     }
 
     private static readonly ConcurrentQueue<Action<DWGame>> jobs = new();
@@ -306,9 +299,9 @@ internal static class Commands
                         continue;
                     }
                     renderer.SetSelectedObject(fleet);
-                    if (lead != null)
+                    if (lead != null && command.move)
                     {
-                        MoveView(renderer, lead, command.view, gameTime);
+                        MoveView(renderer, lead, gameTime);
                     }
                     if (logged++ < 50)
                     {
@@ -329,7 +322,10 @@ internal static class Commands
                     continue;
                 }
                 renderer.SetSelectedObject(target);
-                MoveView(renderer, target, command.view, gameTime);
+                if (command.move)
+                {
+                    MoveView(renderer, target, gameTime);
+                }
                 if (logged++ < 50)
                 {
                     Log.Info($"GoTo {command.type} {command.id}: {(target as INamed)?.Name}");
