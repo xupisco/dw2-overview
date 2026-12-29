@@ -19,7 +19,7 @@ public static class Entry
 }
 
 /// <summary>
-/// Settings: the launcher's (settings.schema.json: Port), then the optional overview.json for development,
+/// Settings: the launcher's (settings.schema.json: Port, InGamePalette), then the optional overview.json for development,
 /// whose keys win over the launcher's:
 /// { "port": 4722, "webRoot": "D:\\path\\to\\Overview\\web" }
 /// webRoot lets the page be edited in place while the game runs (F5 in the browser picks it up).
@@ -30,6 +30,7 @@ internal sealed class Config
 {
     public int Port { get; set; } = 4722;
     public string WebRoot { get; set; }
+    public bool InGamePalette { get; set; }
 }
 
 internal static class Core
@@ -61,6 +62,10 @@ internal static class Core
         LoadConfig();
         Install("Snapshot", Snapshot.Install);
         Install("Design screen probe", DesignProbe.Install);
+        if (Config.InGamePalette)
+        {
+            Install("In-game palette", InGamePalette.Install);
+        }
         try
         {
             Server.Start(Config.Port, WebRoot());
@@ -85,7 +90,9 @@ internal static class Core
             {
                 Config.Port = port;
             }
-            Log.Info($"Launcher settings: port {Config.Port}");
+            Config.InGamePalette = doc.RootElement.TryGetProperty("InGamePalette", out var palette)
+                && (palette.ValueKind == JsonValueKind.True || (palette.ValueKind == JsonValueKind.String && bool.TryParse(palette.GetString(), out bool on) && on));
+            Log.Info($"Launcher settings: port {Config.Port}, in-game palette {(Config.InGamePalette ? "on" : "off")}");
         }
         catch (Exception e)
         {

@@ -14,10 +14,11 @@ internal static class Commands
     /// <summary>New on every game start; the page reads it from /api/info and sends it back with each command.</summary>
     public static readonly string Token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
 
-    private static readonly ConcurrentQueue<(string type, int id)> pending = new();
+    private static readonly ConcurrentQueue<(string type, int id, bool move)> pending = new();
     private static int logged;
 
-    public static void GoTo(string type, int id) => pending.Enqueue((type, id));
+    /// <summary>Selects the object and moves the view to it; the in-game palette can ask for the selection alone.</summary>
+    public static void GoTo(string type, int id, bool moveCamera = true) => pending.Enqueue((type, id, moveCamera));
 
     private static readonly ConcurrentQueue<Action<DWGame>> jobs = new();
 
@@ -287,7 +288,7 @@ internal static class Commands
                         continue;
                     }
                     renderer.SetSelectedObject(fleet);
-                    if (lead != null)
+                    if (lead != null && command.move)
                     {
                         renderer.MoveViewNoZoom(lead);
                     }
@@ -310,7 +311,10 @@ internal static class Commands
                     continue;
                 }
                 renderer.SetSelectedObject(target);
-                renderer.MoveViewNoZoom(target);
+                if (command.move)
+                {
+                    renderer.MoveViewNoZoom(target);
+                }
                 if (logged++ < 50)
                 {
                     Log.Info($"GoTo {command.type} {command.id}: {(target as INamed)?.Name}");

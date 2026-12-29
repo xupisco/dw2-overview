@@ -1,0 +1,477 @@
+using System.Globalization;
+using System.Text;
+using DistantWorlds.Types;
+using DistantWorlds.UI;
+using DistantWorlds2;
+using HarmonyLib;
+using Stride.Core.Mathematics;
+using Stride.Graphics;
+using Stride.Input;
+
+namespace DW2Overview;
+
+/// <summary>
+/// The command palette inside the game (option InGamePalette, off by default): Ctrl+K opens it, typing searches
+/// what the empire knows (Views.Index, as the page's palette), Enter or a click selects it, with Ctrl the camera goes there too, Esc closes.
+/// While it is open every key is taken at UserInterfaceController.AcceptKeyboardInput, which the game asks before
+/// any of its own shortcuts (FINDINGS.md, "Teclado e campos de texto do jogo").
+/// </summary>
+internal static class InGamePalette
+{
+    private const int MaxRows = 10;
+    private const int MaxQuery = 48;
+
+    internal sealed class Item
+    {
+        public string Type;
+        public int Id;
+        public string Name, Detail;
+        public string FoldedName, FoldedKind, FoldedSystem;
+        public bool Own;
+    }
+
+    private static bool open;
+    /// <summary>After closing, keys still held (Enter, Esc, K) stay ours until released, so no shortcut fires.</summary>
+    private static bool draining;
+    private static bool failed;
+    private static string query = "";
+    private static int selected, first;
+    private static List<Item> items = new();
+    private static List<Item> results = new();
+    private static RectangleF panel;
+    private static float rowsTop, rowHeight;
+    private static Point lastMouse;
+
+    public static void Install(Harmony h)
+    {
+        var ui = typeof(UserInterfaceController);
+        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.AcceptKeyboardInput)), prefix: Mine(nameof(KeyboardPrefix)));
+        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DrawPostScene)), postfix: Mine(nameof(DrawPostfix)));
+        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DoMouseDown)), prefix: Mine(nameof(MouseDownPrefix)));
+        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DoMouseUp)), prefix: Mine(nameof(MouseUpPrefix)));
+        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DoMouseHeldDown)), prefix: Mine(nameof(MouseHeldPrefix)));
+        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DoScrollWheel)), prefix: Mine(nameof(WheelPrefix)));
+
+        static HarmonyMethod Mine(string name) => new(typeof(InGamePalette), name);
+    }
+
+    // ---- Keyboard ----
+
+    private static bool KeyboardPrefix(Keys[] keysDown, bool shiftDown, bool capsLockOn, bool ctrlDown, ref bool __result)
+    {
+        if (failed)
+        {
+            return true;
+        }
+        try
+        {
+            if (draining)
+            {
+                draining = keysDown is { Length: > 0 };
+                __result = draining;
+                return !draining;
+            }
+            var game = Galaxy.Game as DWGame;
+            var events = game?.Input?.KeyEvents;
+            if (!open)
+            {
+                if (!ctrlDown || events == null || !events.Any(e => e.IsDown && e.RepeatCount == 0 && e.Key == Keys.K) || !CanOpen(game))
+                {
+                    return true;
+                }
+                Open(game);
+                __result = true;
+                return false;
+            }
+            if (Empire(game) == null)
+            {
+                Close();
+                return true;
+            }
+            foreach (var e in events ?? Array.Empty<KeyEvent>())
+            {
+                if (e.IsDown && open)
+                {
+                    HandleKey(e.Key, e.RepeatCount > 0, shiftDown, capsLockOn, ctrlDown);
+                }
+            }
+            __result = true;
+            return false;
+        }
+        catch (Exception e)
+        {
+            Fail("keyboard", e);
+            return true;
+        }
+    }
+
+    private static Empire Empire(DWGame game) => game?.Galaxy == null ? null : (game.Renderer as ScaledRenderer)?.PlayerEmpire;
+
+    /// <summary>Not while typing in one of the game's fields, answering a dialog or choosing a shortcut's key.</summary>
+    private static bool CanOpen(DWGame game) => Empire(game) != null && UserInterfaceController.ActiveTextBox == null
+        && !UserInterfaceController.ModalFileDialogActive && !UserInterfaceController.ModalMessageDialogActive
+        && ((ScaledRenderer)game.Renderer).EditKeyMapping == null;
+
+    private static void Open(DWGame game)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        SetItems(Views.Index(game.Galaxy, Empire(game), out _).Select(ToItem));
+        open = true;
+        Log.Info($"In-game palette: {items.Count} items in {watch.Elapsed.TotalMilliseconds:0.0} ms");
+    }
+
+    private static void Close()
+    {
+        open = false;
+        draining = true;
+        items = new();
+        results = new();
+    }
+
+    internal static void SetItems(IEnumerable<Item> all)
+    {
+        items = all.Where(i => !string.IsNullOrEmpty(i.Name)).ToList();
+        query = "";
+        Refresh();
+    }
+
+    internal static void HandleKey(Keys key, bool repeat, bool shift, bool capsLock, bool ctrl)
+    {
+        switch (key)
+        {
+            case Keys.Escape:
+                Close();
+                return;
+            case Keys.K when ctrl:
+                if (!repeat)
+                {
+                    Close();
+                }
+                return;
+            case Keys.Enter or Keys.NumPadEnter:
+                if (!repeat)
+                {
+                    Go(selected, ctrl);
+                }
+                return;
+            case Keys.Up:
+                Move(-1);
+                return;
+            case Keys.Down:
+                Move(1);
+                return;
+            case Keys.PageUp:
+                Move(-MaxRows);
+                return;
+            case Keys.PageDown:
+                Move(MaxRows);
+                return;
+            case Keys.BackSpace:
+                if (query.Length > 0)
+                {
+                    query = ctrl ? query[..(query.TrimEnd().LastIndexOf(' ') + 1)] : query[..^1];
+                    Refresh();
+                }
+                return;
+        }
+        if (ctrl)
+        {
+            return;
+        }
+        string text = KeyHelper.GetCharacterForKey(key, shift, capsLock, false);
+        if (text is { Length: 1 } && !char.IsControl(text[0]) && query.Length < MaxQuery && !(text == " " && query.Length == 0))
+        {
+            query += text;
+            Refresh();
+        }
+    }
+
+    private static void Move(int by)
+    {
+        if (results.Count == 0)
+        {
+            return;
+        }
+        selected = Math.Clamp(selected + by, 0, results.Count - 1);
+        first = Math.Clamp(first, selected - MaxRows + 1, selected);
+    }
+
+    private static void Go(int index, bool moveCamera)
+    {
+        if (index < 0 || index >= results.Count)
+        {
+            return;
+        }
+        Commands.GoTo(results[index].Type, results[index].Id, moveCamera);
+        Close();
+    }
+
+    // ---- Search: the page's ranking (fuzzy and paletteResults in index.html) ----
+
+    private static Item ToItem(IndexRow row)
+    {
+        string kind = KindText(row);
+        string system = row.System == row.Name ? null : row.System;
+        return new Item
+        {
+            Type = row.Type,
+            Id = row.Id,
+            Name = row.Name,
+            Detail = string.Join("  ·  ", new[] { kind, system }.Where(s => !string.IsNullOrEmpty(s))),
+            FoldedName = Fold(row.Name),
+            FoldedKind = Fold(kind),
+            FoldedSystem = Fold(row.System),
+            Own = row.Own,
+        };
+    }
+
+    /// <summary>The kind in the game's own words, so it follows the game's language.</summary>
+    private static string KindText(IndexRow row)
+    {
+        string kind = row.Kind ?? "";
+        try
+        {
+            if (!string.IsNullOrEmpty(row.RoleName))
+            {
+                return row.RoleName;
+            }
+            if (row.Type == "fleet" && Enum.TryParse(kind.Replace("Fleet ", ""), out FleetRole role))
+            {
+                return TextHelper.ResolveDescription(role);
+            }
+            return Enum.TryParse(kind, out OrbCategory category) ? TextHelper.ResolveDescription(category) : TextResolver.GetText(kind);
+        }
+        catch
+        {
+            return kind;
+        }
+    }
+
+    internal static string Fold(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return "";
+        }
+        var folded = new StringBuilder(text.Length);
+        foreach (char c in text.Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+            {
+                folded.Append(char.ToLowerInvariant(c));
+            }
+        }
+        return folded.ToString();
+    }
+
+    /// <summary>A subsequence match: contiguous runs and word starts score higher. Both already folded; -1 without a match.</summary>
+    internal static double Score(string text, string q)
+    {
+        int from = 0, run = 0;
+        double score = 0;
+        foreach (char c in q)
+        {
+            int at = text.IndexOf(c, from);
+            if (at < 0)
+            {
+                return -1;
+            }
+            run = at == from ? run + 1 : 1;
+            score += run * 2 + (at == 0 || text[at - 1] == ' ' ? 5 : 0) - Math.Min(at - from, 5) * 0.2;
+            from = at + 1;
+        }
+        // The letters in one piece beat the same letters scattered over a longer name.
+        return score + (text.StartsWith(q, StringComparison.Ordinal) ? 10 : 0) + (text.Contains(q, StringComparison.Ordinal) ? 10 : 0);
+    }
+
+    private static void Refresh()
+    {
+        string q = Fold(query.Trim());
+        selected = first = 0;
+        if (q.Length == 0)
+        {
+            results = items.Where(i => i.Own).OrderBy(i => i.Type == "fleet" ? 0 : i.Type == "orb" ? 1 : 2)
+                .ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).Take(100).ToList();
+            return;
+        }
+        results = items
+            .Select(i => (item: i, score: Math.Max(Score(i.FoldedName, q), Math.Max(Score(i.FoldedKind, q) * 0.7, Score(i.FoldedSystem, q) * 0.6))))
+            .Where(r => r.score >= 0)
+            .OrderByDescending(r => r.score + (r.item.Own ? 3 : 0))
+            .ThenBy(r => r.item.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Take(100).Select(r => r.item).ToList();
+    }
+
+    internal static (string query, int selected, List<string> names, bool open) State => (query, selected, results.Select(r => r.Name).ToList(), open);
+
+    // ---- Mouse: inside the panel it is ours; a click outside closes it and goes on to the game ----
+
+    private static bool Inside(Point p) => open && !failed && panel.Contains(new Vector2(p.X, p.Y));
+
+    private static int RowAt(Point p)
+    {
+        int row = rowHeight <= 0 || p.Y < rowsTop ? -1 : (int)((p.Y - rowsTop) / rowHeight);
+        return row >= 0 && row < MaxRows && first + row < results.Count ? first + row : -1;
+    }
+
+    private static bool MouseDownPrefix(Point clickPoint, ref bool __result)
+    {
+        if (Inside(clickPoint))
+        {
+            __result = true;
+            return false;
+        }
+        if (open)
+        {
+            Close();
+        }
+        return true;
+    }
+
+    private static bool MouseUpPrefix(Point clickPoint, bool isLeftClick, bool ctrlDown, ref bool __result)
+    {
+        if (!Inside(clickPoint))
+        {
+            return true;
+        }
+        if (isLeftClick)
+        {
+            Go(RowAt(clickPoint), ctrlDown);
+        }
+        __result = true;
+        return false;
+    }
+
+    private static bool MouseHeldPrefix(Point mousePoint, ref bool __result) => !Inside(mousePoint) || !(__result = true);
+
+    private static bool WheelPrefix(float mouseWheelDelta, Point mousePoint, ref bool __result)
+    {
+        if (!Inside(mousePoint))
+        {
+            return true;
+        }
+        if (mouseWheelDelta != 0f)
+        {
+            Move(mouseWheelDelta > 0f ? -1 : 1);
+        }
+        __result = true;
+        return false;
+    }
+
+    // ---- Drawing: over everything else of the interface, in the game's own fonts and colors ----
+
+    private static void DrawPostfix(SpriteBatch spriteBatch, Point mousePoint)
+    {
+        if (!open || failed)
+        {
+            return;
+        }
+        try
+        {
+            Draw(spriteBatch, mousePoint);
+        }
+        catch (Exception e)
+        {
+            Fail("drawing", e);
+        }
+    }
+
+    private static void Draw(SpriteBatch batch, Point mouse)
+    {
+        var font = UserInterfaceHelper.FontNormal;
+        var bold = UserInterfaceHelper.FontNormalBold;
+        var large = UserInterfaceHelper.FontLarge;
+        float line = font.GetTotalLineSpacing(font.Size), inputLine = large.GetTotalLineSpacing(large.Size), pad = line * 0.6f;
+        rowHeight = (float)Math.Round(line * 1.5f);
+        int shown = Math.Clamp(results.Count, 1, MaxRows);
+        float width = Math.Min(line * 36f, UserInterfaceController.ScreenWidth * 0.9f);
+        float inputHeight = inputLine + pad * 2f;
+        panel = new RectangleF((float)Math.Round((UserInterfaceController.ScreenWidth - width) / 2f), (float)Math.Round(UserInterfaceController.ScreenHeight * 0.18f),
+            width, inputHeight + shown * rowHeight + pad);
+        rowsTop = panel.Y + inputHeight + pad * 0.5f;
+        if (mouse != lastMouse)
+        {
+            lastMouse = mouse;
+            if (Inside(mouse) && RowAt(mouse) is >= 0 and var hovered)
+            {
+                selected = hovered;
+            }
+        }
+
+        var back = ColorHelper.PopupListBackColor;
+        DrawingHelper.FillRectangle(batch, in panel, new Color(back.R, back.G, back.B, (byte)245));
+        DrawingHelper.DrawRectangle(batch, in panel, ColorHelper.PopupListBorderColor, 1f, false, 0f);
+
+        float x = panel.X + pad, y = panel.Y + pad;
+        string typed = Fit(large, query, width - pad * 2f);
+        Text(batch, query.Length == 0 ? "Search ships, fleets, systems, planets..." : typed, large, query.Length == 0 ? Dim : ColorHelper.ForeColor, x, y);
+        float caret = query.Length == 0 ? 0f : Width(large, typed);
+        // MeasureString can leave the trailing space out: the caret would not move when one is typed.
+        if (query.EndsWith(' '))
+        {
+            caret = Width(large, typed + ".") - Width(large, ".");
+        }
+        if (Environment.TickCount64 / 500 % 2 == 0)
+        {
+            var bar = new RectangleF(x + caret + 1f, y, 2f, inputLine);
+            DrawingHelper.FillRectangle(batch, in bar, ColorHelper.ForeColor);
+        }
+        var rule = new RectangleF(panel.X, panel.Y + inputHeight, width, 1f);
+        DrawingHelper.FillRectangle(batch, in rule, ColorHelper.PopupListBorderColor);
+
+        float textTop = (rowHeight - line) / 2f;
+        if (results.Count == 0)
+        {
+            Text(batch, "Nothing found", font, Dim, x, rowsTop + textTop);
+            return;
+        }
+        for (int i = 0; i < shown && first + i < results.Count; i++)
+        {
+            var item = results[first + i];
+            float top = rowsTop + i * rowHeight;
+            if (first + i == selected)
+            {
+                var mark = new RectangleF(panel.X + 1f, top, width - 2f, rowHeight);
+                DrawingHelper.FillRectangle(batch, in mark, ColorHelper.PopupListHighlightColor);
+            }
+            string detail = Fit(font, item.Detail, width * 0.5f);
+            float detailWidth = Width(font, detail);
+            Text(batch, Fit(bold, item.Name, width - pad * 3f - detailWidth), bold, ColorHelper.ForeColor, x, top + textTop);
+            Text(batch, detail, font, Dim, panel.Right - pad - detailWidth, top + textTop);
+        }
+    }
+
+    private static Color Dim => new(ColorHelper.ForeColor.R, ColorHelper.ForeColor.G, ColorHelper.ForeColor.B, (byte)150);
+
+    private static void Text(SpriteBatch batch, string text, SpriteFont font, Color color, float x, float y)
+    {
+        if (!string.IsNullOrEmpty(text))
+        {
+            DrawingHelper.DrawStringDropShadow(batch, text, font, color, ColorHelper.ShadowColor, new Vector2((float)Math.Round(x), (float)Math.Round(y)));
+        }
+    }
+
+    private static float Width(SpriteFont font, string text) => string.IsNullOrEmpty(text) ? 0f : font.MeasureString(text).X;
+
+    private static string Fit(SpriteFont font, string text, float width)
+    {
+        if (string.IsNullOrEmpty(text) || Width(font, text) <= width)
+        {
+            return text ?? "";
+        }
+        int keep = text.Length - 1;
+        while (keep > 1 && Width(font, text[..keep] + "...") > width)
+        {
+            keep--;
+        }
+        return text[..keep].TrimEnd() + "...";
+    }
+
+    /// <summary>One error turns the palette off for the session: it must never keep the keyboard or fill the log.</summary>
+    private static void Fail(string where, Exception e)
+    {
+        failed = true;
+        open = false;
+        Log.Error($"In-game palette off for this session ({where}): {e}");
+    }
+}
