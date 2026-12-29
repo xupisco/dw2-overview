@@ -46,6 +46,15 @@ internal static class InGamePalette
     }
 
     private static Scope scope;
+    /// <summary>The system or kind that starts with what is typed: shown in the field, Tab goes into it.</summary>
+    private static Scope completion;
+    private static int completionCount;
+
+    // A held arrow, page key or Backspace: the engine passes on the first press only.
+    private const int RepeatDelay = 400, RepeatEvery = 35;
+    private static Keys held = Keys.None;
+    private static bool heldCtrl;
+    private static long repeatAt;
 
     private static bool open;
     /// <summary>After closing, keys still held (Enter, Esc, K) stay ours until released, so no shortcut fires.</summary>
@@ -117,7 +126,13 @@ internal static class InGamePalette
             }
             foreach (var e in events ?? Array.Empty<KeyEvent>())
             {
-                if (e.IsDown && open)
+                if (e.IsDown && e.RepeatCount == 0 && Repeats(e.Key))
+                {
+                    held = e.Key;
+                    heldCtrl = ctrlDown;
+                    repeatAt = Environment.TickCount64 + RepeatDelay;
+                }
+                if (e.IsDown && open && (e.RepeatCount == 0 || !Repeats(e.Key)))
                 {
                     HandleKey(e.Key, e.RepeatCount > 0, shiftDown, capsLockOn, ctrlDown);
                 }
@@ -132,6 +147,31 @@ internal static class InGamePalette
         }
     }
 
+    private static bool Repeats(Keys key) => key is Keys.Up or Keys.Down or Keys.PageUp or Keys.PageDown or Keys.BackSpace;
+
+    /// <summary>Every frame while open. A slow frame gives one repeat, not the ones it missed.</summary>
+    internal static void RepeatHeld(Func<Keys, bool> isDown, long now)
+    {
+        if (held == Keys.None)
+        {
+            return;
+        }
+        if (!isDown(held))
+        {
+            held = Keys.None;
+        }
+        else if (now >= repeatAt)
+        {
+            repeatAt = now + RepeatEvery;
+            HandleKey(held, true, false, false, heldCtrl);
+        }
+    }
+
+    /// <summary>The palette's own few words follow the game's: in Portuguese when the translation mod (DW2PtBr) is on.</summary>
+    private static bool portuguese;
+
+    private static string Say(string english, string translated) => portuguese ? translated : english;
+
     private static Empire Empire(DWGame game) => game?.Galaxy == null ? null : (game.Renderer as ScaledRenderer)?.PlayerEmpire;
 
     /// <summary>Not while typing in one of the game's fields, answering a dialog or choosing a shortcut's key.</summary>
@@ -142,6 +182,7 @@ internal static class InGamePalette
     private static void Open(DWGame game)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
+        portuguese = AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "DW2PtBr");
         if (recentGalaxy == null || !recentGalaxy.TryGetTarget(out var galaxy) || !ReferenceEquals(galaxy, game.Galaxy))
         {
             recent.Clear();
@@ -164,6 +205,7 @@ internal static class InGamePalette
     {
         open = false;
         draining = true;
+        held = Keys.None;
         items = new();
         results = new();
     }
@@ -196,7 +238,7 @@ internal static class InGamePalette
                 }
                 return;
             case Keys.Tab:
-                if (!repeat && selected < results.Count && ScopeOf(results[selected]) is { } into)
+                if (!repeat && TabScope() is { } into)
                 {
                     Enter(into);
                 }
@@ -242,6 +284,29 @@ internal static class InGamePalette
         scope = into;
         query = "";
         Refresh();
+    }
+
+    /// <summary>What Tab opens now: what the field completes to while the first row is the chosen one, else the row's.</summary>
+    private static Scope TabScope() => selected == 0 && completion != null ? completion : selected < results.Count ? ScopeOf(results[selected]) : null;
+
+    /// <summary>The shortest name that starts with what is typed, systems before kinds.</summary>
+    private static void Complete(string q)
+    {
+        completion = null;
+        if (scope != null || q.Length < 2 || q.StartsWith('>'))
+        {
+            return;
+        }
+        completion = Best(true) ?? Best(false);
+        if (completion != null)
+        {
+            completionCount = items.Count(completion.Has);
+        }
+
+        Scope Best(bool bySystem) => items.Where(i => i.Type != Command && !string.IsNullOrEmpty(bySystem ? i.System : i.Kind)
+                && (bySystem ? i.FoldedSystem : i.FoldedKind).StartsWith(q, StringComparison.Ordinal))
+            .Select(i => bySystem ? i.System : i.Kind).Distinct().OrderBy(v => v.Length).ThenBy(v => v, StringComparer.CurrentCultureIgnoreCase)
+            .Select(v => new Scope(bySystem, v)).FirstOrDefault();
     }
 
     /// <summary>What Tab opens from a row: a place's or ship's system, else everything of the same kind. Null if we are in it.</summary>
@@ -489,6 +554,7 @@ internal static class InGamePalette
     {
         string q = Fold(query.Trim());
         selected = first = recentShown = 0;
+        Complete(q);
         if (q.StartsWith('>'))
         {
             results = Matching(Command, q[1..].Trim()).OrderByDescending(r => r.score).ThenBy(r => r.item.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -617,6 +683,10 @@ internal static class InGamePalette
         }
         try
         {
+            if (Galaxy.Game is DWGame { Input: { } input })
+            {
+                RepeatHeld(input.IsKeyDown, Environment.TickCount64);
+            }
             Draw(spriteBatch, mousePoint);
         }
         catch (Exception e)
@@ -660,8 +730,19 @@ internal static class InGamePalette
             x += Width(large, label + ".") - Width(large, ".");
         }
         string typed = Fit(large, query, panel.Right - pad - x);
-        Text(batch, query.Length == 0 ? scope != null ? "Search here" : "Search anything, or > for commands" : typed, large, query.Length == 0 ? Dim : ColorHelper.ForeColor, x, y);
+        Text(batch, query.Length == 0 ? scope != null ? Say("Search here", "Buscar aqui") : Say("Search anything, or > for commands", "Buscar qualquer coisa, ou > para comandos") : typed, large, query.Length == 0 ? Dim : ColorHelper.ForeColor, x, y);
         float caret = query.Length == 0 ? 0f : Width(large, typed);
+        if (completion != null && selected == 0)
+        {
+            // "mem" typed: "ban" goes on in the field, dimmer, and what it is at the right.
+            string what = $"{(completion.BySystem ? Say("System", "Sistema") : Say("Type", "Tipo"))}  ·  {completionCount}  ·  Tab";
+            float whatWidth = Width(font, what), room = panel.Right - pad * 2f - whatWidth - x - caret;
+            Text(batch, what, font, Dim, panel.Right - pad - whatWidth, y + (inputLine - line) / 2f);
+            if (room > line * 2f && !query.EndsWith(' ') && completion.Value.Length > query.TrimStart().Length)
+            {
+                Text(batch, Fit(large, completion.Value[query.TrimStart().Length..], room), large, Dim, x + caret, y);
+            }
+        }
         // MeasureString can leave the trailing space out: the caret would not move when one is typed.
         if (query.EndsWith(' '))
         {
@@ -680,7 +761,7 @@ internal static class InGamePalette
         Text(batch, Fit(font, Hint(), width - pad * 2f), font, Dim, x, panel.Bottom - pad * 0.5f - line);
         if (results.Count == 0)
         {
-            Text(batch, "Nothing found", font, Dim, x, rowsTop + textTop);
+            Text(batch, Say("Nothing found", "Nada encontrado"), font, Dim, x, rowsTop + textTop);
             return;
         }
         for (int i = 0; i < shown && first + i < results.Count; i++)
@@ -711,19 +792,21 @@ internal static class InGamePalette
         if (selected < results.Count)
         {
             var item = results[selected];
-            parts.Add(item.Type switch { Command => "Enter: run", Group => "Enter: list", Project or Person or Faction => "Enter: open", _ => "Enter: select" });
+            parts.Add(item.Type switch { Command => Say("Enter: run", "Enter: executar"), Group => Say("Enter: list", "Enter: listar"),
+                Project or Person or Faction => Say("Enter: open", "Enter: abrir"), _ => Say("Enter: select", "Enter: selecionar") });
             if (OnMap(item) || item.Type == Person)
             {
-                parts.Add("Ctrl+Enter: go there");
+                parts.Add(Say("Ctrl+Enter: go there", "Ctrl+Enter: ir até lá"));
             }
-            if (item.Type != Group && ScopeOf(item) is { } into)
+            // What the field completes to is said there.
+            if (item.Type != Group && (completion == null || selected != 0) && ScopeOf(item) is { } into)
             {
                 parts.Add("Tab: " + into.Value);
             }
         }
         if (scope != null && query.Length == 0)
         {
-            parts.Add("Backspace: back");
+            parts.Add(Say("Backspace: back", "Backspace: voltar"));
         }
         return string.Join("   ·   ", parts);
     }

@@ -7,7 +7,8 @@ Empire Overview - changelog
   also runs the game's shortcuts by name (type > for only those), opens your
   characters and the empires you have met, and finds research projects. It
   starts with the last ones you chose, and Tab lists only what is in the
-  same system, or of the same kind.
+  same system, or of the same kind; the field completes to it as you type.
+  In Portuguese with the Portuguese translation mod.
 - Going to something from the page now uses the game's own zoom to it, at a
   distance that fits its size. Before, the camera kept its zoom and could
   stop inside a planet.
