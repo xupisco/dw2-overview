@@ -12,7 +12,9 @@ namespace DW2Overview;
 
 /// <summary>
 /// The command palette inside the game (option InGamePalette, off by default): Ctrl+K opens it, typing searches
-/// what the empire knows (Views.Index, as the page's palette), Enter or a click selects it, with Ctrl the camera goes there too, Esc closes.
+/// what the empire knows (Views.Index, as the page's palette) and the game's own shortcuts (with > first, only them).
+/// Enter or a click selects it, with Ctrl the camera goes there too, or runs the shortcut; Esc closes. Before anything
+/// is typed it lists the last places chosen here, then the empire's own things.
 /// While it is open every key is taken at UserInterfaceController.AcceptKeyboardInput, which the game asks before
 /// any of its own shortcuts (FINDINGS.md, "Teclado e campos de texto do jogo").
 /// </summary>
@@ -20,6 +22,8 @@ internal static class InGamePalette
 {
     private const int MaxRows = 10;
     private const int MaxQuery = 48;
+    private const int MaxRecent = 8;
+    private const string Command = "command";
 
     internal sealed class Item
     {
@@ -38,6 +42,13 @@ internal static class InGamePalette
     private static int selected, first;
     private static List<Item> items = new();
     private static List<Item> results = new();
+    /// <summary>The last places chosen in this game, newest first.</summary>
+    private static readonly List<(string type, int id)> recent = new();
+    private static WeakReference<Galaxy> recentGalaxy;
+    /// <summary>What is selected in the game when it opens: not offered as the last place, we are there.</summary>
+    private static (string type, int id) current;
+    /// <summary>How many of the results are last places: a line separates them from the rest.</summary>
+    private static int recentShown;
     private static RectangleF panel;
     private static float rowsTop, rowHeight;
     private static Point lastMouse;
@@ -115,7 +126,19 @@ internal static class InGamePalette
     private static void Open(DWGame game)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        SetItems(Views.Index(game.Galaxy, Empire(game), out _).Select(ToItem));
+        if (recentGalaxy == null || !recentGalaxy.TryGetTarget(out var galaxy) || !ReferenceEquals(galaxy, game.Galaxy))
+        {
+            recent.Clear();
+            recentGalaxy = new WeakReference<Galaxy>(game.Galaxy);
+        }
+        current = DWRendererBase.SelectionPanel?.Item switch
+        {
+            Fleet fleet => ("fleet", fleet.FleetId),
+            Ship ship => ("ship", ship.ShipId),
+            Orb orb => ("orb", orb.OrbId),
+            _ => default,
+        };
+        SetItems(Views.Index(game.Galaxy, Empire(game), out _).Select(ToItem).Concat(CommandItems(game)));
         open = true;
         Log.Info($"In-game palette: {items.Count} items in {watch.Elapsed.TotalMilliseconds:0.0} ms");
     }
@@ -202,8 +225,60 @@ internal static class InGamePalette
         {
             return;
         }
-        Commands.GoTo(results[index].Type, results[index].Id, moveCamera);
+        var item = results[index];
+        if (item.Type == Command)
+        {
+            Commands.PressKey(item.Id);
+        }
+        else
+        {
+            Commands.GoTo(item.Type, item.Id, moveCamera);
+            Remember(item.Type, item.Id);
+        }
         Close();
+    }
+
+    internal static void Remember(string type, int id)
+    {
+        recent.Remove((type, id));
+        recent.Insert(0, (type, id));
+        if (recent.Count > MaxRecent + 1)
+        {
+            recent.RemoveAt(recent.Count - 1);
+        }
+    }
+
+    /// <summary>
+    /// The player's shortcuts, also the ones with no key, by the game's own descriptions. Not the cockpit's, nor the
+    /// ones that act while held (moving the view): one press of those does next to nothing.
+    /// </summary>
+    private static IEnumerable<Item> CommandItems(DWGame game)
+    {
+        var mappings = game.DWSettings?.KeyMappings;
+        for (int i = 0; i < (mappings?.Count ?? 0); i++)
+        {
+            var m = mappings[i];
+            if (m == null || m.AllowContinuous || m.CockpitTaskType != CockpitTaskType.Undefined
+                || (m.TaskType == GameTaskType.Undefined && m.UiSection == DrawDetailType.Undefined) || string.IsNullOrWhiteSpace(m.Description))
+            {
+                continue;
+            }
+            string name = m.Description.Trim();
+            if (m.QueueBaseRole != ShipRole.Undefined)
+            {
+                // "Queue base" and its cancel are there once per kind of base.
+                string role = TextHelper.ResolveDescription(m.QueueBaseRole);
+                name = name.Contains(role, StringComparison.CurrentCultureIgnoreCase) ? name : $"{name} ({role})";
+            }
+            yield return new Item
+            {
+                Type = Command,
+                Id = i,
+                Name = name,
+                Detail = m.Key == Keys.None ? "" : (m.ShiftActive ? "Shift+" : "") + (string.IsNullOrEmpty(m.KeyName) ? m.Key.ToString() : m.KeyName),
+                FoldedName = Fold(name),
+            };
+        }
     }
 
     // ---- Search: the page's ranking (fuzzy and paletteResults in index.html) ----
@@ -287,19 +362,41 @@ internal static class InGamePalette
     private static void Refresh()
     {
         string q = Fold(query.Trim());
-        selected = first = 0;
-        if (q.Length == 0)
+        selected = first = recentShown = 0;
+        if (q.StartsWith('>'))
         {
-            results = items.Where(i => i.Own).OrderBy(i => i.Type == "fleet" ? 0 : i.Type == "orb" ? 1 : 2)
-                .ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).Take(100).ToList();
+            results = Matching(q[1..].Trim()).OrderByDescending(r => r.score).ThenBy(r => r.item.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(r => r.item).ToList();
             return;
         }
-        results = items
+        var places = items.Where(i => i.Type != Command);
+        if (q.Length == 0)
+        {
+            var last = recent.Where(r => r != current).Select(r => items.Find(i => i.Type == r.type && i.Id == r.id)).Where(i => i != null)
+                .Take(MaxRecent).ToList();
+            recentShown = last.Count;
+            results = last.Concat(places.Where(i => i.Own && !last.Contains(i)).OrderBy(i => i.Type == "fleet" ? 0 : i.Type == "orb" ? 1 : 2)
+                .ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).Take(100)).ToList();
+            return;
+        }
+        results = places
             .Select(i => (item: i, score: Math.Max(Score(i.FoldedName, q), Math.Max(Score(i.FoldedKind, q) * 0.7, Score(i.FoldedSystem, q) * 0.6))))
             .Where(r => r.score >= 0)
+            .Concat(Matching(q))
             .OrderByDescending(r => r.score + (r.item.Own ? 3 : 0))
             .ThenBy(r => r.item.Name, StringComparer.CurrentCultureIgnoreCase)
             .Take(100).Select(r => r.item).ToList();
+    }
+
+    /// <summary>
+    /// The commands with every word typed somewhere in them. Their names are sentences: the letters scattered over
+    /// one, enough for a place, would match nearly all of them.
+    /// </summary>
+    private static IEnumerable<(Item item, double score)> Matching(string q)
+    {
+        var words = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return items.Where(i => i.Type == Command && words.All(w => i.FoldedName.Contains(w, StringComparison.Ordinal)))
+            .Select(i => (i, Math.Max(0, Score(i.FoldedName, q))));
     }
 
     internal static (string query, int selected, List<string> names, bool open) State => (query, selected, results.Select(r => r.Name).ToList(), open);
@@ -403,7 +500,7 @@ internal static class InGamePalette
 
         float x = panel.X + pad, y = panel.Y + pad;
         string typed = Fit(large, query, width - pad * 2f);
-        Text(batch, query.Length == 0 ? "Search ships, fleets, systems, planets..." : typed, large, query.Length == 0 ? Dim : ColorHelper.ForeColor, x, y);
+        Text(batch, query.Length == 0 ? "Search places and ships, or > for commands" : typed, large, query.Length == 0 ? Dim : ColorHelper.ForeColor, x, y);
         float caret = query.Length == 0 ? 0f : Width(large, typed);
         // MeasureString can leave the trailing space out: the caret would not move when one is typed.
         if (query.EndsWith(' '))
@@ -433,9 +530,14 @@ internal static class InGamePalette
                 var mark = new RectangleF(panel.X + 1f, top, width - 2f, rowHeight);
                 DrawingHelper.FillRectangle(batch, in mark, ColorHelper.PopupListHighlightColor);
             }
+            if (first + i == recentShown && i > 0)
+            {
+                var between = new RectangleF(panel.X + pad, top, width - pad * 2f, 1f);
+                DrawingHelper.FillRectangle(batch, in between, ColorHelper.PopupListBorderColor);
+            }
             string detail = Fit(font, item.Detail, width * 0.5f);
             float detailWidth = Width(font, detail);
-            Text(batch, Fit(bold, item.Name, width - pad * 3f - detailWidth), bold, ColorHelper.ForeColor, x, top + textTop);
+            Text(batch, Fit(bold, item.Type == Command ? "> " + item.Name : item.Name, width - pad * 3f - detailWidth), bold, ColorHelper.ForeColor, x, top + textTop);
             Text(batch, detail, font, Dim, panel.Right - pad - detailWidth, top + textTop);
         }
     }
