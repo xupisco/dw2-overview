@@ -64,6 +64,9 @@ internal static class InGamePalette
     private static int recentShown;
     private static RectangleF panel;
     private static float rowsTop, rowHeight;
+    /// <summary>The space the line under the last places takes, and the row on screen it comes before (0: not in view).</summary>
+    private static float gap;
+    private static int gapRow;
     private static Point lastMouse;
 
     public static void Install(Harmony h)
@@ -547,7 +550,16 @@ internal static class InGamePalette
 
     private static int RowAt(Point p)
     {
-        int row = rowHeight <= 0 || p.Y < rowsTop ? -1 : (int)((p.Y - rowsTop) / rowHeight);
+        float y = p.Y - rowsTop;
+        if (gapRow > 0 && y >= gapRow * rowHeight)
+        {
+            y -= gap;
+            if (y < gapRow * rowHeight)
+            {
+                return -1;
+            }
+        }
+        int row = rowHeight <= 0 || y < 0 ? -1 : (int)(y / rowHeight);
         return row >= 0 && row < MaxRows && first + row < results.Count ? first + row : -1;
     }
 
@@ -621,10 +633,12 @@ internal static class InGamePalette
         float line = font.GetTotalLineSpacing(font.Size), inputLine = large.GetTotalLineSpacing(large.Size), pad = line * 0.6f;
         rowHeight = (float)Math.Round(line * 1.5f);
         int shown = Math.Clamp(results.Count, 1, MaxRows);
+        gapRow = recentShown > first && recentShown < Math.Min(first + shown, results.Count) ? recentShown - first : 0;
+        gap = gapRow > 0 ? (float)Math.Round(line * 0.9f) : 0f;
         float width = Math.Min(line * 36f, UserInterfaceController.ScreenWidth * 0.9f);
         float inputHeight = inputLine + pad * 2f;
         panel = new RectangleF((float)Math.Round((UserInterfaceController.ScreenWidth - width) / 2f), (float)Math.Round(UserInterfaceController.ScreenHeight * 0.18f),
-            width, inputHeight + shown * rowHeight + pad + line * 1.4f);
+            width, inputHeight + shown * rowHeight + gap + pad + line * 1.4f);
         rowsTop = panel.Y + inputHeight + pad * 0.5f;
         if (mouse != lastMouse)
         {
@@ -672,15 +686,15 @@ internal static class InGamePalette
         for (int i = 0; i < shown && first + i < results.Count; i++)
         {
             var item = results[first + i];
-            float top = rowsTop + i * rowHeight;
+            float top = rowsTop + i * rowHeight + (gapRow > 0 && i >= gapRow ? gap : 0f);
             if (first + i == selected)
             {
                 var mark = new RectangleF(panel.X + 1f, top, width - 2f, rowHeight);
                 DrawingHelper.FillRectangle(batch, in mark, ColorHelper.PopupListHighlightColor);
             }
-            if (first + i == recentShown && i > 0)
+            if (gapRow > 0 && i == gapRow)
             {
-                var between = new RectangleF(panel.X + pad, top, width - pad * 2f, 1f);
+                var between = new RectangleF(panel.X + pad, (float)Math.Round(top - gap / 2f), width - pad * 2f, 1f);
                 DrawingHelper.FillRectangle(batch, in between, ColorHelper.PopupListBorderColor);
             }
             string detail = Fit(font, item.Detail, width * 0.5f);
