@@ -1218,7 +1218,7 @@ window.OV_PT = {
   "Open Construction Spaceports": "Abrir Portos Espaciais",
   "Open Construction New Spaceport Locations": "Abrir Novos Locais de Porto Espacial",
   "Open Construction Ships": "Abrir Naves de Construção",
-  "Open Construction Build Order": "Abrir Ordem de Construção",
+  "Open Construction Build Order": "Abrir Pedido de Construção",
   "Open Exploration Section": "Abrir Seção de Exploração",
   "Open Exploration Ships": "Abrir Naves de Exploração",
   "Open Exploration Ruins": "Abrir Ruínas",
