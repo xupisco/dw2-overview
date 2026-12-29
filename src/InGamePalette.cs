@@ -83,12 +83,14 @@ internal static class InGamePalette
         var ui = typeof(UserInterfaceController);
         h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.AcceptKeyboardInput)), prefix: Mine(nameof(KeyboardPrefix)));
         h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DrawPostScene)), postfix: Mine(nameof(DrawPostfix)));
-        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DoMouseDown)), prefix: Mine(nameof(MouseDownPrefix)));
-        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DoMouseUp)), prefix: Mine(nameof(MouseUpPrefix)));
-        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DoMouseHeldDown)), prefix: Mine(nameof(MouseHeldPrefix)));
-        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DoScrollWheel)), prefix: Mine(nameof(WheelPrefix)));
+        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DoMouseDown)), prefix: Top(nameof(MouseDownPrefix)));
+        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DoMouseUp)), prefix: Top(nameof(MouseUpPrefix)));
+        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DoMouseHeldDown)), prefix: Top(nameof(MouseHeldPrefix)));
+        h.Patch(AccessTools.Method(ui, nameof(UserInterfaceController.DoScrollWheel)), prefix: Top(nameof(WheelPrefix)));
 
         static HarmonyMethod Mine(string name) => new(typeof(InGamePalette), name);
+        // Drawn over everything, so its clicks come first too: Settings Keeper starts a column drag in the Designs list below.
+        static HarmonyMethod Top(string name) => new(typeof(InGamePalette), name) { priority = Priority.First };
     }
 
     // ---- Keyboard ----
