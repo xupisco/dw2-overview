@@ -13,8 +13,9 @@ namespace DW2Overview;
 /// <summary>
 /// The command palette inside the game (option InGamePalette, off by default): Ctrl+K opens it, typing searches
 /// what the empire knows (Views.Index, as the page's palette) and the game's own shortcuts (with > first, only them).
-/// Enter or a click selects it, with Ctrl the camera goes there too, or runs the shortcut; Esc closes. Before anything
-/// is typed it lists the last places chosen here, then the empire's own things.
+/// Enter or a click selects it, with Ctrl the camera goes there too, or runs the shortcut; Esc closes. Characters and
+/// empires open their details, research projects the research screen. Before anything is typed it lists the last ones
+/// chosen here, then the empire's own things. Tab keeps only what is in the row's system, or of its kind.
 /// While it is open every key is taken at UserInterfaceController.AcceptKeyboardInput, which the game asks before
 /// any of its own shortcuts (FINDINGS.md, "Teclado e campos de texto do jogo").
 /// </summary>
@@ -23,7 +24,8 @@ internal static class InGamePalette
     private const int MaxRows = 10;
     private const int MaxQuery = 48;
     private const int MaxRecent = 8;
-    private const string Command = "command";
+    private const int MaxResults = 300;
+    private const string Command = "command", Project = "research", Person = "character", Faction = "empire", Group = "group";
 
     internal sealed class Item
     {
@@ -31,8 +33,19 @@ internal static class InGamePalette
         public int Id;
         public string Name, Detail;
         public string FoldedName, FoldedKind, FoldedSystem;
-        public bool Own;
+        /// <summary>As written on screen: what Tab groups by.</summary>
+        public string Kind, System;
+        /// <summary>Own things rank a little higher, what is over and done (researched projects) lower.</summary>
+        public bool Own, Done;
     }
+
+    /// <summary>Only what is in one system, or of one kind; null: everything.</summary>
+    internal sealed record Scope(bool BySystem, string Value)
+    {
+        public bool Has(Item i) => i.Type != Command && (BySystem ? i.System : i.Kind) == Value;
+    }
+
+    private static Scope scope;
 
     private static bool open;
     /// <summary>After closing, keys still held (Enter, Esc, K) stay ours until released, so no shortcut fires.</summary>
@@ -138,7 +151,8 @@ internal static class InGamePalette
             Orb orb => ("orb", orb.OrbId),
             _ => default,
         };
-        SetItems(Views.Index(game.Galaxy, Empire(game), out _).Select(ToItem).Concat(CommandItems(game)));
+        SetItems(Views.Index(game.Galaxy, Empire(game), out _).Select(ToItem).Concat(Extra("characters", () => PersonItems(game)))
+            .Concat(Extra("empires", () => FactionItems(game))).Concat(Extra("research", () => ProjectItems(game))).Concat(CommandItems(game)));
         open = true;
         Log.Info($"In-game palette: {items.Count} items ({items.Count(i => i.Type == Command)} commands) in {watch.Elapsed.TotalMilliseconds:0.0} ms");
     }
@@ -155,6 +169,7 @@ internal static class InGamePalette
     {
         items = all.Where(i => !string.IsNullOrEmpty(i.Name)).ToList();
         query = "";
+        scope = null;
         Refresh();
     }
 
@@ -177,6 +192,12 @@ internal static class InGamePalette
                     Go(selected, ctrl);
                 }
                 return;
+            case Keys.Tab:
+                if (!repeat && selected < results.Count && ScopeOf(results[selected]) is { } into)
+                {
+                    Enter(into);
+                }
+                return;
             case Keys.Up:
                 Move(-1);
                 return;
@@ -195,6 +216,10 @@ internal static class InGamePalette
                     query = ctrl ? query[..(query.TrimEnd().LastIndexOf(' ') + 1)] : query[..^1];
                     Refresh();
                 }
+                else if (scope != null && !repeat)
+                {
+                    Enter(null);
+                }
                 return;
         }
         if (ctrl)
@@ -208,6 +233,28 @@ internal static class InGamePalette
             Refresh();
         }
     }
+
+    private static void Enter(Scope into)
+    {
+        scope = into;
+        query = "";
+        Refresh();
+    }
+
+    /// <summary>What Tab opens from a row: a place's or ship's system, else everything of the same kind. Null if we are in it.</summary>
+    private static Scope ScopeOf(Item item)
+    {
+        var into = item.Type switch
+        {
+            Command => null,
+            Group => new Scope(false, item.Name),
+            _ when OnMap(item) && !string.IsNullOrEmpty(item.System) => new Scope(true, item.System),
+            _ => string.IsNullOrEmpty(item.Kind) ? null : new Scope(false, item.Kind),
+        };
+        return into == scope ? null : into;
+    }
+
+    private static bool OnMap(Item item) => item.Type is "orb" or "ship" or "fleet";
 
     private static void Move(int by)
     {
@@ -226,13 +273,26 @@ internal static class InGamePalette
             return;
         }
         var item = results[index];
-        if (item.Type == Command)
+        switch (item.Type)
         {
-            Commands.PressKey(item.Id);
+            case Group:
+                Enter(ScopeOf(item));
+                return;
+            case Command:
+                Commands.PressKey(item.Id);
+                break;
+            case Project:
+                Commands.OpenResearch(item.Id);
+                break;
+            case Person or Faction:
+                Commands.ShowDetails(item.Type, item.Id, moveCamera);
+                break;
+            default:
+                Commands.GoTo(item.Type, item.Id, moveCamera);
+                break;
         }
-        else
+        if (item.Type != Command)
         {
-            Commands.GoTo(item.Type, item.Id, moveCamera);
             Remember(item.Type, item.Id);
         }
         Close();
@@ -276,6 +336,72 @@ internal static class InGamePalette
         }
     }
 
+    /// <summary>One of the lists beside the index: without it the palette still opens.</summary>
+    private static List<Item> Extra(string what, Func<IEnumerable<Item>> read)
+    {
+        try
+        {
+            return read().ToList();
+        }
+        catch (Exception e)
+        {
+            if (logged++ < 10)
+            {
+                Log.Warn($"In-game palette without {what}: {e.Message}");
+            }
+            return new();
+        }
+    }
+
+    private static int logged;
+
+    /// <summary>The empire's own characters, with where they are.</summary>
+    private static IEnumerable<Item> PersonItems(DWGame game)
+    {
+        var empire = Empire(game);
+        foreach (var c in Snapshot.Copy(empire.Characters))
+        {
+            if (c is { Active: true })
+            {
+                yield return New(Person, c.CharacterId, c.Name, Snapshot.Safe(() => TextHelper.ResolveDescription(c.PrimaryRole, empire)) ?? c.PrimaryRole.ToString(),
+                    Snapshot.Safe(() => CharactersView.Place(game.Galaxy, c.Parent).name), own: true);
+            }
+        }
+    }
+
+    /// <summary>The empires and pirates the empire has met.</summary>
+    private static IEnumerable<Item> FactionItems(DWGame game) => DiplomacyView.Met(game.Galaxy, Empire(game)).Select(m => New(Faction, m.other.EmpireId,
+        m.other.Name, TextResolver.GetText(m.other.IsPirate ? "Pirates" : "Empire"), Snapshot.Safe(() => game.Galaxy.Races.GetById(m.other.DominantRaceId)?.Name)));
+
+    /// <summary>The projects the research screen shows: not the ones the game keeps hidden.</summary>
+    private static IEnumerable<Item> ProjectItems(DWGame game)
+    {
+        string kind = TextResolver.GetText("Research"), done = TextResolver.GetText("Completed");
+        foreach (var p in Snapshot.Copy(Empire(game).Research?.Projects))
+        {
+            if (p is { Enabled: true } && (p.Visible || p.Researched))
+            {
+                float progress = Snapshot.Safe(() => p.ProgressRatio);
+                var item = New(Project, p.ResearchProjectId, p.Definition?.Name, kind, p.Researched ? done : progress > 0f ? $"{Math.Min(99, (int)(progress * 100f))}%" : null);
+                item.Done = p.Researched;
+                yield return item;
+            }
+        }
+    }
+
+    private static Item New(string type, int id, string name, string kind, string more, bool own = false) => new()
+    {
+        Type = type,
+        Id = id,
+        Name = name,
+        Kind = kind,
+        Detail = string.Join("  ·  ", new[] { kind, more }.Where(s => !string.IsNullOrEmpty(s))),
+        FoldedName = Fold(name),
+        FoldedKind = Fold(kind),
+        FoldedSystem = Fold(more),
+        Own = own,
+    };
+
     // ---- Search: the page's ranking (fuzzy and paletteResults in index.html) ----
 
     private static Item ToItem(IndexRow row)
@@ -291,6 +417,8 @@ internal static class InGamePalette
             FoldedName = Fold(row.Name),
             FoldedKind = Fold(kind),
             FoldedSystem = Fold(row.System),
+            Kind = kind,
+            System = row.System,
             Own = row.Own,
         };
     }
@@ -360,37 +488,54 @@ internal static class InGamePalette
         selected = first = recentShown = 0;
         if (q.StartsWith('>'))
         {
-            results = Matching(q[1..].Trim()).OrderByDescending(r => r.score).ThenBy(r => r.item.Name, StringComparer.CurrentCultureIgnoreCase)
+            results = Matching(Command, q[1..].Trim()).OrderByDescending(r => r.score).ThenBy(r => r.item.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(r => r.item).ToList();
             return;
         }
-        var places = items.Where(i => i.Type != Command);
+        // Their names are phrases: the whole words, as for the commands.
+        var named = items.Where(i => i.Type is not (Command or Project) && scope?.Has(i) != false);
+        if (q.Length == 0 && scope != null)
+        {
+            results = items.Where(scope.Has).OrderByDescending(i => i.Own).ThenBy(i => i.Done).ThenBy(i => i.Type == "orb" ? 0 : i.Type == "fleet" ? 1 : 2)
+                .ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).Take(MaxResults).ToList();
+            return;
+        }
         if (q.Length == 0)
         {
             var last = recent.Where(r => r != current).Select(r => items.Find(i => i.Type == r.type && i.Id == r.id)).Where(i => i != null)
                 .Take(MaxRecent).ToList();
             recentShown = last.Count;
-            results = last.Concat(places.Where(i => i.Own && !last.Contains(i)).OrderBy(i => i.Type == "fleet" ? 0 : i.Type == "orb" ? 1 : 2)
+            results = last.Concat(items.Where(i => i.Own && OnMap(i) && !last.Contains(i)).OrderBy(i => i.Type == "fleet" ? 0 : i.Type == "orb" ? 1 : 2)
                 .ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).Take(100)).ToList();
             return;
         }
-        results = places
+        results = named
             .Select(i => (item: i, score: Math.Max(Score(i.FoldedName, q), Math.Max(Score(i.FoldedKind, q) * 0.7, Score(i.FoldedSystem, q) * 0.6))))
             .Where(r => r.score >= 0)
-            .Concat(Matching(q))
-            .OrderByDescending(r => r.score + (r.item.Own ? 3 : 0))
+            .Concat(Matching(Project, q))
+            .Concat(scope == null ? Matching(Command, q).Concat(Groups(q)) : [])
+            .OrderByDescending(r => r.score + (r.item.Own ? 3 : r.item.Done ? -3 : 0))
             .ThenBy(r => r.item.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Take(100).Select(r => r.item).ToList();
+            .Take(MaxResults).Select(r => r.item).ToList();
+    }
+
+    /// <summary>The kinds ("Scout", "Gas giant") with every word typed, as rows that open what is of that kind.</summary>
+    private static IEnumerable<(Item item, double score)> Groups(string q)
+    {
+        var words = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return items.Where(i => i.Type != Command && !string.IsNullOrEmpty(i.Kind) && words.All(w => i.FoldedKind.Contains(w, StringComparison.Ordinal)))
+            .GroupBy(i => i.Kind).Where(g => g.Count() > 1)
+            .Select(g => (new Item { Type = Group, Name = g.Key, Detail = g.Count().ToString(CultureInfo.CurrentCulture), FoldedName = g.First().FoldedKind }, Math.Max(0, Score(g.First().FoldedKind, q)) + 3));
     }
 
     /// <summary>
-    /// The commands with every word typed somewhere in them. Their names are sentences: the letters scattered over
-    /// one, enough for a place, would match nearly all of them.
+    /// The commands or projects with every word typed somewhere in them. Their names are phrases: the letters scattered
+    /// over one, enough for a place, would match nearly all of them.
     /// </summary>
-    private static IEnumerable<(Item item, double score)> Matching(string q)
+    private static IEnumerable<(Item item, double score)> Matching(string type, string q)
     {
         var words = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return items.Where(i => i.Type == Command && words.All(w => i.FoldedName.Contains(w, StringComparison.Ordinal)))
+        return items.Where(i => i.Type == type && (type == Command || scope?.Has(i) != false) && words.All(w => i.FoldedName.Contains(w, StringComparison.Ordinal)))
             .Select(i => (i, Math.Max(0, Score(i.FoldedName, q))));
     }
 
@@ -479,7 +624,7 @@ internal static class InGamePalette
         float width = Math.Min(line * 36f, UserInterfaceController.ScreenWidth * 0.9f);
         float inputHeight = inputLine + pad * 2f;
         panel = new RectangleF((float)Math.Round((UserInterfaceController.ScreenWidth - width) / 2f), (float)Math.Round(UserInterfaceController.ScreenHeight * 0.18f),
-            width, inputHeight + shown * rowHeight + pad);
+            width, inputHeight + shown * rowHeight + pad + line * 1.4f);
         rowsTop = panel.Y + inputHeight + pad * 0.5f;
         if (mouse != lastMouse)
         {
@@ -494,8 +639,14 @@ internal static class InGamePalette
         DrawingHelper.DrawRectangle(batch, in panel, ColorHelper.PopupListBorderColor, 1f, false, 0f);
 
         float x = panel.X + pad, y = panel.Y + pad;
-        string typed = Fit(large, query, width - pad * 2f);
-        Text(batch, query.Length == 0 ? "Search places and ships, or > for commands" : typed, large, query.Length == 0 ? Dim : ColorHelper.ForeColor, x, y);
+        if (scope != null)
+        {
+            string label = Fit(large, scope.Value, width * 0.4f) + " / ";
+            Text(batch, label, large, Dim, x, y);
+            x += Width(large, label + ".") - Width(large, ".");
+        }
+        string typed = Fit(large, query, panel.Right - pad - x);
+        Text(batch, query.Length == 0 ? scope != null ? "Search here" : "Search anything, or > for commands" : typed, large, query.Length == 0 ? Dim : ColorHelper.ForeColor, x, y);
         float caret = query.Length == 0 ? 0f : Width(large, typed);
         // MeasureString can leave the trailing space out: the caret would not move when one is typed.
         if (query.EndsWith(' '))
@@ -511,6 +662,8 @@ internal static class InGamePalette
         DrawingHelper.FillRectangle(batch, in rule, ColorHelper.PopupListBorderColor);
 
         float textTop = (rowHeight - line) / 2f;
+        x = panel.X + pad;
+        Text(batch, Fit(font, Hint(), width - pad * 2f), font, Dim, x, panel.Bottom - pad * 0.5f - line);
         if (results.Count == 0)
         {
             Text(batch, "Nothing found", font, Dim, x, rowsTop + textTop);
@@ -535,6 +688,30 @@ internal static class InGamePalette
             Text(batch, Fit(bold, item.Type == Command ? "> " + item.Name : item.Name, width - pad * 3f - detailWidth), bold, ColorHelper.ForeColor, x, top + textTop);
             Text(batch, detail, font, Dim, panel.Right - pad - detailWidth, top + textTop);
         }
+    }
+
+    /// <summary>The keys that do something on the selected row.</summary>
+    private static string Hint()
+    {
+        var parts = new List<string>();
+        if (selected < results.Count)
+        {
+            var item = results[selected];
+            parts.Add(item.Type switch { Command => "Enter: run", Group => "Enter: list", Project or Person or Faction => "Enter: open", _ => "Enter: select" });
+            if (OnMap(item) || item.Type == Person)
+            {
+                parts.Add("Ctrl+Enter: go there");
+            }
+            if (item.Type != Group && ScopeOf(item) is { } into)
+            {
+                parts.Add("Tab: " + into.Value);
+            }
+        }
+        if (scope != null && query.Length == 0)
+        {
+            parts.Add("Backspace: back");
+        }
+        return string.Join("   ·   ", parts);
     }
 
     private static Color Dim => new(ColorHelper.ForeColor.R, ColorHelper.ForeColor.G, ColorHelper.ForeColor.B, (byte)150);

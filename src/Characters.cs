@@ -190,7 +190,7 @@ internal static class CharactersView
     }
 
     /// <summary>Where a character is: its name, how /api/goto finds it (orb, ship, fleet), and what kind of place it is.</summary>
-    private static (string name, string type, int? id, string kind) Place(Galaxy galaxy, Item item)
+    internal static (string name, string type, int? id, string kind) Place(Galaxy galaxy, Item item)
     {
         if (item == null || item.Type == ItemType.Undefined)
         {

@@ -21,6 +21,41 @@ internal static class Commands
     public static void GoTo(string type, int id, bool moveCamera = true) => pending.Enqueue((type, id, moveCamera));
 
     /// <summary>
+    /// A character's or an empire's details, the way the game opens them from its own links and messages: the list they
+    /// are in at the top left, and their panel beside it (ScaledRenderer.ShowItemInUserInterface).
+    /// </summary>
+    public static void ShowDetails(string type, int id, bool moveCamera) => jobs.Enqueue(game =>
+    {
+        try
+        {
+            if (game.Galaxy is not { } galaxy || game.Renderer is not ScaledRenderer { PlayerEmpire: { } empire } renderer)
+            {
+                return;
+            }
+            var character = type == "character" ? Snapshot.Copy(empire.Characters).FirstOrDefault(c => c != null && c.CharacterId == id) : null;
+            object item = type == "character" ? character : DiplomacyView.Met(galaxy, empire).Select(m => m.other).FirstOrDefault(e => e.EmpireId == id);
+            if (item == null)
+            {
+                Log.Warn($"Details of {type} {id}: not found.");
+                return;
+            }
+            renderer.ShowItemInUserInterface(item, DrawDetailType.Undefined, default);
+            if (moveCamera && character != null && CharactersView.Place(galaxy, character.Parent) is { id: int place } where)
+            {
+                GoTo(where.type, place);
+            }
+            if (logged++ < 50)
+            {
+                Log.Info($"Details of {type} {id}: {(item as INamed)?.Name}");
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Details of {type} {id}: {e}");
+        }
+    });
+
+    /// <summary>
     /// What the game's "zoom to selected" key does (UI_ZoomItem in InputSystem.HandleKeyPress): a distance from the
     /// object's size. MoveViewNoZoom, used until 0.12.0, kept the current zoom and could stop inside a planet.
     /// </summary>
@@ -213,7 +248,7 @@ internal static class Commands
         try
         {
             var screen = DistantWorlds.UI.UserInterfaceController.ResearchScreen;
-            if (researchFrames == 1 && (screen == null || !screen.Visible))
+            if (researchFrames == 1 && (screen is not { Visible: true, Minimized: false }))
             {
                 var mappings = game.DWSettings?.KeyMappings;
                 int index = -1;
@@ -232,7 +267,7 @@ internal static class Commands
                 }
                 return;
             }
-            if (screen == null || !screen.Visible)
+            if (screen is not { Visible: true, Minimized: false })
             {
                 if (researchFrames > 60)
                 {

@@ -4,8 +4,10 @@ Empire Overview - changelog
 - New option: In-game command palette (off by default). Ctrl+K in the game
   opens a search box for the ships, fleets, systems and planets you know:
   Enter selects, Ctrl+Enter also takes the camera there, Esc closes. It
-  also runs the game's shortcuts by name (type > for only those), and opens
-  with the last places you chose.
+  also runs the game's shortcuts by name (type > for only those), opens your
+  characters and the empires you have met, and finds research projects. It
+  starts with the last ones you chose, and Tab lists only what is in the
+  same system, or of the same kind.
 - Going to something from the page now uses the game's own zoom to it, at a
   distance that fits its size. Before, the camera kept its zoom and could
   stop inside a planet.

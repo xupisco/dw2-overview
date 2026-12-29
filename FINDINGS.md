@@ -282,3 +282,6 @@ Levantado em 2026-12-19 pela sonda `/api/probe/contracts`, conferido contra o pa
 - **Acentos:** `KeyHelper.GetCharacterForKey` traduz a tecla para o caractere do teclado americano (`Oem1` = `;`, `OemQuotes` = `'`): sem ç nem acentos no ABNT. A busca tem de ignorar acentos.
 - **Quem lê o teclado por fora:** `DistanceRulerSystem.CheckInput` só olha o Alt (régua), e `BasicCameraController` não é usado na partida. Não atrapalham.
 - **Primeira versão:** `src/InGamePalette.cs`, opção `InGamePalette` (desligada por padrão). Enter seleciona, Ctrl+Enter também leva a câmera; qual fica sendo o padrão, a decidir depois do teste no jogo.
+- **Nome dos atalhos:** `KeyMapping.Description` fica vazia até o jogador abrir as configurações do jogo (`ScaledRenderer.ShowGameSettings` chama `GenerateDescriptions`). `KeyMapping.ResolveDescription(galaxy, mapping)` dá o nome na hora, no idioma do jogo.
+- **Abrir uma pessoa ou facção:** `ScaledRenderer.ShowItemInUserInterface(item, DrawDetailType.Undefined, default)` com um `Character` nosso ou um `Empire` já encontrado abre a lista certa na esquerda e o painel ao lado (o que os links e mensagens do jogo usam). Lido no IL em 2026-12-29; falta ver no jogo.
+- **Tela de pesquisa:** aberta é `Visible` com `Minimized` falso; ao fechar, `Visible` só cai quando a opacidade chega a zero.
