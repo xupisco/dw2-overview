@@ -3,6 +3,6 @@
     {"key": "Port", "type": "float", "label": "Web page port", "description": "The page opens at http://localhost:<port> (4722 by default). Change it only if another program already uses that port; a whole number from 1024 to 65535. Takes effect the next time the game starts.", "default": 4722}
   ],
   "In game": [
-    {"key": "InGamePalette", "type": "bool", "label": "In-game command palette", "description": "Ctrl+K in the game opens a search box: type a name to find a ship, fleet, system or planet you know, a character, an empire, a research project, or one of the game's shortcuts (> for only those). Enter selects, opens or runs it, Ctrl+Enter also takes the camera there, Tab lists its system or its kind, Esc closes. Takes effect the next time the game starts.", "default": false}
+    {"key": "InGamePalette", "type": "bool", "label": "In-game command palette", "description": "Ctrl+K in the game opens a search box: type a name to find a ship, fleet, system or planet you know, a character, an empire, a research project, or one of the game's shortcuts (> for only those). Enter selects, opens or runs it, Ctrl+Enter also takes the camera there, Tab lists its system or its kind, Esc closes. Takes effect the next time the game starts.", "default": true}
   ]
 }

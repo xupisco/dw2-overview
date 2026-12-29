@@ -1,7 +1,8 @@
 Empire Overview - changelog
 
-0.13.0-beta (not released yet)
-- New option: In-game command palette (off by default). Ctrl+K in the game
+0.13.0-beta (2026-12-29)
+- New: a command palette inside the game (on by default; an option in the
+  launcher turns it off). Ctrl+K in the game
   opens a search box for the ships, fleets, systems and planets you know:
   Enter selects, Ctrl+Enter also takes the camera there, Esc closes. It
   also runs the game's shortcuts by name (type > for only those), opens your

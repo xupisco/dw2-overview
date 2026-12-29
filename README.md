@@ -35,6 +35,7 @@ The menu: **Dash**, **Ships**, **Economy** (Resources, Construction, Research), 
 - **Agenda:** what is coming up, soonest first, grouped by real time at the game's speed (next minute, next 5 minutes, later): ships and fleets arriving, research, construction, accepted missions with their deadline, characters travelling or on a mission, colony events ending and resources running out. A filter per kind on top and the "Needs attention" alerts at the bottom. `Q` opens it on the side of the Overview; its window icon opens it in a small window of its own (`/#next`) to keep beside the game. A click selects the thing in the game or opens its tab, in one Overview window.
 - **PiP:** a floating panel with live cards for what you pin (a ship, fleet, colony, research project or war). Your ships' battles show up in it by themselves (Auto): both sides by fleet, hull and shields, losses, and a bar of who is ahead; a new battle starts folded, and a finished one leaves after a minute, with a bar running down that time. Drag, resize or fold it; a double click on its title fits its height.
 - **Command palette (Ctrl+K):** find any ship, base, colony, fleet, resource, page or anything the game knows, by name, kind, system or mission (accents ignored), and the Codex's entries by name; `>` runs the game's own commands (open screens, pause…).
+- **Command palette in the game (Ctrl+K inside the game):** the same idea without leaving the game: ships, fleets, systems and planets you know, your characters, the empires you have met, research projects and the game's shortcuts (`>` for only those). Enter selects, opens or runs; Ctrl+Enter also takes the camera there; Tab lists only what is in the same system or of the same kind; Esc closes. Empty, it starts with the last ones you chose. In Portuguese with the pt-BR translation mod.
 - **Help:** a `?` beside a tab's title opens the Galactopedia's article on the game's matching screen; a colony's planet type and races, and a resource's details, open their Codex entries.
 - **Header:** the brand's diamond is lit while the page updates (a click freezes the page); at the right your empire (flag, name, cash), the date with play / pause (the page's edges glow while the game is paused), search, messages, alerts, mute, and a menu with music, theme and language.
 - **From the game:** `Ctrl+Alt+9` opens the page in your default browser (the game says so the first time a save is loaded).
@@ -66,7 +67,7 @@ While the game is running its DLL is locked: close the game to install a new DLL
 
 ## Settings
 
-In the DW2 Mod Launcher, the mod's settings have **Web page port** (4722 by default; a whole number from 1024 to 65535, used the next time the game starts).
+In the DW2 Mod Launcher, the mod's settings have **Web page port** (4722 by default; a whole number from 1024 to 65535, used the next time the game starts) and **In-game command palette** (on by default).
 
 For development, an optional `overview.json` in `<game>\data\Logs\DW2Overview\` (next to the log, outside the mod folder, so it is never published with the mod); the keys it has win over the launcher's:
 

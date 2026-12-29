@@ -11,7 +11,7 @@ using Stride.Input;
 namespace DW2Overview;
 
 /// <summary>
-/// The command palette inside the game (option InGamePalette, off by default): Ctrl+K opens it, typing searches
+/// The command palette inside the game (option InGamePalette, on by default): Ctrl+K opens it, typing searches
 /// what the empire knows (Views.Index, as the page's palette) and the game's own shortcuts (with > first, only them).
 /// Enter or a click selects it, with Ctrl the camera goes there too, or runs the shortcut; Esc closes. Characters and
 /// empires open their details, research projects the research screen. Before anything is typed it lists the last ones

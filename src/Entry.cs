@@ -30,7 +30,7 @@ internal sealed class Config
 {
     public int Port { get; set; } = 4722;
     public string WebRoot { get; set; }
-    public bool InGamePalette { get; set; }
+    public bool InGamePalette { get; set; } = true;
 }
 
 internal static class Core
@@ -90,8 +90,11 @@ internal static class Core
             {
                 Config.Port = port;
             }
-            Config.InGamePalette = doc.RootElement.TryGetProperty("InGamePalette", out var palette)
-                && (palette.ValueKind == JsonValueKind.True || (palette.ValueKind == JsonValueKind.String && bool.TryParse(palette.GetString(), out bool on) && on));
+            if (doc.RootElement.TryGetProperty("InGamePalette", out var palette))
+            {
+                Config.InGamePalette = palette.ValueKind == JsonValueKind.True
+                    || (palette.ValueKind == JsonValueKind.String && bool.TryParse(palette.GetString(), out bool on) && on);
+            }
             Log.Info($"Launcher settings: port {Config.Port}, in-game palette {(Config.InGamePalette ? "on" : "off")}");
         }
         catch (Exception e)
