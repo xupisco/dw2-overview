@@ -64,6 +64,7 @@ internal static class Core
         ApplyLauncherOptions(launcherJson);
         LoadConfig();
         Install("Snapshot", Snapshot.Install);
+        Install("Victory progress", VictoryProgress.Install);
         Install("Design screen probe", DesignProbe.Install);
         if (Config.InGamePalette)
         {

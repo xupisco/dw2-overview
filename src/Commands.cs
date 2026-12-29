@@ -77,6 +77,7 @@ internal static class Commands
     {
         pending.Clear();
         keyPresses.Clear();
+        Spread.Clear();
     }
 
     /// <summary>
@@ -105,19 +106,62 @@ internal static class Commands
                 done.TrySetException(e);
             }
         });
+        return Wait(done.Task, timeoutMs, () => Interlocked.CompareExchange(ref state, 2, 0));
+    }
+
+    /// <summary>
+    /// The same for a long read written as steps (see Spread): the last value it yields that is not null is the result.
+    /// </summary>
+    public static T InSteps<T>(Func<DWGame, IEnumerable<T>> read, int timeoutMs, [CallerFilePath] string file = null) where T : class
+    {
+        var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string name = "request " + Path.GetFileNameWithoutExtension(file);
+        int state = 0;
+        jobs.Enqueue(game =>
+        {
+            if (Volatile.Read(ref state) != 0)
+            {
+                return;
+            }
+            T last = null;
+            IEnumerable<object> Steps()
+            {
+                foreach (var value in read(game))
+                {
+                    last = value ?? last;
+                    yield return null;
+                }
+            }
+            Spread.Start(name, game.Galaxy, Steps(), e =>
+            {
+                if (e == null || e is OperationCanceledException)
+                {
+                    done.TrySetResult(e == null ? last : null);
+                }
+                else
+                {
+                    done.TrySetException(e);
+                }
+            }, () => Volatile.Read(ref state) != 0);
+        });
+        return Wait(done.Task, timeoutMs, () => Interlocked.Exchange(ref state, 1));
+    }
+
+    private static T Wait<T>(Task<T> task, int timeoutMs, Action giveUp)
+    {
         // A long save (a big empire's autosave) is worth waiting for: giving up would show the page an empty game.
         var waited = Stopwatch.StartNew();
-        bool ready = done.Task.Wait(timeoutMs);
+        bool ready = task.Wait(timeoutMs);
         while (!ready && Snapshot.WaitingForSave && waited.ElapsedMilliseconds < SaveWaitMs)
         {
-            ready = done.Task.Wait(200);
+            ready = task.Wait(200);
         }
         // The save just ended: its turn comes in the next frames.
-        if (ready || (waited.ElapsedMilliseconds > timeoutMs + 200 && done.Task.Wait(timeoutMs)))
+        if (ready || (waited.ElapsedMilliseconds > timeoutMs + 200 && task.Wait(timeoutMs)))
         {
-            return done.Task.Result;
+            return task.Result;
         }
-        Interlocked.CompareExchange(ref state, 2, 0);
+        giveUp();
         return default;
     }
 

@@ -6,6 +6,11 @@ Empire Overview - changelog
   could break them, more likely in a big empire, where they take longer.
 - Requests the page has given up on no longer pile up and run all at once
   when the game was busy or loading; the rest are spread over frames.
+- No more hitch once a month in the game, nor every few seconds with the
+  Diplomacy page open: the victory progress comes from the game's own
+  checks instead of being worked out again.
+- Long reads are split over several frames, so a big empire does not make
+  one frame long.
 - For reports: the log keeps the session before it
   (DW2Overview.previous.log), and says when a read was slow and what the mod
   was doing if the game crashes.

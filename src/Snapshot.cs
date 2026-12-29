@@ -205,6 +205,10 @@ internal static class Snapshot
             }
             Perf.Frame(playing);
             Commands.Run(__instance, gameTime);
+            if (!Busy(__instance))
+            {
+                Spread.Frame(__instance.Galaxy);
+            }
             Audio.Tick(__instance);
             Hotkey.Tick(__instance, playing);
         }
@@ -221,212 +225,226 @@ internal static class Snapshot
         }
         nextCollect = now + IntervalSeconds;
         // A command just run can have started a save or a load.
-        if (!Busy(__instance))
+        if (Busy(__instance) || collecting)
         {
-            Perf.Run("collect", () => CollectAll(__instance, now));
+            return;
         }
-    }
-
-    private static void CollectAll(DWGame __instance, double now)
-    {
-        try
+        var galaxy = __instance.Galaxy;
+        var empire = (__instance.Renderer as ScaledRenderer)?.PlayerEmpire;
+        if (galaxy == null || empire == null)
         {
-            var galaxy = __instance.Galaxy;
-            var empire = (__instance.Renderer as ScaledRenderer)?.PlayerEmpire;
-            bool loaded = galaxy != null && empire != null;
-            if (!loaded)
-            {
-                Unloaded();
-                return;
-            }
-
-            // The charts' history is recorded with or without a page open.
-            Perf.Run("collect: history", () => History.Tick(galaxy, empire));
-            // Battles too: the Wars view's log has the ones fought with no page open.
-            Perf.Run("collect: battles", () => Follow.Tick(galaxy, empire));
-            // And the chronicle (the characters' histories, contacts, news), kept per game.
-            Perf.Run("collect: chronicle", () => Chronicle.Tick(galaxy, empire));
-
-            bool wanted = now - Volatile.Read(ref lastRequest) < KeepCollectingSeconds || !dumped;
-            if (!wanted)
-            {
-                return;
-            }
-
-            var sw = Stopwatch.StartNew();
-            var stats = new Dictionary<string, int>();
-            var items = Perf.Run("collect: construction", () => Collect(galaxy, empire, stats));
-            double constructionMs = sw.Elapsed.TotalMilliseconds;
-            var colonies = Perf.Run("collect: colonies", () => Views.Colonies(galaxy, empire));
-            if (now >= nextNewColonies && now - Volatile.Read(ref lastColoniesRequest) < KeepCollectingSeconds)
-            {
-                nextNewColonies = now + ResourcesIntervalSeconds;
-                newColonies = Perf.Run("collect: new colonies", () => Views.NewColonies(galaxy, empire));
-            }
-            double coloniesMs = sw.Elapsed.TotalMilliseconds - constructionMs;
-            var (research, concurrent) = Perf.Run("collect: research", () => Views.Research(empire));
-            double researchMs = sw.Elapsed.TotalMilliseconds - constructionMs - coloniesMs;
-            // The Follow panel: what it pins and the battles ours are in, while a page asks.
-            if (Follow.Wanted)
-            {
-                Perf.Run("collect: follow", () => Follow.Collect(galaxy, empire, colonies, research));
-            }
-            double mark = sw.Elapsed.TotalMilliseconds;
-            var msgSettings = MessageFilter.Settings(__instance);
-            var messages = Perf.Run("collect: messages", () => Views.Messages(galaxy, empire, MessageLimit, msgSettings));
-            var gameFilter = MessageFilter.State(galaxy, empire, msgSettings);
-            double messagesMs = sw.Elapsed.TotalMilliseconds - mark;
-
-            // Resources and deposits: only while the Resources tab asks, and at most every few seconds
-            // (it walks every orb the empire knows).
-            double resourcesMs = 0;
-            if (now >= nextResources && now - Volatile.Read(ref lastResourcesRequest) < KeepCollectingSeconds)
-            {
-                nextResources = now + ResourcesIntervalSeconds;
-                mark = sw.Elapsed.TotalMilliseconds;
-                var (resources, deposits) = Perf.Run("collect: resources", () => ResourcesView.Collect(galaxy, empire));
-                resourcesMs = sw.Elapsed.TotalMilliseconds - mark;
-                ResourcesJson = Serialize(new { loaded = true, collectedAt = DateTime.Now.ToString("HH:mm:ss"), ms = Math.Round(resourcesMs, 2), items = resources, deposits });
-                if (!resourcesLogged)
-                {
-                    resourcesLogged = true;
-                    Log.Info($"First resources: {resources.Count} resources, {deposits.Count} deposits in {resourcesMs:0.00} ms");
-                    foreach (var r in resources)
-                    {
-                        Log.Info($"  {r.Name,-18} {r.Category,-12} stock={r.Stock} maintain={r.Maintain} req={r.RateRequired} cur={r.RateCurrent} bld={r.RateBuilding} known={r.Known} sell={r.PriceSell} buy={r.PriceBuy} base={r.BaseCost} met={r.RateMet} critical={r.Critical} deposits={r.Mined}/{r.Deposits}");
-                    }
-                    foreach (var d in deposits.Take(15))
-                    {
-                        Log.Info($"  deposit {d.Name} ({d.Kind}, {d.System}) mined={d.MinedBy}: " + string.Join(", ", d.Resources.Select(x => $"{x.Name} {x.Abundance}")));
-                    }
-                }
-            }
-
-            // Every own ship with its mission: only while the Ships tab asks for it.
-            double shipsMs = 0;
-            if (now - Volatile.Read(ref lastShipsRequest) < KeepCollectingSeconds)
-            {
-                mark = sw.Elapsed.TotalMilliseconds;
-                var ships = Perf.Run("collect: ships", () => Views.Ships(galaxy, empire));
-                shipsMs = sw.Elapsed.TotalMilliseconds - mark;
-                var abandoned = Perf.Run("collect: abandoned", () => Views.Abandoned(galaxy, empire));
-                ShipsJson = Serialize(new { loaded = true, collectedAt = DateTime.Now.ToString("HH:mm:ss"), items = ships, abandoned, fleets = Perf.Run("collect: fleets", () => Views.Fleets(galaxy, empire)) });
-                if (!shipsLogged)
-                {
-                    shipsLogged = true;
-                    Log.Info($"First ships list: {ships.Count} in {shipsMs:0.00} ms; missions: "
-                        + string.Join(", ", ships.GroupBy(s => s.Mission).Select(g => $"{g.Key}={g.Count()}"))
-                        + "; automation: " + string.Join(", ", ships.GroupBy(s => s.Automation).Select(g => $"{g.Key}={g.Count()}"))
-                        + "; sample: " + string.Join(" | ", ships.Take(6).Select(s => $"{s.Name} {s.Mission}->{s.Target} dmg={s.Damage} fuel={s.Fuel} docked={s.Docked}")));
-                }
-            }
-
-            // The palette's index is bigger and changes slowly: rebuilt at most every IndexIntervalSeconds,
-            // and only while a page asked for it recently.
-            double indexMs = 0;
-            if (now >= nextIndex && now - Volatile.Read(ref lastIndexRequest) < KeepCollectingSeconds)
-            {
-                nextIndex = now + IndexIntervalSeconds;
-                mark = sw.Elapsed.TotalMilliseconds;
-                int knownCount = 0;
-                var index = Perf.Run("collect: palette index", () => Views.Index(galaxy, empire, out knownCount));
-                indexMs = sw.Elapsed.TotalMilliseconds - mark;
-                IndexJson = Serialize(new { loaded = true, collectedAt = DateTime.Now.ToString("HH:mm:ss"), knownCount, ms = Math.Round(indexMs, 2), items = index });
-                if (!indexLogged)
-                {
-                    indexLogged = true;
-                    Log.Info($"First index: {index.Count} items ({knownCount} from ResolveKnownItems) in {indexMs:0.00} ms; kinds: "
-                        + string.Join(", ", index.GroupBy(i => i.Kind).Select(g => $"{g.Key}={g.Count()}")));
-                }
-            }
-            sw.Stop();
-
-            var collectedAt = DateTime.Now.ToString("HH:mm:ss");
-            InfoJson = Serialize(new
-            {
-                api = 1,
-                mod = Core.Version,
-                loaded = true,
-                empire = Safe(() => empire.Name),
-                // The header shows the name in it.
-                empireColor = Safe(() => empire.PrimaryColor is { A: > 0 } c ? $"#{c.R:x2}{c.G:x2}{c.B:x2}" : null),
-                starDate = Safe(() => galaxy.StarDate),
-                starDateText = Safe(() => TextHelper.ResolveStarDateDescription(galaxy.StarDate)),
-                token = Commands.Token,
-                economy = Views.Economy(empire),
-                // For the Reference tab: which game the catalog belongs to, and the empire's own races and government.
-                game = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(galaxy),
-                raceId = Safe(() => (int?)empire.DominantRaceId),
-                governmentId = Safe(() => (int?)empire.GovernmentId),
-                colonyRaces = Copy(Safe(() => empire.GetColonyRaces())).Select(p => new { id = (int)p.RaceId, amount = p.Amount }).ToList(),
-                // What each tab of the page shows next to its name, from data already collected in this tick.
-                counts = new
-                {
-                    construction = items.Count(i => i.State != "idle"),
-                    ships = Copy(empire.Ships).Count,
-                    colonies = colonies.Count,
-                    research = research.Count(r => r.State == "active" || r.State == "queued"),
-                    messages = messages.Count(m => !m.Pending),
-                    pending = messages.Count(m => m.Pending),
-                    // The Wars page: empires and pirates at war with us (as the game's diplomacy screen counts them).
-                    wars = Safe(() => empire.Relations.CountEmpiresAtWarWith(galaxy, true)),
-                    characters = Copy(Safe(() => empire.Characters)).Count(c => c != null && Safe(() => c.Active)),
-                },
-                lastAnswer = Commands.LastAnswer,
-                audio = new { muted = Audio.Muted, music = Audio.Music, musicRestore = Audio.MusicRestore },
-                paused = Safe(() => __instance.GetGamePaused()),
-                // Paused by the game itself (an event or a decision waiting), not by the player.
-                autoPaused = Safe(() => __instance.AutoPaused),
-                speed = Safe(() => __instance.GetGameSpeed()),
-                // What the player has selected in the game, for the Galaxy tab's "follow the game".
-                selected = GalaxyView.Selected(galaxy, __instance.Renderer as ScaledRenderer),
-                collectedAt,
-                collectMs = Math.Round(sw.Elapsed.TotalMilliseconds, 2),
-                timings = new
-                {
-                    construction = Math.Round(constructionMs, 2),
-                    colonies = Math.Round(coloniesMs, 2),
-                    research = Math.Round(researchMs, 2),
-                    messages = Math.Round(messagesMs, 2),
-                    ships = Math.Round(shipsMs, 2),
-                    resources = Math.Round(resourcesMs, 2),
-                    index = Math.Round(indexMs, 2),
-                },
-                stats,
-            });
-            ConstructionJson = Serialize(new { loaded = true, collectedAt, items });
-            ColoniesJson = Serialize(new { loaded = true, collectedAt, items = colonies, targets = newColonies });
-            ResearchJson = Serialize(new { loaded = true, collectedAt, concurrent, points = ResearchView.Points(empire), items = research });
-            MessagesJson = Serialize(new { loaded = true, collectedAt, items = messages, gameFilter });
-
-            // Advisor suggestions waiting for a decision: logged whenever the set changes, to learn their shape.
-            string pendingSig = string.Join(";", messages.Where(m => m.Pending).Select(m => m.Key));
-            if (pendingSig != lastPendingSig)
-            {
-                lastPendingSig = pendingSig;
-                foreach (var m in messages.Where(m => m.Pending))
-                {
-                    Log.Info($"Pending suggestion: [{m.Priority} {m.Type}/{m.SubType} advisor={m.Advisor}] {m.Title} | {m.Text?.Replace('\n', ' ')} -> {m.RelatedName} ({m.RelatedType} {m.RelatedId}) task={m.Task}");
-                }
-            }
-
-            if (!dumped)
-            {
-                dumped = true;
-                Dump(items, stats, sw.Elapsed.TotalMilliseconds);
-                Log.Info($"Colonies ({coloniesMs:0.00} ms): {ColoniesJson}");
-                Log.Info($"Research ({researchMs:0.00} ms): {ResearchJson}");
-                Log.Info($"Messages ({messagesMs:0.00} ms): {messages.Count} shown of {Copy(Safe(() => empire.Messages)).Count} " +
-                    $"(RecentMessages {Copy(Safe(() => empire.RecentMessages)).Count}); newest: " +
-                    string.Join(" | ", messages.Take(5).Select(m => $"[{m.Priority} {m.Type}/{m.SubType}{(m.Advisor ? " advisor" : "")}] {m.Title} -> {m.RelatedName} task={m.Task}")));
-            }
+            Unloaded();
+            return;
         }
-        catch (Exception e)
+        collecting = true;
+        Spread.Start("collect", galaxy, CollectAll(__instance, galaxy, empire, now), e =>
         {
-            if (errors++ < 20)
+            collecting = false;
+            if (e != null && e is not OperationCanceledException && errors++ < 20)
             {
                 Log.Error("Collect: " + e);
             }
+        });
+    }
+
+    private static bool collecting;
+
+    /// <summary>One collection, in steps: the parts go over a few frames when there is much to read.</summary>
+    private static IEnumerable<object> CollectAll(DWGame __instance, Galaxy galaxy, Empire empire, double now)
+    {
+        // The charts' history is recorded with or without a page open.
+        Perf.Run("collect: history", () => History.Tick(galaxy, empire));
+        // Battles too: the Wars view's log has the ones fought with no page open.
+        Perf.Run("collect: battles", () => Follow.Tick(galaxy, empire));
+        // And the chronicle (the characters' histories, contacts, news), kept per game.
+        Perf.Run("collect: chronicle", () => Chronicle.Tick(galaxy, empire));
+
+        bool wanted = now - Volatile.Read(ref lastRequest) < KeepCollectingSeconds || !dumped;
+        if (!wanted)
+        {
+            yield break;
+        }
+        yield return null;
+
+        var sw = Stopwatch.StartNew();
+        var stats = new Dictionary<string, int>();
+        var items = Perf.Run("collect: construction", () => Collect(galaxy, empire, stats));
+        double constructionMs = sw.Elapsed.TotalMilliseconds;
+        yield return null;
+        sw.Restart();
+        var colonies = Perf.Run("collect: colonies", () => Views.Colonies(galaxy, empire));
+        if (now >= nextNewColonies && now - Volatile.Read(ref lastColoniesRequest) < KeepCollectingSeconds)
+        {
+            nextNewColonies = now + ResourcesIntervalSeconds;
+            newColonies = Perf.Run("collect: new colonies", () => Views.NewColonies(galaxy, empire));
+        }
+        double coloniesMs = sw.Elapsed.TotalMilliseconds;
+        yield return null;
+        sw.Restart();
+        var (research, concurrent) = Perf.Run("collect: research", () => Views.Research(empire));
+        double researchMs = sw.Elapsed.TotalMilliseconds;
+        // The Follow panel: what it pins and the battles ours are in, while a page asks.
+        if (Follow.Wanted)
+        {
+            Perf.Run("collect: follow", () => Follow.Collect(galaxy, empire, colonies, research));
+        }
+        double mark = sw.Elapsed.TotalMilliseconds;
+        var msgSettings = MessageFilter.Settings(__instance);
+        var messages = Perf.Run("collect: messages", () => Views.Messages(galaxy, empire, MessageLimit, msgSettings));
+        var gameFilter = MessageFilter.State(galaxy, empire, msgSettings);
+        double messagesMs = sw.Elapsed.TotalMilliseconds - mark;
+        yield return null;
+        sw.Restart();
+
+        // Resources and deposits: only while the Resources tab asks, and at most every few seconds
+        // (it walks every orb the empire knows).
+        double resourcesMs = 0;
+        if (now >= nextResources && now - Volatile.Read(ref lastResourcesRequest) < KeepCollectingSeconds)
+        {
+            nextResources = now + ResourcesIntervalSeconds;
+            mark = sw.Elapsed.TotalMilliseconds;
+            var (resources, deposits) = Perf.Run("collect: resources", () => ResourcesView.Collect(galaxy, empire));
+            resourcesMs = sw.Elapsed.TotalMilliseconds - mark;
+            ResourcesJson = Serialize(new { loaded = true, collectedAt = DateTime.Now.ToString("HH:mm:ss"), ms = Math.Round(resourcesMs, 2), items = resources, deposits });
+            if (!resourcesLogged)
+            {
+                resourcesLogged = true;
+                Log.Info($"First resources: {resources.Count} resources, {deposits.Count} deposits in {resourcesMs:0.00} ms");
+                foreach (var r in resources)
+                {
+                    Log.Info($"  {r.Name,-18} {r.Category,-12} stock={r.Stock} maintain={r.Maintain} req={r.RateRequired} cur={r.RateCurrent} bld={r.RateBuilding} known={r.Known} sell={r.PriceSell} buy={r.PriceBuy} base={r.BaseCost} met={r.RateMet} critical={r.Critical} deposits={r.Mined}/{r.Deposits}");
+                }
+                foreach (var d in deposits.Take(15))
+                {
+                    Log.Info($"  deposit {d.Name} ({d.Kind}, {d.System}) mined={d.MinedBy}: " + string.Join(", ", d.Resources.Select(x => $"{x.Name} {x.Abundance}")));
+                }
+            }
+        }
+
+        yield return null;
+        sw.Restart();
+        // Every own ship with its mission: only while the Ships tab asks for it.
+        double shipsMs = 0;
+        if (now - Volatile.Read(ref lastShipsRequest) < KeepCollectingSeconds)
+        {
+            mark = sw.Elapsed.TotalMilliseconds;
+            var ships = Perf.Run("collect: ships", () => Views.Ships(galaxy, empire));
+            shipsMs = sw.Elapsed.TotalMilliseconds - mark;
+            var abandoned = Perf.Run("collect: abandoned", () => Views.Abandoned(galaxy, empire));
+            ShipsJson = Serialize(new { loaded = true, collectedAt = DateTime.Now.ToString("HH:mm:ss"), items = ships, abandoned, fleets = Perf.Run("collect: fleets", () => Views.Fleets(galaxy, empire)) });
+            if (!shipsLogged)
+            {
+                shipsLogged = true;
+                Log.Info($"First ships list: {ships.Count} in {shipsMs:0.00} ms; missions: "
+                    + string.Join(", ", ships.GroupBy(s => s.Mission).Select(g => $"{g.Key}={g.Count()}"))
+                    + "; automation: " + string.Join(", ", ships.GroupBy(s => s.Automation).Select(g => $"{g.Key}={g.Count()}"))
+                    + "; sample: " + string.Join(" | ", ships.Take(6).Select(s => $"{s.Name} {s.Mission}->{s.Target} dmg={s.Damage} fuel={s.Fuel} docked={s.Docked}")));
+            }
+        }
+
+        yield return null;
+        sw.Restart();
+        // The palette's index is bigger and changes slowly: rebuilt at most every IndexIntervalSeconds,
+        // and only while a page asked for it recently.
+        double indexMs = 0;
+        if (now >= nextIndex && now - Volatile.Read(ref lastIndexRequest) < KeepCollectingSeconds)
+        {
+            nextIndex = now + IndexIntervalSeconds;
+            mark = sw.Elapsed.TotalMilliseconds;
+            int knownCount = 0;
+            var index = Perf.Run("collect: palette index", () => Views.Index(galaxy, empire, out knownCount));
+            indexMs = sw.Elapsed.TotalMilliseconds - mark;
+            IndexJson = Serialize(new { loaded = true, collectedAt = DateTime.Now.ToString("HH:mm:ss"), knownCount, ms = Math.Round(indexMs, 2), items = index });
+            if (!indexLogged)
+            {
+                indexLogged = true;
+                Log.Info($"First index: {index.Count} items ({knownCount} from ResolveKnownItems) in {indexMs:0.00} ms; kinds: "
+                    + string.Join(", ", index.GroupBy(i => i.Kind).Select(g => $"{g.Key}={g.Count()}")));
+            }
+        }
+        sw.Stop();
+        double totalMs = constructionMs + coloniesMs + researchMs + messagesMs + resourcesMs + shipsMs + indexMs;
+        yield return null;
+
+        var collectedAt = DateTime.Now.ToString("HH:mm:ss");
+        InfoJson = Serialize(new
+        {
+            api = 1,
+            mod = Core.Version,
+            loaded = true,
+            empire = Safe(() => empire.Name),
+            // The header shows the name in it.
+            empireColor = Safe(() => empire.PrimaryColor is { A: > 0 } c ? $"#{c.R:x2}{c.G:x2}{c.B:x2}" : null),
+            starDate = Safe(() => galaxy.StarDate),
+            starDateText = Safe(() => TextHelper.ResolveStarDateDescription(galaxy.StarDate)),
+            token = Commands.Token,
+            economy = Views.Economy(empire),
+            // For the Reference tab: which game the catalog belongs to, and the empire's own races and government.
+            game = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(galaxy),
+            raceId = Safe(() => (int?)empire.DominantRaceId),
+            governmentId = Safe(() => (int?)empire.GovernmentId),
+            colonyRaces = Copy(Safe(() => empire.GetColonyRaces())).Select(p => new { id = (int)p.RaceId, amount = p.Amount }).ToList(),
+            // What each tab of the page shows next to its name, from data already collected in this tick.
+            counts = new
+            {
+                construction = items.Count(i => i.State != "idle"),
+                ships = Copy(empire.Ships).Count,
+                colonies = colonies.Count,
+                research = research.Count(r => r.State == "active" || r.State == "queued"),
+                messages = messages.Count(m => !m.Pending),
+                pending = messages.Count(m => m.Pending),
+                // The Wars page: empires and pirates at war with us (as the game's diplomacy screen counts them).
+                wars = Safe(() => empire.Relations.CountEmpiresAtWarWith(galaxy, true)),
+                characters = Copy(Safe(() => empire.Characters)).Count(c => c != null && Safe(() => c.Active)),
+            },
+            lastAnswer = Commands.LastAnswer,
+            audio = new { muted = Audio.Muted, music = Audio.Music, musicRestore = Audio.MusicRestore },
+            paused = Safe(() => __instance.GetGamePaused()),
+            // Paused by the game itself (an event or a decision waiting), not by the player.
+            autoPaused = Safe(() => __instance.AutoPaused),
+            speed = Safe(() => __instance.GetGameSpeed()),
+            // What the player has selected in the game, for the Galaxy tab's "follow the game".
+            selected = GalaxyView.Selected(galaxy, __instance.Renderer as ScaledRenderer),
+            collectedAt,
+            collectMs = Math.Round(totalMs, 2),
+            timings = new
+            {
+                construction = Math.Round(constructionMs, 2),
+                colonies = Math.Round(coloniesMs, 2),
+                research = Math.Round(researchMs, 2),
+                messages = Math.Round(messagesMs, 2),
+                ships = Math.Round(shipsMs, 2),
+                resources = Math.Round(resourcesMs, 2),
+                index = Math.Round(indexMs, 2),
+            },
+            stats,
+        });
+        yield return null;
+        ConstructionJson = Serialize(new { loaded = true, collectedAt, items });
+        ColoniesJson = Serialize(new { loaded = true, collectedAt, items = colonies, targets = newColonies });
+        ResearchJson = Serialize(new { loaded = true, collectedAt, concurrent, points = ResearchView.Points(empire), items = research });
+        MessagesJson = Serialize(new { loaded = true, collectedAt, items = messages, gameFilter });
+
+        // Advisor suggestions waiting for a decision: logged whenever the set changes, to learn their shape.
+        string pendingSig = string.Join(";", messages.Where(m => m.Pending).Select(m => m.Key));
+        if (pendingSig != lastPendingSig)
+        {
+            lastPendingSig = pendingSig;
+            foreach (var m in messages.Where(m => m.Pending))
+            {
+                Log.Info($"Pending suggestion: [{m.Priority} {m.Type}/{m.SubType} advisor={m.Advisor}] {m.Title} | {m.Text?.Replace('\n', ' ')} -> {m.RelatedName} ({m.RelatedType} {m.RelatedId}) task={m.Task}");
+            }
+        }
+
+        if (!dumped)
+        {
+            dumped = true;
+            Dump(items, stats, totalMs);
+            Log.Info($"Colonies ({coloniesMs:0.00} ms): {ColoniesJson}");
+            Log.Info($"Research ({researchMs:0.00} ms): {ResearchJson}");
+            Log.Info($"Messages ({messagesMs:0.00} ms): {messages.Count} shown of {Copy(Safe(() => empire.Messages)).Count} " +
+                $"(RecentMessages {Copy(Safe(() => empire.RecentMessages)).Count}); newest: " +
+                string.Join(" | ", messages.Take(5).Select(m => $"[{m.Priority} {m.Type}/{m.SubType}{(m.Advisor ? " advisor" : "")}] {m.Title} -> {m.RelatedName} task={m.Task}")));
         }
     }
 

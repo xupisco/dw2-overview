@@ -148,6 +148,7 @@ internal static class Perf
                     collections = gc.Select((n, i) => n - collections[i]),
                     pauseMs = Math.Round((GC.GetTotalPauseDuration() - pauses).TotalMilliseconds),
                 },
+                victory = VictoryProgress.Counts,
                 frames = new[] { framesWith.Row("with our work"), framesWithout.Row("without") },
                 reads = entries.OrderByDescending(e => e.Value.Sum).Select(e => e.Value.Row(e.Key)),
             }, new JsonSerializerOptions { WriteIndented = true });

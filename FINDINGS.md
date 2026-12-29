@@ -294,3 +294,6 @@ Levantado em 2026-12-19 pela sonda `/api/probe/contracts`, conferido contra o pa
 - Até a 0.13.0 o mod lia o jogo também durante o save e o carregamento. Desde a 0.13.1 ele para (`Snapshot.Busy`). Suspeita, **não provada**, para o crash relatado num vídeo com a 0.12.0.
 - Pedidos vencidos da página ficavam na fila e rodavam todos no mesmo quadro quando o jogo voltava. Agora o vencido não roda, e cada quadro gasta cerca de 4 ms com a fila (sempre ao menos um pedido).
 - `/api/perf` (`src/Perf.cs`) mede cada leitura e os quadros; `node tools/perf.mjs` roda a medição completa.
+- Medido em 2026-12-29 no save de 88 MB (1.014 sistemas, 4.431 naves, 80 impérios; o nosso com 184 naves e 1 colônia): sem página 0,09 ms por segundo; com a página aberta cerca de 8 ms por segundo. Os trancos: `VictoryCondition.GenerateVictoryConditionProgresses` (cerca de 100 ms), uma vez por mês do jogo no histórico (até com a página fechada) e a cada leitura da Diplomacia.
+- O jogo também faz essa conta (`Galaxy.CheckVictoryConditions`, `Empire.CalculateDifficultyFactors`): `VictoryProgress` guarda o último resultado dele e só calcula quando não há um de até 2 minutos.
+- Coleta, histórico e Diplomacia são iteradores em `Spread`: cerca de 4 ms por quadro, um passo no mínimo.

@@ -43,11 +43,11 @@ internal static class DiplomacyView
                 }
             }
         }
-        var result = Commands.OnGameThread(game =>
+        var result = Commands.InSteps(game =>
         {
             var galaxy = game.Galaxy;
             var empire = (game.Renderer as ScaledRenderer)?.PlayerEmpire;
-            return galaxy == null || empire == null ? null : Build(galaxy, empire, probe);
+            return galaxy == null || empire == null ? Enumerable.Empty<object>() : Build(galaxy, empire, probe);
         }, 3000);
         if (result == null)
         {
@@ -85,8 +85,10 @@ internal static class DiplomacyView
         return list;
     }
 
-    private static object Build(Galaxy galaxy, Empire empire, bool probe)
+    /// <summary>In steps: one faction at a time (a galaxy can have 80).</summary>
+    private static IEnumerable<object> Build(Galaxy galaxy, Empire empire, bool probe)
     {
+        double ms = 0;
         var sw = Stopwatch.StartNew();
         var met = Met(galaxy, empire);
         var metIds = new HashSet<int>(met.Select(m => (int)m.other.EmpireId)) { empire.EmpireId };
@@ -106,6 +108,9 @@ internal static class DiplomacyView
         var ourSpare = Spare(galaxy, empire);
         foreach (var (ours, other) in met)
         {
+            ms += sw.Elapsed.TotalMilliseconds;
+            yield return null;
+            sw.Restart();
             var theirs = Safe(() => ours.GetOtherRelation(galaxy));
             var info = Info(galaxy, ours, other);
             var trade = Safe(() => empire.Economy);
@@ -152,12 +157,12 @@ internal static class DiplomacyView
                 probes.Add(Probe(galaxy, empire, ours, other));
             }
         }
-        long ms = sw.ElapsedMilliseconds;
+        ms += sw.Elapsed.TotalMilliseconds;
         string gameKey = $"{Safe(() => galaxy.RandomSeed)}_{empire.EmpireId}";
         if (loggedGame != gameKey)
         {
             loggedGame = gameKey;
-            Log.Info($"Diplomacy: {met.Count} factions and {independents.Count} independent colonies met, read in {ms} ms");
+            Log.Info($"Diplomacy: {met.Count} factions and {independents.Count} independent colonies met, read in {ms:0.0} ms");
             // To find the level the game's "Their Enemies" tooltip uses: each faction's enemies at several levels.
             foreach (var (_, other) in met)
             {
@@ -165,10 +170,11 @@ internal static class DiplomacyView
                     $"{l}: {string.Join(", ", Enemies(galaxy, other, metIds, l).Select(e => (e.Name ?? e.Id.ToString()) + (e.Met ? "" : " (not met)")))}")));
             }
         }
-        return new
+        yield return null;
+        yield return new
         {
             loaded = true,
-            ms,
+            ms = Math.Round(ms, 1),
             date = galaxy.StarDate,
             own = new
             {
@@ -529,7 +535,7 @@ internal static class DiplomacyView
             return null;
         }
         var rows = new List<object>();
-        foreach (var p in Copy(Safe(() => VictoryCondition.GenerateVictoryConditionProgresses(galaxy, set, true))))
+        foreach (var p in VictoryProgress.Of(galaxy, empire, set))
         {
             var e = p.Empire;
             if (e == null)
@@ -576,7 +582,7 @@ internal static class DiplomacyView
     }
 
     /// <summary>For the monthly recorder: each empire's victory progress and its shares of the galaxy (economy, population, colonies), from the game's screen.</summary>
-    internal static Dictionary<int, (float total, float economy, float population, float territory)> VictoryById(Galaxy galaxy)
+    internal static Dictionary<int, (float total, float economy, float population, float territory)> VictoryById(Galaxy galaxy, Empire empire)
     {
         var map = new Dictionary<int, (float, float, float, float)>();
         var set = Safe(() => galaxy.GlobalVictoryConditions);
@@ -584,7 +590,7 @@ internal static class DiplomacyView
         {
             return map;
         }
-        foreach (var p in Copy(Safe(() => VictoryCondition.GenerateVictoryConditionProgresses(galaxy, set, true))))
+        foreach (var p in VictoryProgress.Of(galaxy, empire, set))
         {
             if (p.Empire != null)
             {

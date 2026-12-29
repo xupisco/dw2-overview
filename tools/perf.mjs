@@ -10,6 +10,7 @@ const get = async path => {
 };
 const perf = async (reset = true) => JSON.parse((await get('/api/perf' + (reset ? '?reset=1' : ''))).text);
 const frames = p => p.frames.map(f => `${f.name}: ${f.count} frames, avg ${f.avg} ms, max ${f.max} ms`).join(' | ')
+  + ` | victory from the game ${p.victory?.fromGame}, ours ${p.victory?.ours}`
   + ` | GC ${p.memory.collections.join('/')} paused ${p.memory.pauseMs} ms, managed ${p.memory.managedMb} MB, process ${p.memory.processMb} MB`;
 const table = (p, min = 0) => console.table(Object.fromEntries(p.reads.filter(r => r.max >= min).map(({ name, ...r }) => [name, r])));
 
@@ -40,9 +41,9 @@ p = await perf();
 console.log(frames(p));
 table(p);
 
-console.log('\n== Like a page open (20 s, everything every 2 s)');
-for (let i = 0; i < 10; i++) {
-  await Promise.all([...['/api/info', '/api/construction', '/api/colonies', '/api/research', '/api/messages', '/api/ships', '/api/resources', '/api/follow'].map(get), wait(2000)]);
+console.log('\n== Like a page open, Diplomacy too (24 s, everything every 2 s)');
+for (let i = 0; i < 12; i++) {
+  await Promise.all([...['/api/info', '/api/construction', '/api/colonies', '/api/research', '/api/messages', '/api/ships', '/api/resources', '/api/follow', '/api/diplomacy'].map(get), wait(2000)]);
 }
 p = await perf();
 console.log(frames(p));

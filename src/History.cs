@@ -88,7 +88,19 @@ internal static class History
             }
             if (lastDate == long.MinValue || date >= lastDate + StepUnits)
             {
-                Record(galaxy, empire, date);
+                if (recording)
+                {
+                    return;
+                }
+                recording = true;
+                Spread.Start("history", galaxy, Record(galaxy, empire, date, gameKey), e =>
+                {
+                    recording = false;
+                    if (e != null && e is not OperationCanceledException && errors++ < 10)
+                    {
+                        Log.Error("History: " + e);
+                    }
+                });
             }
         }
         catch (Exception e)
@@ -168,7 +180,10 @@ internal static class History
         Log.Info($"History: back to {date} (an earlier save), {before - points.Count} later points dropped");
     }
 
-    private static void Record(Galaxy galaxy, Empire empire, long date)
+    private static bool recording;
+
+    /// <summary>One point, in steps: a faction at a time after our own numbers.</summary>
+    private static IEnumerable<object> Record(Galaxy galaxy, Empire empire, long date, string gameKey)
     {
         var stock = Amounts(Safe(() => empire.CalculateTotalCargoLevels(empire.EmpireId)));
         var current = Amounts(Safe(() => empire.ResourceRatesCurrent));
@@ -205,11 +220,13 @@ internal static class History
         w.Append(",\"pop\":").Append(pop).Append(",\"cols\":").Append(cols);
         Field(w, "res", Safe(() => empire.CalculateResearchPoints(true, true)), 1);
         Field(w, "resmax", Safe(() => empire.CalculateResearchPointsMaximum(true)), 1);
-        var victory = DiplomacyView.VictoryById(galaxy);
+        yield return null;
+        var victory = DiplomacyView.VictoryById(galaxy, empire);
         if (victory.TryGetValue(empire.EmpireId, out var mine))
         {
             w.Append(",\"vic\":[").Append(Opt(mine.total, 3)).Append(',').Append(Opt(mine.economy, 3)).Append(',').Append(Opt(mine.population, 3)).Append(',').Append(Opt(mine.territory, 3)).Append(']');
         }
+        yield return null;
         w.Append(",\"r\":{");
         bool first = true;
         foreach (var res in Copy(Safe(() => galaxy.Resources)))
@@ -229,6 +246,7 @@ internal static class History
         first = true;
         foreach (var (ours, other) in DiplomacyView.Met(galaxy, empire))
         {
+            yield return null;
             var info = DiplomacyView.Info(galaxy, ours, other);
             float them = Safe(() => ours.GetOtherRelation(galaxy)?.FactorsCurrent?.OverallEvaluation ?? float.NaN);
             float us = Safe(() => ours.FactorsCurrent?.OverallEvaluation ?? float.NaN);
@@ -247,6 +265,11 @@ internal static class History
         string json = w.ToString();
         lock (gate)
         {
+            // Another game or an earlier save meanwhile: this point is not of it.
+            if (key != gameKey || (lastDate != long.MinValue && date <= lastDate))
+            {
+                yield break;
+            }
             bool changed = false;
             foreach (var kv in names)
             {
