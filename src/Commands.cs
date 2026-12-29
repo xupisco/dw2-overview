@@ -62,6 +62,27 @@ internal static class Commands
 
     public static void PressKey(int index) => keyPresses.Enqueue(index);
 
+    /// <summary>
+    /// A shortcut's name in the game's own words and language, null if it has none. KeyMapping.Description stays empty
+    /// until the player opens the game's settings (ScaledRenderer.ShowGameSettings fills it), so it is asked for here.
+    /// </summary>
+    public static string Describe(Galaxy galaxy, KeyMapping mapping)
+    {
+        try
+        {
+            string text = KeyMapping.ResolveDescription(galaxy, mapping);
+            return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+        }
+        catch (Exception e)
+        {
+            if (logged++ < 50)
+            {
+                Log.Warn($"Shortcut {mapping.TaskType}/{mapping.UiSection}: no description ({e.Message})");
+            }
+            return null;
+        }
+    }
+
     /// <summary>One key mapping, for the palette. Runs on the game thread (through OnGameThread).</summary>
     public static List<object> ListKeyMappings(DWGame game)
     {
@@ -84,13 +105,15 @@ internal static class Commands
             {
                 continue;
             }
+            string description = Describe(game.Galaxy, m);
             rows.Add(new
             {
                 index = i,
                 action,
-                description = string.IsNullOrWhiteSpace(m.Description) ? null : m.Description,
+                description,
                 key = (m.ShiftActive ? "Shift+" : "") + (string.IsNullOrEmpty(m.KeyName) ? m.Key.ToString() : m.KeyName),
-                role = m.QueueBaseRole.ToString() == "Undefined" ? null : m.QueueBaseRole.ToString(),
+                // The game's description already names the base.
+                role = description != null || m.QueueBaseRole.ToString() == "Undefined" ? null : m.QueueBaseRole.ToString(),
             });
         }
         return rows;

@@ -140,7 +140,7 @@ internal static class InGamePalette
         };
         SetItems(Views.Index(game.Galaxy, Empire(game), out _).Select(ToItem).Concat(CommandItems(game)));
         open = true;
-        Log.Info($"In-game palette: {items.Count} items in {watch.Elapsed.TotalMilliseconds:0.0} ms");
+        Log.Info($"In-game palette: {items.Count} items ({items.Count(i => i.Type == Command)} commands) in {watch.Elapsed.TotalMilliseconds:0.0} ms");
     }
 
     private static void Close()
@@ -259,23 +259,18 @@ internal static class InGamePalette
         {
             var m = mappings[i];
             if (m == null || m.AllowContinuous || m.CockpitTaskType != CockpitTaskType.Undefined
-                || (m.TaskType == GameTaskType.Undefined && m.UiSection == DrawDetailType.Undefined) || string.IsNullOrWhiteSpace(m.Description))
+                || (m.TaskType == GameTaskType.Undefined && m.UiSection == DrawDetailType.Undefined))
             {
                 continue;
             }
-            string name = m.Description.Trim();
-            if (m.QueueBaseRole != ShipRole.Undefined)
-            {
-                // "Queue base" and its cancel are there once per kind of base.
-                string role = TextHelper.ResolveDescription(m.QueueBaseRole);
-                name = name.Contains(role, StringComparison.CurrentCultureIgnoreCase) ? name : $"{name} ({role})";
-            }
+            string name = Commands.Describe(game.Galaxy, m) ?? (m.TaskType != GameTaskType.Undefined ? m.TaskType.ToString() : m.UiSection.ToString());
+            string key = string.IsNullOrEmpty(m.KeyName) ? m.Key.ToString() : m.KeyName.Length == 1 ? m.KeyName.ToUpperInvariant() : m.KeyName;
             yield return new Item
             {
                 Type = Command,
                 Id = i,
                 Name = name,
-                Detail = m.Key == Keys.None ? "" : (m.ShiftActive ? "Shift+" : "") + (string.IsNullOrEmpty(m.KeyName) ? m.Key.ToString() : m.KeyName),
+                Detail = m.Key == Keys.None ? "" : (m.ShiftActive ? "Shift+" : "") + key,
                 FoldedName = Fold(name),
             };
         }
