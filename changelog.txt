@@ -1,6 +1,6 @@
 Empire Overview - changelog
 
-0.13.1-beta (not released yet)
+0.13.1-beta (2026-12-29)
 - In-game command palette: your ships and fleets show their mission beside
   the name.
 - The mod stops reading the game while it saves, loads or generates a
