@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "claims": [
+    {
+      "target": "DistantWorlds.UI.UserInterfaceController:DoMouseDown(DistantWorlds.Types.GameSettings,Stride.Core.Mathematics.Point,System.Boolean,DistantWorlds.Types.Empire,System.Boolean,System.Boolean)",
+      "partner": "Settings Keeper",
+      "self": {
+        "hash": "ae7b85c7b8a3",
+        "facts": [
+          "prefix | skips-original | prio 800 | before [] | after [] | (Stride.Core.Mathematics.Point clickPoint, ref System.Boolean __result) -> System.Boolean"
+        ]
+      },
+      "other": {
+        "hash": "9c55f834314a",
+        "facts": [
+          "prefix | observes | prio 400 | before [] | after [] | (System.Boolean isLeftClick, Stride.Core.Mathematics.Point clickPoint) -> System.Void",
+          "prefix | skips-original | prio 400 | before [] | after [] | (Stride.Core.Mathematics.Point clickPoint, System.Boolean isLeftClick, ref System.Boolean __result) -> System.Boolean"
+        ]
+      },
+      "reviewed": "2026-12-29"
+    },
+    {
+      "target": "DistantWorlds.UI.UserInterfaceController:DoMouseHeldDown(DistantWorlds.Types.GameSettings,Stride.Core.Mathematics.Point,System.Boolean,DistantWorlds.Types.Empire,System.DateTime,System.Single)",
+      "partner": "Settings Keeper",
+      "self": {
+        "hash": "93873ebd4f3b",
+        "facts": [
+          "prefix | skips-original | prio 800 | before [] | after [] | (Stride.Core.Mathematics.Point mousePoint, ref System.Boolean __result) -> System.Boolean"
+        ]
+      },
+      "other": {
+        "hash": "3ebb43cd72d9",
+        "facts": [
+          "prefix | observes | prio 400 | before [] | after [] | (System.Boolean isLeftButtonDown, Stride.Core.Mathematics.Point mousePoint) -> System.Void"
+        ]
+      },
+      "reviewed": "2026-12-29"
+    },
+    {
+      "target": "DistantWorlds.UI.UserInterfaceController:DoMouseUp(DistantWorlds.Types.GameSettings,Stride.Core.Mathematics.Point,System.Boolean,DistantWorlds.Types.Empire,System.Boolean,System.Boolean,System.Single)",
+      "partner": "Settings Keeper",
+      "self": {
+        "hash": "d408c5880c68",
+        "facts": [
+          "prefix | skips-original | prio 800 | before [] | after [] | (Stride.Core.Mathematics.Point clickPoint, System.Boolean isLeftClick, System.Boolean ctrlDown, ref System.Boolean __result) -> System.Boolean"
+        ]
+      },
+      "other": {
+        "hash": "8a4ed3204f41",
+        "facts": [
+          "prefix | skips-original | prio 400 | before [] | after [] | (Stride.Core.Mathematics.Point clickPoint, System.Boolean isLeftClick, ref System.Boolean __result) -> System.Boolean",
+          "prefix | skips-original | prio 400 | before [] | after [] | (Stride.Core.Mathematics.Point clickPoint, ref System.Boolean __result) -> System.Boolean"
+        ]
+      },
+      "reviewed": "2026-12-29"
+    }
+  ]
+}
