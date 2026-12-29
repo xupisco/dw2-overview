@@ -202,7 +202,7 @@ internal static class InGamePalette
         {
             return;
         }
-        Commands.GoTo(results[index].Type, results[index].Id, moveCamera);
+        Commands.GoTo(results[index].Type, results[index].Id, moveCamera ? Commands.View.Zoom : Commands.View.Stay);
         Close();
     }
 
