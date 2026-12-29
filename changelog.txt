@@ -1,5 +1,15 @@
 Empire Overview - changelog
 
+0.13.1-beta (not released yet)
+- The mod stops reading the game while it saves, loads or generates a
+  galaxy. The game does these beside its own loop, and a read in the middle
+  could break them, more likely in a big empire, where they take longer.
+- Requests the page has given up on no longer pile up and run all at once
+  when the game was busy or loading; the rest are spread over frames.
+- For reports: the log keeps the session before it
+  (DW2Overview.previous.log), and says when a read was slow and what the mod
+  was doing if the game crashes.
+
 0.13.0-beta (2026-12-29)
 - New: a command palette inside the game (on by default; an option in the
   launcher turns it off). Ctrl+K in the game

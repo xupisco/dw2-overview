@@ -286,3 +286,11 @@ Levantado em 2026-12-19 pela sonda `/api/probe/contracts`, conferido contra o pa
 - **Abrir uma pessoa ou facção:** `ScaledRenderer.ShowItemInUserInterface(item, DrawDetailType.Undefined, default)` com um `Character` nosso ou um `Empire` já encontrado abre a lista certa na esquerda e o painel ao lado (o que os links e mensagens do jogo usam). Confirmado no jogo em 2026-12-29.
 - **Tecla segurada:** o motor só entrega o primeiro `KeyEvent` (visto no jogo em 2026-12-29); a palette repete por conta própria no desenho, com `Input.IsKeyDown`.
 - **Tela de pesquisa:** aberta é `Visible` com `Minimized` falso; ao fechar, `Visible` só cai quando a opacidade chega a zero.
+
+## Salvar, carregar e a thread do jogo (2026-12-29)
+
+- `DWGame.Status` (`GameStatus`): 1 InitiateLoading, 2 Loading, 3 InitiateSaving, 4 Saving, 5 Generating, 6 Running, 7 Reloading, 8 PreGenerating, 9 PostLoad; 0 no menu. Salvar e carregar rodam numa `Task` própria; o `DWGame.Update` continua sendo chamado, mas o jogo só simula em Running.
+- Alguns getters escrevem: `Orb.Artifacts`, `Orb.BasesAtOrb` e `Ship.Characters` trocam os ids lidos do save pelos objetos na primeira leitura, sem trava. As contas de receita e pesquisa guardam o resultado no `Empire`. `EmpireRelationList` e `SystemPathTimeList` têm trava; o `PathEngine.FactCache` é concorrente.
+- Até a 0.13.0 o mod lia o jogo também durante o save e o carregamento. Desde a 0.13.1 ele para (`Snapshot.Busy`). Suspeita, **não provada**, para o crash relatado num vídeo com a 0.12.0.
+- Pedidos vencidos da página ficavam na fila e rodavam todos no mesmo quadro quando o jogo voltava. Agora o vencido não roda, e cada quadro gasta cerca de 4 ms com a fila (sempre ao menos um pedido).
+- `/api/perf` (`src/Perf.cs`) mede cada leitura e os quadros; `node tools/perf.mjs` roda a medição completa.

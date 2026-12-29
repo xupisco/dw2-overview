@@ -159,17 +159,76 @@ internal static class Snapshot
             postfix: new HarmonyMethod(typeof(Snapshot), nameof(UpdatePostfix)));
     }
 
+    /// <summary>
+    /// The game is saving, loading or generating, on a thread of its own, and has stopped its own simulation for it. We
+    /// stop too: reading some of its lists fills them (a ship's characters, a planet's artifacts or bases), and that
+    /// under the thread that writes the save, or fills the galaxy, breaks its loop over them and can end the game.
+    /// </summary>
+    internal static bool Busy(DWGame game) => game.Status is not (GameStatus.Running or GameStatus.Undefined);
+
+    private static bool Saving(DWGame game) => game.Status is GameStatus.InitiateSaving or GameStatus.Saving;
+
+    /// <summary>For the server threads, which wait longer meanwhile.</summary>
+    internal static volatile bool WaitingForSave;
+
+    /// <summary>No game in play: the page is told so, and nothing of the last one stays.</summary>
+    private static void Unloaded()
+    {
+        InfoJson = Serialize(new { api = 1, mod = Core.Version, loaded = false, token = Commands.Token });
+        ConstructionJson = ColoniesJson = ResearchJson = MessagesJson = IndexJson = ShipsJson = ResourcesJson = "{\"loaded\":false,\"items\":[]}";
+        indexLogged = false;
+        nextIndex = 0;
+        newColonies = null;
+        nextNewColonies = 0;
+        Follow.Reset();
+        Chronicle.Reset();
+    }
+
     private static void UpdatePostfix(DWGame __instance, Stride.Games.GameTime gameTime)
     {
-        Commands.Run(__instance, gameTime);
-        Audio.Tick(__instance);
-        Hotkey.Tick(__instance, __instance.Galaxy != null && (__instance.Renderer as ScaledRenderer)?.PlayerEmpire != null);
         double now = clock.Elapsed.TotalSeconds;
+        try
+        {
+            bool playing = __instance.Galaxy != null && (__instance.Renderer as ScaledRenderer)?.PlayerEmpire != null;
+            WaitingForSave = Saving(__instance);
+            if (Busy(__instance))
+            {
+                Perf.Frame(false);
+                // While saving, the page keeps what it has and the requests wait (or give up).
+                if (!Saving(__instance) && now >= nextCollect)
+                {
+                    nextCollect = now + IntervalSeconds;
+                    Commands.Forget();
+                    Unloaded();
+                }
+                return;
+            }
+            Perf.Frame(playing);
+            Commands.Run(__instance, gameTime);
+            Audio.Tick(__instance);
+            Hotkey.Tick(__instance, playing);
+        }
+        catch (Exception e)
+        {
+            if (errors++ < 20)
+            {
+                Log.Error("Update: " + e);
+            }
+        }
         if (now < nextCollect)
         {
             return;
         }
         nextCollect = now + IntervalSeconds;
+        // A command just run can have started a save or a load.
+        if (!Busy(__instance))
+        {
+            Perf.Run("collect", () => CollectAll(__instance, now));
+        }
+    }
+
+    private static void CollectAll(DWGame __instance, double now)
+    {
         try
         {
             var galaxy = __instance.Galaxy;
@@ -177,23 +236,16 @@ internal static class Snapshot
             bool loaded = galaxy != null && empire != null;
             if (!loaded)
             {
-                InfoJson = Serialize(new { api = 1, mod = Core.Version, loaded = false, token = Commands.Token });
-                ConstructionJson = ColoniesJson = ResearchJson = MessagesJson = IndexJson = ShipsJson = ResourcesJson = "{\"loaded\":false,\"items\":[]}";
-                indexLogged = false;
-                nextIndex = 0;
-                newColonies = null;
-                nextNewColonies = 0;
-                Follow.Reset();
-                Chronicle.Reset();
+                Unloaded();
                 return;
             }
 
             // The charts' history is recorded with or without a page open.
-            History.Tick(galaxy, empire);
+            Perf.Run("collect: history", () => History.Tick(galaxy, empire));
             // Battles too: the Wars view's log has the ones fought with no page open.
-            Follow.Tick(galaxy, empire);
+            Perf.Run("collect: battles", () => Follow.Tick(galaxy, empire));
             // And the chronicle (the characters' histories, contacts, news), kept per game.
-            Chronicle.Tick(galaxy, empire);
+            Perf.Run("collect: chronicle", () => Chronicle.Tick(galaxy, empire));
 
             bool wanted = now - Volatile.Read(ref lastRequest) < KeepCollectingSeconds || !dumped;
             if (!wanted)
@@ -203,25 +255,25 @@ internal static class Snapshot
 
             var sw = Stopwatch.StartNew();
             var stats = new Dictionary<string, int>();
-            var items = Collect(galaxy, empire, stats);
+            var items = Perf.Run("collect: construction", () => Collect(galaxy, empire, stats));
             double constructionMs = sw.Elapsed.TotalMilliseconds;
-            var colonies = Views.Colonies(galaxy, empire);
+            var colonies = Perf.Run("collect: colonies", () => Views.Colonies(galaxy, empire));
             if (now >= nextNewColonies && now - Volatile.Read(ref lastColoniesRequest) < KeepCollectingSeconds)
             {
                 nextNewColonies = now + ResourcesIntervalSeconds;
-                newColonies = Views.NewColonies(galaxy, empire);
+                newColonies = Perf.Run("collect: new colonies", () => Views.NewColonies(galaxy, empire));
             }
             double coloniesMs = sw.Elapsed.TotalMilliseconds - constructionMs;
-            var (research, concurrent) = Views.Research(empire);
+            var (research, concurrent) = Perf.Run("collect: research", () => Views.Research(empire));
             double researchMs = sw.Elapsed.TotalMilliseconds - constructionMs - coloniesMs;
             // The Follow panel: what it pins and the battles ours are in, while a page asks.
             if (Follow.Wanted)
             {
-                Follow.Collect(galaxy, empire, colonies, research);
+                Perf.Run("collect: follow", () => Follow.Collect(galaxy, empire, colonies, research));
             }
             double mark = sw.Elapsed.TotalMilliseconds;
             var msgSettings = MessageFilter.Settings(__instance);
-            var messages = Views.Messages(galaxy, empire, MessageLimit, msgSettings);
+            var messages = Perf.Run("collect: messages", () => Views.Messages(galaxy, empire, MessageLimit, msgSettings));
             var gameFilter = MessageFilter.State(galaxy, empire, msgSettings);
             double messagesMs = sw.Elapsed.TotalMilliseconds - mark;
 
@@ -232,7 +284,7 @@ internal static class Snapshot
             {
                 nextResources = now + ResourcesIntervalSeconds;
                 mark = sw.Elapsed.TotalMilliseconds;
-                var (resources, deposits) = ResourcesView.Collect(galaxy, empire);
+                var (resources, deposits) = Perf.Run("collect: resources", () => ResourcesView.Collect(galaxy, empire));
                 resourcesMs = sw.Elapsed.TotalMilliseconds - mark;
                 ResourcesJson = Serialize(new { loaded = true, collectedAt = DateTime.Now.ToString("HH:mm:ss"), ms = Math.Round(resourcesMs, 2), items = resources, deposits });
                 if (!resourcesLogged)
@@ -255,10 +307,10 @@ internal static class Snapshot
             if (now - Volatile.Read(ref lastShipsRequest) < KeepCollectingSeconds)
             {
                 mark = sw.Elapsed.TotalMilliseconds;
-                var ships = Views.Ships(galaxy, empire);
+                var ships = Perf.Run("collect: ships", () => Views.Ships(galaxy, empire));
                 shipsMs = sw.Elapsed.TotalMilliseconds - mark;
-                var abandoned = Views.Abandoned(galaxy, empire);
-                ShipsJson = Serialize(new { loaded = true, collectedAt = DateTime.Now.ToString("HH:mm:ss"), items = ships, abandoned, fleets = Views.Fleets(galaxy, empire) });
+                var abandoned = Perf.Run("collect: abandoned", () => Views.Abandoned(galaxy, empire));
+                ShipsJson = Serialize(new { loaded = true, collectedAt = DateTime.Now.ToString("HH:mm:ss"), items = ships, abandoned, fleets = Perf.Run("collect: fleets", () => Views.Fleets(galaxy, empire)) });
                 if (!shipsLogged)
                 {
                     shipsLogged = true;
@@ -276,7 +328,8 @@ internal static class Snapshot
             {
                 nextIndex = now + IndexIntervalSeconds;
                 mark = sw.Elapsed.TotalMilliseconds;
-                var index = Views.Index(galaxy, empire, out int knownCount);
+                int knownCount = 0;
+                var index = Perf.Run("collect: palette index", () => Views.Index(galaxy, empire, out knownCount));
                 indexMs = sw.Elapsed.TotalMilliseconds - mark;
                 IndexJson = Serialize(new { loaded = true, collectedAt = DateTime.Now.ToString("HH:mm:ss"), knownCount, ms = Math.Round(indexMs, 2), items = index });
                 if (!indexLogged)
@@ -674,7 +727,7 @@ internal static class Snapshot
         }
     }
 
-    private static string Serialize(object value) => JsonSerializer.Serialize(value, json);
+    private static string Serialize(object value) => Perf.Run("collect: json", () => JsonSerializer.Serialize(value, json));
 
     private static double? Clean(float value) => float.IsFinite(value) ? Math.Round(value, 4) : null;
 

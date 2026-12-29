@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using DistantWorlds.Types;
 using DistantWorlds2;
@@ -67,26 +69,56 @@ internal static class Commands
     }
 
     private static readonly ConcurrentQueue<Action<DWGame>> jobs = new();
+    private const double JobsPerFrameMs = 4;
+    private const int SaveWaitMs = 30000;
+
+    /// <summary>Another game is being loaded: what was asked for the one before must not run on it.</summary>
+    public static void Forget()
+    {
+        pending.Clear();
+        keyPresses.Clear();
+    }
 
     /// <summary>
     /// Runs a read on the game thread and waits for its result (from a server thread). Returns default on
     /// timeout, e.g. while the game is loading or minimized long enough that Update does not run.
     /// </summary>
-    public static T OnGameThread<T>(Func<DWGame, T> read, int timeoutMs = 1000)
+    public static T OnGameThread<T>(Func<DWGame, T> read, int timeoutMs = 1000, [CallerFilePath] string file = null)
     {
         var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string name = "request " + Path.GetFileNameWithoutExtension(file);
+        // 0 waiting, 1 taken by the game thread, 2 given up: nobody waits for it any more, so it must not run. Without
+        // this, a page open during a long load left dozens of reads to run together in the game's first frame.
+        int state = 0;
         jobs.Enqueue(game =>
         {
+            if (Interlocked.CompareExchange(ref state, 1, 0) != 0)
+            {
+                return;
+            }
             try
             {
-                done.TrySetResult(read(game));
+                done.TrySetResult(Perf.Run(name, () => read(game)));
             }
             catch (Exception e)
             {
                 done.TrySetException(e);
             }
         });
-        return done.Task.Wait(timeoutMs) ? done.Task.Result : default;
+        // A long save (a big empire's autosave) is worth waiting for: giving up would show the page an empty game.
+        var waited = Stopwatch.StartNew();
+        bool ready = done.Task.Wait(timeoutMs);
+        while (!ready && Snapshot.WaitingForSave && waited.ElapsedMilliseconds < SaveWaitMs)
+        {
+            ready = done.Task.Wait(200);
+        }
+        // The save just ended: its turn comes in the next frames.
+        if (ready || (waited.ElapsedMilliseconds > timeoutMs + 200 && done.Task.Wait(timeoutMs)))
+        {
+            return done.Task.Result;
+        }
+        Interlocked.CompareExchange(ref state, 2, 0);
+        return default;
     }
 
     // ---- The game's own hotkeys as commands ----
@@ -309,9 +341,15 @@ internal static class Commands
     {
         RunResearch(game);
         RunAnswers(game);
+        // At least one, then as many as fit: the rest wait for the next frames.
+        long start = Stopwatch.GetTimestamp();
         while (jobs.TryDequeue(out var job))
         {
             job(game);
+            if (Stopwatch.GetElapsedTime(start).TotalMilliseconds > JobsPerFrameMs)
+            {
+                break;
+            }
         }
         while (keyPresses.TryDequeue(out int index))
         {

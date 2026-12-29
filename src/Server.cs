@@ -208,6 +208,13 @@ internal static class Server
                     Send(response, 200, contentTypes[".json"], DesignView.Json(did));
                     return;
                 }
+                case "/api/perf":
+                {
+                    // What the mod costs the game, for development and reports; ?reset=1 starts over
+                    bool reset = request.QueryString["reset"] == "1";
+                    Send(response, 200, contentTypes[".json"], Commands.OnGameThread(game => Perf.Json(game, reset), 5000) ?? "{}");
+                    return;
+                }
                 case "/api/probe/design":
                     Send(response, 200, contentTypes[".json"], DesignProbe.Json(request.QueryString["name"], request.QueryString["ship"]));
                     return;

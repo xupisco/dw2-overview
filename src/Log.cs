@@ -9,6 +9,17 @@ internal static class Log
     {
         try
         {
+            // The session before stays beside it: after a crash the game is often started again before anyone asks for the log.
+            if (File.Exists(path))
+            {
+                File.Move(path, Path.ChangeExtension(path, ".previous.log"), overwrite: true);
+            }
+        }
+        catch
+        {
+        }
+        try
+        {
             writer = new StreamWriter(path, append: false) { AutoFlush = true };
         }
         catch
@@ -27,7 +38,14 @@ internal static class Log
     {
         lock (gate)
         {
-            writer?.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {level} {text}");
+            try
+            {
+                writer?.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {level} {text}");
+            }
+            catch
+            {
+                // A full disk must not reach the game.
+            }
         }
     }
 }

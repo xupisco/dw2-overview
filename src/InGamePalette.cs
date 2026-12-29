@@ -117,7 +117,7 @@ internal static class InGamePalette
                 {
                     return true;
                 }
-                Open(game);
+                Perf.Run("in-game palette: open", () => Open(game));
                 __result = true;
                 return false;
             }
@@ -177,7 +177,7 @@ internal static class InGamePalette
     private static Empire Empire(DWGame game) => game?.Galaxy == null ? null : (game.Renderer as ScaledRenderer)?.PlayerEmpire;
 
     /// <summary>Not while typing in one of the game's fields, answering a dialog or choosing a shortcut's key.</summary>
-    private static bool CanOpen(DWGame game) => Empire(game) != null && UserInterfaceController.ActiveTextBox == null
+    private static bool CanOpen(DWGame game) => Empire(game) != null && !Snapshot.Busy(game) && UserInterfaceController.ActiveTextBox == null
         && !UserInterfaceController.ModalFileDialogActive && !UserInterfaceController.ModalMessageDialogActive
         && ((ScaledRenderer)game.Renderer).EditKeyMapping == null;
 
@@ -633,6 +633,10 @@ internal static class InGamePalette
 
     private static bool MouseDownPrefix(Point clickPoint, ref bool __result)
     {
+        if (failed)
+        {
+            return true;
+        }
         if (Inside(clickPoint))
         {
             __result = true;
@@ -651,9 +655,16 @@ internal static class InGamePalette
         {
             return true;
         }
-        if (isLeftClick)
+        try
         {
-            Go(RowAt(clickPoint), ctrlDown);
+            if (isLeftClick)
+            {
+                Go(RowAt(clickPoint), ctrlDown);
+            }
+        }
+        catch (Exception e)
+        {
+            Fail("click", e);
         }
         __result = true;
         return false;
@@ -667,9 +678,16 @@ internal static class InGamePalette
         {
             return true;
         }
-        if (mouseWheelDelta != 0f)
+        try
         {
-            Move(mouseWheelDelta > 0f ? -1 : 1);
+            if (mouseWheelDelta != 0f)
+            {
+                Move(mouseWheelDelta > 0f ? -1 : 1);
+            }
+        }
+        catch (Exception e)
+        {
+            Fail("wheel", e);
         }
         __result = true;
         return false;

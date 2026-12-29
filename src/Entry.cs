@@ -57,6 +57,9 @@ internal static class Core
         Directory.CreateDirectory(OutDir);
         Log.Start(Path.Combine(OutDir, "DW2Overview.log"));
         Log.Info($"DW2 Overview {Version} starting (via {via}). Mod folder: {ModDir}");
+        // For reports: what crashed the game and what we were doing, or that it closed by itself.
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Error($"The game crashed ({Perf.Last}): {e.ExceptionObject}");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Log.Info("The game closed.");
 
         ApplyLauncherOptions(launcherJson);
         LoadConfig();
